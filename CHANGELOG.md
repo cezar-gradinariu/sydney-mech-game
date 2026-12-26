@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Trees have branches and ragged, fuller leaves, in the harbour's parks and streets too, where they now have trunks
+- Actuators in the mech bay: more speed, quicker pick-up and more agility, for extra weight
+- Enemies move a little faster, and reverse, swerve or leap when they are hit or held in your sights
+- Zoomed in, your aim wanders a little, more when you walk or jump
+- Boulders take the colour of their country: rusty in the outback, mossy in the forest, grey in the mountains
+- Far fewer kangaroos and birds
 - Birds circle, cars drive, people walk and kangaroos graze until the first shot. Then the birds squawk and fly off, everyone else runs, and boats and ferries make for the far end of the harbour. Nobody comes back until the next game
 - Attack a fortress: hard walls you can shoot through, turrets and guards. Win by destroying everything, or by stepping on the flag and carrying it back to your landing zone
 - Three new enemies: the Dingo, the Kookaburra and the Echidna. Every enemy now comes with one of several load-outs and fights to suit it, so long-range mechs keep their distance and brawlers close in
@@ -30,7 +36,7 @@
 - Tests now play a whole game: all five waves, winning, endless waves, losing and the radio calls along the way
 - Heat, enemy aim, repairs, building strength and the rest of the tuning numbers now live in `src/balance.js`, and the game ends after however many waves are listed there
 
-Fixed: enemies that lost you never started searching again, because two settings shared a name. Blossom trees stood in the water beside the Opera House. The mech bay showed total armour slightly too high.
+Fixed: a mech leaping at a cliff could end up inside it. Enemies that lost you never started searching again, because two settings shared a name. Blossom trees stood in the water beside the Opera House. The mech bay showed total armour slightly too high.
 
 ## 1.0.1
 

@@ -29,9 +29,18 @@ const matrix = e => {
 };
 
 /* ---------- planting ---------- */
-const plant = (x, z, h, r, balls, col) => {
+const plant = (x, z, h, r, balls, col, a = 0) => {
   const y = H(x, z),
-    t = { x, y, z, h, r, parts: balls.map(b => [x + b[0], y + b[1], z + b[2], b[3], b[4], b[5], b[6]]), col };
+    t = {
+      x,
+      y,
+      z,
+      h,
+      r,
+      parts: balls.map(b => [x + b[0], y + b[1], z + b[2], b[3], b[4], b[5], b[6]]),
+      col,
+      a,
+    };
   trees.push(t);
   leaves.push(...t.parts);
   const k = key(x, z);
@@ -55,37 +64,89 @@ const bush = (x, z, col, s = 5 + rnd() * 6) => {
   }
   plant(x, z, 0, 0, b, col);
 };
-// a trunk with leaves held high
-const gum = (x, z, h, col) => {
-  const b = [],
-    n = h > 12 ? 3 : 2,
-    s = h * 0.24 + 1;
-  for (let k = 0; k < n; k++) {
-    const q = s * (k ? 0.62 + rnd() * 0.2 : 1),
-      a = rnd() * 6.283;
-    b.push([
-      k ? Math.cos(a) * s * 0.9 : 0,
-      h * (k ? 0.72 + rnd() * 0.2 : 0.98),
-      k ? Math.sin(a) * s * 0.9 : 0,
-      q,
-      q * 0.66,
-      q,
-      a,
-    ]);
+// where the leaves sit on a tree: how far out along its branches, which way, how high up and how big.
+// The first is the crown, and the next four sit on the ends of the branches
+const CROWN = [
+  [0.12, 1, 1, 0.8],
+  [0.95, 0.3, 0.8, 0.62],
+  [0.85, 1.9, 0.88, 0.66],
+  [1, 3.4, 0.76, 0.6],
+  [0.8, 5, 0.9, 0.64],
+  [0.5, 2.7, 1.04, 0.5],
+  [0.55, 5.9, 0.7, 0.46],
+];
+// `s` is the reach of the branches, `flat` how squashed the leaves are
+const crown = (x, z, h, r, s, n, flat, col) => {
+  const a = rnd() * 6.283,
+    b = CROWN.slice(0, n).map(([out, way, up, q]) => {
+      const w = way + a + rnd() * 0.3,
+        k = q * s * (0.88 + rnd() * 0.3);
+      return [
+        Math.cos(w) * out * s,
+        h * (up + rnd() * 0.05),
+        -Math.sin(w) * out * s,
+        k,
+        k * flat,
+        k,
+        rnd() * 6,
+      ];
+    });
+  plant(x, z, h, r, b, col, a);
+};
+// tall, with leaves held high
+const gum = (x, z, h, col) => crown(x, z, h, 0.28 + h * 0.035, h * 0.24 + 1, h > 12 ? 7 : 5, 0.7, col);
+// broad and low, for parks and streets
+const fig = (x, z, col, s) => crown(x, z, s * 1.25, 0.3 + s * 0.09, s * 0.82, 5, 0.85, col);
+// a trunk and four branches, one unit tall and wide, so they reach the leaves at any size
+const limbs = () => {
+  const one = new T.CylinderGeometry(0.5, 1, 1, 6, 1, true).translate(0, 0.5, 0),
+    all = [one];
+  // branches reach about six times the width of the trunk
+  for (const [out, way, up] of CROWN.slice(1, 5)) {
+    const g = new T.CylinderGeometry(0.16, 0.42, 1, 4, 1, true).translate(0, 0.5, 0),
+      p = g.attributes.position,
+      from = up - 0.34;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getY(i),
+        o = t * out * 5.2;
+      p.setXYZ(
+        i,
+        p.getX(i) + Math.cos(way) * o,
+        from + t * 0.34 + p.getZ(i) * 0.02,
+        p.getZ(i) - Math.sin(way) * o,
+      );
+    }
+    g.computeVertexNormals();
+    all.push(g);
   }
-  plant(x, z, h, 0.28 + h * 0.035, b, col);
+  // joined into one, so a tree's wood is a single instance
+  const flat = all.map(g => g.toNonIndexed()),
+    out = new T.BufferGeometry();
+  for (const [n, size] of [
+    ['position', 3],
+    ['normal', 3],
+    ['uv', 2],
+  ])
+    out.setAttribute(
+      n,
+      new T.Float32BufferAttribute(
+        flat.flatMap(g => [...g.attributes[n].array]),
+        size,
+      ),
+    );
+  return out;
 };
 if (MAP.city) {
   const add = (x, z, pk) => {
     const s = 5 + rnd() * 6;
     // pink blossom, some of it jacaranda, among the green
-    bush(x, z, rnd() < pk ? (rnd() < 0.4 ? VIOLET : C('#eb86a6')) : LEAF[(rnd() * 3) | 0], s);
+    fig(x, z, rnd() < pk ? (rnd() < 0.4 ? VIOLET : C('#eb86a6')) : LEAF[(rnd() * 3) | 0], s);
   };
-  for (let i = 0; i < 30000 && leaves.length < 3600; i++) {
+  for (let i = 0; i < 30000 && trees.length < 1800; i++) {
     const x = -2300 + rnd() * 4900,
       z = -2400 + rnd() * 4300,
       g = park(x, z);
-    if (sd(x, z) < 9 || (Math.abs(x) < 88 && z > -140 && z < 125)) continue;
+    if (sd(x, z) < 14 || (Math.abs(x) < 88 && z > -140 && z < 125)) continue;
     if (g > 0.5 ? rnd() < 0.55 + (x > 50 && x < 750 && z > 0 && z < 1300 ? 0.45 : 0) : rnd() < 0.045)
       if (nearB(x, z) > 40 && !solids.some(s => Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14))
         add(x, z, 0.2);
@@ -95,7 +156,7 @@ if (MAP.city) {
     const z = 430 - i * 21;
     let x = -150 + i * 2;
     // the shore cuts in towards the Opera House, so step back until the roots are dry
-    while (sd(x, z) < 12) x += 2;
+    while (sd(x, z) < 14) x += 2;
     add(x, z, 0.75);
     add(-508, 90 + i * 14, 0.6);
   }
@@ -106,7 +167,7 @@ if (MAP.city) {
     reach = MAP.edge + 260,
     far = Math.hypot;
   const clear = (x, z, r) =>
-    sd(x, z) > 7 &&
+    sd(x, z) > 9 &&
     far(x - MAP.start[0], z - MAP.start[1]) > 34 &&
     far(x - MAP.fort[0], z - MAP.fort[1]) > 125 &&
     !solids.some(s => far(s.x - x, s.z - z) < r + s.w);
@@ -145,12 +206,12 @@ if (MAP.city) {
     p.setXYZ(i, x * k, y * k * 0.8, z * k);
   }
   ball.computeVertexNormals();
-  const trunk = new T.CylinderGeometry(0.62, 1, 1, 6, 1, true).translate(0, 0.5, 0),
-    mLeaf = ink({ c: C('#ffffff'), id: 0.35, lo: 0.42, hi: 0.95, ink: 0.38 }),
+  const trunk = limbs(),
+    mLeaf = ink({ c: C('#ffffff'), id: 0.35, lo: 0.42, hi: 0.95, ink: 0.38, leafy: 1 }),
     mBark = ink({ c: C('#ffffff'), id: 0.8, lo: 0.3, hi: 0.85, ink: 0.4 }),
     BARK = [C('#8c7a66'), C('#a08a6c'), C('#6f665c')],
     blocks = new Map(),
-    size = MAP.city ? 1e5 : 380;
+    size = 380;
   for (const t of trees) {
     const k = `${Math.floor(t.x / size)},${Math.floor(t.z / size)}`;
     blocks.has(k) ? blocks.get(k).push(t) : blocks.set(k, [t]);
@@ -165,12 +226,11 @@ if (MAP.city) {
       e.I = A;
       e.i = i;
     });
-    A.frustumCulled = !MAP.city;
     scene.add(A);
     if (!tall.length) continue;
     const B = new T.InstancedMesh(trunk, mBark, tall.length);
     tall.forEach((t, i) => {
-      t.trunk = Object.assign([t.x, t.y - 0.6, t.z, t.r, t.h, t.r, i], { I: B, i });
+      t.trunk = Object.assign([t.x, t.y - 0.6, t.z, t.r, t.h, t.r, t.a], { I: B, i });
       B.setMatrixAt(i, matrix(t.trunk));
       B.setColorAt(i, BARK[i % 3]);
     });
@@ -236,7 +296,7 @@ const fallen = dt => {
       .multiply(spin.makeRotationAxis(t.ax, t.ang))
       .multiply(back.makeTranslation(-t.x, -y, -t.z));
     for (const e of t.parts) if (!t.bare) put(e, spin.copy(matrix(e)).premultiply(tip));
-    const k = [t.x, y, t.z, t.r * 0.9, t.h - t.cut, t.r * 0.9, 0];
+    const k = [t.x, y, t.z, t.r * 0.9, t.h - t.cut, t.r * 0.9, t.a];
     put(t.trunk, spin.copy(matrix(k)).premultiply(tip));
     if (t.ang >= rest) {
       moving.splice(i, 1);

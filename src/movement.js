@@ -13,8 +13,11 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 
 /* ---------- walking, wading, jumping ---------- */
+const AS_BUILT = { spd: 1, acc: 1, turn: 1 };
 const move = (m, th, turn, jump, dt) => {
   const K = m.K,
+    // actuators, or how lively an enemy pilot is
+    act = m.act || AS_BUILT,
     sc = K.sc,
     lame = (m.hp.LL <= 0 ? 1 : 0) + (m.hp.RL <= 0 ? 1 : 0),
     wet = m.p.y < -2,
@@ -35,6 +38,7 @@ const move = (m, th, turn, jump, dt) => {
   const top =
     K.spd *
     (m.bonus || 1) *
+    act.spd *
     (lame ? (lame > 1 ? WALK.crippled : WALK.lame) : 1) *
     (wet ? WALK.wade : 1) *
     lerp(1, WALK.mud, boggy) *
@@ -44,9 +48,9 @@ const move = (m, th, turn, jump, dt) => {
   m.v = lerp(
     m.v,
     th * top * (th < 0 ? WALK.back : 1),
-    1 - Math.exp(-dt * (m.air ? 0.6 : K.acc || USUAL.acc)),
+    1 - Math.exp(-dt * (m.air ? 0.6 : (K.acc || USUAL.acc) * act.acc)),
   );
-  const dy = -turn * K.turn * (m.air ? 0.6 : 1) * dt;
+  const dy = -turn * K.turn * act.turn * (m.air ? 0.6 : 1) * dt;
   m.yaw += dy;
   const ox = m.p.x,
     oz = m.p.z;
@@ -100,6 +104,12 @@ const move = (m, th, turn, jump, dt) => {
     m.p.z = oz;
     hit = true;
     if (m === game.me) note('The paper ends here');
+  }
+  // a leap ends against a cliff, not inside it
+  if (m.air && terrain(m.p.x, m.p.z) > m.p.y + 3 && terrain(m.p.x, m.p.z) > terrain(ox, oz)) {
+    m.p.x = ox;
+    m.p.z = oz;
+    hit = true;
   }
   if (hit) m.v *= Math.exp(-dt * 2.5);
   if (!m.air)

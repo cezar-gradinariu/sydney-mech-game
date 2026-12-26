@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { ARMOUR, KIND, PLATE, SEC, TURRET } from './balance.js';
+import { ARMOUR, KIND, PILOT, PLATE, SEC, TURRET } from './balance.js';
 import { C, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
@@ -75,6 +75,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
     // what is in each mount. `fit` is how an enemy wants to use it
     sl: Object.fromEntries(['RA', 'LA', 'LT', 'RT'].map(k => [k, lo[k] || 'none'])),
     fit: K.mine ? null : lo,
+    // your actuators are added in hangar.js
+    act: K.mine ? null : PILOT.nimble,
     pods: {},
     wg: {},
     hp: {},

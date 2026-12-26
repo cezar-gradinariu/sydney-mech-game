@@ -1,7 +1,7 @@
 // Chosen mech and weapons, the weight limit, and saving them.
 import { $, cap, clamp } from './core.js';
 import { S, aim, game, mechs } from './state.js';
-import { ARMOUR, CM, KIND, PLATE, SEC, WP } from './balance.js';
+import { ACTUATOR, ARMOUR, CM, KIND, PLATE, SEC, USUAL, WP } from './balance.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -27,20 +27,28 @@ const FIT = {
     sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm'],
   },
   fits2 = sl => (sl === 'CM' ? Object.keys(CM) : sl[1] === 'A' ? FIT.arm : FIT.sh);
-// lo: what's in each mount. ar: armour steps up or down for each section
-const HG = { kind: 'currawong', lo: {}, ar: {} };
+// lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps
+const HG = { kind: 'currawong', lo: {}, ar: {}, ac: {} };
 const even = () => Object.fromEntries(SEC.map(s => [s, 0]));
 for (const k of MINE) {
   HG.lo[k] = { ...KIND[k].def };
   HG.ar[k] = even();
+  HG.ac[k] = { spd: 0, acc: 0, turn: 0 };
 }
 const inMount = (k, sl) => (sl === 'CM' ? CM : WP)[HG.lo[k][sl] || 'none'],
   plate = (k, s) => ARMOUR[s] * KIND[k].hp * (1 + HG.ar[k][s] * PLATE.step),
   // tonnes of armour added or taken off
   plating = (k, s) => (plate(k, s) - ARMOUR[s] * KIND[k].hp) / PLATE.perTonne;
+// tonnes of one kind of actuator, and what they all multiply
+const motor = (k, a) => HG.ac[k][a] * ACTUATOR.t * KIND[k].t,
+  lively = k => Object.fromEntries(Object.entries(HG.ac[k]).map(([a, n]) => [a, 1 + n * ACTUATOR[a]]));
 // tonnes, to one decimal place
 const load = k =>
-  +[...[...KIND[k].slots, 'CM'].map(s => inMount(k, s).t), ...SEC.map(s => plating(k, s))]
+  +[
+    ...[...KIND[k].slots, 'CM'].map(s => inMount(k, s).t),
+    ...SEC.map(s => plating(k, s)),
+    ...Object.keys(HG.ac[k]).map(a => motor(k, a)),
+  ]
     .reduce((a, t) => a + t, 0)
     .toFixed(1);
 try {
@@ -53,6 +61,10 @@ try {
       for (const s of SEC) {
         const v = d.ar?.[k]?.[s];
         if (Number.isInteger(v) && Math.abs(v) <= PLATE.max) HG.ar[k][s] = v;
+      }
+      for (const a in HG.ac[k]) {
+        const v = d.ac?.[k]?.[a];
+        if (Number.isInteger(v) && v >= 0 && v <= ACTUATOR.max) HG.ac[k][a] = v;
       }
       // a fit saved before countermeasures existed may have no weight to spare for them
       if (d.lo?.[k] && !d.lo[k].CM && load(k) > KIND[k].cap) HG.lo[k].CM = 'none';
@@ -79,6 +91,7 @@ const setMech = () => {
   game.pos.set(keep[0], keep[1], keep[2]);
   game.me.yaw = game.me.ty = keep[3];
   game.me.bonus = quick(k);
+  game.me.act = lively(k);
   WHO.cpu.n = game.me.K.name;
   const on = game.me.K.slots.filter(s => game.me.sl[s] !== 'none');
   $('right').innerHTML = on
@@ -112,14 +125,19 @@ const paintHangar = () => {
     over = w - K.cap,
     none = K.slots.every(s => HG.lo[k][s] === 'none'),
     names = [...K.slots, 'CM'].filter(s => inMount(k, s).t).map(s => inMount(k, s).n.toLowerCase()),
-    armour = SEC.reduce((a, s) => a + plate(k, s), 0);
+    armour = SEC.reduce((a, s) => a + plate(k, s), 0),
+    act = lively(k),
+    top = K.spd * quick(k) * act.spd,
+    acc = (K.acc || USUAL.acc) * act.acc,
+    turn = K.turn * act.turn;
   for (const b of document.querySelectorAll('[data-mech]'))
     b.setAttribute('aria-pressed', b.dataset.mech === k);
   $('mdesc').textContent = K.desc;
   $('stats').innerHTML = [
-    ['Top speed', `${Math.round(K.spd * 3.6 * quick(k))} km/h`, (K.spd * quick(k)) / 41],
+    ['Top speed', `${Math.round(top * 3.6)} km/h`, top / 46],
+    ['Acceleration', acc > 2.4 ? 'Brisk' : acc > 1.5 ? 'Fair' : 'Slow', acc / 5.1],
     ['Armour', Math.round(armour), armour / 1330],
-    ['Turning', K.turn > 1.5 ? 'Quick' : K.turn > 1 ? 'Steady' : 'Ponderous', K.turn / 1.9],
+    ['Turning', turn > 1.5 ? 'Quick' : turn > 1 ? 'Steady' : 'Ponderous', turn / 2.6],
     ['Jump jets', K.jv > 1.1 ? 'Strong' : K.jv < 0.95 ? 'Short hops' : 'Fair', (K.burn * K.jv) / 3.5],
   ]
     .map(
@@ -183,6 +201,7 @@ for (const b of document.querySelectorAll('[data-mech]'))
 $('std').onclick = () => {
   HG.lo[HG.kind] = { ...KIND[HG.kind].def };
   HG.ar[HG.kind] = even();
+  HG.ac[HG.kind] = { spd: 0, acc: 0, turn: 0 };
   saveH();
   setMech();
   paintHangar();
@@ -193,4 +212,4 @@ $('hang').onclick = $('chg').onclick = () => {
   openBay();
 };
 
-export { HG, SLOT, fits2, inMount, paintHangar, plate, plating, saveH, setMech, stage, toHangar };
+export { HG, SLOT, fits2, inMount, motor, paintHangar, plate, plating, saveH, setMech, stage, toHangar };

@@ -437,6 +437,9 @@ const REPAIR = { wave: 0.4, more: 0.6, least: 0.45 };
 const ARMOUR = { CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
 // armour you add or remove in the bay: share a step, steps each way, and points of armour to the tonne
 const PLATE = { step: 0.2, max: 2, perTonne: 40 };
+// leg and hip motors, up to `max` steps of each. t: share of the mech's own weight a step adds. The rest is what a
+// step adds to top speed, to how fast it gets going, and to turning (legs and torso)
+const ACTUATOR = { max: 2, t: 0.02, spd: 0.08, acc: 0.3, turn: 0.18 };
 // used when a mech doesn't set its own
 const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24 };
 // `climb` is speed lost for each metre gained per metre walked, down to `steep`. `tree` is what pushing one over costs
@@ -463,6 +466,8 @@ const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missi
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
 const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
 // seconds to lock on, and how fast a lock fades
+// how far your aim wanders when zoomed in, in radians: standing, walking flat out, and in the air
+const SWAY = { still: 0.0022, walk: 0.0035, air: 0.005 };
 const LOCK = { time: 0.9, fade: 1.5 };
 /* ---------- enemy pilots ---------- */
 const PILOT = {
@@ -490,6 +495,11 @@ const PILOT = {
   keep: [0.72, 1.15],
   // share of the range they close to while looking for you again: most of them, and standoff pilots
   close: [0.4, 0.65],
+  // how much livelier enemies are than their machines suggest: top speed, getting going, and turning
+  nimble: { spd: 1.08, acc: 1.4, turn: 1.2 },
+  // they dodge when your aim stays within `aim` metres of them for `notice` seconds, or when they are hit: every
+  // `every` seconds or so, for `time` seconds. jump: chance that the dodge is a leap
+  evade: { aim: 9, notice: 0.5, every: 2.2, time: 0.8, jump: 0.25 },
   // metres a fortress guard wanders from its post
   post: 70,
   // countermeasures: seconds to notice missiles, how often they use flares, seconds lost when they don't,
@@ -527,13 +537,13 @@ const SIGHT = {
 /* ---------- bystanders ---------- */
 // how many of each, by place; speeds in metres a second once they flee; and seconds until they are gone
 const LIFE = {
-  flocks: 9,
-  flock: 10,
+  flocks: 5,
+  flock: 7,
   birdsGone: 16,
   cars: { sydney: 64, forest: 6, outback: 9, mountains: 9 },
   carFlee: 30,
   people: { sydney: 90, forest: 12, outback: 12, mountains: 22 },
-  roos: { forest: 14, outback: 26, mountains: 10 },
+  roos: { forest: 4, outback: 7, mountains: 3 },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -595,6 +605,7 @@ const RNG = {
 };
 
 export {
+  ACTUATOR,
   AMS,
   ARMOUR,
   ATTACK,
@@ -616,6 +627,7 @@ export {
   PILOT,
   PLACE,
   PLATE,
+  SWAY,
   REPAIR,
   RNG,
   RUBBLE,

@@ -1,7 +1,7 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note } from './state.js';
-import { GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
+import { GAP, LOCK, REPAIR, SWAY, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { lifeStep } from './life.js';
@@ -34,8 +34,16 @@ const camP = V(0, 0, 0),
   F = V(0, 0, 0),
   AP = V(0, 0, 0);
 const hd = V(0, 0, 0);
-const aimDir = () =>
-  F.set(-Math.sin(aim.y) * Math.cos(aim.p), Math.sin(aim.p), -Math.cos(aim.y) * Math.cos(aim.p));
+const aimDir = () => {
+  // zoomed in, the aim wanders a little, more on the move. Not for those who ask for less motion
+  const m = game.me,
+    z = mdev || S.mode !== 'play' ? 0 : clamp(cam.zoom - 1, 0, 1),
+    a = z * (m.air ? SWAY.air : lerp(SWAY.still, SWAY.walk, clamp(Math.abs(m.v) / m.K.spd, 0, 1))),
+    t = game.time,
+    y = aim.y + a * (Math.sin(t * 2.3) * 0.6 + Math.sin(t * 5.1 + 1) * 0.4),
+    p = aim.p + a * (Math.sin(t * 2.9 + 2) * 0.55 + Math.sin(t * 6.3) * 0.35);
+  F.set(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+};
 // only while fighting: the bay, the menu and the end screen always use the plain view
 const zoomStep = dt => {
   if (S.mode !== 'play' || S.dead) game.zoom = 1;
@@ -80,11 +88,8 @@ function step(dt) {
     aim.y += r.dy;
     const tw = wrap(aim.y - game.me.yaw);
     if (Math.abs(tw) > 2.2) aim.y = game.me.yaw + Math.sign(tw) * 2.2;
-    game.me.ty += clamp(
-      wrap(aim.y - game.me.ty),
-      -(game.me.K.tors || USUAL.tors) * dt,
-      (game.me.K.tors || USUAL.tors) * dt,
-    );
+    const swing = (game.me.K.tors || USUAL.tors) * (game.me.act?.turn ?? 1) * dt;
+    game.me.ty += clamp(wrap(aim.y - game.me.ty), -swing, swing);
     game.me.pitch = aim.p;
   } else if (!playing) {
     game.me.v = S.mode === 'menu' ? lerp(game.me.v, 0, 0.05) : 0;

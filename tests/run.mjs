@@ -249,6 +249,77 @@ const bayAndFights = async () => {
   });
   check('overweight mechs cannot launch', over);
 
+  // actuators make a mech quicker for the weight, and are saved
+  const motors = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      sprint = () => {
+        g.reset();
+        g.S.mode = 'play';
+        g.S.next = 99;
+        g.me.p.set(330, g.ground(330, 130, 60), 130);
+        const yaw = g.me.yaw;
+        g.keys.KeyW = g.keys.KeyA = 1;
+        for (let i = 0; i < 20; i++) g.step(0.03);
+        g.keys.KeyW = g.keys.KeyA = 0;
+        return [g.me.v, Math.abs(g.me.yaw - yaw)];
+      };
+    g.HG.kind = 'currawong';
+    g.setMech();
+    const slow = sprint();
+    g.openBay();
+    document.querySelector('[data-sl=AC]').click();
+    const load = () => parseFloat(document.getElementById('wn').textContent),
+      was = load();
+    for (const a of ['spd', 'acc', 'turn']) document.querySelector(`[data-s=${a}] [data-d="1"]`).click();
+    out.tonnes = +(load() - was).toFixed(1);
+    out.saved = Object.values(JSON.parse(localStorage.getItem('sumi-mech-hangar')).ac.currawong).join('');
+    const fast = sprint();
+    out.speed = +(fast[0] / slow[0]).toFixed(2);
+    out.turn = +(fast[1] / slow[1]).toFixed(2);
+    g.toHangar();
+    document.getElementById('std').click();
+    out.reset = Object.values(g.HG.ac.currawong).join('');
+    return out;
+  });
+  check(
+    'actuators add speed and agility for their weight',
+    motors.tonnes === 3.3 &&
+      motors.saved === '111' &&
+      motors.speed > 1.15 &&
+      motors.turn > 1.1 &&
+      motors.reset === '000',
+    JSON.stringify(motors),
+  );
+
+  // the aim wanders only when zoomed in, and only a little
+  const sway = await page.evaluate(() => {
+    const g = __g;
+    document.getElementById('go').click();
+    g.S.next = 99;
+    const wander = z => {
+      g.setZoom(z);
+      for (let i = 0; i < 40; i++) g.step(0.033);
+      let a = 9,
+        b = -9;
+      for (let i = 0; i < 200; i++) {
+        g.step(0.033);
+        a = Math.min(a, g.cam.rotation.y);
+        b = Math.max(b, g.cam.rotation.y);
+      }
+      return +((b - a) * 1000).toFixed(1);
+    };
+    const out = [wander(1), wander(2)];
+    g.setZoom(1);
+    g.toHangar();
+    return out;
+  });
+  check(
+    'zooming in makes the aim wander a little',
+    sway[0] < 0.1 && sway[1] > 2 && sway[1] < 10,
+    sway.join(', '),
+  );
+
   // armour steps change weight and armour together, and are saved
   await page.evaluate(() => {
     __g.HG.kind = 'currawong';
@@ -764,7 +835,8 @@ const wild = where => async () => {
     for (let i = 0; i < 60; i++) g.step(1 / 30);
     out.cooled = Math.round((80 - g.me.heat) * 10) / 10;
     // a trunk stops a shell, gives way in the end, and burns
-    const t = g.trees.find(t => t.h > 5 && !t.down && t.trunk);
+    // one on level ground, or the shell would start inside the hill
+    const t = g.trees.find(t => t.h > 5 && !t.down && t.trunk && Math.abs(g.terrain(t.x - 6, t.z) - t.y) < 1);
     for (let i = 0; i < 400 && !t.down; i++) {
       g.shots.push({
         p: t.trunk && new g.me.p.constructor(t.x - 6, t.y + 2, t.z),
