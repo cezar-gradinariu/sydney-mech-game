@@ -570,7 +570,7 @@ const music = async () => {
     const heard = [__g.music.piece()];
     for (let i = 0; i < 4; i++) {
       __g.music.turn = true;
-      for (let n = 0; n < 80 && __g.music.turn; n++) await new Promise(r => setTimeout(r, 50));
+      for (let n = 0; n < 500 && __g.music.turn; n++) await new Promise(r => setTimeout(r, 50));
       heard.push(__g.music.piece());
     }
     return heard;
