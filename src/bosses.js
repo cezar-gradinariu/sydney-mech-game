@@ -1,0 +1,561 @@
+// The giants: how they fight, how they come apart, and the missions to hunt them. Their shapes are in giants.js.
+import * as T from 'three';
+import { $, R1, V, clamp, lerp, tmp, wrap } from './core.js';
+import { BOSS, PILOT, SEC } from './balance.js';
+import { S, game, mechs, note, ours, title } from './state.js';
+import { scene } from './ink.js';
+import { mesh } from './geometry.js';
+import { near, terrain } from './collision.js';
+import { STEEL, boom, emit, fire, fling, smoke, soot, sparks } from './effects.js';
+import { GIANT, hot, poseGiant } from './giants.js';
+import { free } from './mechs.js';
+import { clearTo, guess } from './contacts.js';
+import { theirSight } from './weather.js';
+import { move } from './movement.js';
+import { hitSolid } from './demolition.js';
+import { bits, hurt, slain } from './damage.js';
+import { beamsL, can, fireW } from './weapons.js';
+import { muster, strength } from './squad.js';
+import { approach, place, send } from './waves.js';
+import { snd } from './sound.js';
+import { ri, say } from './radio.js';
+
+const giants = Object.keys(BOSS),
+  isGiant = k => giants.includes(k);
+const lost = m => Object.keys(m.boss.parts).filter(s => s !== 'CT' && m.hp[s] <= 0).length;
+// the share of a shot that gets through to the hull
+const bare = m => (m.down ? 1 : lerp(m.boss.plate, 1, clamp(lost(m) / m.boss.open, 0, 1)));
+
+/* ---------- coming apart ---------- */
+const tear = (m, sec) => {
+  const g = m.at[sec];
+  if (!g || g.parent === scene) return;
+  const w = V(0, 0, 0),
+    q = new T.Quaternion();
+  g.getWorldPosition(w);
+  g.getWorldQuaternion(q);
+  scene.add(g);
+  g.position.copy(w);
+  g.quaternion.copy(q);
+  // away from the middle
+  const v = V(w.x - m.p.x, 0, w.z - m.p.z)
+    .normalize()
+    .multiplyScalar(9);
+  v.y = 13;
+  if (game.physics) game.physics.limb(g, v, 2.4);
+  else bits.push({ g, v, r: V(R1() * 2, R1() * 2, R1() * 2), t: 16 });
+};
+// everybody on your side patches up while it reels
+const mend = k => {
+  for (const m of mechs)
+    if (ours(m) && m.alive)
+      for (const s of SEC) if (m.hp[s] > 0) m.hp[s] = Math.min(m.max[s], m.hp[s] + m.max[s] * k);
+};
+const collapse = m => {
+  if (m.down) return;
+  m.down = true;
+  m.v = 0;
+  m.charge = m.stamp = null;
+  game.shake = Math.max(game.shake, 0.9);
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * 6.283,
+      q = emit(smoke, m.p.x + Math.cos(a) * 9, m.p.y + 1, m.p.z + Math.sin(a) * 9, 0, 2, 2.6, 2.4, 3);
+    q.vx = Math.cos(a) * 24;
+    q.vz = Math.sin(a) * 24;
+  }
+  snd.boom(m.p, 1.6);
+  note(`The ${m.K.name} is down`);
+  say('ctl', "It's doon! Finish it while it cannae move!", 3, 'floored', 30);
+};
+const breakPart = (m, sec) => {
+  const K = m.boss,
+    w = m.hs.find(h => h.sec === sec).w.clone(),
+    was = bare(m);
+  boom(w, 2.6);
+  fling(w, 26, 17, 0.6, STEEL, 0.4);
+  snd.boom(m.p, 1.2);
+  tear(m, sec);
+  if (sec === 'GUN') m.charge = null;
+  mend(K.mend);
+  note(`${K.parts[sec].n} destroyed. Field repairs done`);
+  if (m.kind === 'devil') {
+    const live = m.legs.filter(l => m.hp[l.key] > 0),
+      left = live.filter(l => l.s < 0).length;
+    if (live.length < 3 || !left || left === live.length) collapse(m);
+  } else if (m.wings.every(q => m.hp[q.key] <= 0) && !m.down) {
+    m.fell = true;
+    m.vy = 4;
+    note('Both engines gone. Look out below');
+  }
+  if (was < 1 && bare(m) >= 1 && !m.down) {
+    note('Its hull is bare');
+    say('ctl', 'Its hull is bare! Hit it with everything!', 3, 'bare', 30);
+  }
+};
+// `head` says it hit the weak spot, which has no plates over it
+const hitGiant = (m, sec, d, by, head) => {
+  if (!(sec in m.hp)) sec = 'CT';
+  if (m.hp[sec] <= 0) {
+    sec = 'CT';
+    d *= 0.7;
+  }
+  if (sec === 'CT' && !head) d *= bare(m);
+  m.hp[sec] = Math.max(0, m.hp[sec] - d);
+  if (m.hp[sec] > 0) return;
+  if (sec !== 'CT') return breakPart(m, sec);
+  m.alive = false;
+  m.die = 0;
+  m.charge = m.stamp = null;
+  boom(m.hs[0].w, 3);
+  snd.boom(m.p, 1.6);
+  game.shake = Math.max(game.shake, 0.8);
+  slain(m, by);
+};
+// three seconds of dying, then one enormous explosion
+const dieGiant = (m, dt) => {
+  const air = m.kind === 'fox' && !m.down;
+  if (air) {
+    m.fell = true;
+    fall(m, dt);
+  } else m.down = true;
+  m.die = Math.min(m.die + dt, air ? 2.4 : 9);
+  poseGiant(m, dt);
+  if (Math.random() < dt * 9) {
+    const h = m.hs[(Math.random() * m.hs.length) | 0].w;
+    boom(tmp.set(h.x + R1() * 3, h.y + R1() * 2, h.z + R1() * 3), 1.6);
+  }
+  if (m.die < 3) return;
+  const at = tmp.set(m.p.x, m.p.y + 5, m.p.z).clone();
+  boom(at, 6);
+  at.y = m.g + 1;
+  boom(at, 4);
+  for (const s in m.at) if (m.hp[s] > 0) tear(m, s);
+  fling(at, 70, 26, 0.7, STEEL, 0.4);
+  snd.boom(m.p, 2.4);
+  game.shake = Math.max(game.shake, 1.2);
+};
+
+/* ---------- shooting ---------- */
+const fireGun = (m, sl, at, tgt) => {
+  const G = m.boss.guns[sl];
+  if (!can(m, G.w, sl)) return false;
+  fireW(
+    m,
+    G.w,
+    at,
+    tgt,
+    G.k * m.fierce,
+    G.miss + (sl === 'RACK' ? 0 : Math.abs(tgt.v) * PILOT.miss.speed),
+    sl,
+  );
+  // giants have cooling to spare, and keep their own time
+  m.heat = 0;
+  m.cd[sl] = G.every * (0.85 + Math.random() * 0.3);
+  return true;
+};
+const warned = o => {
+  if (o !== game.me) return;
+  note('Missiles inbound');
+  say(
+    'ctl',
+    ri([
+      'Missiles incoming! Get yer heid doon!',
+      'Missiles! Move yersel, lad!',
+      'Incoming missiles! Find some cover!',
+    ]),
+    3,
+    'msl',
+    13,
+  );
+};
+// where somebody will be when a shell gets there
+const lead = (o, d, v) => {
+  const a = o.hs[0].w.clone(),
+    t = d / v;
+  a.x -= Math.sin(o.yaw) * o.v * t;
+  a.z -= Math.cos(o.yaw) * o.v * t;
+  return a;
+};
+// the rail gun glows and draws a line to where it will hit, so you can get out of the way or behind something
+const railGun = (m, T1, d, bears, dt) => {
+  const G = m.boss.guns.GUN;
+  if (m.charge == null) {
+    if (!(m.ai.see && bears && d < G.far && can(m, G.w, 'GUN'))) return;
+    m.charge = 0;
+    snd.charge(m);
+  }
+  m.charge += dt;
+  if (m.charge < G.charge - G.set || !m.mark) m.mark = lead(T1, d, 950);
+  const o = m.pods.GUN.mz.getWorldPosition(V(0, 0, 0)),
+    k = m.charge / G.charge;
+  beamsL.push({ a: o, b: m.mark.clone(), l: 0.02, m, w: 0.5 + k });
+  if (Math.random() < dt * 60) emit(sparks, o.x, o.y, o.z, 12 * k, 6 * k, 0.12, 0.3, 0, 10);
+  emit(fire, o.x, o.y, o.z, 0.5, 0, 0.5 + 1.5 * k, 0.06, 1);
+  if (m.charge < G.charge) return;
+  fireGun(m, 'GUN', m.mark, T1);
+  boom(o, 0.8);
+  m.charge = m.mark = null;
+};
+
+/* ---------- the walking fortress ---------- */
+const stamp = (m, dt) => {
+  const Q = m.boss.stomp;
+  if (m.stamp == null) return;
+  m.stamp += dt;
+  m.rear = Math.sin(Math.min(1, m.stamp / Q.warn) * 1.57);
+  if (m.stamp < Q.warn) return;
+  m.stamp = null;
+  m.rear = 0;
+  m.cd.stomp = Q.every;
+  const x = m.p.x - Math.sin(m.yaw) * 13,
+    z = m.p.z - Math.cos(m.yaw) * 13;
+  boom(tmp.set(x, terrain(x, z) + 1, z).clone(), 2.2);
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * 6.283,
+      q = emit(smoke, x + Math.cos(a) * 6, m.p.y + 1, z + Math.sin(a) * 6, 0, 3, 2, 1.5, 2.6);
+    q.vx = Math.cos(a) * 44;
+    q.vz = Math.sin(a) * 44;
+  }
+  for (const o of mechs) {
+    const d = Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z);
+    if (!ours(o) || !o.alive || o.air || d > Q.far) continue;
+    for (const s of ['LL', 'RL']) hurt(o, s, Q.dmg * m.fierce * (1 - (d / Q.far) * 0.6));
+    o.v *= 0.2;
+  }
+  game.shake = Math.max(game.shake, clamp(1.3 - m.p.distanceTo(game.pos) / 120, 0, 1));
+};
+const walkDevil = (m, dt) => {
+  const K = m.boss,
+    A = m.ai,
+    T1 = A.foe,
+    dx = T1.p.x - m.p.x,
+    dz = T1.p.z - m.p.z,
+    d = Math.hypot(dx, dz),
+    want = Math.atan2(-dx, -dz),
+    armed = Object.keys(K.guns).some(s => m.hp[s] > 0),
+    legs = m.legs.filter(l => m.hp[l.key] > 0).length,
+    rel = wrap(want - m.yaw);
+  // each leg it loses slows it down. With no guns left it comes for you
+  m.bonus = (legs / 6) * (armed ? 1 : 1.5);
+  if (!m.down) {
+    const keep = armed && A.see ? K.range : 0,
+      go = m.stamp != null || d < keep || d < 20 ? 0 : 1;
+    const r = move(m, Math.abs(rel) < 0.9 ? go : go * 0.3, clamp(-rel * 2, -1, 1) * (legs / 6), false, dt);
+    if (r.hit)
+      for (const s of [...near(m.p.x, m.p.z)])
+        if (!s.dead && Math.hypot(s.x - m.p.x, s.z - m.p.z) < Math.hypot(s.w, s.d) + 14)
+          hitSolid(s, K.ram * dt, { x: s.x - m.p.x, y: 0, z: s.z - m.p.z });
+    if (m.stamp == null && d < K.stomp.near && !(m.cd.stomp > 0)) {
+      m.stamp = 0;
+      if (T1 === game.me) note('It’s going to stamp. Jump');
+    }
+    stamp(m, dt);
+  }
+  const G = K.guns,
+    set = m.charge != null && m.charge > G.GUN.charge - G.GUN.set;
+  if (!set) {
+    m.ty += clamp(wrap(want - m.ty), -K.torso * dt, K.torso * dt);
+    const o = m.hs.find(h => h.sec === 'GUN').w;
+    m.pitch = lerp(m.pitch, clamp(Math.atan2(T1.hs[0].w.y - o.y, d), -0.3, 0.5), 1 - Math.exp(-dt * 3));
+  }
+  if (!T1.alive || !game.me.alive) return;
+  railGun(m, T1, d, Math.abs(wrap(want - m.ty)) < 0.1, dt);
+  if (!A.see) return;
+  if (d < G.RACK.far && d > 45 && fireGun(m, 'RACK', T1.hs[0].w, T1)) warned(T1);
+  // the side guns only reach their own side, and stop for breath
+  for (const [k, s] of [
+    ['GL', 1],
+    ['GR', -1],
+  ]) {
+    if (m.hp[k] <= 0) continue;
+    const u = m.at[k].userData.turn,
+      reach = rel * s > -0.3 && rel * s < 2.6;
+    u.rotation.y += clamp(wrap((reach ? rel : 0) - u.rotation.y), -dt * 1.6, dt * 1.6);
+    if (reach && d < G[k].far && game.time % 4.6 < 2.4 && Math.abs(wrap(rel - u.rotation.y)) < 0.15)
+      fireGun(m, k, lead(T1, d, 430), T1);
+  }
+};
+
+/* ---------- the gunship ---------- */
+const bombs = [];
+const bombG = new T.CylinderGeometry(0.5, 0.7, 2.6, 8).rotateX(Math.PI / 2);
+const bombStep = dt => {
+  for (let i = bombs.length - 1; i >= 0; i--) {
+    const b = bombs[i],
+      { p } = b,
+      B = b.m.boss.bomb;
+    b.v.y -= 30 * dt;
+    p.addScaledVector(b.v, dt);
+    b.o.position.copy(p);
+    b.o.lookAt(tmp.copy(p).add(b.v));
+    const g = Math.max(0, terrain(p.x, p.z)),
+      roof = near(p.x, p.z).find(
+        s =>
+          !s.dead &&
+          s.y1 > p.y &&
+          Math.abs((p.x - s.x) * s.c - (p.z - s.z) * s.s) < s.w &&
+          Math.abs((p.x - s.x) * s.s + (p.z - s.z) * s.c) < s.d,
+      );
+    if (p.y > g + 0.5 && !roof) continue;
+    boom(p, 1.7);
+    snd.boom(p, 0.8);
+    if (roof) hitSolid(roof, B.dmg * 2, b.v);
+    for (const o of mechs) {
+      const d = o.p.distanceTo(p);
+      if (ours(o) && o.alive && d < B.far)
+        hurt(
+          o,
+          ['LL', 'RL', 'CT', 'LT', 'RT'][(Math.random() * 5) | 0],
+          B.dmg * b.m.fierce * (1 - (d / B.far) * 0.6),
+        );
+    }
+    scene.remove(b.o);
+    bombs.splice(i, 1);
+  }
+};
+// down it goes, sliding along the ground at the end
+const fall = (m, dt) => {
+  m.vy -= 17 * dt;
+  m.v *= Math.exp(-dt * 0.35);
+  m.yaw += dt * 0.9;
+  m.p.x -= Math.sin(m.yaw) * m.v * dt;
+  m.p.z -= Math.cos(m.yaw) * m.v * dt;
+  m.p.y += m.vy * dt;
+  emit(soot, m.p.x, m.p.y + 2, m.p.z, 3, 3, 1.6, 2, 2);
+  const g = Math.max(terrain(m.p.x, m.p.z), -1) + 4;
+  if (m.p.y > g) return;
+  m.p.y = g;
+  m.vy = 0;
+  boom(tmp.set(m.p.x, g - 3, m.p.z).clone(), 3.2);
+  collapse(m);
+};
+const flyFox = (m, dt) => {
+  const K = m.boss,
+    A = m.ai,
+    T1 = A.foe,
+    G = K.guns,
+    dx = T1.p.x - m.p.x,
+    dz = T1.p.z - m.p.z,
+    d = Math.hypot(dx, dz),
+    want = Math.atan2(-dx, -dz),
+    engines = m.wings.filter(w => m.hp[w.key] > 0).length,
+    pods = (m.hp.PL > 0) + (m.hp.PR > 0),
+    gun = m.hp.GUN > 0;
+  if (m.fell && !m.down) return fall(m, dt);
+  const dead = m.down;
+  if (!dead) {
+    // round and round, then straight at you. Out of missiles, it hardly waits
+    A.run = (A.run ?? K.circle) - dt;
+    if (!A.dive && A.run < 0 && A.see) {
+      A.dive = 9;
+      A.over = false;
+      snd.jet(m);
+    }
+    if (A.dive) {
+      A.dive -= dt;
+      // it lines up until it is close, then flies on over you
+      if (!A.over) {
+        A.gx = T1.p.x + (dx / (d || 1)) * 150;
+        A.gz = T1.p.z + (dz / (d || 1)) * 150;
+        A.over = d < 45;
+      }
+      if (A.dive <= 0 || Math.hypot(A.gx - m.p.x, A.gz - m.p.z) < 40) {
+        A.dive = 0;
+        A.run = K.circle * (pods ? 1 : 0.35) * (0.8 + Math.random() * 0.5);
+        A.side = Math.random() < 0.5 ? 1 : -1;
+      }
+    } else {
+      const a = Math.atan2(-dx, -dz) + (A.side || 1) * 0.6;
+      A.gx = T1.p.x + Math.sin(a) * K.range;
+      A.gz = T1.p.z + Math.cos(a) * K.range;
+    }
+    const lame = engines < 2,
+      er = wrap(Math.atan2(-(A.gx - m.p.x), -(A.gz - m.p.z)) - m.yaw),
+      turn = clamp(er * 1.6, -1, 1);
+    m.yaw += turn * K.turn * (lame ? 0.7 : 1) * dt;
+    m.bank = lerp(m.bank || 0, turn, 1 - Math.exp(-dt * 2.5));
+    m.v = lerp(m.v, K.spd * (lame ? K.limp : 1) * (A.dive ? 1.1 : 0.85), 1 - Math.exp(-dt * K.acc));
+    m.p.x -= Math.sin(m.yaw) * m.v * dt;
+    m.p.z -= Math.cos(m.yaw) * m.v * dt;
+    // over the hills and the roofs in front of it
+    let top = Math.max(0, terrain(m.p.x, m.p.z));
+    for (const u of [0, 45, 90]) {
+      const x = m.p.x - Math.sin(m.yaw) * u,
+        z = m.p.z - Math.cos(m.yaw) * u;
+      top = Math.max(top, terrain(x, z));
+      for (const s of near(x, z))
+        if (!s.dead && Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + 22)
+          top = Math.max(top, s.y1 - 12);
+    }
+    const high = top + (lame ? K.lame : A.dive ? K.low : K.high);
+    m.p.y += clamp((high - m.p.y) * 1.2, -15, 26) * dt;
+    if (lame) {
+      // smoke from the stump
+      const s = m.wings.find(q => m.hp[q.key] <= 0)?.s || 0;
+      if (Math.random() < dt * 30)
+        emit(
+          soot,
+          m.p.x + Math.cos(m.yaw) * s * 4,
+          m.p.y + 1,
+          m.p.z - Math.sin(m.yaw) * s * 4,
+          2,
+          2,
+          1.2,
+          2.2,
+          1.6,
+        );
+    }
+  }
+  const turn = dead ? 1.9 : 0.7,
+    face = clamp(wrap(want - m.yaw), -turn, turn);
+  m.ty += clamp(wrap(m.yaw + face - m.ty), -K.torso * dt, K.torso * dt);
+  m.pitch = clamp(Math.atan2(T1.hs[0].w.y - m.p.y + 4, d), -1.1, 0.4);
+  if (!T1.alive || !game.me.alive || !A.see) return;
+  const bears = Math.abs(wrap(want - m.ty)) < 0.3;
+  if (gun && bears && d < G.GUN.far && (A.dive || dead || !pods) && game.time % 2.2 < 1.5)
+    fireGun(m, 'GUN', lead(T1, d, 430), T1);
+  if (Math.abs(wrap(want - m.ty)) < 1.4 && !A.dive && d < G.PL.far)
+    for (const k of ['PL', 'PR'])
+      if (m.cd[k === 'PL' ? 'PR' : 'PL'] < G.PL.every - 2.5 || pods < 2)
+        if (fireGun(m, k, T1.hs[0].w, T1)) {
+          warned(T1);
+          break;
+        }
+  // with a weapon gone it drops bombs instead
+  if (!dead && (!gun || !pods) && d < 30 && !(m.cd.bomb > 0) && Math.abs(wrap(want - m.yaw)) < 1.6) {
+    m.cd.bomb = K.bomb.every;
+    const o = mesh(bombG, hot, [m.p.x, m.p.y - 4, m.p.z]);
+    bombs.push({
+      m,
+      o,
+      p: o.position.clone(),
+      v: V(-Math.sin(m.yaw) * m.v * 0.5, -4, -Math.cos(m.yaw) * m.v * 0.5),
+    });
+  }
+};
+const THINK = { devil: walkDevil, fox: flyFox };
+const thinkGiant = (m, dt) => {
+  const A = m.ai;
+  m.heat = 0;
+  if ((A.t -= dt) < 0 || !A.foe?.alive) {
+    A.t = 0.4;
+    // whoever is nearest and in sight. It remembers where you all are, so it always comes
+    const list = mechs
+      .filter(o => ours(o) && o.alive)
+      .sort(
+        (a, b) =>
+          a.p.distanceTo(m.p) * (a === A.foe ? 0.8 : 1) - b.p.distanceTo(m.p) * (b === A.foe ? 0.8 : 1),
+      );
+    const saw = list.find(o => clearTo(m, o, theirSight() * 1.3));
+    A.see = !!saw;
+    A.foe = saw || list[0] || game.me;
+    A.mem = saw ? PILOT.track : 0;
+  }
+  THINK[m.kind](m, dt);
+};
+
+/* ---------- the mission ---------- */
+const startBoss = kind => {
+  const m = GIANT[kind](),
+    k = strength(),
+    // the side whose ground is nearest in height to yours, so it doesn't start on top of a cliff
+    { x, z, from } = Array.from({ length: 8 }, () => approach(0.8))
+      .map(q => [
+        Math.abs(terrain(q.x, q.z) - Math.max(0, game.pos.y)) +
+          (terrain(q.x, q.z) < -2 ? 40 : 0) +
+          Math.random() * 12,
+        q,
+      ])
+      .sort((a, b) => a[0] - b[0])[0][1];
+  m.pose = poseGiant;
+  // tougher for a squad, and for a heavy mech
+  const hard = (1 + (k - 1) * m.boss.each) * (game.me.K.t / 55) ** m.boss.mass;
+  for (const s in m.hp) m.hp[s] = m.max[s] *= hard;
+  m.fierce = 1 + (k - 1) * m.boss.fierce;
+  mechs.push(m);
+  place(m, x, z);
+  if (kind === 'fox') m.p.y = Math.max(0, terrain(m.p.x, m.p.z)) + m.boss.high;
+  m.yaw = m.ty = Math.atan2(m.p.x - game.pos.x, m.p.z - game.pos.z);
+  m.ai = { t: 0, see: false, mem: 0, side: 1, foe: game.me };
+  m.pose(m, 0);
+  S.boss = { m };
+  escort(m);
+  guess(m);
+  title(
+    `<span lang="ja">${kind === 'devil' ? '歩く城' : '空の影'}</span>`,
+    `${m.K.name}, from the ${from}. Take it apart`,
+  );
+  snd.horn();
+  say(
+    'ctl',
+    kind === 'devil'
+      ? 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.'
+      : 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
+    2,
+    'boss',
+    1,
+    14,
+  );
+};
+const escort = m => {
+  const { f, armour } = muster(m.boss.with.map(ri));
+  for (const k of f) {
+    const a = Math.random() * 6.283;
+    send(k, m.p.x + Math.cos(a) * 45, m.p.z + Math.sin(a) * 45, armour);
+  }
+};
+const bossStep = (dt, kind) => {
+  if (!S.boss) startBoss(kind);
+  const { m } = S.boss;
+  bombStep(dt);
+  if (m.alive || S.won) return;
+  S.won = true;
+  S.fin = 5.5;
+  title('<span lang="ja">撃破</span>', `${m.K.name} destroyed`);
+};
+const clearBoss = () => {
+  for (const b of bombs) scene.remove(b.o);
+  bombs.length = 0;
+  const m = S.boss?.m;
+  S.boss = null;
+  if (!m) return;
+  if (!m.gone) free(m);
+  for (const s in m.at) if (m.at[s].parent === scene) scene.remove(m.at[s]);
+};
+
+/* ---------- on the panel ---------- */
+let shown = null;
+const chips = m => {
+  const P = m.boss.parts;
+  $('bossp').innerHTML =
+    Object.keys(m.boss.guns)
+      .concat(Object.keys(P).filter(s => /^E/.test(s)))
+      .map(s => `<span data-s="${s}">${P[s].n}</span>`)
+      .join('') + (m.legs.length ? '<span data-s="legs"></span>' : '');
+};
+const bossHud = () => {
+  const m = S.boss?.m;
+  $('boss').hidden = !m;
+  if (!m) return void (shown = null);
+  if (shown !== m) chips((shown = m));
+  const k = bare(m);
+  $('bossn').textContent = `${m.K.name}: ${
+    !m.alive ? 'destroyed' : k >= 1 ? 'hull bare' : lost(m) ? 'hull cracking' : 'hull armoured'
+  }`;
+  $('boss').querySelector('i').style.transform = `scaleX(${m.hp.CT / m.max.CT})`;
+  $('boss').classList.toggle('bare', k >= 1);
+  for (const e of $('bossp').children) {
+    const s = e.dataset.s;
+    if (s === 'legs') {
+      const n = m.legs.filter(l => m.hp[l.key] > 0).length;
+      e.textContent = `${n} ${n === 1 ? 'leg' : 'legs'}`;
+      e.className = n ? (n < 6 ? 'low' : '') : 'gone';
+    } else e.className = m.hp[s] <= 0 ? 'gone' : m.hp[s] < m.max[s] * 0.4 ? 'low' : '';
+  }
+};
+const bossWords = n => [
+  S.boss.m.K.name,
+  `${Math.round(S.boss.m.p.distanceTo(game.pos))} m away${n > 1 ? `, with ${n - 1} ${n === 2 ? 'other' : 'others'}` : ''}`,
+];
+
+export { bare, bossHud, bossStep, bossWords, clearBoss, dieGiant, hitGiant, isGiant, lost, thinkGiant };

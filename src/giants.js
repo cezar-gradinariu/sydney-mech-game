@@ -1,0 +1,367 @@
+// The shapes of the giants, and how they move: a walking fortress and a gunship. What they do is in bosses.js.
+import * as T from 'three';
+import { V, clamp, lerp, wrap } from './core.js';
+import { game } from './state.js';
+import { BOSS } from './balance.js';
+import { C, ink, scene } from './ink.js';
+import { mesh, surf } from './geometry.js';
+import { terrain } from './collision.js';
+import { FL, cyl, mats, tg } from './mechs.js';
+import { emit, smoke } from './effects.js';
+import { snd } from './sound.js';
+
+const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
+  belly = FL('#b48a5e', 0.42, 0.3, 0.8, 0.28),
+  fur = FL('#5b4a55', 0.62, 0.45, 0.92, 0.36),
+  chest = FL('#a8643c', 0.45, 0.35, 0.85, 0.3),
+  skin = ink({ c: C('#4a3b48'), id: 0.55, lo: 0.4, hi: 0.9, ink: 0.3, two: 1, hot: 0.7 }),
+  hot = ink({ c: C('#ff8a2a'), id: 0.2, lo: 0.95, hi: 1, ink: 0, glow: 1, hot: 1 }),
+  discG = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2),
+  discM = ink({ c: C('#1c1c1c'), lo: 0.55, hi: 0.6, ink: 0.2, soft: 1 });
+const spike = (r, h) => new T.ConeGeometry(r, h, 5);
+
+// answers to the same names as a mech, so everything that works on one works on it. `at` holds each part's shape,
+// which is what comes off when it breaks
+const frame = kind => {
+  const K = BOSS[kind],
+    root = new T.Group(),
+    hip = new T.Group(),
+    torso = new T.Group();
+  scene.add(root);
+  root.add(hip);
+  hip.add(torso);
+  const m = {
+    kind,
+    boss: K,
+    K,
+    root,
+    hip,
+    torso,
+    at: {},
+    p: V(0, 0, 0),
+    g: 0,
+    yaw: 0,
+    ty: 0,
+    pitch: 0,
+    v: 0,
+    vy: 0,
+    air: false,
+    ph: 0,
+    fuel: 0,
+    heat: 0,
+    cd: { fl: 0, ams: 0 },
+    cm: 'none',
+    sl: {},
+    fit: { n: '', range: K.range, role: 'giant' },
+    pods: {},
+    wg: {},
+    hp: {},
+    max: {},
+    legs: [],
+    arms: {},
+    alive: true,
+    hs: [],
+  };
+  for (const s in K.parts) m.hp[s] = m.max[s] = K.parts[s].hp;
+  for (const s in K.guns) {
+    m.cd[s] = 2 + Math.random() * 3;
+    m.sl[s] = K.guns[s].w;
+  }
+  m.disc = mesh(discG, discM, null);
+  return m;
+};
+const ball = (m, sec, n, x, y, z, r, head = false) =>
+  m.hs.push({ sec, n, o: V(x, y, z), r, w: V(0, 0, 0), head });
+const muzzle = (m, sec, par, x, y, z) => {
+  const mz = new T.Object3D();
+  mz.position.set(x, y, z);
+  par.add(mz);
+  m.pods[sec] = { g: par, mz };
+};
+const group = (par, x, y, z) => {
+  const g = new T.Group();
+  g.position.set(x, y, z);
+  par.add(g);
+  return g;
+};
+
+/* ---------- the Thorny Devil: a low, wide lizard on six legs, all spikes and guns ---------- */
+const HIP = 15,
+  LEGS = [
+    ['L1', -1, -10.5],
+    ['L2', -1, 0.5],
+    ['L3', -1, 11],
+    ['R1', 1, -10.5],
+    ['R2', 1, 0.5],
+    ['R3', 1, 11],
+  ];
+const devil = () => {
+  const m = frame('devil'),
+    B = m.hip,
+    f = mats.frame,
+    pk = mats.pink;
+  // hull: belly, back and flanks
+  mesh(tg(13, 4, 29, 1.1, 1.05), belly, [0, -2.6, 0], 0, null, B);
+  mesh(tg(16, 6.5, 31, 0.62, 0.8), hide, [0, 2.2, 0], 0, null, B);
+  mesh(tg(9.5, 2.4, 20, 0.7, 0.8), belly, [0, 6.2, 1], 0, null, B);
+  for (const s of [-1, 1])
+    for (let i = 0; i < 4; i++) mesh(tg(0.5, 1.5, 5), f, [s * 7.9, 0.6, -10.5 + i * 7], 0, null, B);
+  // the head: a blunt wedge with two horns and a row of bridge windows
+  const h = group(B, 0, 0.6, -16.5);
+  mesh(tg(9, 5, 8, 0.7, 0.55, 0.8), hide, [0, 0, -2], 0, null, h);
+  mesh(tg(7.4, 1.6, 5.5, 0.9, 0.7), belly, [0, -2.7, -2.6], 0, null, h);
+  mesh(tg(5.6, 1, 0.8, 0.9, 0.8), mats.glass, [0, 1.5, -4.9], 0, null, h);
+  for (const s of [-1, 1]) {
+    mesh(spike(1.1, 5.4), pk, [s * 2.7, 4.2, -0.6], 0, null, h).rotation.set(-0.35, 0, -s * 0.35);
+    mesh(spike(0.6, 2.6), f, [s * 4.6, 0.5, -3], 0, null, h).rotation.set(0, 0, -s * 1.4);
+  }
+  // rows of thorns along the back and sides, each a little different
+  for (let i = 0; i < 9; i++)
+    for (const s of [-1, 1]) {
+      const z = -12 + i * 3.2;
+      mesh(spike(0.75, 2.8 + (i % 3) * 0.7), i % 2 ? f : pk, [s * 5.9, 5.4, z], 0, null, B).rotation.z =
+        -s * 0.6;
+      if (i % 2) mesh(spike(0.6, 2.4), f, [s * 8.1, 1.8, z], 0, null, B).rotation.z = -s * 1.3;
+    }
+  // the tail
+  for (let i = 0; i < 4; i++)
+    mesh(
+      tg(5.4 - i * 1.2, 3.6 - i * 0.7, 4.4, 0.8, 0.95),
+      i % 2 ? belly : hide,
+      [0, 0.4 - i * 0.5, 17 + i * 3.8],
+      0,
+      null,
+      B,
+    );
+  // the vents: two glowing slots high at the back, its weak spot
+  m.vent = group(B, 0, 4.6, 13.8);
+  mesh(tg(7.6, 3.6, 2.4, 0.85, 0.8), f, null, 0, null, m.vent);
+  for (const y of [-0.8, 0.5]) mesh(tg(6, 0.7, 0.5), hot, [0, y, 1.25], 0, null, m.vent);
+  // legs: a thigh up and out to the knee, a shin down to a clawed foot
+  for (const [key, s, z] of LEGS) {
+    const l = group(B, s * 7, -1.5, z),
+      th = group(l, 0, 0, 0),
+      kn = group(th, s * 7.5, 4.6, 0);
+    mesh(new T.SphereGeometry(2.1, 10, 8), f, null, 0, null, l);
+    const t = mesh(tg(9.6, 3.2, 3.4, 0.9, 0.8), hide, [s * 3.9, 2.4, 0], 0, null, th);
+    t.rotation.z = s * 0.55;
+    mesh(new T.CylinderGeometry(1.7, 1.7, 3.9, 10).rotateX(Math.PI / 2), f, null, 0, null, kn);
+    mesh(tg(3, 15, 3.2, 1.05, 1.05), belly, [s * 1.5, -8, 0], 0, null, kn).rotation.z = s * 0.12;
+    mesh(tg(3.4, 8, 1, 0.8, 0.8), hide, [s * 1.4, -5.6, -1.8], 0, null, kn).rotation.z = s * 0.12;
+    mesh(spike(0.8, 3), pk, [s * 1.6, 1.4, 0], 0, null, kn).rotation.z = -s * 0.9;
+    mesh(tg(4.6, 1.6, 5.4, 0.7, 0.7), f, [s * 2.4, -15.6, -0.4], 0, null, kn);
+    for (const q of [-1.3, 0, 1.3])
+      mesh(tg(1, 1, 2.4, 0.6, 0.4), hide, [s * 2.4 + q, -16, -3.6], 0, null, kn);
+    m.at[key] = l;
+    m.legs.push({
+      key,
+      s,
+      z,
+      l,
+      th,
+      kn,
+      down: true,
+      ph: ((s > 0 ? 1 : 0) + Math.round((z + 11) / 11)) * Math.PI,
+    });
+    ball(m, key, th, s * 5, 3.4, 0, 2.5);
+    ball(m, key, kn, s * 1.4, -5, 0, 2.4);
+    ball(m, key, kn, s * 2, -11.5, 0, 2.4);
+  }
+  // the rail gun, in a turret that turns with the torso
+  m.torso.position.set(0, 7.6, -5);
+  const g = (m.at.GUN = group(m.torso, 0, 0, 0));
+  mesh(new T.CylinderGeometry(3.6, 4.2, 1.6, 12), f, [0, 0.4, 0], 0, null, g);
+  mesh(tg(6.4, 3.8, 7.4, 0.72, 0.78), hide, [0, 2.7, 0.8], 0, null, g);
+  m.gun = group(g, 0, 3, -2.6);
+  for (const s of [-1, 1]) mesh(tg(0.9, 1.5, 17), f, [s * 1, 0, -8], 0, null, m.gun);
+  for (let i = 0; i < 6; i++) mesh(tg(1.3, 0.9, 0.8), pk, [0, 0, -2.2 - i * 2.5], 0, null, m.gun);
+  mesh(tg(4, 2.8, 4, 0.9, 0.9), belly, [0, 0, 0.6], 0, null, m.gun);
+  muzzle(m, 'GUN', m.gun, 0, 0, -17.5);
+  ball(m, 'GUN', g, 0, 3, 0, 3.6);
+  ball(m, 'GUN', m.gun, 0, 0, -8, 1.7);
+  // the missiles, in a box on the hips
+  const r = (m.at.RACK = group(B, 0, 8.4, 8));
+  mesh(tg(7.4, 4.4, 5.6, 0.92, 0.9), hide, [0, 1, 0], 0, null, r);
+  mesh(tg(6.8, 3.8, 0.4), f, [0, 1, -2.8], 0, null, r);
+  for (let i = 0; i < 15; i++)
+    mesh(cyl(0.48, 0.4), pk, [((i % 5) - 2) * 1.25, 1 + (((i / 5) | 0) - 1) * 1.15, -3.1], 0, null, r);
+  muzzle(m, 'RACK', r, 0, 1.4, -3.6);
+  ball(m, 'RACK', r, 0, 1, 0, 3.4);
+  // twin guns on each side
+  for (const [k, s] of [
+    ['GL', -1],
+    ['GR', 1],
+  ]) {
+    const q = (m.at[k] = group(B, s * 7.2, 4.6, -5.5));
+    mesh(new T.SphereGeometry(2.3, 12, 8), belly, null, 0, null, q);
+    const u = group(q, 0, 0.2, 0);
+    mesh(tg(2.8, 2.2, 2.6, 0.8, 0.8), hide, [0, 0.2, 0], 0, null, u);
+    for (const y of [-0.6, 0.6]) {
+      mesh(cyl(0.42, 6), f, [y, 0.2, -4], 0, null, u);
+      mesh(cyl(0.6, 0.9), pk, [y, 0.2, -6.8], 0, null, u);
+    }
+    q.userData.turn = u;
+    muzzle(m, k, u, 0, 0.2, -7.4);
+    ball(m, k, q, 0, 0, -0.6, 2.7);
+  }
+  ball(m, 'CT', B, 0, 1.4, -7, 6.4);
+  ball(m, 'CT', B, 0, 1.4, 4, 6.4);
+  ball(m, 'CT', B, 0, 0.8, -18.5, 3.6);
+  ball(m, 'CT', m.vent, 0, 0, 1, 2.6, true);
+  // pilots aim at the first of these, so the middle of the hull goes there
+  m.hs.unshift(
+    m.hs.splice(
+      m.hs.findIndex(q => q.sec === 'CT'),
+      1,
+    )[0],
+  );
+  m.disc.scale.set(13, 1, 21);
+  return m;
+};
+const devilPose = (m, dt) => {
+  const live = m.legs.filter(l => m.hp[l.key] > 0),
+    lean = live.reduce((a, l) => a + l.s, 0),
+    S1 = 5.5;
+  m.ph += ((m.v / S1) * dt + Math.abs(m.turning || 0) * dt * 1.2) * 1.1;
+  const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1);
+  // down on its belly when it can't stand, up on its hind legs before it stamps
+  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
+  const rear = m.rear || 0;
+  m.hip.position.y = HIP - m.sink * 9.6 + Math.sin(m.ph * 2) * 0.3 * stp + rear * 2;
+  m.hip.rotation.x = lerp(m.hip.rotation.x, rear * 0.3, 1 - Math.exp(-dt * 14));
+  m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.05, -0.16, 0.16) * (m.down ? 1.3 : 1), dt * 2);
+  for (const l of m.legs) {
+    if (m.hp[l.key] <= 0) continue;
+    const q = m.ph + l.ph,
+      up = Math.max(0, -Math.sin(q)) * stp;
+    l.l.rotation.y = Math.cos(q) * 0.24 * stp * l.s + (l.z < -5 ? 0.24 : l.z > 5 ? -0.24 : 0) * l.s;
+    l.th.rotation.z = l.s * (up * 0.2 + m.sink * 0.3);
+    l.kn.rotation.z = l.s * (up * 0.14 + m.sink * 0.42);
+    const dn = Math.sin(q) > 0;
+    if (dn && !l.down && stp > 0.3) {
+      l.kn.getWorldPosition(spot);
+      for (let i = 0; i < 4; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 8, 2, 1.8, 1.1, 2);
+      const d = spot.distanceTo(game.pos);
+      game.shake = Math.max(game.shake, 0.4 * clamp(1 - d / 130, 0, 1));
+      snd.step(m, d * 0.5);
+    }
+    l.down = dn;
+  }
+  m.torso.rotation.y = wrap(m.ty - m.yaw);
+  m.gun.rotation.x = m.pitch;
+};
+
+/* ---------- the Flying Fox: a gunship with leather wings and an engine in each ---------- */
+const fox = () => {
+  const m = frame('fox'),
+    B = m.torso,
+    f = mats.frame,
+    pk = mats.pink;
+  mesh(tg(5, 5, 14, 0.75, 0.85), fur, [0, 0.4, 0], 0, null, B);
+  mesh(tg(3.8, 2, 11, 1.1, 1.05), chest, [0, -2.4, -0.4], 0, null, B);
+  mesh(tg(4.6, 1.6, 6, 0.6, 0.6), chest, [0, 3.3, -2.6], 0, null, B);
+  // the head: a snout, tall ears and a windscreen
+  mesh(tg(4, 3.6, 4.4, 0.75, 0.7), fur, [0, 0.6, -8.8], 0, null, B);
+  mesh(tg(1.9, 1.7, 3.4, 0.7, 0.6, 0.4), chest, [0, -0.2, -12], 0, null, B);
+  mesh(tg(3, 1.1, 1.6, 0.7, 0.6, 0.3), mats.glass, [0, 2.2, -9.7], 0, null, B);
+  for (const s of [-1, 1])
+    mesh(tg(1.2, 3.2, 0.7, 0.2, 0.5), pk, [s * 1.4, 3.6, -8], 0, null, B).rotation.z = -s * 0.25;
+  // the tail: a boom with a small fan
+  mesh(tg(2, 2, 8, 0.6, 0.9), fur, [0, 0.8, 10.5], 0, null, B);
+  mesh(tg(0.5, 4, 3, 0.7, 0.6, 0.8), pk, [0, 2.6, 13.4], 0, null, B);
+  m.wings = [];
+  for (const [k, p, s] of [
+    ['EL', 'PL', -1],
+    ['ER', 'PR', 1],
+  ]) {
+    const w = (m.at[k] = group(B, s * 2.2, 1.6, 0));
+    // skin stretched between long fingers, scalloped at the back
+    mesh(
+      surf(12, 4, (u, v) => {
+        const back = 6.5 - 2.2 * u - Math.abs(Math.sin(u * Math.PI * 3)) * 2.6;
+        return V(s * u * 19, Math.sin(u * 2.6) * 2.2, lerp(-4.6 + u * u * 5, back, v));
+      }),
+      skin,
+      null,
+      0,
+      null,
+      w,
+    );
+    for (const [x, z, a] of [
+      [6.3, 4.4, 0.35],
+      [12.7, 3, 0.2],
+      [18.6, 1.6, 0.05],
+    ]) {
+      const b = mesh(cyl(0.22, 1), f, null, 0, null, w);
+      const to = V(s * x, Math.sin((x / 19) * 2.6) * 2.2, z);
+      b.position.copy(to).multiplyScalar(0.5);
+      b.position.z -= 1.6;
+      b.lookAt(w.localToWorld(to.clone()));
+      b.scale.z = to.length() + 2 + a;
+    }
+    const e = group(w, s * 8.6, 1.4, 0);
+    mesh(new T.CylinderGeometry(3.6, 3.2, 2.6, 16, 1, true), skin, null, 0, null, e);
+    mesh(new T.TorusGeometry(3.6, 0.4, 6, 18).rotateX(Math.PI / 2), f, [0, 1.3, 0], 0, null, e);
+    mesh(new T.CylinderGeometry(0.8, 1, 2.4, 10), pk, null, 0, null, e);
+    const fan = group(e, 0, 0.5, 0);
+    for (let i = 0; i < 3; i++) mesh(tg(6.6, 0.15, 0.8), f, null, (i * Math.PI) / 3, null, fan);
+    m.wings.push({ key: k, s, w, e, fan });
+    ball(m, k, e, 0, 0, 0, 3.6);
+    // missiles under the wing, close in
+    const q = (m.at[p] = group(B, s * 4.2, -1.6, 0.6));
+    mesh(tg(2.6, 2.2, 5, 0.9, 0.85), chest, null, 0, null, q);
+    for (let i = 0; i < 6; i++)
+      mesh(cyl(0.34, 0.4), pk, [((i % 3) - 1) * 0.78, i > 2 ? 0.45 : -0.45, -2.6], 0, null, q);
+    muzzle(m, p, q, 0, 0, -3.2);
+    ball(m, p, q, 0, 0, -0.3, 2);
+  }
+  const g = (m.at.GUN = group(B, 0, -3.4, -6.4));
+  mesh(new T.SphereGeometry(1.5, 10, 8), f, null, 0, null, g);
+  m.gun = group(g, 0, -0.5, 0);
+  for (const s of [-0.5, 0.5]) mesh(cyl(0.3, 5.4), f, [s, 0, -3], 0, null, m.gun);
+  mesh(cyl(1, 0.6), pk, [0, 0, -4.8], 0, null, m.gun);
+  muzzle(m, 'GUN', m.gun, 0, 0, -6);
+  ball(m, 'GUN', g, 0, -0.4, -1.6, 2);
+  ball(m, 'CT', B, 0, 0.6, 3.4, 3.4);
+  ball(m, 'CT', B, 0, 0.4, -3, 3.4);
+  ball(m, 'CT', B, 0, 1.6, -9.6, 1.9, true);
+  m.hs.unshift(
+    m.hs.splice(
+      m.hs.findIndex(q => q.sec === 'CT'),
+      1,
+    )[0],
+  );
+  return m;
+};
+const foxPose = (m, dt) => {
+  const gone = m.wings.filter(w => m.hp[w.key] <= 0);
+  m.torso.rotation.y = wrap(m.ty - m.yaw);
+  // it banks into turns, noses down when it is fast, and hangs from the engine it has left
+  const tilt = gone.length === 1 ? gone[0].s * 0.3 : 0,
+    k = 1 - Math.exp(-dt * 3);
+  m.hip.rotation.z = lerp(m.hip.rotation.z, m.fell ? 0.35 : (m.bank || 0) * 0.5 - tilt, k);
+  m.hip.rotation.x = lerp(m.hip.rotation.x, m.fell ? -0.12 : -clamp(m.v / 36, 0, 1) * 0.16, k);
+  m.hip.position.y = 0;
+  for (const w of m.wings) {
+    if (m.hp[w.key] > 0 && !m.fell) w.fan.rotation.y += dt * 26;
+    w.w.rotation.z = w.s * (Math.sin(game.time * 2.2) * 0.05 + (m.fell ? -0.25 : 0.06));
+  }
+  m.gun.rotation.x = m.pitch;
+  m.disc.scale.set(17, 1, 8);
+};
+const POSE = { devil: devilPose, fox: foxPose };
+const poseGiant = (m, dt) => {
+  m.root.position.copy(m.p);
+  m.root.rotation.y = m.yaw;
+  POSE[m.kind](m, dt);
+  m.g = Math.max(terrain(m.p.x, m.p.z), 0);
+  m.disc.position.set(m.p.x, m.g + 0.35, m.p.z);
+  m.disc.rotation.y = m.yaw;
+  m.disc.visible = m.alive && (m.kind === 'fox' || m.p.y > -1);
+  m.root.updateMatrixWorld(true);
+  for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
+};
+const spot = V(0, 0, 0);
+const GIANT = { devil, fox };
+
+export { GIANT, hot, poseGiant };

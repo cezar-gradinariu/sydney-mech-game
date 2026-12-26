@@ -141,6 +141,18 @@ const snd = {
     tone('triangle', 880, 860, 0.3, 0.2, 0.09);
   },
   lock: () => tone('triangle', 990, 990, 0.09, 0.16),
+  // a big gun gathers itself
+  charge: m => {
+    const v = vol(m.p);
+    tone('sawtooth', 70, 620, 2.4, 0.22 * v);
+    tone('sine', 140, 1240, 2.4, 0.12 * v);
+  },
+  // an order goes out: the key of a radio, and an answer
+  order: () => {
+    blast(1800, 1200, 0.05, 0.22, 2, 'bandpass');
+    tone('triangle', 520, 520, 0.06, 0.1, 0.06);
+    tone('triangle', 660, 660, 0.07, 0.1, 0.15);
+  },
   // a warning horn on a big ship: low, and twice
   horn: () =>
     ac &&

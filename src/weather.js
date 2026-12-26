@@ -7,7 +7,7 @@ import { kit } from './kit.js';
 import { U } from './ink.js';
 import { hiss } from './sound.js';
 
-// what was asked for on the start screen. mission is waves or fort. `random` changes from wave to wave
+// what was asked for on the start screen. mission is waves, fort, devil or fox. `random` changes from wave to wave
 const WANT = { mission: 'waves', weather: 'clear', time: 'day' };
 // what it is like now. rain, murk and night run from 0 to 1 and take a while to change
 const sky = { kind: 'clear', dark: false, rain: 0, murk: 0, night: 0, far: WEATHER.clear.far };

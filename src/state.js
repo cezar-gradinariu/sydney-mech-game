@@ -38,7 +38,11 @@ const S = {
     from: [],
     // the fortress, when that is the mission: see fort.js
     fort: null,
+    // the giant, when that is the mission: see bosses.js
+    boss: null,
     fin: 0,
+    // what the squad was told, and who to attack: see orders.js
+    order: { what: 'with', tgt: null },
     cock: true,
   },
   G1 = { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 };

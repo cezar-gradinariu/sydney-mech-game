@@ -6,6 +6,8 @@ import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { ri, say } from './radio.js';
+import { bare, thinkGiant } from './bosses.js';
+import { order } from './orders.js';
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 
@@ -34,14 +36,22 @@ const dodge = (m, dt) => {
 };
 // whoever is nearest and in sight, with some loyalty to the one they are fighting. The squad helps with your target
 const choose = (m, range) => {
-  // the enemy spreads its fire: every other one already on somebody makes them look further away
-  const taken = o =>
-      m.ally ? 0 : mechs.filter(q => q !== m && q.alive && !ours(q) && q.ai?.foe === o && q.ai.see).length,
+  // the enemy spreads its fire: every other one already on somebody makes them look further away. So does a squad that
+  // was told to spread out
+  const side = !!m.ally,
+    wide = side && order().wide > 1,
+    taken = o =>
+      side && !wide
+        ? 0
+        : mechs.filter(
+            q => q !== m && q.alive && !!q.ally === side && q !== game.me && q.ai?.foe === o && q.ai.see,
+          ).length * (wide ? 4 : 1),
     near = o =>
       m.p.distanceTo(o.p) *
       (1 + SQUAD.crowd * taken(o)) *
       (o === m.ai.foe ? SQUAD.loyal : 1) *
-      (m.ally && o === S.tgt && S.lock > 0 ? SQUAD.help : 1);
+      (m.ally && o === S.tgt && S.lock > 0 && !wide ? SQUAD.help : 1) *
+      (m.ally && o === S.order.tgt ? 0.02 : 1);
   return rivals(m)
     .map(o => [near(o), o])
     .sort((a, b) => a[0] - b[0])
@@ -52,11 +62,13 @@ const nearest = m =>
   rivals(m).reduce((a, o) => (!a || m.p.distanceTo(o.p) < m.p.distanceTo(a.p) ? o : a), null);
 // a squadmate's place beside you
 const post = m => {
-  const [x, z] = SQUAD.spots[m.ally - 1],
+  if (S.order.what === 'hold') return (m.ai.stand ??= [m.p.x, m.p.z]);
+  const [x, z] = SQUAD.spots[m.ally - 1].map(v => v * order().wide),
     a = game.me.yaw;
   return [game.pos.x + x * Math.cos(a) + z * Math.sin(a), game.pos.z - x * Math.sin(a) + z * Math.cos(a)];
 };
 const think = (m, dt) => {
+  if (m.boss) return thinkGiant(m, dt);
   const A = m.ai,
     fixed = m.K.fixed,
     { role } = m.fit;
@@ -71,7 +83,13 @@ const think = (m, dt) => {
     }
   }
   const spot = m.ally && post(m),
-    apart = m.ally ? m.p.distanceTo(game.pos) : 0;
+    apart = m.ally ? m.p.distanceTo(game.pos) : 0,
+    told = m.ally ? order() : {};
+  if (told.target && S.order.tgt?.alive && S.order.tgt.track > 0) {
+    // they are told where it is, wherever they are
+    A.foe = S.order.tgt;
+    A.mem = Math.max(A.mem, 1);
+  }
   // while they remember you they know where you are. After that, only where you were
   if (A.mem > 0) {
     A.kx = A.foe.p.x;
@@ -100,11 +118,11 @@ const think = (m, dt) => {
       A.lost = 0;
     } else if (m.ally) {
       // go after what the others can see
-      const told = foes()
-        .filter(o => o.track > 0 && o.p.distanceTo(game.pos) < SQUAD.leash * 2)
+      const seen = foes()
+        .filter(o => o.track > 0 && o.p.distanceTo(game.pos) < told.leash * 2)
         .sort((a, b) => m.p.distanceTo(a.p) - m.p.distanceTo(b.p))[0];
-      if (told && !(A.mem > 0)) {
-        A.foe = told;
+      if (seen && !(A.mem > 0)) {
+        A.foe = seen;
         A.mem = 2;
       }
     }
@@ -129,8 +147,8 @@ const think = (m, dt) => {
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
     }
-    if (m.ally && (!(A.mem > 0) || apart > SQUAD.leash)) {
-      // back to your side, and stay there
+    if (m.ally && (told.near || !(A.mem > 0) || apart > told.leash)) {
+      // back to your side, or to where they were told to stay
       [A.gx, A.gz] = spot;
       A.pick = 0;
     }
@@ -154,6 +172,8 @@ const think = (m, dt) => {
     let gy = Math.atan2(-(A.gx - m.p.x), -(A.gz - m.p.z)),
       gd = Math.hypot(A.gx - m.p.x, A.gz - m.p.z);
     if ((A.dodge -= dt) > 0) gy = A.dy;
+    // standing where it was told to, it turns to face the enemy
+    else if (m.ally && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
     const er = wrap(gy - m.yaw);
     A.jump = (A.jump || 0) - dt;
     move(
@@ -167,7 +187,11 @@ const think = (m, dt) => {
   // torso tracks the target, arms fire when they bear
   const T = A.foe || game.me;
   const o = m.hs[0].w,
-    e = T.hs[Math.random() < 0.4 ? 1 + ((Math.random() * 4) | 0) : 0]?.w || T.hs[0].w;
+    // against a giant: whatever is still on it, until the hull is bare
+    whole = T.boss && bare(T) < 1 ? T.hs.filter(h => h.sec !== 'CT' && T.hp[h.sec] > 0) : [],
+    e = whole.length
+      ? whole[((game.time / 6) | 0) % whole.length].w
+      : T.hs[!T.boss && Math.random() < 0.4 ? 1 + ((Math.random() * 4) | 0) : 0]?.w || T.hs[0].w;
   // with nobody to aim at, they look where they are going
   const want = A.mem > 0 ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
     te = wrap(want - m.ty);

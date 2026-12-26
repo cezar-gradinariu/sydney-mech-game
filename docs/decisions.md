@@ -73,3 +73,15 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-26: a heat shutdown blinds you.** It used to stop only your legs and guns, so you could keep a lock and wait it out. Squadmates still fight and share what they see, but you get none of it until the power is back. The panels for your armour, heat and squad stay readable, so you know what is happening to you.
 
 **2026-12-26: a limp has a top speed.** One bad leg used to halve your speed, which left the quickest enemies at 60 km/h. A share alone would still favour light mechs, so there is a limit in metres a second as well (`lame` and `crippled` in `WALK`). Jump jets still work on one leg.
+
+**2026-12-26: speed is armour for light mechs.** Whole games played by an autopilot showed light mechs almost never winning. Enemies now miss more the faster you move (`PILOT.miss.speed`), which helps the quick and changes little for a Saltie. Heavy mechs still win most for the autopilot, which can't use cover.
+
+**2026-12-26: a squadmate adds 0.55 to the enemy, not 0.45.** The same games showed squads winning about twice as often as one mech alone. In the outback they still do better than alone, because open ground is harsh on a single mech.
+
+**2026-12-26: giants are matched to your weight as well as your squad.** Without it a Saltie finished one in 45 seconds, while a Quokka needed minutes. `mass`, `each` and `fierce` in `BOSS` set how much. The guns grow too, not only the armour, because a squad shares out the hits.
+
+**2026-12-26: breaking a part repairs you.** A hunt has no waves, so there is no pause in which to patch up. It also rewards going for the parts.
+
+**2026-12-26: giants don't overheat and can't be shoved.** They keep to their own rhythm, so that their attacks can be learned.
+
+**2026-12-26: orders are for the whole squad.** Choosing a pilot first would take two keys and your eyes off the fight. An order ends with a new game, and can't be given while your power is out.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Two giants to hunt, as missions of their own: the Thorny Devil, a fortress on six legs, and the Flying Fox, a gunship. Their hulls shrug off most shots until you have broken enough guns, legs or engines away, and every part you break changes how they fight and patches up your side a little. Each has a weak spot: the Devil's vents and the Fox's cockpit
+- The Devil's rail gun glows and draws a line to where it will hit before it fires, and it rears up before it stamps: jump, or keep away. The Fox drops bombs once it has lost a weapon, and falls out of the sky without its engines
+- Orders for the squad, on keys 1 to 5 or a button on touch screens: with me, hold here, attack my target, fall back, spread out. Green rings on the map show where they were told to stand
+- Enemies miss fast movers more often, so light mechs live longer
+- The enemy grows a little more for each squadmate, so a squad no longer wins much more often than you do alone
+- Harbour Control has five new lines for the giants
+- `npm run balance` plays many whole games and says how often each mech wins
 - The world is in colour: blue skies with warm haze round the sun, deep water with pale shallows, red desert, green hills, snowy rock, and a city of brick, sandstone, glass and tiled roofs. Each place has its own colours, and the map matches
 - Explosions are made of many small pieces: a flash that lights up the ground, a ball of flames that cools from white to soot, sparks, boiling black smoke, a skirt of dust in the colour of the land, and flying earth. In water they throw up a column of spray
 - Explosions leave craters with burnt earth around them, which smoke for a while and grow when hit again. Shells dig small pits and lasers scorch the ground. Clods and scrap metal stay where they land

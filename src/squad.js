@@ -1,6 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
 import { $, cap, clamp, tmp } from './core.js';
-import { FORT, KIND, ROLE, SQUAD, WAVES, WP } from './balance.js';
+import { BOSS, FORT, KIND, ROLE, SQUAD, WAVES, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -11,6 +11,7 @@ import { copy, fitRole, paste } from './layouts.js';
 import { place, wakeUp } from './waves.js';
 import { WANT } from './weather.js';
 import { say } from './radio.js';
+import { paintOrders, setOrder } from './orders.js';
 
 // how many come along, and what each of the four pilots drives: mech, and layout. A layout is a number in ROLE, `std`
 // for the standard fit, or `own` for the one you made in the bay
@@ -109,6 +110,7 @@ const deploy = () => {
     wakeUp(m);
     pose(m, 0);
   });
+  setOrder('with');
 };
 // behind you, for the picture on the start screen
 const lineUp = () => {
@@ -171,6 +173,7 @@ const squadHud = slow => {
       $('tags').append(tag);
       bars.push({ m, row, tag });
     }
+    paintOrders();
   }
   for (const { m, row, tag } of bars) {
     tmp.copy(m.p);
@@ -263,7 +266,9 @@ const threat = () => {
     k,
     WANT.mission === 'fort'
       ? `about ${count(FORT.guard.map(g => g[0]))} mechs guarding the fortress`
-      : `about ${long(WAVES[0])} mechs in the first wave and ${long(WAVES.at(-1))} in the last`,
+      : BOSS[WANT.mission]
+        ? `a tougher giant, with about ${count(BOSS[WANT.mission].with.map(g => g[0]))} mechs beside it`
+        : `about ${long(WAVES[0])} mechs in the first wave and ${long(WAVES.at(-1))} in the last`,
   ];
 };
 const paintSquad = () => {

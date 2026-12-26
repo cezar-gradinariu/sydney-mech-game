@@ -602,12 +602,110 @@ const ENDLESS = {
 };
 // the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
 const RADAR = { range: 280, icon: 21 };
+/* ---------- giants ---------- */
+// machines too big for one weapon. hp: armour of each part, before the squad's share. gun: the weapon in it, `k` the
+// share of that weapon's damage it does and `every` the seconds between shots. plate: the share of damage that gets
+// through to the hull while it is whole. It opens up bit by bit as parts are lost, and is bare after `open` of them.
+// mass: how much your own weight counts for its armour, where 55 tonnes changes nothing. each and fierce: how
+// much of the squad's strength goes into its armour and its guns, on top of what comes with it.
+// with: what comes along, at the start and when it is bare. mend: armour you all get back for each part you break
+const BOSS = {
+  devil: {
+    name: 'Thorny Devil',
+    t: 600,
+    sc: 2.5,
+    spd: 8,
+    turn: 0.3,
+    acc: 0.8,
+    torso: 0.42,
+    plate: 0.25,
+    mass: 0.6,
+    each: 1.2,
+    fierce: 0.42,
+    open: 5,
+    weak: 'Vent hit',
+    // metres it likes to keep, until its guns are gone
+    range: 150,
+    parts: {
+      CT: { n: 'Hull', hp: 950 },
+      GUN: { n: 'Rail gun', hp: 390 },
+      RACK: { n: 'Missiles', hp: 290 },
+      GL: { n: 'Left guns', hp: 260 },
+      GR: { n: 'Right guns', hp: 260 },
+      L1: { n: 'Leg', hp: 200, leg: -1 },
+      L2: { n: 'Leg', hp: 200, leg: -1 },
+      L3: { n: 'Leg', hp: 200, leg: -1 },
+      R1: { n: 'Leg', hp: 200, leg: 1 },
+      R2: { n: 'Leg', hp: 200, leg: 1 },
+      R3: { n: 'Leg', hp: 200, leg: 1 },
+    },
+    guns: {
+      // charge: seconds it glows before it fires. For the last `set` of them it no longer follows you
+      GUN: { w: 'rail', k: 0.24, every: 11, far: 700, charge: 2.6, set: 0.7, miss: 0.006 },
+      RACK: { w: 'swarm', k: 0.24, every: 14, far: 520, miss: 0.05 },
+      GL: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
+      GR: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
+    },
+    // it rears up for `warn` seconds and slams down: jump, or be further off than `far`
+    stomp: { near: 34, far: 46, dmg: 26, every: 7, warn: 1.1 },
+    // damage a second to a building in its way
+    ram: 160,
+    with: [
+      ['magpie', 'dingo'],
+      ['dingo', 'magpie'],
+    ],
+    mend: 0.1,
+  },
+  fox: {
+    name: 'Flying Fox',
+    t: 200,
+    sc: 1.9,
+    spd: 36,
+    turn: 0.8,
+    acc: 1,
+    torso: 1.4,
+    plate: 0.3,
+    mass: 0.6,
+    each: 0.9,
+    fierce: 1.35,
+    open: 3,
+    weak: 'Cockpit hit',
+    range: 150,
+    parts: {
+      CT: { n: 'Hull', hp: 560 },
+      EL: { n: 'Left engine', hp: 290 },
+      ER: { n: 'Right engine', hp: 290 },
+      GUN: { n: 'Nose gun', hp: 220 },
+      PL: { n: 'Left missiles', hp: 190 },
+      PR: { n: 'Right missiles', hp: 190 },
+    },
+    guns: {
+      GUN: { w: 'cannon', k: 0.17, every: 0.22, far: 230, miss: 0.028 },
+      PL: { w: 'missile', k: 0.27, every: 11, far: 520, miss: 0.05 },
+      PR: { w: 'missile', k: 0.27, every: 11, far: 520, miss: 0.05 },
+    },
+    // metres up while it circles, while it attacks, and on one engine. One engine leaves this share of its speed
+    high: 46,
+    low: 27,
+    lame: 24,
+    limp: 0.62,
+    // seconds it circles between attack runs
+    circle: 8,
+    // dropped on whoever it flies over once a weapon is gone
+    bomb: { dmg: 17, far: 13, every: 0.45 },
+    with: [
+      ['magpie', 'dingo'],
+      ['dingo', 'magpie'],
+    ],
+    mend: 0.12,
+  },
+};
 /* ---------- your squad ---------- */
 const SQUAD = {
   most: 4,
   pilots: ['Bluey', 'Kez', 'Macca', 'Jaz'],
   // what a 55-tonne squadmate adds to the enemy's strength, where you alone are 1, and how much weight matters
-  worth: 0.45,
+  worth: 0.55,
   heavy: 0.6,
   // enemies on the field at once. What doesn't fit under that goes into their armour, up to this much
   foes: 9,
@@ -618,14 +716,13 @@ const SQUAD = {
     ['goanna', 'kookaburra'],
     ['echidna', 'cassowary'],
   ],
-  // places beside and behind you, and how far from you they will fight
+  // places beside and behind you
   spots: [
     [-34, 12],
     [34, 12],
     [-62, 38],
     [62, 38],
   ],
-  leash: 260,
   // where they stand in the picture on the start screen
   pose: [
     [-24, -8],
@@ -687,6 +784,48 @@ const SQUAD = {
       ],
     },
   ],
+};
+// what you can tell the squad, in the order of the keys. leash: metres from you they will fight. wide: how much
+// further apart they stand. near: they keep to their place and only shoot from it. target: needs somebody in your sights
+const ORDER = {
+  with: {
+    n: 'With me',
+    say: 'with me',
+    d: 'Stay near you, and go after what any of you can see',
+    leash: 260,
+    wide: 1,
+  },
+  hold: {
+    n: 'Hold here',
+    say: 'hold here',
+    d: 'Stay where they are, and shoot what comes in reach',
+    leash: 1e4,
+    wide: 1,
+    near: true,
+  },
+  attack: {
+    n: 'Attack my target',
+    say: 'attack the',
+    d: 'Everybody goes for the enemy in your sights, however far, until it is down',
+    leash: 700,
+    wide: 1,
+    target: true,
+  },
+  back: {
+    n: 'Fall back',
+    say: 'fall back',
+    d: 'Break off, come to you and stay close, shooting on the way',
+    leash: 0,
+    wide: 0.75,
+    near: true,
+  },
+  spread: {
+    n: 'Spread out',
+    say: 'spread out',
+    d: 'Go wide on both sides, and pick a different enemy each',
+    leash: 380,
+    wide: 2.6,
+  },
 };
 // the calls for waves that have grown, which name nobody. These are recorded too
 const CROWD = [
@@ -1020,7 +1159,7 @@ const PILOT = {
   // and how much longer theirs take to reload
   cm: { notice: 0.8, use: 0.8, missed: 4, reload: 1.2 },
   // aim error: always, for your speed, while you jump, and for distance
-  miss: { base: 0.018, speed: 0.0006, air: 0.014, dist: 0.00003, missile: 0.05 },
+  miss: { base: 0.018, speed: 0.0016, air: 0.014, dist: 0.00003, missile: 0.05 },
 };
 /* ---------- seeing ---------- */
 // far: metres at which the view fades. see: share of the usual sight range. cool: how much better mechs cool
@@ -1164,6 +1303,7 @@ const AMBIENCE = {
 
 export {
   BLAST,
+  BOSS,
   TRAIL,
   BLIND,
   ACTUATOR,
@@ -1190,6 +1330,7 @@ export {
   MASONRY,
   MOD,
   NIGHT,
+  ORDER,
   PILOT,
   PLACE,
   PLATE,

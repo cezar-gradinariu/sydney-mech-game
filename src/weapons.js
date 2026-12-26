@@ -210,7 +210,7 @@ const shotStep = dt => {
       quiet = s.mg && Math.random() < 0.6;
     let rm = s.l < 0;
     if (q) {
-      if (s.fl && s.r < 70 && !ours(q.m) && q.m.alive && !q.m.K.fixed) {
+      if (s.fl && s.r < 70 && !ours(q.m) && q.m.alive && !q.m.K.fixed && !q.m.boss) {
         const k = WP.flak.push * flakFall(s.r) * (55 / q.m.K.t);
         q.m.p.x += s.d.x * k;
         q.m.p.z += s.d.z * k;

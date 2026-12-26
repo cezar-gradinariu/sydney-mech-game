@@ -448,6 +448,8 @@ const legIK = (l, fwdz, up, knee, k = 1) => {
   l.an.rotation.x = -sh;
 };
 const pose = (m, dt) => {
+  // giants bring their own
+  if (m.pose) return m.pose(m, dt);
   const K = m.K,
     sc = K.sc;
   m.root.position.copy(m.p);

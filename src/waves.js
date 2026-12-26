@@ -15,6 +15,7 @@ import { clods } from './effects.js';
 import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
 import { clearFort } from './fort.js';
+import { clearBoss } from './bosses.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
 
@@ -185,6 +186,7 @@ const reset = () => {
   Object.assign(G1, { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 });
   skulls();
   clearFort();
+  clearBoss();
   calm();
   game.me.alive = true;
   game.me.die = null;
@@ -199,4 +201,11 @@ const reset = () => {
   for (const k in game.me.cd) game.me.cd[k] = 0;
 };
 
-export { place, repair, reset, send, startWave, wakeUp };
+// a place to come from, `k` times as far as a wave's furthest, and what that direction is called
+const approach = k => {
+  const [i] = sides(false),
+    [x, z] = spot((i * Math.PI) / 4, ATTACK.far * k);
+  return { x, z, from: COMPASS[i][0] };
+};
+
+export { approach, place, repair, reset, send, startWave, wakeUp };

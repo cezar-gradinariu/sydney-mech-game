@@ -132,6 +132,16 @@
           d="M14 15h20l3 14H11zM19 15l2-13h5l3 13zM3 13h9v10H3zM36 13h9v10h-9zM4 24h7v11H4zM37 24h7v11h-7zM17 30h14v5H17zM13 36h9l-1 9 1 8H10v-4l3-4zM26 36h9v9l3 4v4H26l1-8z"
         />
       </symbol>
+      <symbol id="i-devil" viewBox="0 0 48 56">
+        <path
+          d="M19 6l3 6h4l3-6 1 9 4 6v20l-6 6-4 8-4-8-6-6V21l4-6zM3 14l11 5v5L6 20l-3 5zM45 14l-11 5v5l8-4 3 5zM1 31l13-3v5L5 35l-1 5zM47 31l-13-3v5l9 2 1 5zM4 51l10-13v7l-7 8zM44 51L34 38v7l7 8z"
+        />
+      </symbol>
+      <symbol id="i-fox" viewBox="0 0 48 56">
+        <path
+          d="M20 12l1 5h6l1-5 2 7-1 4 17-3 1 14-6-4-3 6-5-5-3 6h-2l-2 12h-4l-2-12h-2l-3-6-5 5-3-6-6 4 1-14 17 3-1-4z"
+        />
+      </symbol>
       <symbol id="i-turret" viewBox="0 0 48 56">
         <path d="M12 27h24v11H12zM17 19h14v7H17zM21 4h6v15h-6zM7 40h34v9H7z" />
       </symbol>
@@ -237,6 +247,8 @@
       <dd>Jump jets</dd>
       <dt>Z or mouse wheel</dt>
       <dd>Zoom, with long-range weapons</dd>
+      <dt>1 to 5</dt>
+      <dd>Orders for the squad</dd>
       <dt>N</dt>
       <dd>Night vision, thermal, plain sight</dd>
       <dt>V</dt>
@@ -274,9 +286,18 @@
       <div id="info" class="hud">
         <span id="wv"></span><small id="lf"></small><small id="wx"></small>
         <div id="mates"></div>
+        <div id="orders" hidden>
+          <button id="ordn"></button>
+          <div id="ordl" role="group" aria-label="Orders for the squad"></div>
+        </div>
         <div id="skulls" role="img" aria-label="No headshots"></div>
       </div>
       <div id="tags" class="hud"></div>
+      <div id="boss" class="hud" hidden>
+        <span id="bossn"></span>
+        <div class="bar"><i></i></div>
+        <div id="bossp"></div>
+      </div>
       <canvas id="map" class="hud" width="440" height="440" aria-label="Map around you, north up"></canvas>
       <span id="hdg" class="hud"></span>
       <svg

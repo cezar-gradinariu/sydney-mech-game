@@ -186,6 +186,13 @@ const compass = (a, unit) => {
   mc.fill();
   mc.restore();
 };
+const ring = (x, y, r) => {
+  mc.beginPath();
+  mc.arc(x, y, r, 0, 7);
+  mc.strokeStyle = '#4c7657';
+  mc.lineWidth = 4;
+  mc.stroke();
+};
 const paintMap = (seen, lost) => {
   const { x: px, z: pz } = game.pos,
     // canvas dots to one on the page, so that icons and letters are never too small to read
@@ -216,10 +223,16 @@ const paintMap = (seen, lost) => {
   mc.closePath();
   mc.fillStyle = '#4c765733';
   mc.fill();
+  // the squad's orders: who to attack, or where to stand
+  if (S.order.tgt) ring(cx(S.order.tgt.p.x), cy(S.order.tgt.p.z), size * 0.75);
+  if (S.order.what === 'hold')
+    for (const { m } of mates)
+      if (m.alive && m.ai.stand) ring(cx(m.ai.stand[0]), cy(m.ai.stand[1]), size * 0.75);
   compass(way, unit);
   const put = (m, colour) => mark(m, colour, size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
   // paler once out of sight, until the track is lost
-  for (const m of seen) put(m, m.seen ? '#cf4d76' : '#e59ab3');
+  for (const m of seen)
+    mark(m, m.seen ? '#cf4d76' : '#e59ab3', size * (m.boss ? 1.9 : 1), (m.p.x - px) * Z, (m.p.z - pz) * Z);
   for (const { m } of mates) if (m.alive) put(m, '#4c7657');
   mark(game.me, '#181818', size * 1.15, 0, 0);
   const deg = Math.round(((((way * 180) / Math.PI) % 360) + 360) % 360) % 360,

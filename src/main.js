@@ -13,6 +13,7 @@ import { birds, cars, flocks, noise, walkers } from './life.js';
 import { boats, ferries } from './landmarks.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
+import { bare, lost } from './bosses.js';
 import { WANT, mySight, nextSight, setSight, settle, theirSight, turn, weather } from './weather.js';
 import { contactStep, hint, known } from './contacts.js';
 import { burning, fell, leaves, light, trees, veil } from './trees.js';
@@ -50,6 +51,7 @@ import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
 import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
+import { give } from './orders.js';
 import './hud.js';
 import { stains } from './wear.js';
 import { craters, dig } from './craters.js';
@@ -76,6 +78,9 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  bare,
+  lost,
+  give,
   SQ,
   deploy,
   lineUp,

@@ -42,8 +42,10 @@ import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
 import { fireStep, veil } from './trees.js';
 import { mates, squadTally } from './squad.js';
+import { orderStep } from './orders.js';
 import { contactStep, known } from './contacts.js';
 import { fortStep } from './fort.js';
+import { bossStep, dieGiant, isGiant } from './bosses.js';
 import { WANT, weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
 import { MAP } from './maps.js';
@@ -120,7 +122,8 @@ function step(dt) {
     if (m !== game.me && m.alive) {
       if (playing) think(m, dt);
     }
-    if (!m.alive && m.die != null && m.die < 3) {
+    if (m.boss && !m.alive && m.die < 3) dieGiant(m, dt);
+    else if (!m.alive && m.die != null && m.die < 3) {
       m.die += dt;
       const k = Math.min(1, m.die / 1.3);
       if (m.K.fixed) m.torso.rotation.x = -0.35 * k;
@@ -208,6 +211,7 @@ function step(dt) {
   }
   if (playing && !S.dead) {
     contactStep(dt);
+    orderStep();
     const h = cast(cam.position, F, 900),
       q = struck(cam.position, F, h, game.me);
     AP.copy(cam.position).addScaledVector(F, Math.max(inC ? 14 : 34, q ? q.t : h.t));
@@ -259,9 +263,10 @@ function step(dt) {
       if (wait && !shot && game.noteTime <= 0) note('Hold the ring on a target to lock');
     }
     if (WANT.mission === 'fort') fortStep(dt);
+    else if (isGiant(WANT.mission)) bossStep(dt, WANT.mission);
     // waves
     const left = foes().length;
-    if (WANT.mission !== 'fort' && !left) {
+    if (WANT.mission === 'waves' && !left) {
       if (S.next <= 0) {
         if (S.wave === WAVES.length && !S.won) {
           S.won = true;
@@ -320,13 +325,15 @@ const finish = w => {
   S.mode = 'end';
   // nobody walks on the spot
   for (const m of mechs) m.v = m.turning = 0;
-  const fort = WANT.mission === 'fort';
+  const fort = WANT.mission === 'fort',
+    waves = WANT.mission === 'waves',
+    giant = S.boss?.m.K.name;
   if (w)
     say(
       'ctl',
       fort
         ? "Fortress is ours. Cracking work, lad. First pint's on me."
-        : MAP.city
+        : MAP.city && waves
           ? "The harbour holds. Cracking work, lad. First pint's on me."
           : "That's all of them. Cracking work, lad. First pint's on me.",
       3,
@@ -339,14 +346,16 @@ const finish = w => {
   letGo();
   $('hud').hidden = true;
   $('end').hidden = false;
-  $('more').hidden = !w || fort;
+  $('more').hidden = !w || !waves;
   $('et').textContent = !w
     ? 'Mech down'
     : fort
       ? 'Fortress taken'
-      : MAP.city
-        ? 'The harbour holds'
-        : 'The line holds';
+      : giant
+        ? `${giant} down`
+        : MAP.city
+          ? 'The harbour holds'
+          : 'The line holds';
   let bw = 0;
   try {
     bw = +localStorage.getItem('sumi-mech-best') || 0;
@@ -356,7 +365,7 @@ const finish = w => {
     clock = `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}`,
     some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   $('res').textContent =
-    `${some(kills + squad, 'enemy', 'enemies')} destroyed in ${clock}${fort ? '' : `, reaching wave ${S.wave}`}.` +
+    `${some(kills + squad, 'enemy', 'enemies')} destroyed in ${clock}${!waves ? '' : `, reaching wave ${S.wave}`}.` +
     // with a squad, the table says it
     (heads && !mates.length ? ` ${heads} by headshot.` : '');
   squadTally();
