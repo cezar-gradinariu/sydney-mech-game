@@ -1,7 +1,7 @@
 // The campaign: the company's money, mechs and pilots, what it has been through, and saving all that. Nothing here
 // draws anything (see base.js), and nothing here knows the story (see tide.js).
 import { clamp } from './core.js';
-import { COMPANY, RIVAL, CM, ENGINE, KIND, MOD, ROLE, SEC, WP } from './balance.js';
+import { COMPANY, CREW, RIVAL, SQUAD, CM, ENGINE, KIND, MOD, ROLE, SEC, WP } from './balance.js';
 import { S, game } from './state.js';
 import { STORY } from './tide.js';
 import { HG, MINE, plate, setMech, unfit } from './hangar.js';
@@ -11,6 +11,7 @@ import { reset, tape } from './waves.js';
 import { deploy, fitted, mates } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { cripple } from './damage.js';
+import { catchUp, freshFaces, heal, inFight, pilot, ready, wounds } from './crew.js';
 
 const KEY = 'sumi-mech-campaign';
 // on: the campaign is what is being played. d: everything that is saved
@@ -42,7 +43,10 @@ const wrong = d => {
 const load = () => {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (d && !wrong(d)) C.d = d;
+    if (d && !wrong(d)) {
+      C.d = d;
+      catchUp();
+    }
   } catch {}
   return !!C.d;
 };
@@ -55,6 +59,7 @@ const restore = text => {
   const no = wrong(d);
   if (no) return no;
   C.d = d;
+  catchUp();
   save();
   return '';
 };
@@ -199,7 +204,11 @@ const costs = () => COMPANY.bank + COMPANY.wage * C.d.pilots.length;
 const pass = days => {
   C.d.day += days;
   pay(-costs() * days, `Wages and the bank, ${days} ${days === 1 ? 'day' : 'days'}`);
-  if (C.d.day >= C.d.fresh) stock();
+  heal();
+  if (C.d.day >= C.d.fresh) {
+    stock();
+    freshFaces();
+  }
 };
 
 /* ---------- a new campaign ---------- */
@@ -214,7 +223,8 @@ const begin = () => {
     flags: {},
     store: {},
     mechs: [],
-    pilots: STORY.crew.map((name, i) => ({ id: i + 1, name, mech: null, in: false })),
+    pilots: [],
+    fallen: [],
     yard: [],
     log: [],
     going: null,
@@ -222,6 +232,8 @@ const begin = () => {
   };
   C.d.mechs = STORY.mechs.map(({ k, role, loan }) => mech(k, { role, ...(loan && { loan: 1 }) }));
   C.d.mine = C.d.mechs[0].id;
+  C.d.pilots = STORY.crew.map(pilot);
+  freshFaces();
   Object.assign(C.d.pilots[0], { mech: C.d.mechs[1].id, in: true });
   stock();
   save();
@@ -270,7 +282,10 @@ const drop = () => {
 const myMech = () => byId(C.d.mine) ?? C.d.mechs[0];
 // pilots who come along, with the mech each of them drives
 const crew = () =>
-  C.d.pilots.filter(p => p.in && byId(p.mech) && p.mech !== C.d.mine).map(p => ({ p, m: byId(p.mech) }));
+  C.d.pilots
+    .filter(p => p.in && ready(p) && byId(p.mech) && p.mech !== C.d.mine)
+    .slice(0, SQUAD.most)
+    .map(p => ({ p, m: byId(p.mech) }));
 
 // the enemy pilots with a name who will be there, and what they have made of you so far
 const greeting = (R, q, r, leaves) => {
@@ -349,7 +364,10 @@ const launch = () => {
   WANT.weather = J.weather || 'clear';
   WANT.time = J.time || 'day';
   game.plan = { kind: J.kind, with: J.with, armour: J.armour, bare: J.bare, foes: rivals(J) };
-  game.team = [...team.map(({ p, m }) => ({ k: m.k, fit: m.fit, name: p.name, m, p })), ...guests(J)];
+  game.team = [
+    ...team.map(({ p, m }) => ({ k: m.k, fit: m.fit, name: p.name, skills: inFight(p), m, p })),
+    ...guests(J),
+  ];
   HG.kind = me.k;
   paste(me.k, me.fit);
   setMech();
@@ -373,7 +391,7 @@ const debrief = how => {
   const { going: J } = C.d,
     won = how !== 'lost' && how !== 'left',
     team = crew(),
-    R = { how, won, id: J.id, n: J.n, lines: [], mechs: [], kills: S.wrecks.length };
+    R = { how, won, id: J.id, n: J.n, lines: [], mechs: [], crew: [], kills: S.wrecks.length };
   const put = (m, f, name) => {
     if (m.loan) return;
     const before = health(m);
@@ -382,6 +400,15 @@ const debrief = how => {
   };
   put(myMech(), game.me, 'You');
   mates.forEach((q, i) => team[i] && put(team[i].m, q.m, q.name));
+  // the pilots, after the mechs: some of them won't be there when you turn round
+  mates.forEach((q, i) => {
+    const t = team[i];
+    if (!t) return;
+    const what = wounds(t.p, !q.m.alive, t.m.loan ? 1 : health(t.m), won);
+    if (what) R.crew.push({ n: t.p.name, look: t.p.look, what });
+  });
+  const abed = game.me.alive ? 0 : CREW.you;
+  if (abed) R.abed = abed;
   const earn = (n, why) => {
     if (!n) return;
     R.lines.push([why, n]);
@@ -403,8 +430,9 @@ const debrief = how => {
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
   remember(R);
   const day = C.d.day;
-  pass(J.days);
-  R.lines.push([`Wages and the bank, days ${day} to ${C.d.day}`, -costs() * J.days]);
+  const spent = costs() * (J.days + abed);
+  pass(J.days + abed);
+  R.lines.push([`Wages and the bank, days ${day} to ${C.d.day}`, -spent]);
   if (!J.job) {
     C.d.done[J.id] = won ? 'won' : 'lost';
     Object.assign(

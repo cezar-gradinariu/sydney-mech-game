@@ -3,7 +3,7 @@ import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
 import { G1, S, foes, game, mechs, note, ours } from './state.js';
-import { HEAD, MOD, SEC, WATER, WP } from './balance.js';
+import { CREW, HEAD, MOD, SEC, WATER, WP } from './balance.js';
 import { scene } from './ink.js';
 import { STEEL, boom, fling, inWater } from './effects.js';
 import { snd } from './sound.js';
@@ -133,6 +133,7 @@ const hurt = (m, sec, d, by, head) => {
     sec = 'CT';
     d *= 0.7;
   }
+  if (m.skills) d *= 1 - m.skills.dodge * CREW.skills.dodge.k;
   // somebody running away remembers who shot at them
   if (m.ai?.flee && by && (by === game.me || (by.ally && S.order.tgt === m))) m.ai.shot = true;
   if (by === game.me) {

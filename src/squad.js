@@ -1,6 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
 import { $, cap, clamp, tmp } from './core.js';
-import { KIND, ROLE, SQUAD, WP } from './balance.js';
+import { CREW, KIND, ROLE, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -87,6 +87,7 @@ const build = (q, i) =>
       ally: i + 1,
       pilot: q.name ?? SQUAD.pilots[i],
       kills: 0,
+      skills: q.skills,
       bonus: quick(k),
       act: lively(k),
       fit: { n: '', ...manner(m.sl) },
@@ -110,6 +111,7 @@ const deploy = () => {
     );
     m.yaw = m.ty = a;
     wakeUp(m);
+    if (m.skills) m.ai.skill = 1 - m.skills.aim * CREW.skills.aim.k;
     pose(m, 0);
   });
   setOrder('with');

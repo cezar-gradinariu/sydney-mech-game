@@ -54,6 +54,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Guarding a bridge or a town, escorting the ferries, searching            | `GUARD`, `CONVOY` and `SEARCH` in `src/balance.js`, `src/guard.js`, `src/convoy.js`, `src/search.js` |
 | The campaign's story: people, missions, talk, endings                    | `src/tide.js`, told in one go in `docs/story.md`                                                     |
 | Enemy pilots with a name: talking, breaking off, being let go            | `RIVAL` in `src/balance.js`, `src/rivals.js`; who they are is in `src/tide.js`                       |
+| The campaign's pilots: skills, wounds, the academy, recruits             | `CREW` in `src/balance.js`, `src/crew.js`                                                            |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
 | The campaign's screens, and everybody's portrait                         | `src/base.js`, `src/faces.js`                                                                        |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
