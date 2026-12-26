@@ -85,3 +85,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-26: giants don't overheat and can't be shoved.** They keep to their own rhythm, so that their attacks can be learned.
 
 **2026-12-26: orders are for the whole squad.** Choosing a pilot first would take two keys and your eyes off the fight. An order ends with a new game, and can't be given while your power is out.
+
+**2026-12-27: a crater's cover is its rim, not its hole.** The ground is drawn from a coarse grid, and digging real holes in it would mean redrawing it at every shell. A ring of earth on top gives the same cover, and only big craters have one worth hiding behind.
+
+**2026-12-27: fuel hurts everybody.** Friendly fire is off because squadmates walk into your shots. A fuel tank stands still and can be seen, so it is a risk you choose, and enemies can be caught by it too.
+
+**2026-12-27: bridges ask for your weight class, not what you carry.** The limit is easy to remember that way: the three heavy mechs break a bridge and the other six don't.

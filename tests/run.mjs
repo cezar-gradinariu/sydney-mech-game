@@ -2157,7 +2157,12 @@ const orders = async () => {
       );
       o.order = g.S.order.what;
       o.lit = document.querySelector('#ordl [aria-pressed=true]').textContent;
-      st(12);
+      // the most enemies they were after at once
+      o.wide = 0;
+      for (let i = 0; i < 12; i++) {
+        st(1);
+        o.wide = Math.max(o.wide, new Set(squad.map(m => m.ai.foe)).size);
+      }
       const t = g.S.order.tgt;
       o.far = squad.map(m => Math.round(m.p.distanceTo(g.me.p)));
       o.moved = squad.map((m, i) => Math.round(m.p.distanceTo(was[i])));
@@ -2190,7 +2195,7 @@ const orders = async () => {
       attack.foes.filter(f => f === attack.tgt).length >= 3 &&
       attack.after === 'with' &&
       Math.max(...back.far) < 90 &&
-      new Set(spread.foes).size === 3 &&
+      spread.wide === 3 &&
       !r.off &&
       !errors.length,
     errors[0] || JSON.stringify(r),
@@ -2375,6 +2380,84 @@ const giant = (kind, place) => async () => {
   check(`${kind}: can be hunted down`, hunt[0] && !errors.length, errors[0] || `${hunt[1]} s`);
 };
 
+// bridges carry so much and no more, fuel goes up, and a big crater stops shots
+const hazards = async () => {
+  const { page, errors } = await open({ url: `${url}#forest` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      st = s => {
+        for (let i = 0; i < s * 30; i++) g.step(1 / 30);
+      },
+      b = g.spans[0],
+      begin = kind => {
+        g.toHangar();
+        g.HG.kind = kind;
+        g.setMech();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+      },
+      cross = kind => {
+        begin(kind);
+        const m = g.me,
+          s = b.secs[0].s0 - 8;
+        m.p.set(b.at[0] + b.dir[0] * s, 0, b.at[1] + b.dir[1] * s);
+        m.p.y = g.terrain(m.p.x, m.p.z);
+        m.yaw = m.ty = g.aim.y = Math.atan2(-b.dir[0], -b.dir[1]);
+        g.keys.KeyW = 1;
+        let low = 99;
+        const end = b.secs.at(-1).s1;
+        for (let i = 0; i < 2400; i++) {
+          g.step(1 / 30);
+          const at = (m.p.x - b.at[0]) * b.dir[0] + (m.p.z - b.at[1]) * b.dir[1];
+          if (at > end + 5 || b.secs.some(k => k.dead)) break;
+          if (at > b.secs[1].s0 && at < b.secs.at(-2).s1) low = Math.min(low, m.p.y);
+        }
+        g.keys.KeyW = 0;
+        st(2);
+        return [b.secs.filter(k => k.dead).length, Math.round(low), m.hp.LL < m.max.LL, m.alive];
+      };
+    // every solid thing is really in the way
+    out.ghosts = g.solids.filter(
+      s => !g.cast({ x: s.x, y: s.y1 + 20, z: s.z }, { x: 0, y: -1, z: 0 }, 60).hit?.s,
+    ).length;
+    out.light = cross('quoll');
+    out.heavy = cross('saltie');
+    begin('currawong');
+    out.mended = b.secs.every(k => !k.dead);
+    // a tank: the one beside it goes too, and so does whoever is close
+    const t = g.tanks[0],
+      foe = g.send('magpie', t.x + 14, t.z);
+    foe.p.set(t.x + 14, g.terrain(t.x + 14, t.z), t.z);
+    const hp = m => Object.values(m.hp).reduce((a, q) => a + q, 0),
+      was = hp(foe);
+    g.me.p.set(t.x + 200, g.terrain(t.x + 200, t.z), t.z);
+    g.hitSolid(t.s, 100, null, g.me);
+    st(2);
+    out.fuel = [g.tanks.filter(q => q.s.dead).length, Math.round(was - hp(foe))];
+    g.draw();
+    // behind its crater, a shot at the legs hits earth, and one at the chest goes over
+    const c = g.craters.reduce((a, q) => (q.r > a.r ? q : a)),
+      shoot = h => g.cast({ x: c.x + 60, y: c.y + h, z: c.z }, { x: -1, y: 0, z: 0 }, 60).t;
+    out.rim = [c.r.toFixed(1), Math.round(shoot(1.5)), Math.round(shoot(9))];
+    begin('currawong');
+    out.again = g.tanks.every(q => !q.s.dead);
+    return out;
+  });
+  await page.screenshot({ path: new URL('hazards.png', shots).pathname });
+  check('nothing solid can be walked or shot through', r.ghosts === 0, `${r.ghosts} ghosts`);
+  check(
+    'a bridge carries a light mech, breaks under a heavy one, and is mended for the next game',
+    r.light[0] === 0 && r.light[1] >= 3 && r.heavy[0] > 0 && r.heavy[2] && r.heavy[3] && r.mended,
+    JSON.stringify([r.light, r.heavy, r.mended]),
+  );
+  check(
+    'fuel tanks set each other off, hurt whoever is near, and leave a crater to hide behind',
+    r.fuel[0] >= 2 && r.fuel[1] > 30 && r.rim[1] < 58 && r.rim[2] >= 60 && r.again && !errors.length,
+    errors[0] || JSON.stringify([r.fuel, r.rim, r.again]),
+  );
+};
+
 // birds, traffic and passers-by clear out at the first shot, and come back with a new game
 const life = place => async () => {
   const { page, errors } = await open({ url: `${url}#${place}` });
@@ -2498,6 +2581,7 @@ const parts = {
   sight,
   extras,
   combat,
+  hazards,
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

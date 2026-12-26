@@ -13,8 +13,13 @@ const mesh = (g, m, p, ry = 0, s, par = scene) => {
   par.add(o);
   return o;
 };
-const solid = (x, z, w, d, ry, y0, y1) =>
-  solids.push({ x, z, w: w / 2, d: d / 2, c: Math.cos(ry), s: Math.sin(ry), y0, y1 });
+// told about every new one: the grid in collision.js, once it has loaded
+const solidMade = { tell: null };
+const solid = (x, z, w, d, ry, y0, y1) => {
+  const s = { x, z, w: w / 2, d: d / 2, c: Math.cos(ry), s: Math.sin(ry), y0, y1 };
+  solids.push(s);
+  solidMade.tell?.(s);
+};
 const block = (m, x, y, z, w, h, d, ry = 0, hit = true, par = scene) => {
   const o = mesh(boxG, m, [x, y + h / 2, z], ry, [w, h, d], par);
   if (hit && par === scene) solid(x, z, w, d, ry, y, y + h);
@@ -84,4 +89,4 @@ const paint = (g, f) => {
   return g;
 };
 
-export { beams, block, boxG, inst, mesh, paint, solid, solids, surf };
+export { beams, block, boxG, inst, mesh, paint, solid, solidMade, solids, surf };

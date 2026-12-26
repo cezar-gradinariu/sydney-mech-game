@@ -1,7 +1,7 @@
 // What explosions leave in the ground: a bowl with a rim, burnt earth round it, and smoke for a while.
 import * as T from 'three';
-import { R1, V, clamp } from './core.js';
-import { BLAST } from './balance.js';
+import { R1, V, clamp, lerp } from './core.js';
+import { BLAST, RIM } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene } from './ink.js';
 import { deckAt, terrain } from './collision.js';
@@ -29,7 +29,7 @@ const bowlG = (() => {
       const a = (i / round) * 6.283,
         // lumpy, and more so towards the rim
         w = 1 + (Math.sin(a * 5 + j) * 0.5 + Math.sin(a * 9 + j * 2.3) * 0.5) * 0.1 * r;
-      p.push(Math.cos(a) * r * w, h * (0.8 + 0.35 * Math.sin(a * 7 + j) * r), Math.sin(a) * r * w);
+      p.push(Math.cos(a) * r * w, h * (0.92 + 0.14 * Math.sin(a * 7 + j) * r), Math.sin(a) * r * w);
       c.push(k, k, k);
       if (j) {
         const q = (j - 1) * round,
@@ -57,6 +57,58 @@ const bowlI = layer(bowlG, ink({ c: C('#ffffff'), vc: 1, id: 0.35, lo: 0.75, hi:
     new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
     ink({ c: C('#2b221d'), lo: 0.8, hi: 0.95, ink: 0.3, soft: 1, scorch: 1 }),
   );
+// a big one throws up a ring of earth tall enough to hide behind
+const steep = r => 1 + clamp((r - RIM.from) / (RIM.full - RIM.from), 0, 1) * RIM.tall,
+  SIDE = [
+    [0.55, 0],
+    [0.84, 0.2],
+    [1, 0.23],
+    [1.22, 0.1],
+    [1.5, 0],
+  ],
+  big = c => c.r > RIM.from;
+// how far the earth stands above the ground here
+const rimAt = (x, z) => {
+  let h = 0;
+  for (const c of craters) {
+    if (!big(c)) continue;
+    const u = Math.hypot(x - c.x, z - c.z) / c.r;
+    if (u < 0.55 || u > 1.5) continue;
+    const i = SIDE.findIndex(q => q[0] >= u) || 1,
+      [a, p] = SIDE[i - 1],
+      [b, q] = SIDE[i];
+    h = Math.max(h, lerp(p, q, (u - a) / (b - a)) * c.r * steep(c.r));
+  }
+  return h;
+};
+// how far along a shot it runs into one, or Infinity
+const rimHit = (o, d, max) => {
+  let t = Infinity;
+  const l = Math.hypot(d.x, d.z);
+  if (l < 0.01) return t;
+  for (const c of craters) {
+    if (!big(c)) continue;
+    const k = ((c.x - o.x) * d.x + (c.z - o.z) * d.z) / (l * l),
+      off = Math.hypot(o.x + d.x * k - c.x, o.z + d.z * k - c.z),
+      R = c.r * 1.5;
+    if (off > R) continue;
+    const w = Math.sqrt(R * R - off * off) / l,
+      from = Math.max(0, k - w),
+      to = Math.min(max, t, k + w),
+      top = c.y + c.r * 0.25 * steep(c.r) + R;
+    if (from > to || Math.min(o.y + d.y * from, o.y + d.y * to) > top) continue;
+    for (let a = from; a <= to; a += 0.8) {
+      const x = o.x + d.x * a,
+        z = o.z + d.z * a,
+        h = rimAt(x, z);
+      if (h > 0.3 && o.y + d.y * a < terrain(x, z) + h) {
+        t = a;
+        break;
+      }
+    }
+  }
+  return t;
+};
 let stale = false;
 const up = V(0, 1, 0),
   n = V(0, 0, 0);
@@ -106,7 +158,7 @@ const craterStep = dt => {
   craters.forEach((c, i) => {
     lay(burntI, i, c, c.burnt, 0.22, 1);
     if (!c.r) return;
-    lay(bowlI, b, c, c.r, 0.1, c.r);
+    lay(bowlI, b, c, c.r, 0.1, c.r * steep(c.r));
     bowlI.setColorAt(b++, c.c);
   });
   burntI.count = craters.length;
@@ -119,4 +171,4 @@ const fillIn = () => {
   stale = true;
 };
 
-export { craterStep, craters, dig, fillIn };
+export { craterStep, craters, dig, fillIn, rimAt, rimHit };

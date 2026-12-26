@@ -1,0 +1,216 @@
+// What a fight does to bridges and fuel tanks, and what they do back.
+import { R1, V, clamp } from './core.js';
+import { FUEL, SPAN } from './balance.js';
+import { game, mechs, note } from './state.js';
+import { MAP } from './maps.js';
+import { sd, terrain } from './geography.js';
+import { enter, leave, near } from './collision.js';
+import { STEEL, boom, emit, fire, fling, smoke, soot, splash } from './effects.js';
+import { hitSolid } from './demolition.js';
+import { blastTrees } from './trees.js';
+import { hurt } from './damage.js';
+import { snd } from './sound.js';
+import { onSpan, showTank, spans, tanks } from './works.js';
+
+/* ---------- bridges ---------- */
+const dropping = [];
+const riders = k =>
+  mechs.filter(m => {
+    if (!m.alive || m.air) return false;
+    const q = onSpan(m.p.x, m.p.z);
+    return q?.k === k && Math.abs(m.p.y - q.y) < 3;
+  });
+const drop = (k, by) => {
+  if (k.dead) return;
+  const on = riders(k);
+  k.dead = true;
+  k.hp = 0;
+  for (const s of k.solids) {
+    s.dead = true;
+    leave(s);
+  }
+  dropping.push({ k, v: 0, r: R1() * 0.25, hit: new Set(on) });
+  const { x, y, z } = k.o.position,
+    deep = y - Math.max(0, terrain(x, z));
+  for (const m of on) {
+    m.air = true;
+    m.vy = -2;
+    for (const s of ['LL', 'RL']) hurt(m, s, clamp(deep * SPAN.fall, SPAN.least, SPAN.worst), by);
+    if (m === game.me) note('The bridge gives way');
+  }
+  for (let i = 0; i < 12; i++) emit(smoke, x + R1() * 12, y + R1() * 3, z + R1() * 12, 7, 1, 2, 1.8, 2.4);
+  fling(k.o.position, 14, 9, 0.5, STEEL);
+  snd.boom(k.o.position, 1);
+  snd.crack(k.o.position);
+};
+const strike = (k, d, by) => {
+  if (!k.dead && (k.hp -= d) <= 0) drop(k, by);
+};
+const spanStep = dt => {
+  for (const b of spans) {
+    if (!b.limit) continue;
+    // too much on any one section, for too long
+    let worst = null;
+    for (const m of mechs) {
+      if (!m.alive || m.air) continue;
+      const q = onSpan(m.p.x, m.p.z);
+      if (q?.k.b !== b || !q.k.hp || Math.abs(m.p.y - q.y) > 3) continue;
+      const t = riders(q.k).reduce((n, o) => n + o.K.t, 0);
+      if (t > b.limit) worst = q.k;
+    }
+    if (worst) {
+      if (!b.strain) {
+        snd.creak(worst.o.position);
+        if (riders(worst).includes(game.me)) note('The bridge is cracking');
+      }
+      b.strain += dt;
+      if (Math.random() < dt * 14)
+        emit(
+          smoke,
+          worst.o.position.x + R1() * 7,
+          worst.o.position.y - 1,
+          worst.o.position.z + R1() * 7,
+          1,
+          -3,
+          0.5,
+          1,
+          0.8,
+        );
+      if (b.strain > SPAN.hold) {
+        b.strain = 0;
+        drop(worst);
+      }
+    } else b.strain = Math.max(0, b.strain - dt);
+    // fair warning
+    const { me } = game,
+      far = Math.hypot(me.p.x - b.at[0], me.p.z - b.at[1]) - (b.secs.at(-1).s1 - b.secs[0].s0) / 2;
+    if (far > 60) b.told = false;
+    else if (!b.told && far < 30 && b.secs.some(k => k.hp > 0)) {
+      b.told = true;
+      note(
+        me.K.t > b.limit
+          ? `The bridge holds ${b.limit} t. You weigh ${me.K.t} t`
+          : `The bridge holds ${b.limit} t. You can cross`,
+      );
+    }
+  }
+  for (let i = dropping.length - 1; i >= 0; i--) {
+    const f = dropping[i],
+      { o } = f.k,
+      { x, z } = o.position,
+      bed = terrain(x, z) + 0.6,
+      wet = sd(x, z) < 0;
+    f.v += 30 * MAP.grav * dt;
+    const was = o.position.y;
+    o.position.y -= f.v * dt;
+    o.rotateX(f.r * dt);
+    o.rotateZ(f.r * 0.6 * dt);
+    if (wet && was > 0 && o.position.y <= 0) {
+      f.v *= 0.35;
+      splash(x, z, 5);
+      snd.deep(o.position);
+    }
+    // whoever is underneath
+    for (const m of mechs)
+      if (
+        m.alive &&
+        !f.hit.has(m) &&
+        Math.hypot(m.p.x - x, m.p.z - z) < f.k.b.half + 4 &&
+        o.position.y < m.p.y + 14 * m.K.sc &&
+        was > m.p.y
+      ) {
+        f.hit.add(m);
+        for (const s of ['CT', 'LT', 'RT']) hurt(m, s, SPAN.crush);
+        if (m === game.me) note('The bridge came down on you');
+      }
+    if (o.position.y > bed) continue;
+    o.position.y = bed;
+    if (!wet)
+      for (let q = 0; q < 8; q++) emit(smoke, x + R1() * 9, bed + 1, z + R1() * 9, 12, 2, 2, 1.8, 2.6);
+    dropping.splice(i, 1);
+  }
+};
+
+/* ---------- fuel ---------- */
+const lit = [];
+// one goes up a moment after another, so a group rolls rather than bangs
+const light = (s, by) => {
+  if (s.dead) return;
+  s.dead = true;
+  lit.push({ s, by, t: 0.04 + (lit.length ? FUEL.chain * (0.6 + Math.random() * 0.8) : 0) });
+};
+const blow = (s, by) => {
+  const t = tanks[s.ref],
+    p = V(t.x, t.y + 2, t.z);
+  showTank(s.ref, false);
+  leave(s);
+  boom(p, FUEL.size);
+  boom(V(t.x, t.y + 9, t.z), FUEL.size * 0.5);
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * 6.283,
+      q = emit(fire, t.x, t.y + 3, t.z, 2, 16 + Math.random() * 14, 1.5, 1.1, 3);
+    q.vx = Math.cos(a) * 14;
+    q.vz = Math.sin(a) * 14;
+    if (i % 2) emit(soot, t.x + R1() * 5, t.y + 6, t.z + R1() * 5, 4, 13, 2.4, 4, 2.4);
+  }
+  fling(p, 22, 24, 0.6, STEEL, 0.5);
+  snd.boom(p, 1.7);
+  game.shake = Math.max(game.shake, clamp(1.2 - p.distanceTo(game.pos) / 150, 0, 1));
+  for (const m of mechs) {
+    const d = Math.hypot(m.p.x - t.x, m.p.z - t.z) - 3 * m.K.sc;
+    if (!m.alive || d > FUEL.reach) continue;
+    const k = 1 - Math.max(0, d) / FUEL.reach;
+    for (const q of ['LL', 'RL', 'LT', 'RT', 'CT']) hurt(m, q, FUEL.dmg * k * (q === 'CT' ? 0.7 : 1), by);
+    m.v *= 0.4;
+    if (m === game.me) {
+      m.heat = Math.min(99, m.heat + FUEL.heat * k);
+      note('Fuel tank. Keep clear of them');
+    }
+  }
+  blastTrees(p, FUEL.trees, 'missile');
+  for (const o of [...near(t.x, t.z)]) {
+    const d = Math.hypot(o.x - t.x, o.z - t.z);
+    if (o !== s && !o.dead && d < FUEL.reach)
+      hitSolid(o, FUEL.walls * (1 - d / FUEL.reach), V(o.x - t.x, 0, o.z - t.z), by);
+  }
+};
+const fuelStep = dt => {
+  for (let i = lit.length - 1; i >= 0; i--)
+    if ((lit[i].t -= dt) <= 0) {
+      const [{ s, by }] = lit.splice(i, 1);
+      blow(s, by);
+    }
+};
+
+const hazardStep = dt => {
+  spanStep(dt);
+  fuelStep(dt);
+};
+// everything as it was, for a new game
+const rebuild = () => {
+  dropping.length = lit.length = 0;
+  for (const b of spans) {
+    b.strain = 0;
+    b.told = false;
+    for (const k of b.secs) {
+      k.hp = k.full;
+      if (!k.dead) continue;
+      k.dead = false;
+      k.o.position.copy(k.home[0]);
+      k.o.quaternion.copy(k.home[1]);
+      for (const s of k.solids) {
+        s.dead = false;
+        enter(s);
+      }
+    }
+  }
+  tanks.forEach((t, i) => {
+    t.s.hp = FUEL.hp;
+    if (!t.s.dead) return;
+    t.s.dead = false;
+    enter(t.s);
+    showTank(i, true);
+  });
+};
+
+export { hazardStep, light as igniteFuel, rebuild, strike };

@@ -497,7 +497,7 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 /* ---------- places ---------- */
 // start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
 // heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
-// fort: where the fortress stands. The shape of the land itself is in src/maps.js
+// fort: where the fortress stands. fuel: groups of tanks. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
     n: 'Sydney Harbour',
@@ -505,6 +505,7 @@ const PLACE = {
     start: [330, 130, 1.02],
     menu: [34, 122],
     edge: 1750,
+    fuel: 12,
     cool: 1,
     grav: 1,
     fort: [-40, 680],
@@ -514,6 +515,12 @@ const PLACE = {
     d: 'Hills of gum trees. They hide you, stop shells, burn and fall. The river flats are deep mud.',
     start: [300, 450],
     edge: 1300,
+    fuel: 10,
+    bridges: [
+      [150, -100],
+      [-420, -100],
+      [620, -100],
+    ],
     cool: 1.05,
     grav: 1,
     trees: 5200,
@@ -527,6 +534,7 @@ const PLACE = {
     d: 'Sand, tablelands and long views. The heat is the enemy: mechs cool slowly here.',
     start: [200, 180],
     edge: 1500,
+    fuel: 12,
     cool: 0.6,
     grav: 1,
     trees: 420,
@@ -540,6 +548,11 @@ const PLACE = {
     d: 'Steep ridges around a valley lake. Climbing is slow, the air is cold, and height wins.',
     start: [-200, 60],
     edge: 1450,
+    fuel: 9,
+    bridges: [
+      [180, -250],
+      [560, -200],
+    ],
     cool: 1.25,
     grav: 1,
     trees: 2600,
@@ -812,6 +825,8 @@ const ORDER = {
     say: 'attack the',
     d: 'Everybody goes for the enemy in your sights, however far, until it is down',
     leash: 700,
+    // seconds they go on looking for one that is out of sight
+    lost: 8,
     wide: 1,
     target: true,
   },
@@ -1214,6 +1229,37 @@ const LIFE = {
 // crater: metres across the bowl, halved, for a missile; bigger blasts dig wider, up to `widest`. craters: how many
 // stay, and for how many seconds each smokes. bits: how many pieces of earth and scrap can lie about, and for how
 // long. rough: share of the usual smoke and sparks on a device that is struggling
+// the rim of a crater is earth you can stand behind. deep: metres across the middle to the rim at which it starts to
+// count, and at which it is as tall as it gets for its size. tall: how much steeper a big one is
+const RIM = { from: 4, full: 9, tall: 0.9 };
+/* ---------- bridges and fuel ---------- */
+// bridges out in the country are in sections `section` metres long, made of timber that takes `timber` damage. More
+// than `limit` tonnes on one section and it breaks after `hold` seconds. Harbour Bridge sections take `steel`. Falling
+// with one costs your legs `fall` a metre, between `least` and `worst`, and having one land on you costs `crush`
+const SPAN = {
+  section: 17,
+  timber: 60,
+  limit: 60,
+  hold: 1.4,
+  steel: 420,
+  fall: 0.6,
+  least: 8,
+  worst: 26,
+  crush: 30,
+};
+// a fuel tank: damage it takes, how far its blast reaches, what it does to each part of a mech, to buildings and to
+// trees, the heat it adds, seconds until the next one goes up, and the least distance between groups
+const FUEL = {
+  hp: 22,
+  size: 4.6,
+  reach: 38,
+  dmg: 30,
+  walls: 90,
+  trees: 60,
+  heat: 45,
+  chain: 0.28,
+  apart: 150,
+};
 const BLAST = { crater: 3.3, widest: 11, craters: 140, smoulder: 14, bits: 900, lie: 45, rough: 0.5 };
 /* ---------- wear ---------- */
 // share of armour left when a section starts to leak, smoke and burn, and the heat that makes a mech steam.
@@ -1307,6 +1353,9 @@ const AMBIENCE = {
 
 export {
   BLAST,
+  FUEL,
+  RIM,
+  SPAN,
   BOSS,
   TRAIL,
   BLIND,

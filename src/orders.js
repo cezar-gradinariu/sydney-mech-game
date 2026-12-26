@@ -50,9 +50,13 @@ const give = what => {
   return true;
 };
 // an attack ends with its target, and they come back to you
-const orderStep = () => {
-  const t = S.order.tgt;
-  if (!ORDER[S.order.what].target || (t?.alive && t.track > 0)) return;
+const orderStep = dt => {
+  const t = S.order.tgt,
+    { lost } = order();
+  if (!order().target) return;
+  // out of sight behind a rock isn't lost yet
+  S.order.gone = t?.track > 0 ? 0 : (S.order.gone || 0) + dt;
+  if (t?.alive && S.order.gone < lost) return;
   set('with');
   if (team().length)
     note(t?.alive ? 'Target lost. Squad is back with you' : 'Target down. Squad is back with you');

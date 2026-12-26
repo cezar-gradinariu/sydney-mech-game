@@ -1,9 +1,11 @@
 // Ground height, and what a shot hits first.
 import * as T from 'three';
-import { clamp, lerp } from './core.js';
-import { BD, BS, sd, terrain } from './geography.js';
-import { solids } from './geometry.js';
-import { DECK, shellMeshes } from './landmarks.js';
+import { clamp } from './core.js';
+import { sd, terrain } from './geography.js';
+import { solidMade, solids } from './geometry.js';
+import { shellMeshes } from './landmarks.js';
+import { onSpan } from './works.js';
+import { rimAt, rimHit } from './craters.js';
 
 /* ---------- finding things in the world ---------- */
 const CELL = 60,
@@ -16,7 +18,7 @@ const cells = (s, f) => {
     for (let j = Math.floor((s.z - r) / CELL); j <= Math.floor((s.z + r) / CELL); j++)
       f(ck(i + 500, j + 500));
 };
-// solids made after loading, such as fortress walls, must be put on the grid too
+// solids made without solid(), such as fortress walls, must be put on the grid by hand
 const enter = s => cells(s, k => (grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s])));
 const leave = s =>
   cells(s, k => {
@@ -25,18 +27,11 @@ const leave = s =>
     if (i >= 0) l.splice(i, 1);
   });
 solids.forEach(enter);
-const deckAt = (x, z) => {
-  const dx = x - BS[0],
-    dz = z - BS[1],
-    s = dx * BD[0] + dz * BD[1],
-    o = -dx * BD[1] + dz * BD[0];
-  if (Math.abs(o) > 23) return null;
-  for (const [a, b, p, q] of DECK) if (s >= a && s <= b) return lerp(p, q, (s - a) / (b - a)) + 2;
-  return null;
-};
+solidMade.tell = enter;
+const deckAt = (x, z) => onSpan(x, z)?.y ?? null;
 const ground = (x, z, y) => {
-  let g = terrain(x, z);
-  const k = DECK.length ? deckAt(x, z) : null;
+  let g = terrain(x, z) + rimAt(x, z);
+  const k = deckAt(x, z);
   if (k !== null && y > k - 7) g = Math.max(g, k);
   for (const s of near(x, z)) {
     if (s.dead || s.deck || s.kind === 'h' || s.y1 > y + 3.6 || s.y1 < g) continue;
@@ -112,6 +107,11 @@ const cast = (o, d, max, deep = false) => {
       }
       break;
     }
+  }
+  const rim = rimHit(o, d, t);
+  if (rim < t) {
+    t = rim;
+    hit = { land: 1 };
   }
   if (shellMeshes.length && (o.y < 95 || d.y < 0)) {
     const b = -(o.x * d.x + o.z * d.z),

@@ -5,6 +5,8 @@ import { MAP } from './maps.js';
 import { G, H, sd } from './geography.js';
 import { C, TINT, ink, scene } from './ink.js';
 import { beams, block, boxG, mesh, solid } from './geometry.js';
+import './landmarks.js';
+import { byBridge, stockFuel } from './works.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
 // boulders match the ground they came from: rusty sandstone, mossy river stone, or bare granite
@@ -45,6 +47,7 @@ if (!MAP.city) {
         s = 4 + Math.pow(rnd(), 2) * 11;
       if (
         sd(x, z) < 12 ||
+        byBridge(x, z, s) ||
         Math.hypot(x - MAP.start[0], z - MAP.start[1]) < 50 ||
         Math.hypot(x - MAP.fort[0], z - MAP.fort[1]) < 150 ||
         Math.hypot(x - MAP.huts[0], z - MAP.huts[1]) < 130
@@ -150,6 +153,7 @@ if (!MAP.city) {
     beams(mInk, l);
   }
 }
+stockFuel();
 const wildStep = t => {
   if (sails) sails.rotation.z = t * 0.7;
 };

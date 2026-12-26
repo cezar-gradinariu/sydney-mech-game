@@ -153,7 +153,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     } else if (h.hit) {
       h.hit.water ? splash(e.x, e.z, 1.6) : chip(e);
       if (h.hit.land) dig(e.x, e.z, 0, 1.5);
-      hitSolid(h.hit.s, D.dmg * k, d);
+      hitSolid(h.hit.s, D.dmg * k, d, m);
       if (h.hit.tree) hitTree(h.hit.tree, D.dmg * k, d, 'laser');
     }
     game.physics?.shot(o, d, t, 16);
@@ -234,7 +234,7 @@ const shotStep = dt => {
         boom(s.p, 1.8);
         waterBlast(s.p, dm * WATER.rail, s.m);
       }
-      hitSolid(h.hit.s, dm, s.d);
+      hitSolid(h.hit.s, dm, s.d, s.m);
       if (h.hit.tree) hitTree(h.hit.tree, dm, s.d, 'shell');
       if (s.rail) blastTrees(s.p, dm * 0.5, 'rail');
       rm = true;
@@ -275,7 +275,7 @@ const shotStep = dt => {
       if (q) {
         hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
         if (s.m === game.me) S.hit = 0.2;
-      } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d);
+      } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d, s.m);
       boom(s.p, 1);
       snd.pop(s.p);
       blastTrees(s.p, s.dmg * 1.5, 'missile');

@@ -11,13 +11,14 @@ import { towers } from './city.js';
 import './wild.js';
 import { birds, cars, flocks, noise, walkers } from './life.js';
 import { boats, ferries } from './landmarks.js';
+import { onSpan, spans, tanks } from './works.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
 import { bare, lost } from './bosses.js';
 import { WANT, mySight, nextSight, setSight, settle, theirSight, turn, weather } from './weather.js';
 import { contactStep, hint, known } from './contacts.js';
 import { burning, fell, leaves, light, trees, veil } from './trees.js';
-import { deckAt, ground } from './collision.js';
+import { cast, deckAt, ground } from './collision.js';
 import { boom } from './effects.js';
 import { falling, hitSolid, kill } from './demolition.js';
 import { ac, master, snd } from './sound.js';
@@ -78,6 +79,10 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  onSpan,
+  cast,
+  spans,
+  tanks,
   bare,
   lost,
   give,

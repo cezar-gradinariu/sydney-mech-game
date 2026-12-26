@@ -7,6 +7,8 @@ import { TREES } from './balance.js';
 import { C, OCHRE, TINT, VIOLET, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { nearB } from './city.js';
+import './wild.js';
+import { byBridge } from './works.js';
 import { blaze, emit, smoke, soot, wood } from './effects.js';
 import { mechs } from './state.js';
 import { snd } from './sound.js';
@@ -168,6 +170,7 @@ if (MAP.city) {
     far = Math.hypot;
   const clear = (x, z, r) =>
     sd(x, z) > 9 &&
+    !byBridge(x, z, r) &&
     far(x - MAP.start[0], z - MAP.start[1]) > 34 &&
     far(x - MAP.fort[0], z - MAP.fort[1]) > 125 &&
     !solids.some(s => far(s.x - x, s.z - z) < r + s.w);
