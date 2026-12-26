@@ -310,11 +310,15 @@ const bayAndFights = async () => {
       return m;
     };
     const fire = (from, to, w, sl, n) => {
+      // guns aim at a leg, which is always under when wading: a chest at the surface can be hit above it.
+      // The armour is thick so that no section is lost, which would waste a hit
+      const at = w === 'missile' ? to.hs[0].w : to.hs.find(h => h.sec === 'LL').w;
+      for (const c in to.hp) to.hp[c] = 1e4;
       const was = total(to);
       for (let i = 0; i < n; i++) {
         for (const c in from.cd) from.cd[c] = 0;
         from.heat = 0;
-        g.fireW(from, w, to.hs[0].w.clone(), to, 1, 0, sl);
+        g.fireW(from, w, at.clone(), to, 1, 0, sl);
         for (let k = 0; k < (w === 'missile' ? 120 : 20); k++) g.shotStep(0.02);
       }
       return Math.round(was - total(to));

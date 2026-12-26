@@ -1,4 +1,5 @@
 // Armour by section, lost limbs, and shots against mechs.
+import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
 import { G1, S, game, mechs, note } from './state.js';
@@ -182,7 +183,8 @@ const vsMech = (o, d, len, owner) => {
 // what a shot meets, given what `cast` found. Water stops nothing at once: a shot carries on under it for
 // a while, so a mech standing in the harbour can still be hit, only more softly
 const struck = (o, d, h, owner) => {
-  const q = vsMech(o, d, h.hit?.water ? h.t + WATER.reach : h.t, owner);
+  // a flat shot goes a long way under before it gets to a leg, so only the bed, land or a wall stops it
+  const q = vsMech(o, d, h.hit?.water ? cast(o, d, h.t + WATER.reach, true).t : h.t, owner);
   if (q) q.wet = o.y + d.y * q.t < 0;
   return q;
 };

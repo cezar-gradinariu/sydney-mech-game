@@ -274,7 +274,7 @@ const JET = { lift: 58, top: 21, kick: 9, fall: 34 };
 const HEAT = { cool: 7.5, wet: 15, max: 100, off: 3.5, after: 96 };
 // how far below the surface a mech counts as wading, how far shots carry under water, and the share of
 // damage left by then. An explosion in the water reaches everyone wading within `blast` metres
-const WATER = { depth: -2, reach: 60, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
+const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
 const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
 // seconds to lock on, and how fast a lock fades
