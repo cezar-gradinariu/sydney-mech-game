@@ -8,7 +8,7 @@ import { terrain } from './collision.js';
 import { mk, pose } from './mechs.js';
 import { WHO, hush } from './radio.js';
 import { reset } from './waves.js';
-import { drop, letGo, setPause } from './controls.js';
+import { drop, letGo, setPause, showKeys } from './controls.js';
 import { buildBay, openBay, paintRack } from './bay.js';
 
 /* ---------- hangar: three machines, each with its own mounts and weight limit ---------- */
@@ -131,7 +131,7 @@ const toHangar = () => {
   $('note').style.opacity = $('place').style.opacity = 0;
   $('hud').hidden = $('end').hidden = true;
   $('start').hidden = $('kana').hidden = $('cred').hidden = false;
-  $('keys').hidden = true;
+  showKeys(false);
   S.keep = 0;
   $('go').textContent = 'Power up';
   paintHangar();
@@ -151,10 +151,6 @@ $('std').onclick = () => {
   setMech();
   paintHangar();
   buildBay();
-};
-$('kb').onclick = () => {
-  $('keys').hidden = !$('keys').hidden;
-  $('kb').setAttribute('aria-expanded', !$('keys').hidden);
 };
 $('hang').onclick = $('chg').onclick = () => {
   toHangar();

@@ -1,9 +1,10 @@
 // Spawning waves, repairs and starting over.
 import { G1, S, aim, game, mechs, title } from './state.js';
-import { ENDLESS, GAP, PILOT, REPAIR, SEC, START, WAVES } from './balance.js';
+import { ATTACK, ENDLESS, GAP, PILOT, REPAIR, SEC, START, WAVES } from './balance.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
 import { free, mk, pose } from './mechs.js';
+import { music } from './music.js';
 import { say } from './radio.js';
 import { bits } from './damage.js';
 import { beamsL, msl, shots } from './weapons.js';
@@ -26,6 +27,29 @@ const place = (m, x, z) => {
   }
   m.p.set(x, ground(x, z, 60), z);
 };
+// compass points clockwise from north, which is up on the map
+const COMPASS = [
+  ['north', '北'],
+  ['north-east', '北東'],
+  ['east', '東'],
+  ['south-east', '南東'],
+  ['south', '南'],
+  ['south-west', '南西'],
+  ['west', '西'],
+  ['north-west', '北西'],
+];
+const spot = (dir, dist) => [game.pos.x + Math.sin(dir) * dist, game.pos.z - Math.cos(dir) * dist];
+const inside = ([x, z]) => Math.hypot(x + 50, z - 100) < ATTACK.edge;
+let came = -1;
+// one side, or two that are well apart. Never the same main side twice running, and never off the map
+const sides = split => {
+  const ok = COMPASS.map((_, i) => i).filter(i => inside(spot((i * Math.PI) / 4, ATTACK.far))),
+    pick = l => l[(Math.random() * l.length) | 0];
+  const a = pick(ok.filter(i => i !== came)) ?? pick(ok) ?? 0,
+    b = split ? pick(ok.filter(i => Math.abs(((i - a + 12) % 8) - 4) >= 2)) : null;
+  came = a;
+  return b == null ? [a] : [a, b];
+};
 const startWave = () => {
   S.wave++;
   const w = WAVES[(S.wave - 1) % WAVES.length],
@@ -38,11 +62,14 @@ const startWave = () => {
   const f = [...w.f];
   for (let i = 0; i < Math.min(ENDLESS.maxExtra, Math.ceil(extra / ENDLESS.wavesPerMech)); i++)
     f.push(ENDLESS.extra[i % ENDLESS.extra.length]);
+  const from = sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
+  S.from = from.map(i => COMPASS[i][0]);
   f.forEach((k, i) => {
     const m = mk(k),
-      q = w.s[i % w.s.length];
+      dir = (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
+      q = spot(dir, ATTACK.near + Math.random() * (ATTACK.far - ATTACK.near));
     mechs.push(m);
-    place(m, q[0] + (i > 2 ? 40 : 0), q[1]);
+    place(m, q[0], q[1]);
     for (const s of SEC) m.hp[s] = m.max[s] *= 1 + extra * ENDLESS.armour;
     m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
     m.ai = {
@@ -61,15 +88,20 @@ const startWave = () => {
     m.cd.cannon = PILOT.first.cannon;
     pose(m, 0);
   });
-  title(`<span lang="ja">${w.ja}</span>`, `Wave ${S.wave}: ${w.at}`);
+  title(
+    `<span lang="ja">${from.map(i => COMPASS[i][1]).join('と')}より敵襲</span>`,
+    `Wave ${S.wave}: from the ${S.from.join(' and the ')}`,
+  );
+  if (music && S.wave > 1) music.turn = true;
   snd.gong();
+  say('ctl', S.wave <= WAVES.length ? w.call : 'More of them. Here we go again.', 2, 'wave', 1, 12);
   say(
     'ctl',
-    S.wave <= WAVES.length ? w.call : `More of them ${w.where}. Here we go again.`,
+    from.length > 1 ? "They've split up. Watch yer back, lad." : `They're coming from the ${S.from[0]}.`,
     2,
-    'wave',
+    'from',
     1,
-    12,
+    16,
   );
 };
 const repair = k => {

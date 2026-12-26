@@ -1,7 +1,8 @@
 // Keyboard, mouse, touch, pause and the buttons.
 import { $, clamp } from './core.js';
-import { S, aim, btn, game, keys } from './state.js';
-import { GAP, REPAIR } from './balance.js';
+import { S, aim, btn, game, keys, note } from './state.js';
+import { GAP, REPAIR, WP } from './balance.js';
+import { cam } from './ink.js';
 import { ac, master, sound } from './sound.js';
 import { music, startMusic } from './music.js';
 import { VO, hush, say } from './radio.js';
@@ -31,11 +32,15 @@ const drop = () => {
     document.pointerLockElement && document.exitPointerLock();
   } catch {}
 };
+const showKeys = v => {
+  $('keys').hidden = !v;
+  for (const b of document.querySelectorAll('.kbd')) b.setAttribute('aria-expanded', v);
+};
 const setPause = v => {
   game.paused = v;
   $('pause').textContent = v ? 'Resume' : 'Pause';
   $('hang').hidden = !v;
-  $('keys').hidden = !v;
+  showKeys(v);
   if (v) {
     letGo();
     drop();
@@ -65,6 +70,16 @@ const setView = () => {
   S.cock = !S.cock;
   game.cameraReady = false;
 };
+// the longest reach among working weapons decides how far you can zoom
+const maxZoom = () => {
+  const m = game.me;
+  return Math.max(1, ...m.K.slots.filter(s => m.hp[s] > 0).map(s => WP[m.sl[s]].zoom || 1));
+};
+const setZoom = z => {
+  const top = maxZoom();
+  if (top < 2 && z > 1) note('These weapons are too short-ranged to zoom');
+  game.zoom = clamp(z, 1, top);
+};
 const letGo = () => {
   for (const k in keys) keys[k] = 0;
   for (const k in btn) btn[k] = 0;
@@ -76,8 +91,28 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   keys[e.code] = 1;
   if (e.code === 'KeyV') setView();
+  if (e.code === 'KeyZ') setZoom(game.zoom >= maxZoom() && game.zoom > 1 ? 1 : game.zoom + 1);
   if (e.code === 'KeyP') setPause(!game.paused);
 });
+// these two work on every screen
+addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'KeyM') setMute(!game.muted);
+  if (e.code === 'KeyH') showKeys($('keys').hidden);
+});
+let turned = 0;
+addEventListener(
+  'wheel',
+  e => {
+    if (S.mode !== 'play' || game.paused) return;
+    // trackpads send many small turns, so wait for a real one
+    turned = Math.sign(e.deltaY) === Math.sign(turned) ? turned + e.deltaY : e.deltaY;
+    if (Math.abs(turned) < 60) return;
+    setZoom(game.zoom - Math.sign(turned));
+    turned = 0;
+  },
+  { passive: true },
+);
 addEventListener('keyup', e => {
   keys[e.code] = 0;
   if (e.code === 'Space' && S.mode === 'play') e.preventDefault();
@@ -97,7 +132,7 @@ const cur = { x: 0, y: 0, on: false };
 document.addEventListener('mousemove', e => {
   if (S.mode !== 'play' || game.paused || game.look || game.stick || matchMedia('(pointer:coarse)').matches)
     return;
-  const k = 0.0021;
+  const k = 0.0021 / cam.zoom;
   aim.y -= clamp(e.movementX, -120, 120) * k;
   aim.p = clamp(aim.p - clamp(e.movementY, -120, 120) * k, -0.75, 0.9);
   cur.x = (e.clientX / innerWidth) * 2 - 1;
@@ -129,8 +164,8 @@ cv.addEventListener('pointermove', e => {
     game.stick.dx = clamp((e.clientX - game.stick.x) / 65, -1, 1);
     game.stick.dy = clamp((e.clientY - game.stick.y) / 65, -1, 1);
   } else if (game.look?.id === e.pointerId) {
-    aim.y -= (e.clientX - game.look.x) * 0.0062;
-    aim.p = clamp(aim.p - (e.clientY - game.look.y) * 0.005, -0.75, 0.9);
+    aim.y -= ((e.clientX - game.look.x) * 0.0062) / cam.zoom;
+    aim.p = clamp(aim.p - ((e.clientY - game.look.y) * 0.005) / cam.zoom, -0.75, 0.9);
     game.look.x = e.clientX;
     game.look.y = e.clientY;
   }
@@ -183,14 +218,35 @@ $('view').onclick = () => {
   $('view').blur();
   setView();
 };
-$('snd').onclick = () => {
-  $('snd').blur();
-  game.muted = !game.muted;
-  $('snd').textContent = game.muted ? 'Muted' : 'Sound';
-  $('snd').setAttribute('aria-pressed', !game.muted);
-  if (game.muted && VO.cur) hush();
-  if (master) master.gain.value = game.muted ? 0 : 0.6;
+$('zoom').onclick = () => {
+  $('zoom').blur();
+  setZoom(game.zoom >= maxZoom() && game.zoom > 1 ? 1 : game.zoom + 1);
+};
+const setMute = v => {
+  game.muted = v;
+  try {
+    localStorage.setItem('sumi-mech-muted', v ? 'yes' : 'no');
+  } catch {}
+  for (const b of document.querySelectorAll('.mute')) {
+    b.firstChild.data = v ? 'Muted' : 'Mute';
+    b.setAttribute('aria-pressed', v);
+  }
+  if (v && VO.cur) hush();
+  if (master) master.gain.value = v ? 0 : 0.6;
   music?.vol();
 };
+for (const b of document.querySelectorAll('.mute'))
+  b.onclick = () => {
+    b.blur();
+    setMute(!game.muted);
+  };
+for (const b of document.querySelectorAll('.kbd'))
+  b.onclick = () => {
+    b.blur();
+    showKeys($('keys').hidden);
+  };
+try {
+  if (localStorage.getItem('sumi-mech-muted') === 'yes') setMute(true);
+} catch {}
 
-export { cur, drop, letGo, setPause, setView };
+export { cur, drop, letGo, maxZoom, setMute, setPause, setView, setZoom, showKeys };

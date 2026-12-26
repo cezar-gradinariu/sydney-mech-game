@@ -1,7 +1,7 @@
 // Map, armour, heat, target and weapon readouts.
 import { $, clamp, tmp, wrap } from './core.js';
 import { S, aim, game, mechs } from './state.js';
-import { WP } from './balance.js';
+import { WAVES, WP } from './balance.js';
 import { BA, BB, GREEN, LANDS } from './geography.js';
 import { cam } from './ink.js';
 import { towers } from './city.js';
@@ -69,6 +69,8 @@ const hud = dt => {
   $('lock').setAttribute('stroke-dasharray', `${S.lock * 100} 200`);
   const a = wrap(aim.y - game.me.yaw);
   $('legs').setAttribute('transform', `rotate(${a * 57.3})`);
+  $('zm').textContent = game.zoom > 1 ? `${game.zoom}×` : '';
+  $('scope').style.opacity = clamp((cam.zoom - 1) * 1.4, 0, 1);
   const t = S.tgt;
   cam.updateMatrixWorld();
   if (t?.alive) {
@@ -110,7 +112,9 @@ const hud = dt => {
   $('fuel').style.transform = `scaleX(${game.me.fuel})`;
   if ((game.hudTime -= dt) < 0) {
     game.hudTime = 0.12;
-    $('wv').textContent = S.wave ? `Wave ${S.wave}${S.wave <= 5 ? ' of 5' : ''}` : 'Drop complete';
+    $('wv').textContent = S.wave
+      ? `Wave ${S.wave}${S.wave <= WAVES.length ? ` of ${WAVES.length}` : ''}`
+      : 'Drop complete';
     $('lf').textContent = alive.length
       ? `${alive.length} hostile${alive.length > 1 ? 's' : ''}, nearest ${Math.round(nd)} m`
       : S.wave

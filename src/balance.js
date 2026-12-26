@@ -123,6 +123,7 @@ const WP = {
     cd: 1.5,
     heat: 5.5,
     bw: 0.55,
+    zoom: 2,
     d: 'Light laser, 3 t. Small, dead accurate at any range.',
   },
   missile: {
@@ -135,6 +136,7 @@ const WP = {
     dmg: 6.5,
     cd: 6,
     heat: 15,
+    zoom: 2,
     d: 'Missiles, 7 t. Ten homing shots once locked. Poor inside 40 metres.',
   },
   laser: {
@@ -146,6 +148,7 @@ const WP = {
     dmg: 32,
     cd: 2.4,
     heat: 17,
+    zoom: 2,
     d: 'Heavy laser, 8 t. A hard, exact hit that runs very hot.',
   },
   cannon: {
@@ -159,6 +162,7 @@ const WP = {
     heat: 2.3,
     sp: 0.002,
     v: 430,
+    zoom: 2,
     d: 'Autocannon, 8 t. Steady fire at any range.',
   },
   flak: {
@@ -186,6 +190,7 @@ const WP = {
     dmg: 6.5,
     cd: 8,
     heat: 24,
+    zoom: 2,
     d: 'Missile storm, 12 t. Eighteen homing shots, slow to reload. Poor inside 40 metres.',
   },
   rail: {
@@ -198,72 +203,28 @@ const WP = {
     heat: 9,
     v: 950,
     rail: 1,
+    zoom: 3,
     d: 'Rail cannon, 15 t. One enormous shot every four and a half seconds.',
   },
 };
 const START = [330, 0, 130, 1.02];
-// `call` opens the wave on the radio, and `where` is used when it comes round again. Both must be recorded.
+// `call` opens the wave on the radio, so it must be recorded
 const WAVES = [
+  { call: 'Wave one. Two Magpies. Easy pickings.', f: ['magpie', 'magpie'] },
+  { call: 'Wave two. One Goanna and two Magpies. Watch for missiles.', f: ['goanna', 'magpie', 'magpie'] },
+  { call: 'Wave three. Two Goannas and a Magpie. Watch yersel.', f: ['goanna', 'goanna', 'magpie'] },
   {
-    at: 'Opera House',
-    ja: 'オペラハウス',
-    call: 'Wave one. Two Magpies at the Opera House. Easy pickings.',
-    where: 'at the Opera House',
-    f: ['magpie', 'magpie'],
-    s: [
-      [40, -190],
-      [-140, 60],
-    ],
-  },
-  {
-    at: 'Circular Quay',
-    ja: 'サーキュラー・キー',
-    call: 'Wave two. One Goanna and two Magpies, doon at the Quay. Watch for missiles.',
-    where: 'doon at the Quay',
-    f: ['goanna', 'magpie', 'magpie'],
-    s: [
-      [-330, 330],
-      [-250, 440],
-      [-200, 220],
-    ],
-  },
-  {
-    at: 'Harbour Bridge',
-    ja: 'ハーバーブリッジ',
-    call: 'Wave three. Two Goannas and a Magpie at the bridge. Watch yersel.',
-    where: 'at the bridge',
-    f: ['goanna', 'goanna', 'magpie'],
-    s: [
-      [-440, -420],
-      [-350, -560],
-      [-260, -330],
-    ],
-  },
-  {
-    at: 'The city',
-    ja: 'シドニー中心街',
-    call: "Wave four. There's a Cassowary in the city. Big ugly brute. Get in close and finish it.",
-    where: 'in the city',
+    call: "Wave four. There's a Cassowary coming. Big ugly brute. Get in close and finish it.",
     f: ['cassowary', 'magpie', 'magpie'],
-    s: [
-      [-420, 760],
-      [-300, 640],
-      [-560, 700],
-    ],
   },
   {
-    at: 'Botanic Garden',
-    ja: '植物園',
-    call: 'Last wave. Two Cassowaries and a Goanna in the Gardens. This is it, lad.',
-    where: 'in the Gardens',
+    call: 'Last wave. Two Cassowaries and a Goanna. This is it, lad.',
     f: ['cassowary', 'cassowary', 'goanna'],
-    s: [
-      [340, 620],
-      [180, 560],
-      [480, 520],
-    ],
   },
 ];
+// each wave picks a direction. How far away they start, how wide they spread (radians), the edge of the
+// map they must stay inside, and from which wave, and how often, they split and come from two sides
+const ATTACK = { near: 420, far: 560, spread: 0.32, edge: 1600, splitFrom: 3, split: 0.45 };
 // after the last wave they come round again, a little harder each time
 const ENDLESS = { armour: 0.08, wavesPerMech: 2, maxExtra: 3, extra: ['magpie', 'goanna'] };
 // seconds before the first wave, between waves, and after choosing to keep fighting
@@ -320,6 +281,7 @@ const RNG = {
 
 export {
   ARMOUR,
+  ATTACK,
   BUILDING,
   ENDLESS,
   GAP,

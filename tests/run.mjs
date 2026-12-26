@@ -89,7 +89,7 @@ const open = async (options = {}) => {
   return { page, errors };
 };
 
-try {
+const bayAndFights = async () => {
   const { page, errors } = await open();
   await page.waitForFunction('__g.phy', null, { timeout: 60000 });
   check('game starts, physics loads', true);
@@ -136,6 +136,82 @@ try {
 
   const wet = await page.evaluate(() => __g.TREE.L.filter(t => __g.sd(t[0], t[2]) < 4).length);
   check('no tree stands in the water', wet === 0, `${wet} wet`);
+
+  // where forty waves come from: always inside the map, never close, never twice from the same side
+  const sides = await page.evaluate(() => {
+    const g = __g,
+      seen = new Set(),
+      bad = [];
+    let last = null,
+      split = 0;
+    g.reset();
+    for (let i = 0; i < 40; i++) {
+      for (const m of g.mechs) if (m !== g.me) m.alive = false;
+      g.startWave();
+      const [a, b] = g.S.from;
+      if (a === last) bad.push(`${a} twice`);
+      if (b) split++;
+      if (b && g.S.wave < 3) bad.push('split too early');
+      last = a;
+      seen.add(a);
+      for (const m of g.mechs)
+        if (m !== g.me) {
+          const d = Math.hypot(m.p.x - g.me.p.x, m.p.z - g.me.p.z);
+          if (d < 250 || Math.hypot(m.p.x + 50, m.p.z - 100) > 1750) bad.push(`${m.K.name} at ${d | 0} m`);
+        }
+    }
+    g.reset();
+    return { bad, seen: seen.size, split };
+  });
+  check(
+    'waves come from changing directions',
+    !sides.bad.length && sides.seen >= 5 && sides.split > 0,
+    sides.bad[0] || `${sides.seen} directions, ${sides.split} splits`,
+  );
+
+  // zoom depends on the weapons, and mute and the key list work everywhere
+  const zoom = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    for (const [name, lo] of Object.entries({
+      rail: { RA: 'rail', LA: 'none', LT: 'none', RT: 'none' },
+      laser: { RA: 'laser', LA: 'none', LT: 'none', RT: 'none' },
+      flak: { RA: 'flak', LA: 'none', LT: 'none', RT: 'none' },
+    })) {
+      g.toHangar();
+      g.HG.kind = 'bunyip';
+      g.HG.lo.bunyip = lo;
+      g.setMech();
+      g.paintHangar();
+      document.getElementById('go').click();
+      for (let i = 0; i < 4; i++) g.setZoom(g.zoom + 1);
+      for (let i = 0; i < 40; i++) g.step(0.033);
+      out[name] = g.cam.zoom;
+    }
+    g.setZoom(1);
+    g.HG.lo.bunyip = { ...g.KIND.bunyip.def };
+    g.toHangar();
+    g.HG.kind = 'currawong';
+    g.setMech();
+    g.paintHangar();
+    return out;
+  });
+  check(
+    'zoom suits the weapons',
+    zoom.rail === 3 && zoom.laser === 2 && zoom.flak === 1,
+    JSON.stringify(zoom),
+  );
+  const shown = () => page.evaluate(() => [__g.muted, !document.getElementById('keys').hidden].join());
+  const states = [await shown()];
+  for (const k of ['m', 'h', 'm', 'h']) {
+    await page.keyboard.press(k);
+    states.push(await shown());
+  }
+  check(
+    'M mutes and H shows the keys',
+    states.join(' ') === 'false,false true,false true,true false,true false,false',
+    states.join(' '),
+  );
 
   const over = await page.evaluate(() => {
     const g = __g;
@@ -233,6 +309,9 @@ try {
         need.push(`${n}'s doon. ${k}`);
     }
     need.push('Radio check. Harbour Control here. Loud and clear, lad.', 'Ha! You dropped a building on it!');
+    for (const d of 'north,north-east,east,south-east,south,south-west,west,north-west'.split(','))
+      need.push(`They're coming from the ${d}.`);
+    need.push("They've split up. Watch yer back, lad.");
     for (const n of ['Wagtail', 'Currawong', 'Bunyip'])
       need.push(
         `${n}, this is Harbour Control. Weapons free. Give them what for, lad.`,
@@ -244,7 +323,9 @@ try {
   const tape = await page.evaluate(async () => (await fetch('assets/radio.mp3')).ok);
   check('radio.mp3 is where the game looks', tape);
   check('no errors on the page', !errors.length, errors.join(' | '));
+};
 
+const music = async () => {
   // a busy page makes beats arrive late and in a bunch, which must not upset the music
   const stall = await open();
   await stall.page.click('#go');
@@ -252,6 +333,20 @@ try {
   // the busiest score: calm music has too few beats to collide
   await stall.page.evaluate(() => (__g.music.want = 2));
   await stall.page.waitForFunction('__g.music.level() === 2', null, { timeout: 30000 });
+  const pieces = await stall.page.evaluate(async () => {
+    const heard = [__g.music.piece()];
+    for (let i = 0; i < 4; i++) {
+      __g.music.turn = true;
+      for (let n = 0; n < 80 && __g.music.turn; n++) await new Promise(r => setTimeout(r, 50));
+      heard.push(__g.music.piece());
+    }
+    return heard;
+  });
+  check(
+    'the music changes, never to the same piece',
+    pieces.every((p, i) => !i || p !== pieces[i - 1]),
+    pieces.join(', '),
+  );
   const beats = await stall.page.evaluate(async () => {
     const ctx = __g.music.N.getContext(),
       from = ctx.currentTime;
@@ -267,7 +362,9 @@ try {
     beats > 1 && !stall.errors.length,
     stall.errors[0] || `${beats.toFixed(1)} s of music`,
   );
+};
 
+const fullGame = async () => {
   // a whole game with the radio on: five waves with real weapons, winning, endless waves, then losing
   const full = await open();
   await full.page.waitForFunction('__g.phy', null, { timeout: 60000 });
@@ -344,7 +441,7 @@ try {
   check('losing ends the game', game.lost === 'end: Mech down', game.lost);
   const said = t => game.heard.filter(h => t.test(h)).length;
   const lines = {
-    'wave openings': [said(/^(Wave|Last wave|More of them)/), 10],
+    'wave openings': [said(/^(Wave|Last wave|More of them)/), 6],
     'missile warnings': [game.warnings, 3],
     'tower remarks': [said(/daft beggar|Mind the city|yer wages|another view/), 4],
     'win and loss': [said(/^The harbour holds|is doon\. I say again/), 2],
@@ -357,7 +454,9 @@ try {
   );
   check('everything said is recorded', !game.missing.length, game.missing.slice(0, 3).join(' | '));
   check('no errors in the full game', !full.errors.length, full.errors.join(' | '));
+};
 
+const bare = async () => {
   // without the optional libraries the game must still play
   const bare = await open({ noLibs: true });
   await bare.page.click('#go');
@@ -368,7 +467,9 @@ try {
     return !g.phy && g.S.mode === 'play';
   });
   check('still plays without physics or music', plain && !bare.errors.length, bare.errors.join(' | '));
+};
 
+const single = async () => {
   // the packed game, opened straight from disk with the network cut off
   const single = await open({ url: (await build()).href, offline: true });
   await single.page.waitForFunction('__g.phy', null, { timeout: 60000 });
@@ -396,7 +497,9 @@ try {
     single.errors[0] ||
       `${alone.kills} kills, ${alone.chunks} chunks, radio ${alone.tape ? 'loaded' : 'missing'}`,
   );
+};
 
+const phone = async () => {
   const phone = await open({
     context: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
   });
@@ -408,8 +511,18 @@ try {
   await phone.page.screenshot({ path: new URL('phone.png', shots).pathname });
   const wide = await phone.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check('fits a phone screen', wide <= 0 && !phone.errors.length);
-} catch (e) {
-  check('tests ran to the end', false, e.message);
+};
+
+// the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
+const parts = { bayAndFights, music, fullGame, bare, single, phone };
+const wanted = process.argv.slice(2);
+const queue = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));
+const worker = async () => {
+  for (let next; (next = queue.shift());)
+    await next[1]().catch(e => check(`${next[0]} ran to the end`, false, e.message));
+};
+try {
+  await Promise.all([worker(), worker(), worker()]);
 } finally {
   await browser.close();
   server.close();

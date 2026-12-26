@@ -16,7 +16,7 @@ import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
 import { repair, startWave } from './waves.js';
 import { cock } from './cockpit.js';
-import { cur, drop, letGo } from './controls.js';
+import { cur, drop, letGo, maxZoom } from './controls.js';
 import { bayStep } from './bay.js';
 import { think } from './enemies.js';
 import { hud } from './hud.js';
@@ -27,8 +27,18 @@ const camP = V(0, 0, 0),
 const hd = V(0, 0, 0);
 const aimDir = () =>
   F.set(-Math.sin(aim.y) * Math.cos(aim.p), Math.sin(aim.p), -Math.cos(aim.y) * Math.cos(aim.p));
+// only while fighting: the bay, the menu and the end screen always use the plain view
+const zoomStep = dt => {
+  if (S.mode !== 'play' || S.dead) game.zoom = 1;
+  else if (game.zoom > 1) game.zoom = Math.min(game.zoom, maxZoom());
+  if (cam.zoom === game.zoom) return;
+  cam.zoom = S.mode === 'play' && !mdev ? lerp(cam.zoom, game.zoom, 1 - Math.exp(-dt * 14)) : game.zoom;
+  if (Math.abs(cam.zoom - game.zoom) < 0.01) cam.zoom = game.zoom;
+  cam.updateProjectionMatrix();
+};
 function step(dt) {
   game.time += dt;
+  zoomStep(dt);
   if (S.mode === 'bay') {
     U.uT.value = game.time;
     bayStep(dt);
@@ -49,8 +59,12 @@ function step(dt) {
       aim.y -= e(cur.x) * 1.7 * dt;
       aim.p = clamp(aim.p - e(cur.y) * 0.8 * dt, -0.75, 0.9);
     }
-    aim.y += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 1.4 * dt;
-    aim.p = clamp(aim.p + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 0.8 * dt, -0.75, 0.9);
+    aim.y += (((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 1.4 * dt) / cam.zoom;
+    aim.p = clamp(
+      aim.p + (((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 0.8 * dt) / cam.zoom,
+      -0.75,
+      0.9,
+    );
     const off = game.me.off > 0;
     const r = move(game.me, off ? 0 : th, off ? 0 : tu, !off && (keys.Space || btn.jump), dt);
     aim.y += r.dy;
