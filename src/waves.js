@@ -1,6 +1,6 @@
 // Spawning waves, repairs and starting over.
-import { G1, S, aim, foes, game, mechs, ours, title } from './state.js';
-import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
+import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
+import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC } from './balance.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
@@ -14,9 +14,8 @@ import { fillIn } from './craters.js';
 import { clods } from './effects.js';
 import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
-import { clearFort } from './fort.js';
+import { clearMissions, lines, mission } from './missions.js';
 import { rebuild } from './hazards.js';
-import { clearBoss } from './bosses.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
 
@@ -95,9 +94,10 @@ const send = (kind, x, z, armour = 1) => {
 };
 const startWave = () => {
   S.wave++;
-  const alt = WAVES[(S.wave - 1) % WAVES.length],
+  const plan = lines(),
+    alt = plan[(S.wave - 1) % plan.length],
     w = alt[(Math.random() * alt.length) | 0],
-    extra = Math.max(0, S.wave - WAVES.length);
+    extra = Math.max(0, S.wave - plan.length);
   for (let i = mechs.length - 1; i > 0; i--)
     if (!mechs[i].alive) {
       free(mechs[i]);
@@ -124,7 +124,7 @@ const startWave = () => {
   snd.horn();
   say(
     'ctl',
-    S.wave <= WAVES.length ? (more ? CROWD[S.wave - 1] : w.call) : 'More of them. Here we go again.',
+    S.wave <= plan.length ? (more ? CROWD[S.wave - 1] : w.call) : 'More of them. Here we go again.',
     2,
     'wave',
     1,
@@ -140,7 +140,7 @@ const startWave = () => {
   );
 };
 // everybody on your side who is still standing
-const repair = k => mechs.forEach(m => ours(m) && m.alive && patch(m, k));
+const repair = k => mechs.forEach(m => ours(m) && !m.ship && m.alive && patch(m, k));
 const patch = (me, k) => {
   for (const s of SEC)
     me.hp[s] = Math.min(me.max[s], Math.max(me.hp[s] + me.max[s] * k, me.max[s] * REPAIR.least));
@@ -179,6 +179,7 @@ const reset = () => {
     lock: 0,
     tgt: null,
     won: false,
+    failed: false,
     fin: 0,
   });
   turn(true);
@@ -186,8 +187,7 @@ const reset = () => {
   setSight('plain');
   Object.assign(G1, { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 });
   skulls();
-  clearFort();
-  clearBoss();
+  clearMissions();
   rebuild();
   calm();
   game.me.alive = true;
@@ -195,7 +195,7 @@ const reset = () => {
   game.me.root.rotation.set(0, 0, 0);
   repair(1);
   for (const s of SEC) game.me.hp[s] = game.me.max[s];
-  const [x, z, yaw] = MAP.start;
+  const [x, z, yaw] = mission().start ?? MAP.start;
   game.pos.set(x, terrain(x, z), z);
   game.me.yaw = game.me.ty = aim.y = yaw ?? Math.atan2(x - MAP.fort[0], z - MAP.fort[1]);
   aim.p = 0.04;
@@ -210,4 +210,22 @@ const approach = k => {
   return { x, z, from: COMPASS[i][0] };
 };
 
-export { approach, place, repair, reset, send, startWave, wakeUp };
+// one wave after another, with a breather and repairs between them. After the last you have won
+const waveStep = dt => {
+  if (foes().length || S.fin) return;
+  if (S.next > 0) {
+    if ((S.next -= dt) <= 0) {
+      S.next = 0;
+      startWave();
+    }
+  } else if (S.wave === lines().length && !S.won) {
+    S.won = true;
+    S.fin = 2.6;
+  } else if (S.wave) {
+    S.next = GAP.next;
+    repair(REPAIR.wave);
+    setTimeout(() => S.mode === 'play' && note('Field repairs done'), 1500);
+  }
+};
+
+export { approach, place, repair, reset, send, startWave, wakeUp, waveStep };

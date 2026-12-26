@@ -617,6 +617,74 @@ const ENDLESS = {
   maxExtra: 3,
   extra: ['magpie', 'goanna', 'dingo', 'kookaburra'],
 };
+/* ---------- missions in the harbour ---------- */
+// hold the bridge. least: spans that must stay up, of ten. share: how many of each wave shoot at the bridge rather
+// than you. crowd: how much a squad's extra enemies leave it alone. dmg: how much harder their guns are on it than on a mech. start: where you begin
+const BRIDGE = {
+  least: 6,
+  share: 0.5,
+  crowd: 0.6,
+  dmg: 3,
+  start: [-480, -216, -0.3],
+  waves: [
+    [
+      { call: 'Wave one. Two Magpies. Easy pickings.', f: ['magpie', 'magpie'] },
+      { call: 'Wave one. Two Dingoes. Quick wee beggars.', f: ['dingo', 'dingo'] },
+    ],
+    [
+      {
+        call: 'Wave two. One Goanna and two Magpies. Watch for missiles.',
+        f: ['goanna', 'magpie', 'magpie'],
+      },
+    ],
+    [
+      {
+        call: 'Wave three. An Echidna and two Magpies. Keep yer distance.',
+        f: ['echidna', 'magpie', 'magpie'],
+      },
+      { call: 'Wave three. Two Goannas and a Magpie. Watch yersel.', f: ['goanna', 'goanna', 'magpie'] },
+    ],
+    [
+      {
+        call: "Wave four. There's a Cassowary coming. Big ugly brute. Get in close and finish it.",
+        f: ['cassowary', 'magpie', 'magpie'],
+      },
+    ],
+  ],
+};
+// escort the ferries. hp: each hull, and `each` the share of the squad's strength added to it. lead and gap: metres along the way the first one starts, and between them. wait:
+// they stop when you are further off than this. need: how many must get through. when: share of the way at which each
+// group is sent, `ahead` metres in front of the first ferry and `wide` to its sides. sink: seconds to go under
+const CONVOY = {
+  hp: 420,
+  each: 0.85,
+  speed: 7,
+  lead: 230,
+  gap: 72,
+  wait: 280,
+  need: 2,
+  start: [-82, 76, 1.08],
+  way: [
+    [-345, 371],
+    [-316, 173],
+    [-263, -20],
+    [-142, -172],
+    [48, -235],
+    [336, -318],
+    [630, -374],
+    [930, -386],
+  ],
+  groups: [
+    ['magpie', 'dingo'],
+    ['goanna', 'magpie'],
+    ['kookaburra', 'dingo', 'magpie'],
+    ['cassowary', 'goanna'],
+  ],
+  when: [0.22, 0.4, 0.58, 0.76],
+  ahead: 270,
+  wide: 90,
+  sink: 9,
+};
 // the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
 const RADAR = { range: 280, icon: 21 };
 /* ---------- giants ---------- */
@@ -1167,6 +1235,9 @@ const PILOT = {
   keep: [0.72, 1.15],
   // share of the range they close to while looking for you again: most of them, and standoff pilots
   close: [0.4, 0.65],
+  // one sent to break something fights you for `mad` seconds after you hurt it. others: how much further away a ferry
+  // looks to those sent for you
+  prey: { mad: 7, others: 2 },
   // how much livelier enemies are than their machines suggest: top speed, getting going, and turning
   nimble: { spd: 1.08, acc: 1.4, turn: 1.2 },
   // they dodge when your aim stays within `aim` metres of them for `notice` seconds, or when they are hit: every
@@ -1357,6 +1428,8 @@ export {
   RIM,
   SPAN,
   BOSS,
+  BRIDGE,
+  CONVOY,
   TRAIL,
   BLIND,
   ACTUATOR,

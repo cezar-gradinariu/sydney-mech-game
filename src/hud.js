@@ -3,12 +3,12 @@ import { $, clamp, tmp, wrap } from './core.js';
 import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
 import { blankMap, paintMap } from './minimap.js';
-import { CM, FLARE, WAVES, WP } from './balance.js';
+import { CM, FLARE, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
 import { words } from './weather.js';
-import { bossHud, bossWords } from './bosses.js';
-import { fortGoal, fortWords } from './fort.js';
+import { bossHud } from './bosses.js';
+import { lines, mission } from './missions.js';
 import { dolls, paintDoll } from './damage.js';
 
 /* ---------- instruments ---------- */
@@ -48,7 +48,7 @@ const hud = dt => {
     }
   }
   // with nobody in sight, point to where they were last heard, or to what the mission wants next
-  const goal = !dark && fortGoal();
+  const goal = !dark && mission().goal?.();
   if (!dark && (n || goal || (alive.length && hint.t > 0))) {
     if (goal) tmp.set(goal[0], game.pos.y + 6, goal[1]);
     else if (n) tmp.copy(n.hs[0].w);
@@ -74,11 +74,11 @@ const hud = dt => {
   if ((game.hudTime -= dt) < 0) {
     game.hudTime = 0.12;
     bossHud();
-    if (S.fort) [$('wv').textContent, $('lf').textContent] = fortWords(alive);
-    else if (S.boss) [$('wv').textContent, $('lf').textContent] = bossWords(alive.length);
+    const now = mission().words?.(alive);
+    if (now) [$('wv').textContent, $('lf').textContent] = now;
     else {
       $('wv').textContent = S.wave
-        ? `Wave ${S.wave}${S.wave <= WAVES.length ? ` of ${WAVES.length}` : ''}`
+        ? `Wave ${S.wave}${S.wave <= lines().length ? ` of ${lines().length}` : ''}`
         : 'Drop complete';
       $('lf').textContent = alive.length
         ? `${alive.length} hostile${alive.length > 1 ? 's' : ''}, ${n ? `nearest ${Math.round(nd)} m` : 'none in sight'}`

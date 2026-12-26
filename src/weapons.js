@@ -275,7 +275,11 @@ const shotStep = dt => {
       if (q) {
         hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
         if (s.m === game.me) S.hit = 0.2;
-      } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d, s.m);
+      } else {
+        // a near miss still shakes a bridge
+        const k = s.tgt?.span && s.p.distanceTo(s.aim) < 14 ? s.tgt.k.solids[0] : h.hit?.s;
+        hitSolid(k, s.dmg * 1.3, s.d, s.m);
+      }
       boom(s.p, 1);
       snd.pop(s.p);
       blastTrees(s.p, s.dmg * 1.5, 'missile');

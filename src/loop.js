@@ -1,7 +1,7 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
-import { G1, S, aim, btn, foes, game, keys, mechs, note, ours } from './state.js';
-import { AIM, AMBIENCE, GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
+import { G1, S, aim, btn, game, keys, mechs, note, ours } from './state.js';
+import { AIM, AMBIENCE, LOCK, USUAL, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { lifeStep } from './life.js';
@@ -34,7 +34,6 @@ import { struck } from './damage.js';
 import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
 import { leafy, lockTime, stray } from './kit.js';
-import { repair, startWave } from './waves.js';
 import { cock } from './cockpit.js';
 import { cur, drop, letGo, maxZoom } from './controls.js';
 import { bayStep } from './bay.js';
@@ -45,9 +44,9 @@ import { fireStep, veil } from './trees.js';
 import { mates, squadTally } from './squad.js';
 import { orderStep } from './orders.js';
 import { contactStep, known } from './contacts.js';
-import { fortStep } from './fort.js';
-import { bossStep, dieGiant, isGiant } from './bosses.js';
-import { WANT, weather, weatherStep } from './weather.js';
+import { job, mission } from './missions.js';
+import { dieGiant } from './bosses.js';
+import { weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
 import { MAP } from './maps.js';
 
@@ -121,8 +120,9 @@ function step(dt) {
   for (const m of mechs) {
     for (const k in m.cd) m.cd[k] -= dt;
     if (m !== game.me && m.alive) {
-      if (playing) think(m, dt);
+      if (playing && !m.ship) think(m, dt);
     }
+    if (m.ship) continue;
     if (m.boss && !m.alive && m.die < 3) dieGiant(m, dt);
     else if (!m.alive && m.die != null && m.die < 3) {
       m.die += dt;
@@ -264,27 +264,10 @@ function step(dt) {
       }
       if (wait && !shot && game.noteTime <= 0) note('Hold the ring on a target to lock');
     }
-    if (WANT.mission === 'fort') fortStep(dt);
-    else if (isGiant(WANT.mission)) bossStep(dt, WANT.mission);
-    // waves
-    const left = foes().length;
-    if (WANT.mission === 'waves' && !left) {
-      if (S.next <= 0) {
-        if (S.wave === WAVES.length && !S.won) {
-          S.won = true;
-          S.fin = 2.6;
-        } else if (S.wave)
-          ((S.next = GAP.next),
-            repair(REPAIR.wave),
-            setTimeout(() => S.mode === 'play' && note('Field repairs done'), 1500));
-      } else if (!S.fin && (S.next -= dt) <= 0) {
-        S.next = 0;
-        startWave();
-      }
-    }
+    mission().step(dt);
     if (S.fin && (S.fin -= dt) <= 0) {
       S.fin = 0;
-      finish(true);
+      finish(!S.failed);
     }
   }
   if (S.dead && playing && (S.dead -= dt) <= 0.05) {
@@ -327,21 +310,10 @@ const finish = w => {
   S.mode = 'end';
   // nobody walks on the spot
   for (const m of mechs) m.v = m.turning = 0;
-  const fort = WANT.mission === 'fort',
-    waves = WANT.mission === 'waves',
-    giant = S.boss?.m.K.name;
-  if (w)
-    say(
-      'ctl',
-      fort
-        ? "Fortress is ours. Cracking work, lad. First pint's on me."
-        : MAP.city && waves
-          ? "The harbour holds. Cracking work, lad. First pint's on me."
-          : "That's all of them. Cracking work, lad. First pint's on me.",
-      3,
-      'win',
-      1,
-    );
+  const M = mission(),
+    [how, words] = w ? M.won() : S.failed ? M.lost() : ['Mech down'],
+    waves = job() === 'waves';
+  if (words) say('ctl', words, 3, w ? 'win' : 'lost', 1);
   game.noteTime = 0;
   $('note').style.opacity = 0;
   drop();
@@ -349,15 +321,7 @@ const finish = w => {
   $('hud').hidden = true;
   $('end').hidden = false;
   $('more').hidden = !w || !waves;
-  $('et').textContent = !w
-    ? 'Mech down'
-    : fort
-      ? 'Fortress taken'
-      : giant
-        ? `${giant} down`
-        : MAP.city
-          ? 'The harbour holds'
-          : 'The line holds';
+  $('et').textContent = how;
   let bw = 0;
   try {
     bw = +localStorage.getItem('sumi-mech-best') || 0;
@@ -367,7 +331,7 @@ const finish = w => {
     clock = `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}`,
     some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   $('res').textContent =
-    `${some(kills + squad, 'enemy', 'enemies')} destroyed in ${clock}${!waves ? '' : `, reaching wave ${S.wave}`}.` +
+    `${some(kills + squad, 'enemy', 'enemies')} destroyed in ${clock}${!waves ? '' : `, reaching wave ${S.wave}`}.${M.tale ? ` ${M.tale()}` : ''}` +
     // with a squad, the table says it
     (heads && !mates.length ? ` ${heads} by headshot.` : '');
   squadTally();

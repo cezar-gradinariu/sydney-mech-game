@@ -18,15 +18,15 @@ Southern Cross Surety sells protection. Towns that refuse get raided within week
 
 Each of them owns one decision.
 
-| Who | What they are like | Their decision |
-| --- | --- | --- |
-| **Fergus Baird**, commander, the voice of Harbour Control | By the book, and hiding how broke you are | Which mission |
-| **Dot Mazur**, chief engineer | Talks to the mechs more kindly than to people | What gets repaired, salvaged or scrapped |
-| **Dr Anh Pham**, doctor | Honest about the odds, and hates being asked to hurry | Who rests, who fights hurt, who is operated on |
-| **Nan Kelleher**, your old mentor, runs the academy | Ran the first machines on the sea walls. Trusts nobody's plan, least of all Fergus's | Who trains in what |
-| **Wren**, spy | Nobody knows Wren's real name, or who else is paying | What to find out |
-| **Sunny Marchetti**, fixer | A struck-off lawyer. Every contract has a catch, and Sunny usually tells you | Clean contract, or a dirty one |
-| **Dr Priya Raman**, scientist | Left Voss's laboratories in a hurry, and won't say why | Whether to fit a prototype |
+| Who                                                       | What they are like                                                                   | Their decision                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| **Fergus Baird**, commander, the voice of Harbour Control | By the book, and hiding how broke you are                                            | Which mission                                  |
+| **Dot Mazur**, chief engineer                             | Talks to the mechs more kindly than to people                                        | What gets repaired, salvaged or scrapped       |
+| **Dr Anh Pham**, doctor                                   | Honest about the odds, and hates being asked to hurry                                | Who rests, who fights hurt, who is operated on |
+| **Nan Kelleher**, your old mentor, runs the academy       | Ran the first machines on the sea walls. Trusts nobody's plan, least of all Fergus's | Who trains in what                             |
+| **Wren**, spy                                             | Nobody knows Wren's real name, or who else is paying                                 | What to find out                               |
+| **Sunny Marchetti**, fixer                                | A struck-off lawyer. Every contract has a catch, and Sunny usually tells you         | Clean contract, or a dirty one                 |
+| **Dr Priya Raman**, scientist                             | Left Voss's laboratories in a hurry, and won't say why                               | Whether to fit a prototype                     |
 
 ## The rivals
 

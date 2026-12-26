@@ -332,6 +332,8 @@ const walkStep = dt => {
 const sailStep = dt => {
   const t = since();
   for (const f of ferries) {
+    // on a mission of its own: see convoy.js
+    if (f.held) continue;
     f.u ??= f.o;
     f.v ??= 9;
     if (t >= 0 && f.off == null) {

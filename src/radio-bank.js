@@ -218,6 +218,17 @@ const BANK = {
   "Would you look at that. The big yin's doon!": [523.037, 1.989],
   "Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.": [525.246, 4.678],
   "Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.": [530.144, 3.631],
+  "They're after the bridge. Keep them off it.": [533.995, 1.888],
+  "There goes a piece of the bridge! Get them off it!": [536.102, 2.397],
+  "One more span and the bridge is finished!": [538.719, 1.69],
+  "The bridge holds. Cracking work, lad. First pint's on me.": [540.629, 2.82],
+  "The bridge is doon. That's the north cut off. Come home, lad.": [543.669, 2.768],
+  "Four ferries, full of families. See them safe tae the heads.": [546.657, 3.086],
+  "They're after the ferries! Get between them!": [549.963, 1.842],
+  "One of the ferries is burning. Get them off it!": [552.025, 2.098],
+  "We've lost a ferry.": [554.343, 0.921],
+  "The ferries are clear. Cracking work, lad. First pint's on me.": [555.484, 2.629],
+  "That's too many gone. Come home, lad.": [558.333, 1.832],
 };
 
 export { BANK };
