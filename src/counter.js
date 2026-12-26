@@ -1,5 +1,6 @@
 // Flares and anti-missile lasers, for you and for them.
 import { R1, V } from './core.js';
+import { MAP } from './maps.js';
 import { S, game, mechs, note, ours } from './state.js';
 import { AMS, CM, FLARE, PILOT } from './balance.js';
 import { terrain } from './collision.js';
@@ -83,7 +84,7 @@ const counterStep = dt => {
     const f = flares[i];
     f.l -= dt;
     f.v.multiplyScalar(Math.exp(-dt * 0.9));
-    f.v.y -= 13 * dt;
+    f.v.y -= 13 * MAP.grav * dt;
     f.p.addScaledVector(f.v, dt);
     if ((f.tr -= dt) < 0) {
       f.tr = 0.09;

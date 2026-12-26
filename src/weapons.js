@@ -3,6 +3,7 @@ import { R1, V, clamp, lerp, sm } from './core.js';
 import { S, game, note, ours } from './state.js';
 import { BLAST, HEAT, HOMING, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
+import { MAP } from './maps.js';
 import { scene } from './ink.js';
 import { cast, terrain } from './collision.js';
 import {
@@ -331,7 +332,7 @@ const shotStep = dt => {
     }
     const g = terrain(b.g.position.x, b.g.position.z) + 0.8;
     if (b.g.position.y > g || b.v.y > 0) {
-      b.v.y -= 30 * dt;
+      b.v.y -= 30 * MAP.grav * dt;
       b.g.position.addScaledVector(b.v, dt);
       b.g.rotation.x += b.r.x * dt;
       b.g.rotation.z += b.r.z * dt;

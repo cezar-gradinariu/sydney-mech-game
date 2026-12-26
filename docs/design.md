@@ -43,6 +43,17 @@ You can fight alone or bring up to four others, each in any of your mechs.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 
+## The campaign
+
+Twelve missions, told in `docs/story.md`, and as good to play a second time with other choices.
+
+- **The story is data.** People, missions, lines and choices live in files of their own, and the campaign code plays whatever is in them. Another campaign, even one on the moon, should need new files and new places, not new code.
+- **A place says what it is like:** how hard things fall, how well mechs cool. Code asks the place, and never assumes Sydney or Earth.
+- Everybody at the company owns one decision. A person without one doesn't belong in the game.
+- A lost mission hurts, but never ends the campaign by itself. There is always a mech to drive and a job to take.
+- Pilots get hurt often, and die seldom.
+- The single missions stay, for anybody who only wants a fight.
+
 ## Trade-offs
 
 - Every fit has a cost. Weight and slots are shared by the engine, armour, weapons and extras, and spare weight makes you faster.

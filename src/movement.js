@@ -139,7 +139,7 @@ const move = (m, th, turn, jump, dt) => {
       if (Math.random() < dt * 28) emit(fire, x, m.p.y + 7 * sc, z, 3, -20, 1, 0.25, 2);
       if (Math.random() < dt * 18) emit(smoke, x, m.p.y + 5 * sc, z, 3, -14, 1.1, 1, 2);
     }
-  } else if (m.air) m.vy -= JET.fall * dt;
+  } else if (m.air) m.vy -= JET.fall * MAP.grav * dt;
   if (!m.air) m.fuel = Math.min(1, m.fuel + dt * (K.re || USUAL.re));
   if (m.air) {
     m.p.y += m.vy * dt;

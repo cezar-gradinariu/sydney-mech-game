@@ -496,7 +496,7 @@ const FLARE = { cnt: 8, cd: 12, life: 3.2, range: 260, fool: 0.75, v: 24 };
 const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 /* ---------- places ---------- */
 // start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
-// heat there. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
+// heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
 // fort: where the fortress stands. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
@@ -506,6 +506,7 @@ const PLACE = {
     menu: [34, 122],
     edge: 1750,
     cool: 1,
+    grav: 1,
     fort: [-40, 680],
   },
   forest: {
@@ -514,6 +515,7 @@ const PLACE = {
     start: [300, 450],
     edge: 1300,
     cool: 1.05,
+    grav: 1,
     trees: 5200,
     scrub: 700,
     rocks: 70,
@@ -526,6 +528,7 @@ const PLACE = {
     start: [200, 180],
     edge: 1500,
     cool: 0.6,
+    grav: 1,
     trees: 420,
     scrub: 1500,
     rocks: 150,
@@ -538,6 +541,7 @@ const PLACE = {
     start: [-200, 60],
     edge: 1450,
     cool: 1.25,
+    grav: 1,
     trees: 2600,
     scrub: 500,
     rocks: 170,
