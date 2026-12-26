@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R1 } from './core.js';
 import { game } from './state.js';
-import { C, ink, scene } from './ink.js';
+import { C, FLAME, ink, scene } from './ink.js';
 import { boxG } from './geometry.js';
 import { mPink } from './city.js';
 
@@ -35,7 +35,7 @@ const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5
     new T.IcosahedronGeometry(1, 0),
     ink({ c: C('#1a1a1a'), id: 0.9, lo: 0.8, hi: 1, ink: 0.4, flat: 1 }),
   ),
-  fire = pool(90, puffG, ink({ c: C('#e0628a'), lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 }));
+  fire = pool(90, puffG, ink({ c: FLAME, lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 }));
 const emit = (I, x, y, z, v, up, s, l, gr = 0, g = 0) => {
   Object.assign(I.p[I.k++ % I.p.length], {
     x,

@@ -14,6 +14,10 @@ const C = h => new T.Color(h),
   GREY = C('#8a8a8a'),
   PINK = C('#e06a90'),
   GRN = C('#4c7a58'),
+  BLUE = C('#5f86a8'),
+  OCHRE = C('#b98d55'),
+  FLAME = C('#d9703f'),
+  VIOLET = C('#8f7cb8'),
   WHITE = C('#fdfdfd');
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
@@ -36,13 +40,14 @@ const U = {
   cI: { value: INK },
   cK: { value: PINK },
   cG: { value: GRN },
+  cB: { value: BLUE },
 };
 const NOISE = `
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
-  `uniform float uT;uniform vec3 uSun,uGull,cP,cI,cK,cG;uniform sampler2D uLand;uniform vec4 uG;
+  `uniform float uT;uniform vec3 uSun,uGull,cP,cI,cK,cG,cB;uniform sampler2D uLand;uniform vec4 uG;
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
 const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/2500.,1.7));f=max(f,(1.-exp(-d/1500.))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,cP,min(f,.985));}`;
 // mode 0 wash, 1 building, 2 opera sail, 3 ground, 4 glass, 5 dry-brush ring
@@ -167,7 +172,8 @@ const sea = new T.Mesh(
  float s=-(land(p).r-.5)*400.;float n=fb(p*.012+uT*.01),m=fb(p*.05-uT*.03);
  float w=wave(p,uT),wx=wave(p+vec2(1.5,.8),uT)-w;
  float tone=.13+n*.26+smoothstep(-.02,.3,wx)*.2+smoothstep(.2,1.3,-w)*.1;
- vec3 c=mix(cP,mix(cI,cG,.28+.3*(1.-smoothstep(0.,140.,s))),clamp(tone,0.,.6));
+ // a very thin blue wash, greener over the shallows
+ vec3 c=mix(mix(cP,cB,.13),mix(mix(cI,cB,.78),cG,.3*(1.-smoothstep(0.,140.,s))),clamp(tone*.85,0.,.5));
  // brush strokes riding the swell
  float k=0.;for(int i=0;i<4;i++){float f=i==0?.42:i==1?.13:i==2?.04:1.5;vec2 q=p+vec2(fb(p*f*.18+float(i)*9.),fb(p*f*.15+4.))*(5./f);
   float ph=dot(q,vec2(.45,.89))*f+uT*(i==0?.9:.5);float v=.5+.5*sin(ph);float br=ns(vec2(dot(p,vec2(.89,-.45))*f*.42,floor(ph/6.283+.25)*3.7+.5));
@@ -268,4 +274,26 @@ const pS = new T.Scene();
 pS.add(post);
 const pC = new T.Camera();
 
-export { C, FADE, GREY, GRN, HEAD, PINK, R, U, cam, ink, pC, pS, post, rt, scene, sea, sky, waveH };
+export {
+  C,
+  FADE,
+  FLAME,
+  GREY,
+  GRN,
+  HEAD,
+  OCHRE,
+  PINK,
+  R,
+  U,
+  VIOLET,
+  cam,
+  ink,
+  pC,
+  pS,
+  post,
+  rt,
+  scene,
+  sea,
+  sky,
+  waveH,
+};

@@ -2,10 +2,10 @@
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
 import { KIND, WP } from './balance.js';
-import './geography.js';
+import { sd } from './geography.js';
 import { R, cam } from './ink.js';
 import { solids } from './geometry.js';
-import { towers } from './city.js';
+import { TREE, towers } from './city.js';
 import './landmarks.js';
 import { deckAt, ground } from './collision.js';
 import './effects.js';
@@ -83,6 +83,8 @@ window.__g = {
     return music;
   },
   towers,
+  TREE,
+  sd,
   hitSolid,
   falling,
   shots,

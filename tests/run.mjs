@@ -134,6 +134,9 @@ try {
   });
   check('every mech and weapon part has a note', !bay.bad.length, bay.bad.join(', ') || `${bay.n} parts`);
 
+  const wet = await page.evaluate(() => __g.TREE.L.filter(t => __g.sd(t[0], t[2]) < 4).length);
+  check('no tree stands in the water', wet === 0, `${wet} wet`);
+
   const over = await page.evaluate(() => {
     const g = __g;
     g.HG.kind = 'wagtail';

@@ -4,7 +4,14 @@ A three.js mech game set around Sydney Harbour. Plain JavaScript modules. `npm r
 
 ## Rules for the look
 
-- Only black, grey, white, pink and green. This covers the 3D scene, the page and effects.
+- Mostly black, grey and white. This covers the 3D scene, the page and effects. Colour is an accent, and each has a job:
+  - pink: blossom, the sun, enemies' trim and warnings
+  - green: parks, your mech and good news
+  - ochre: sandstone and tiled roofs
+  - persimmon: fire, explosions and flares
+  - jacaranda violet: some of the blossom
+  - very faint blue: water only
+- Don't add another colour without asking. The palette is at the top of `src/ink.js`.
 - Everything should read as Japanese wash ink. New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.
 - Page text is in Australian English and at least 13px.
@@ -22,5 +29,7 @@ A three.js mech game set around Sydney Harbour. Plain JavaScript modules. `npm r
 - Keep the voice credit in the game and in CREDITS.md.
 
 ## Before finishing a change
+
+Check features against `docs/design.md`, and note surprising choices in `docs/decisions.md`.
 
 Run `npm run format` and `npm test`, look at the pictures in `tests/shots`, and add a line to `CHANGELOG.md`. Work on a branch, not on `main`.
