@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { CDN, R1, V, clamp, tmp } from './core.js';
 import { game, mechs, note } from './state.js';
-import { MASONRY, SEC } from './balance.js';
+import { MASONRY, RUBBLE, SEC } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
@@ -37,7 +37,8 @@ import { hurt } from './damage.js';
   }
   const world = new RP.World({ x: 0, y: -19, z: 0 });
   world.timestep = 1 / 60;
-  const CAP = matchMedia('(pointer:coarse)').matches ? 90 : 170;
+  const small = matchMedia('(pointer:coarse)').matches,
+    most = () => RUBBLE.most[small ? 'phone' : game.smooth ? 'fine' : 'rough'];
   // sea bed, streets and hills
   {
     const n = 170,
@@ -75,6 +76,8 @@ import { hurt } from './damage.js';
       w,
       h,
       d,
+      // chance of a thud when a piece lands, so finer cuts aren't louder
+      pop: 8 / n,
       f: f
         .map(q => {
           q.geometry.computeBoundingSphere();
@@ -89,9 +92,27 @@ import { hurt } from './damage.js';
         .filter(q => q.v.length >= 36),
     };
   };
-  const TALL = [cut(32, 130, 32, 34, 3), cut(32, 130, 32, 34, 11)],
-    MID = cut(32, 60, 32, 18, 5),
-    HOME = cut(16, 10, 14, 6, 8);
+  // the same blocks cut twice: fine for most falls, rough when the device or the scene is already busy
+  const cuts = {},
+    kinds = {
+      tallA: n => cut(32, 130, 32, n.tall, 3),
+      tallB: n => cut(32, 130, 32, n.tall, 11),
+      mid: n => cut(32, 60, 32, n.mid, 5),
+      house: n => cut(16, 10, 14, n.house, 8),
+    };
+  for (const k in kinds) cuts[k] = { rough: kinds[k](RUBBLE.rough) };
+  // cutting takes a moment, so the fine set is made one block at a time once the game is running
+  const sharpen = ks => {
+    if (!ks.length) return;
+    const k = ks[0],
+      f = kinds[k](RUBBLE.fine);
+    f.share = MASONRY.fine;
+    cuts[k].fine = f;
+    setTimeout(() => sharpen(ks.slice(1)), 120);
+  };
+  if (!small) setTimeout(() => sharpen(Object.keys(kinds)), 400);
+  const pick = k =>
+    cuts[k].fine && game.smooth && chunks.length < most() * 0.6 ? cuts[k].fine : cuts[k].rough;
   const chunks = [],
     fixed = new Map(),
     lims = [],
@@ -146,9 +167,9 @@ import { hurt } from './damage.js';
     scene.add(o);
     const bb = q.g.boundingBox,
       r = Math.cbrt((bb.max.x - bb.min.x) * sx * (bb.max.y - bb.min.y) * sy * (bb.max.z - bb.min.z) * sz) / 2;
-    const c = { o, b, r, t: 0, hit: new Set(), pv: 0, wet: false };
+    const c = { o, b, r, t: 0, hit: new Set(), pv: 0, wet: false, pop: tp.pop, share: tp.share ?? 1 };
     chunks.push(c);
-    if (chunks.length > CAP) {
+    if (chunks.length > most()) {
       const old = chunks.find(k => k.b);
       old && retire(old);
     }
@@ -162,7 +183,7 @@ import { hurt } from './damage.js';
     const e = towers[s.ref],
       hh = e[4],
       base = e[1] - hh / 2,
-      tp = hh > 78 ? TALL[s.ref % 2] : MID;
+      tp = pick(hh > 78 ? (s.ref % 2 ? 'tallB' : 'tallA') : 'mid');
     q0.setFromAxisAngle(up, e[6] || 0);
     const rot = q0.clone();
     dir = dir ? dir.clone() : V(R1(), 0, R1());
@@ -200,15 +221,16 @@ import { hurt } from './damage.js';
     return base;
   };
   const home = (s, from) => {
-    if (chunks.length > CAP * 0.85 || Math.hypot(s.x - game.pos.x, s.z - game.pos.z) > 260) return;
-    const e = houses[s.ref];
+    if (chunks.length > most() * 0.85 || Math.hypot(s.x - game.pos.x, s.z - game.pos.z) > 260) return;
+    const e = houses[s.ref],
+      tp = pick('house');
     q0.setFromAxisAngle(up, e[6] || 0);
     const rot = q0.clone(),
       pk = s.ref % 7 === 0 ? hoP : hoM;
-    for (const q of HOME.f) {
-      const sx = e[3] / HOME.w,
-        sy = (e[4] * 1.3) / HOME.h,
-        sz = e[5] / HOME.d;
+    for (const q of tp.f) {
+      const sx = e[3] / tp.w,
+        sy = (e[4] * 1.3) / tp.h,
+        sz = e[5] / tp.d;
       p1.set(q.p.x * sx, q.p.y * sy, q.p.z * sz)
         .applyQuaternion(rot)
         .add(v1.set(e[0], e[1] + e[4] * 0.65 + 0.6, e[2]));
@@ -216,7 +238,7 @@ import { hurt } from './damage.js';
         dz = p1.z - from.z,
         l = Math.hypot(dx, dz) || 1;
       const c = add(
-        HOME,
+        tp,
         q,
         sx,
         sy,
@@ -357,7 +379,7 @@ import { hurt } from './damage.js';
         if (!c.small) {
           const d = Math.hypot(t.x - game.pos.x, t.z - game.pos.z);
           game.shake = Math.max(game.shake, Math.min(0.6, dv * 0.02) * Math.exp(-d / 130));
-          if (Math.random() < 0.35) snd.pop({ x: t.x, z: t.z });
+          if (Math.random() < c.pop) snd.pop({ x: t.x, z: t.z });
         }
       }
       c.pv = sp;
@@ -374,7 +396,9 @@ import { hurt } from './damage.js';
             hurt(
               m,
               SEC[(Math.random() * 7) | 0],
-              clamp(c.r * sp * MASONRY.dmg, MASONRY.min, MASONRY.max) * (m === game.me ? MASONRY.mine : 1),
+              clamp(c.r * sp * MASONRY.dmg, MASONRY.min, MASONRY.max) *
+                c.share *
+                (m === game.me ? MASONRY.mine : 1),
             );
             chip(tmp.set(t.x, t.y, t.z));
             m.v *= 0.4;
@@ -392,7 +416,7 @@ import { hurt } from './damage.js';
             if (Math.abs(dx * s.c - dz * s.s) < s.w + c.r && Math.abs(dx * s.s + dz * s.c) < s.d + c.r) {
               c.hit.add(s);
               p1.set(v.x, 0, v.z);
-              hitSolid(s, c.r * sp * MASONRY.tower, p1);
+              hitSolid(s, c.r * sp * MASONRY.tower * c.share, p1);
             }
           }
       }
@@ -428,8 +452,9 @@ import { hurt } from './damage.js';
     for (const l of lims) l.t = -1;
   };
   {
-    const w = new T.Mesh(HOME.f[0].g, [outM, inM]),
-      w2 = new T.Mesh(HOME.f[0].g, [hoM, hoP]);
+    const g = cuts.house.rough.f[0].g,
+      w = new T.Mesh(g, [outM, inM]),
+      w2 = new T.Mesh(g, [hoM, hoP]);
     for (const o of [w, w2]) {
       o.position.y = -300;
       o.frustumCulled = false;
@@ -437,5 +462,5 @@ import { hurt } from './damage.js';
     }
     setTimeout(() => scene.remove(w, w2), 3000);
   }
-  game.physics = { shatter, home, limb, kick, shot, step, drop, clear, chunks, lims, world, fixed };
+  game.physics = { cuts, shatter, home, limb, kick, shot, step, drop, clear, chunks, lims, world, fixed };
 })();

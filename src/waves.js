@@ -7,6 +7,7 @@ import { free, mk, pose } from './mechs.js';
 import { music } from './music.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
+import { stains } from './wear.js';
 import { bits } from './damage.js';
 import { beamsL, msl, shots } from './weapons.js';
 
@@ -133,7 +134,7 @@ const repair = k => {
 const reset = () => {
   for (let i = mechs.length - 1; i > 0; i--) free(mechs[i]);
   mechs.length = 1;
-  shots.length = msl.length = beamsL.length = flares.length = 0;
+  shots.length = msl.length = beamsL.length = flares.length = stains.length = 0;
   game.physics?.clear();
   Object.assign(S, {
     wave: 0,

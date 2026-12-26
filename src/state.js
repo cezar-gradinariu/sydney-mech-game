@@ -17,6 +17,8 @@ export const game = {
   hudTime: 0,
   cameraReady: false,
   zoom: 1,
+  // false while frames are coming slowly
+  smooth: true,
 };
 /* ---------- buildings that fall ---------- */
 /* ---------- state ---------- */

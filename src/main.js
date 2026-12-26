@@ -27,6 +27,7 @@ import { HG, fits2, paintHangar, setMech, stage, toHangar } from './hangar.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
 import './hud.js';
+import { stains } from './wear.js';
 import { step } from './loop.js';
 import { draw, loop } from './render.js';
 import './physics.js';
@@ -77,6 +78,9 @@ window.__g = {
   VO,
   say,
   setRadio,
+  set smooth(v) {
+    game.smooth = v;
+  },
   get phy() {
     return game.physics;
   },
@@ -115,6 +119,7 @@ window.__g = {
   dropFlares,
   counterStep,
   flares,
+  stains,
   msl,
   fireW,
   shotStep,

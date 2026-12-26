@@ -19,21 +19,22 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 
 ## Where things are
 
-| To change | Look in |
-|---|---|
-| Mech speed, armour, weight limits, weapon damage, heat, enemy aim, waves | `src/balance.js` |
-| How mechs look | `src/mechs.js` |
-| How weapons look and come apart | `src/weapon-models.js` |
-| Firing, heat and missiles | `src/weapons.js` |
-| Flares and anti-missile lasers | `src/counter.js` |
-| Enemy behaviour | `src/enemies.js` |
-| The mech bay | `src/bay.js`, `src/hangar.js` |
-| The harbour, bridge, Opera House, city | `src/geography.js`, `src/landmarks.js`, `src/city.js` |
-| The ink look | `src/ink.js` |
-| Breaking towers | `src/demolition.js`, `src/physics.js` |
-| Music, effects, radio | `src/score.js` (the pieces), `src/music.js`, `src/sound.js`, `src/radio.js` |
-| Page layout and styles | `index.html`, `styles.css` |
-| Packing it all into one file | `tools/build.mjs` |
+| To change                                                                | Look in                                                                     |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Mech speed, armour, weight limits, weapon damage, heat, enemy aim, waves | `src/balance.js`                                                            |
+| How mechs look                                                           | `src/mechs.js`                                                              |
+| How weapons look and come apart                                          | `src/weapon-models.js`                                                      |
+| Firing, heat and missiles                                                | `src/weapons.js`                                                            |
+| Flares and anti-missile lasers                                           | `src/counter.js`                                                            |
+| Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                               |
+| Enemy behaviour                                                          | `src/enemies.js`                                                            |
+| The mech bay                                                             | `src/bay.js`, `src/hangar.js`                                               |
+| The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                       |
+| The ink look                                                             | `src/ink.js`                                                                |
+| Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                       |
+| Music, effects, radio                                                    | `src/score.js` (the pieces), `src/music.js`, `src/sound.js`, `src/radio.js` |
+| Page layout and styles                                                   | `index.html`, `styles.css`                                                  |
+| Packing it all into one file                                             | `tools/build.mjs`                                                           |
 
 `src/main.js` starts everything. `src/state.js` holds what is happening right now.
 
@@ -45,7 +46,7 @@ Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` relo
 
 Waves: `f` mechs, `call` the opening radio line, which needs recording (see `tools/voice/README.md`). `ATTACK` sets where they come from.
 
-Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, and what water does in `WATER`. `cm` on an enemy is what it carries.
+Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 
 Mounts: `CM` countermeasures, `RA` right arm, `LA` left arm, `LT` left shoulder, `RT` right shoulder.
 
