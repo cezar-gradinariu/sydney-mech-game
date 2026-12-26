@@ -2,12 +2,12 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { ARMOUR, KIND, SEC } from './balance.js';
+import { ARMOUR, KIND, PLATE, SEC } from './balance.js';
 import { C, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
-import { gunOn, rackOn } from './weapon-models.js';
+import { counterOn, gunOn, rackOn } from './weapon-models.js';
 
 /* ---------- building a mech: original machines, named for the locals ---------- */
 const FL = (c, id, lo = 0.5, hi = 0.92, i = 0.34) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1 });
@@ -20,6 +20,7 @@ const mats = {
   foe: FL('#4b4b4b', 0.7, 0.45, 0.9, 0.35),
   foeL: FL('#8d8d8d', 0.4, 0.3, 0.8, 0.28),
   pink: FL('#df6189', 0.55, 0.65, 0.95, 0.15),
+  flare: FL('#d9703f', 0.5, 0.65, 0.95, 0.15),
   glass: FL('#d9487a', 0.1, 0.75, 1, 0.05),
 };
 // box with a tapered top, plus an optional forward slide of the top face
@@ -33,7 +34,8 @@ const tg = (w, h, d, tx = 1, tz = 1, sl = 0) => {
 const cyl = (r, l, r2 = r) => new T.CylinderGeometry(r2, r, l, 9).rotateX(-Math.PI / 2);
 const discG = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
   discM = ink({ c: C('#1c1c1c'), lo: 0.55, hi: 0.6, ink: 0.2, soft: 1 });
-const mk = (kind, lo = KIND[kind].def, bay) => {
+// `lo` is what's fitted, and `ar` the armour steps chosen for each section
+const mk = (kind, lo = KIND[kind].def, bay, ar) => {
   const K = KIND[kind],
     wag = kind === 'wagtail',
     bun = kind === 'bunyip',
@@ -66,7 +68,8 @@ const mk = (kind, lo = KIND[kind].def, bay) => {
     ph: 0,
     fuel: 1,
     heat: 0,
-    cd: { cannon: 0, flak: 0, laser: 0, missile: 0, RA: 0, LA: 0, LT: 0, RT: 0 },
+    cd: { cannon: 0, flak: 0, laser: 0, missile: 0, RA: 0, LA: 0, LT: 0, RT: 0, fl: 0, ams: 0 },
+    cm: (K.mine ? lo.CM : K.cm) || 'none',
     sl: K.mine ? { ...lo } : null,
     pods: {},
     wg: {},
@@ -77,7 +80,7 @@ const mk = (kind, lo = KIND[kind].def, bay) => {
     alive: true,
     hs: [],
   };
-  for (const s of SEC) m.hp[s] = m.max[s] = ARMOUR[s] * K.hp;
+  for (const s of SEC) m.hp[s] = m.max[s] = ARMOUR[s] * K.hp * (1 + (ar?.[s] || 0) * PLATE.step);
   mesh(tg(3.2 * W, 1.7, 2.4, 0.8, 0.9), f, [0, 0, 0], 0, null, hip);
   mesh(new T.CylinderGeometry(1.1, 1.3, 1.2, 10), f, [0, 1.1, 0], 0, null, hip);
   for (const s of [-1, 1]) {
@@ -226,6 +229,14 @@ const mk = (kind, lo = KIND[kind].def, bay) => {
     else mesh(tg(1.6 * W, 1, 1.8, 0.7), b, [2.15 * W, 3.7, 0], 0, null, side[1]);
   }
   m.side = side;
+  // countermeasures ride on the back, clear of the vents
+  m.cmg = new T.Group();
+  m.cmg.position.set(0, wag ? 3.3 : bun ? 5.4 : 3.7, wag ? 1.4 : bun ? 2.6 : 2.1);
+  T1.add(m.cmg);
+  m.cmz = new T.Object3D();
+  m.cmz.position.set(0, 1.2, 0);
+  m.cmg.add(m.cmz);
+  counterOn(m.cmg, m.cm, a, bay);
   for (const s of [-1, 1]) {
     const g = new T.Group();
     g.position.set(s * (3.35 * W + 0.5), 2.6, 0);

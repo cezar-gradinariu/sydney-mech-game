@@ -1,7 +1,7 @@
 // Map, armour, heat, target and weapon readouts.
 import { $, clamp, tmp, wrap } from './core.js';
 import { S, aim, game, mechs } from './state.js';
-import { WAVES, WP } from './balance.js';
+import { CM, FLARE, WAVES, WP } from './balance.js';
 import { BA, BB, GREEN, LANDS } from './geography.js';
 import { cam } from './ink.js';
 import { towers } from './city.js';
@@ -135,6 +135,11 @@ const hud = dt => {
       e.lastChild.firstChild.style.transform = `scaleX(${ok ? clamp(1 - game.me.cd[sl] / WP[w].cd, 0, 1) : 0})`;
       const b = $({ RA: 'bC', LA: 'bL', LT: 'bM', RT: 'bM' }[sl]);
       if (sl !== 'RT' || game.me.sl.LT === 'none') b.style.opacity = ok && game.me.cd[sl] <= 0 ? 1 : 0.45;
+    }
+    if (CM[game.me.cm].flares) {
+      const k = clamp(1 - game.me.cd.fl / FLARE.cd, 0, 1);
+      $('w-CM').lastChild.firstChild.style.transform = `scaleX(${k})`;
+      $('bF').style.opacity = k < 1 ? 0.45 : 1;
     }
     mc.clearRect(0, 0, 400, 316);
     mc.drawImage(mapBase, 0, 0);

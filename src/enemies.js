@@ -21,7 +21,7 @@ const think = (m, dt) => {
       dir = tA.copy(e).sub(o),
       l = dir.length();
     dir.normalize();
-    A.see = l < PILOT.sight && cast(o, dir, l - 3).t >= l - 3.1;
+    A.see = l < PILOT.sight && cast(o, dir, l - 3, true).t >= l - 3.1;
     if ((A.pick = (A.pick || 0) - 1) < 0) {
       A.pick = (4 + Math.random() * 4) | 0;
       if (Math.random() < 0.35) A.side *= -1;

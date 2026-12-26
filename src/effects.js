@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { R1 } from './core.js';
 import { game } from './state.js';
+import { sd } from './geography.js';
 import { C, FLAME, ink, scene } from './ink.js';
 import { boxG } from './geometry.js';
 import { mPink } from './city.js';
@@ -35,8 +36,10 @@ const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5
     new T.IcosahedronGeometry(1, 0),
     ink({ c: C('#1a1a1a'), id: 0.9, lo: 0.8, hi: 1, ink: 0.4, flat: 1 }),
   ),
+  spray = pool(240, puffG, ink({ c: C('#a9bccb'), id: 0.15, lo: 0.05, hi: 0.5, ink: 0.06 })),
   fire = pool(90, puffG, ink({ c: FLAME, lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 }));
-const emit = (I, x, y, z, v, up, s, l, gr = 0, g = 0) => {
+// returns the particle, for the few places that steer one
+const emit = (I, x, y, z, v, up, s, l, gr = 0, g = 0) =>
   Object.assign(I.p[I.k++ % I.p.length], {
     x,
     y,
@@ -51,7 +54,6 @@ const emit = (I, x, y, z, v, up, s, l, gr = 0, g = 0) => {
     g,
     r: Math.random() * 6,
   });
-};
 const run = (I, dt) => {
   I.p.forEach((q, i) => {
     if (q.l > 0) {
@@ -81,6 +83,33 @@ const boom = (p, k) => {
   for (let i = 0; i < 7 * k; i++) emit(blots, p.x, p.y, p.z, 15 + k * 5, 10 + k * 3, 0.32 * k, 1.4, 0, 30);
   for (let i = 0; i < 3 * k; i++)
     emit(smoke, p.x + R1() * k, p.y, p.z + R1() * k, 4 * k, 4, 1.1 * k, 1.9, 1.4);
+  if (inWater(p)) geyser(p.x, p.z, k);
+};
+const inWater = p => p.y < 4 && sd(p.x, p.z) < 0;
+// an explosion in the water: a tall column, and a ring of spray running outwards
+const geyser = (x, z, k) => {
+  for (let i = 0; i < 11 * k; i++) {
+    const u = i / (11 * k);
+    emit(
+      spray,
+      x + R1() * 1.6 * k,
+      0.5,
+      z + R1() * 1.6 * k,
+      2.6 * k,
+      (19 + 26 * u) * Math.sqrt(k),
+      1.1 * k,
+      1.9,
+      0.5,
+      21,
+    );
+  }
+  const n = Math.round(12 * Math.min(k, 2));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.283,
+      q = emit(spray, x + Math.cos(a) * 2, 0.6, z + Math.sin(a) * 2, 0, 5, 0.7 * k, 1, 0.8, 14);
+    q.vx = Math.cos(a) * 19 * Math.sqrt(k);
+    q.vz = Math.sin(a) * 19 * Math.sqrt(k);
+  }
 };
 const chip = p => {
   for (let i = 0; i < 4; i++) emit(blots, p.x, p.y, p.z, 9, 6, 0.22, 0.8, 0, 28);
@@ -94,10 +123,28 @@ const splash = (x, z, k) => {
 const pinkS = ink({ c: C('#d9487a'), lo: 0.9, hi: 1, ink: 0, soft: 1 }),
   shotI = new T.InstancedMesh(boxG, ink({ c: C('#1a1a1a'), lo: 0.9, hi: 1, ink: 0.3, soft: 1 }), 90),
   beamI = new T.InstancedMesh(boxG, pinkS, 16),
+  flareI = new T.InstancedMesh(puffG, ink({ c: FLAME, lo: 0.8, hi: 1, ink: 0, soft: 1 }), 64),
   mslI = new T.InstancedMesh(new T.ConeGeometry(0.45, 2.6, 6).rotateX(-Math.PI / 2), mPink, 90);
-for (const I of [shotI, beamI, mslI]) {
+for (const I of [shotI, beamI, flareI, mslI]) {
   I.frustumCulled = false;
   scene.add(I);
 }
 
-export { O, beamI, blots, boom, chip, emit, fire, mslI, run, shotI, smoke, splash };
+export {
+  O,
+  beamI,
+  blots,
+  boom,
+  chip,
+  emit,
+  fire,
+  flareI,
+  geyser,
+  inWater,
+  mslI,
+  run,
+  shotI,
+  smoke,
+  splash,
+  spray,
+};

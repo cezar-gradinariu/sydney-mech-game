@@ -5,13 +5,14 @@ import { GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky, waveH } from './ink.js';
 import { boats, ferries, wheel } from './landmarks.js';
 import { cast, terrain } from './collision.js';
-import { blots, boom, emit, fire, run, smoke } from './effects.js';
+import { blots, boom, emit, fire, run, smoke, spray } from './effects.js';
 import { fallStep } from './demolition.js';
 import { hum, snd } from './sound.js';
 import { pose } from './mechs.js';
 import { musicTick } from './music.js';
 import { radioTick, say } from './radio.js';
-import { vsMech } from './damage.js';
+import { counterStep } from './counter.js';
+import { struck } from './damage.js';
 import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
 import { repair, startWave } from './waves.js';
@@ -171,7 +172,7 @@ function step(dt) {
   }
   if (playing && !S.dead) {
     const h = cast(cam.position, F, 900),
-      q = vsMech(cam.position, F, h.t, game.me);
+      q = struck(cam.position, F, h, game.me);
     AP.copy(cam.position).addScaledVector(F, Math.max(inC ? 14 : 34, q ? q.t : h.t));
     let b = null,
       ba = 0.2;
@@ -195,7 +196,7 @@ function step(dt) {
         S.losT = 0.2;
         tmp.copy(b.hs[0].w).sub(cam.position);
         const l = tmp.length();
-        S.los = cast(cam.position, tmp.normalize(), l - 3).t >= l - 3.1;
+        S.los = cast(cam.position, tmp.normalize(), l - 3, true).t >= l - 3.1;
       }
       S.lock = clamp(S.lock + (S.los ? dt / LOCK.time : -dt), 0, 1);
       if (o < 1 && S.lock >= 1) snd.lock();
@@ -243,9 +244,11 @@ function step(dt) {
     S.dead = 0;
     finish(false);
   }
+  counterStep(dt);
   shotStep(dt);
   run(smoke, dt);
   run(blots, dt);
+  run(spray, dt);
   run(fire, dt);
   for (const f of ferries) {
     const u = (f.o + (game.time * 9) / f.L) % 1;

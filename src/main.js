@@ -8,7 +8,7 @@ import { solids } from './geometry.js';
 import { TREE, towers } from './city.js';
 import './landmarks.js';
 import { deckAt, ground } from './collision.js';
-import './effects.js';
+import { boom } from './effects.js';
 import { falling, hitSolid, kill } from './demolition.js';
 import { ac } from './sound.js';
 import './weapon-models.js';
@@ -16,12 +16,13 @@ import { pose } from './mechs.js';
 import { BANK } from './radio-bank.js';
 import { music } from './music.js';
 import { VO, loadTape, say, setRadio, tape } from './radio.js';
-import { hurt } from './damage.js';
-import { shots } from './weapons.js';
+import { hurt, waterBlast } from './damage.js';
+import { fireW, msl, shotStep, shots } from './weapons.js';
 import './movement.js';
 import { place, reset, startWave } from './waves.js';
 import './cockpit.js';
 import { setMute, setView, setZoom } from './controls.js';
+import { counterStep, dropFlares, flares } from './counter.js';
 import { HG, fits2, paintHangar, setMech, stage, toHangar } from './hangar.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
@@ -111,6 +112,14 @@ window.__g = {
   setView,
   setZoom,
   setMute,
+  dropFlares,
+  counterStep,
+  flares,
+  msl,
+  fireW,
+  shotStep,
+  waterBlast,
+  boom,
   get zoom() {
     return game.zoom;
   },

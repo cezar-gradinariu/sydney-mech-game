@@ -20,7 +20,7 @@ const KIND = {
     cool: 1,
     cap: 14,
     slots: ['RA', 'LA', 'LT'],
-    def: { RA: 'llaser', LA: 'llaser', LT: 'missile' },
+    def: { RA: 'llaser', LA: 'llaser', LT: 'missile', CM: 'flare' },
     desc: 'Light. Thin skin, quick feet. Circle, leap and never stand still.',
   },
   currawong: {
@@ -37,7 +37,7 @@ const KIND = {
     jv: 1,
     burn: 1.9,
     slots: ['RA', 'LA', 'LT'],
-    def: { RA: 'cannon', LA: 'laser', LT: 'missile' },
+    def: { RA: 'cannon', LA: 'laser', LT: 'missile', CM: 'flare' },
     desc: 'Medium. Slower, but it can trade blows and carry a proper gun.',
   },
   bunyip: {
@@ -58,7 +58,7 @@ const KIND = {
     cool: 1.35,
     cap: 46,
     slots: ['RA', 'LA', 'LT', 'RT'],
-    def: { RA: 'rail', LA: 'flak', LT: 'swarm', RT: 'laser' },
+    def: { RA: 'rail', LA: 'flak', LT: 'swarm', RT: 'laser', CM: 'flare' },
     desc: 'Heavy. A walking wall with four mounts. Pick your ground, then hold it.',
   },
   magpie: {
@@ -71,6 +71,7 @@ const KIND = {
     knee: -1,
     w: 0.78,
     range: 150,
+    cm: 'flare',
     guns: ['laser'],
   },
   goanna: {
@@ -83,6 +84,7 @@ const KIND = {
     knee: -1,
     w: 1.2,
     range: 270,
+    cm: 'ams',
     guns: ['missile', 'laser'],
   },
   cassowary: {
@@ -95,6 +97,7 @@ const KIND = {
     knee: 1,
     w: 1.12,
     range: 190,
+    cm: 'both',
     guns: ['cannon', 'missile', 'laser'],
   },
 };
@@ -207,6 +210,33 @@ const WP = {
     d: 'Rail cannon, 15 t. One enormous shot every four and a half seconds.',
   },
 };
+/* ---------- countermeasures: their own mount on the back ---------- */
+const CM = {
+  none: { n: 'None', t: 0, d: 'Nothing fitted. Cover is your only answer to missiles.' },
+  flare: {
+    n: 'Flares',
+    t: 1,
+    flares: 1,
+    d: 'Flares, 1 t. Press C when missiles are close, and most will chase the fire.',
+  },
+  ams: {
+    n: 'Anti-missile laser',
+    t: 2,
+    ams: 1,
+    d: 'Anti-missile laser, 2 t. Shoots down missiles by itself. Every shot adds a little heat.',
+  },
+  both: {
+    n: 'Flares and laser',
+    t: 3,
+    flares: 1,
+    ams: 1,
+    d: 'Flares and anti-missile laser, 3 t. The full set, for the weight of a light laser.',
+  },
+};
+// how many, seconds to reload and burn, how close a missile must be, the share fooled, and throw speed
+const FLARE = { cnt: 8, cd: 12, life: 3.2, range: 260, fool: 0.75, v: 24 };
+// reach, seconds between shots, share that hit, heat a shot, and the heat above which it stops
+const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 const START = [330, 0, 130, 1.02];
 // `call` opens the wave on the radio, so it must be recorded
 const WAVES = [
@@ -234,12 +264,17 @@ const REPAIR = { wave: 0.4, more: 0.6, least: 0.45 };
 /* ---------- every mech ---------- */
 // armour by section for a mech with hp 1
 const ARMOUR = { CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
+// armour you add or remove in the bay: share a step, steps each way, and points of armour to the tonne
+const PLATE = { step: 0.2, max: 2, perTonne: 40 };
 // used when a mech doesn't set its own
 const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24 };
 const WALK = { back: 0.6, wade: 0.72, lame: 0.5, crippled: 0.25, hot: 0.8, hotAt: 78 };
 const JET = { lift: 58, top: 21, kick: 9, fall: 34 };
 // heat lost a second on land and in the water, and what happens at the limit
 const HEAT = { cool: 7.5, wet: 15, max: 100, off: 3.5, after: 96 };
+// how far below the surface a mech counts as wading, how far shots carry under water, and the share of
+// damage left by then. An explosion in the water reaches everyone wading within `blast` metres
+const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
 const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
 // seconds to lock on, and how fast a lock fades
@@ -260,6 +295,9 @@ const PILOT = {
   // seconds before the first shot. Lasers add up to laserMore at random
   first: { laser: 2, missile: 4, cannon: 2 },
   laserMore: 2,
+  // countermeasures: seconds to notice missiles, how often they use flares, seconds lost when they don't,
+  // and how much longer theirs take to reload
+  cm: { notice: 0.8, use: 0.8, missed: 4, reload: 1.2 },
   // aim error: always, for your speed, while you jump, and for distance
   miss: { base: 0.018, speed: 0.0006, air: 0.014, dist: 0.00003, missile: 0.05 },
 };
@@ -280,10 +318,13 @@ const RNG = {
 };
 
 export {
+  AMS,
   ARMOUR,
   ATTACK,
   BUILDING,
+  CM,
   ENDLESS,
+  FLARE,
   GAP,
   HEAT,
   HOMING,
@@ -292,12 +333,14 @@ export {
   LOCK,
   MASONRY,
   PILOT,
+  PLATE,
   REPAIR,
   RNG,
   SEC,
   START,
   USUAL,
   WALK,
+  WATER,
   WAVES,
   WP,
 };

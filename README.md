@@ -25,6 +25,7 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 | How mechs look | `src/mechs.js` |
 | How weapons look and come apart | `src/weapon-models.js` |
 | Firing, heat and missiles | `src/weapons.js` |
+| Flares and anti-missile lasers | `src/counter.js` |
 | Enemy behaviour | `src/enemies.js` |
 | The mech bay | `src/bay.js`, `src/hangar.js` |
 | The harbour, bridge, Opera House, city | `src/geography.js`, `src/landmarks.js`, `src/city.js` |
@@ -44,7 +45,9 @@ Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` relo
 
 Waves: `f` mechs, `call` the opening radio line, which needs recording (see `tools/voice/README.md`). `ATTACK` sets where they come from.
 
-Mounts: `RA` right arm, `LA` left arm, `LT` left shoulder, `RT` right shoulder.
+Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, and what water does in `WATER`. `cm` on an enemy is what it carries.
+
+Mounts: `CM` countermeasures, `RA` right arm, `LA` left arm, `LT` left shoulder, `RT` right shoulder.
 
 ## Test it
 
