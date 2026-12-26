@@ -21,8 +21,9 @@ const block = (m, x, y, z, w, h, d, ry = 0, hit = true, par = scene) => {
   return o;
 };
 const inst = (g, m, list, cols) => {
-  const I = new T.InstancedMesh(g, m, list.length),
+  const I = new T.InstancedMesh(g, m, Math.max(1, list.length)),
     o = new T.Object3D();
+  I.count = list.length;
   list.forEach((e, i) => {
     o.position.set(e[0], e[1], e[2]);
     o.rotation.set(0, e[6] || 0, 0);

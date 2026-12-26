@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
 import { G, sd } from './geography.js';
+import { MAP } from './maps.js';
 
 /* ---------- ink renderer ---------- */
 const R = new T.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' });
@@ -16,7 +17,10 @@ const C = h => new T.Color(h),
   GRN = C('#4c7a58'),
   BLUE = C('#5f86a8'),
   OCHRE = C('#b98d55'),
-  FLAME = C('#d9703f'),
+  FLAME = C('#e2932f'),
+  // the sun and its light, and desert sand
+  SUN = C('#e6b440'),
+  SAND = C('#d9ac58'),
   VIOLET = C('#8f7cb8'),
   WHITE = C('#fdfdfd');
 const scene = new T.Scene(),
@@ -25,6 +29,7 @@ const lt = new Uint8Array(G.n * G.n * 4);
 for (let i = 0; i < G.n * G.n; i++) {
   lt[i * 4] = clamp((G.sd[i] / 400) * 255 + 127.5, 0, 255);
   lt[i * 4 + 1] = G.gr[i] * 255;
+  lt[i * 4 + 2] = G.mud[i] * 255;
   lt[i * 4 + 3] = 255;
 }
 const landT = new T.DataTexture(lt, G.n, G.n);
@@ -38,19 +43,21 @@ const U = {
   uGull: { value: V(0, 0, 0) },
   cP: { value: PAPER },
   cI: { value: INK },
-  cK: { value: PINK },
+  cK: { value: SUN },
   cG: { value: GRN },
   cB: { value: BLUE },
+  cM: { value: C('#7d6443') },
+  uSnow: { value: MAP.snow || 1e4 },
 };
 const NOISE = `
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
-  `uniform float uT;uniform vec3 uSun,uGull,cP,cI,cK,cG,cB;uniform sampler2D uLand;uniform vec4 uG;
+  `uniform float uT;uniform float uSnow;uniform vec3 uSun,uGull,cP,cI,cK,cG,cB,cM;uniform sampler2D uLand;uniform vec4 uG;
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
 const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/2500.,1.7));f=max(f,(1.-exp(-d/1500.))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,cP,min(f,.985));}`;
-// mode 0 wash, 1 building, 2 opera sail, 3 ground, 4 glass, 5 dry-brush ring
+// mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground
 const ink = (o = {}) => {
   const m = new T.ShaderMaterial({
     side: o.two ? T.DoubleSide : T.FrontSide,
@@ -113,6 +120,16 @@ const ink = (o = {}) => {
   vec4 L=land(vW.xz);float g=smoothstep(.3,.7,L.g+(n-.5)*.5);
   c=mix(vC,cG,g);dn=mix(.16,.5,g)+(n-.5)*.38;
   vec2 r=vec2(dot(vW.xz,vec2(.98,.2)),dot(vW.xz,vec2(-.2,.98)));dn+=(1.-g)*(stroke(r.x/76.,.03)+stroke(r.y/92.,.03))*.2;
+ #elif MODE==6
+  vec4 L=land(vW.xz);float st=smoothstep(.1,.38,1.-N.y),g=smoothstep(.25,.75,L.g+(n-.5)*.6)*(1.-st),mu=smoothstep(.3,.7,L.b+(n-.5)*.4)*(1.-st);
+  c=mix(vC,cG,g*.62);dn=mix(uLo,uLo+.13,g)+(n-.5)*.36;
+  c=mix(c,cM,mu);dn+=mu*.32;
+  // contour lines on the slopes, and layers of rock where it is steep
+  dn+=stroke(vW.y/11.+(n-.5)*.4,.05)*.16*smoothstep(.004,.03,1.-N.y);
+  dn+=st*(.16+stroke(vW.y/6.+(n-.5)*.7,.14)*.26);
+  // tufts and pebbles, close by
+  dn+=smoothstep(.72,.8,ns(vW.xz*vec2(.9,.5)))*.22*(1.-smoothstep(60.,200.,d));
+  float sn=smoothstep(uSnow-14.,uSnow+16.,vW.y+(n-.5)*46.)*(1.-st*.85);dn=mix(dn,.03,sn);
  #elif MODE==4
   dn=.72+.2*n;dn-=stroke(vU.x*22.,.12)*.42;dn-=stroke(vU.y*9.,.08)*.2;
  #elif MODE==5
@@ -157,6 +174,8 @@ const sea = new T.Mesh(
   seaG,
   new T.ShaderMaterial({
     blending: T.NoBlending,
+    // only the harbour runs to the horizon. Elsewhere water keeps to its banks
+    defines: MAP.city ? {} : { INLAND: 1 },
     uniforms: U,
     vertexShader:
       HEAD +
@@ -169,7 +188,11 @@ const sea = new T.Mesh(
       FADE +
       `varying vec3 vW;
  void main(){vec2 p=vW.xz;float d=distance(cameraPosition,vW);float px=max(length(dFdx(p)),length(dFdy(p)));
- float s=-(land(p).r-.5)*400.;float n=fb(p*.012+uT*.01),m=fb(p*.05-uT*.03);
+ float s=-(land(p).r-.5)*400.;
+ #ifdef INLAND
+ if(s<-28.)discard;
+ #endif
+ float n=fb(p*.012+uT*.01),m=fb(p*.05-uT*.03);
  float w=wave(p,uT),wx=wave(p+vec2(1.5,.8),uT)-w;
  float tone=.13+n*.26+smoothstep(-.02,.3,wx)*.2+smoothstep(.2,1.3,-w)*.1;
  // a very thin blue wash, greener over the shallows
@@ -184,7 +207,7 @@ const sea = new T.Mesh(
  // shoreline echoes
  float sr=s+(m-.5)*16.;float ec=0.;for(int i=0;i<3;i++){float r=9.+float(i)*13.+sin(uT*.5+float(i))*2.;ec=max(ec,(1.-smoothstep(.8,2.+px,abs(sr-r)))*(.6-.16*float(i)));}
  ec*=smoothstep(.35,.55,ns(p*.06+20.))*(1.-smoothstep(3.,14.,px));c=mix(c,cI,ec*.7);
- // pink light under the sun
+ // light under the sun
  vec3 v=normalize(vW-cameraPosition);vec2 sd2=normalize(uSun.xz);float al=dot(normalize(v.xz),sd2);
  float gl=smoothstep(.975,1.,al)*smoothstep(.34,.62,ns(vec2(dot(p,sd2)*.045,dot(p,vec2(-sd2.y,sd2.x))*.012)+uT*.12));
  c=mix(c,cK,gl*.55*smoothstep(8.,60.,d));
@@ -209,7 +232,7 @@ const sky = new T.Mesh(
       `varying vec3 vD;void main(){vec3 v=normalize(vD);float a=atan(v.z,v.x);vec3 c=cP;
  vec2 q=v.xz/(abs(v.y)+.22);float n=fb(q*1.3+uT*.006),n2=fb(q*vec2(3.,1.2)+n*2.);
  float cl=smoothstep(.45,.8,n)*smoothstep(.02,.3,v.y);c=mix(c,cI,cl*(.1+.26*n2));c=mix(c,cI,smoothstep(.45,1.,v.y)*.22);
- // sun: one press of a pink brush
+ // sun: one press of a yellow brush
  float sd=acos(clamp(dot(v,uSun),-1.,1.));float r=.105+(ns(vec2(a*30.,v.y*30.))-.5)*.006;
  float dsk=1.-smoothstep(r-.003,r+.004,sd);c=mix(c,cK,dsk*(.62+.33*fb(v.zy*28.))*(1.-.5*smoothstep(.5,.75,n2)));c=mix(c,cK,(1.-smoothstep(r,r*3.2,sd))*.2*(1.-dsk));
  // far ranges, washed wet into wet
@@ -284,6 +307,8 @@ export {
   OCHRE,
   PINK,
   R,
+  SAND,
+  SUN,
   U,
   VIOLET,
   cam,

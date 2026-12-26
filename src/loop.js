@@ -5,7 +5,7 @@ import { GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky, waveH } from './ink.js';
 import { boats, ferries, wheel } from './landmarks.js';
 import { cast, terrain } from './collision.js';
-import { blots, boom, emit, fire, oil, run, smoke, soot, spray } from './effects.js';
+import { blaze, blots, boom, emit, fire, oil, run, smoke, soot, spray, wood } from './effects.js';
 import { fallStep } from './demolition.js';
 import { hum, snd } from './sound.js';
 import { pose } from './mechs.js';
@@ -22,6 +22,9 @@ import { bayStep } from './bay.js';
 import { think } from './enemies.js';
 import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
+import { fireStep } from './trees.js';
+import { wildStep } from './wild.js';
+import { MAP } from './maps.js';
 
 const camP = V(0, 0, 0),
   F = V(0, 0, 0),
@@ -252,6 +255,10 @@ function step(dt) {
   run(oil, dt);
   stainStep(dt);
   run(fire, dt);
+  run(blaze, dt);
+  run(wood, dt);
+  fireStep(dt, 0);
+  wildStep(game.time);
   for (const f of ferries) {
     const u = (f.o + (game.time * 9) / f.L) % 1;
     f.c.getPointAt(u, tmp);
@@ -266,7 +273,7 @@ function step(dt) {
     b.g.position.set(x, waveH(x, z, game.time) * 0.6, z);
     b.g.rotation.set(0, -a + Math.PI, 0.16 + Math.sin(game.time + b.a) * 0.05);
   }
-  wheel.w.rotation.z = game.time * 0.12;
+  if (wheel.w) wheel.w.rotation.z = game.time * 0.12;
   sea.position.set(cam.position.x, 0, cam.position.z);
   sky.position.copy(cam.position);
   U.uT.value = game.time;
@@ -295,7 +302,7 @@ const finish = w => {
     if (G1.kills > bw) localStorage.setItem('sumi-mech-best', G1.kills);
   } catch {}
   $('res').textContent =
-    `${G1.kills} ${G1.kills === 1 ? 'mech' : 'mechs'} destroyed in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}, reaching wave ${S.wave}. The city lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
+    `${G1.kills} ${G1.kills === 1 ? 'mech' : 'mechs'} destroyed in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}, reaching wave ${S.wave}. ${MAP.city ? 'The city' : 'The locals'} lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
   $('again').focus({ preventScroll: true });
 };
 

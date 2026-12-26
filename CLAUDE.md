@@ -1,14 +1,15 @@
 # Working on Sumi mech
 
-A three.js mech game set around Sydney Harbour. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
+A three.js mech game set in Sydney Harbour and three wilder places. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
 
 ## Rules for the look
 
 - Mostly black, grey and white. This covers the 3D scene, the page and effects. Colour is an accent, and each has a job:
-  - pink: blossom, the sun, enemies' trim and warnings
-  - green: parks, your mech and good news
-  - ochre: sandstone and tiled roofs
-  - persimmon: fire, explosions and flares
+  - pink: blossom, enemies' trim and warnings
+  - green: parks, leaves, your mech and good news
+  - yellow: the sun and its light, and desert sand
+  - ochre: sandstone, tiled roofs, bark, rock and mud
+  - amber: fire, explosions and flares
   - jacaranda violet: some of the blossom
   - very faint blue: water only
 - Don't add another colour without asking. The palette is at the top of `src/ink.js`.

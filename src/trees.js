@@ -1,0 +1,355 @@
+// Trees: where they stand, and how they splinter, fall and burn.
+import * as T from 'three';
+import { R1, V, rnd } from './core.js';
+import { MAP, fb } from './maps.js';
+import { H, mud, park, sd } from './geography.js';
+import { TREES } from './balance.js';
+import { C, OCHRE, VIOLET, ink, scene } from './ink.js';
+import { solids } from './geometry.js';
+import { nearB } from './city.js';
+import { blaze, emit, smoke, soot, wood } from './effects.js';
+import { mechs } from './state.js';
+import { snd } from './sound.js';
+
+// each tree: x, y, z, h (height of the trunk, 0 for a bush), r (trunk radius), parts, and how it is doing
+const trees = [],
+  // every ball of leaves, as x, y, z, size on each side, and turn
+  leaves = [];
+const CELL = 20,
+  grid = new Map(),
+  key = (x, z) => (Math.floor(x / CELL) + 900) * 4096 + Math.floor(z / CELL) + 900;
+const near = (x, z) => grid.get(key(x, z)) || [];
+const O = new T.Object3D();
+const matrix = e => {
+  O.position.set(e[0], e[1], e[2]);
+  O.rotation.set(0, e[6] || 0, 0);
+  O.scale.set(e[3], e[4], e[5]);
+  O.updateMatrix();
+  return O.matrix;
+};
+
+/* ---------- planting ---------- */
+const plant = (x, z, h, r, balls, col) => {
+  const y = H(x, z),
+    t = { x, y, z, h, r, parts: balls.map(b => [x + b[0], y + b[1], z + b[2], b[3], b[4], b[5], b[6]]), col };
+  trees.push(t);
+  leaves.push(...t.parts);
+  const k = key(x, z);
+  grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]);
+};
+const LEAF = ['#4c7a58', '#5d8a66', '#38604a'].map(C);
+// low and round, resting on the ground
+const bush = (x, z, col, s = 5 + rnd() * 6) => {
+  const b = [];
+  for (let k = 0; k < 2; k++) {
+    const q = s * (k ? 0.7 : 1);
+    b.push([
+      k ? rnd() * 8 - 4 : 0,
+      q * 0.75,
+      k ? rnd() * 8 - 4 : 0,
+      q,
+      q * (0.8 + rnd() * 0.5),
+      q,
+      rnd() * 6,
+    ]);
+  }
+  plant(x, z, 0, 0, b, col);
+};
+// a trunk with leaves held high
+const gum = (x, z, h, col) => {
+  const b = [],
+    n = h > 12 ? 3 : 2,
+    s = h * 0.24 + 1;
+  for (let k = 0; k < n; k++) {
+    const q = s * (k ? 0.62 + rnd() * 0.2 : 1),
+      a = rnd() * 6.283;
+    b.push([
+      k ? Math.cos(a) * s * 0.9 : 0,
+      h * (k ? 0.72 + rnd() * 0.2 : 0.98),
+      k ? Math.sin(a) * s * 0.9 : 0,
+      q,
+      q * 0.66,
+      q,
+      a,
+    ]);
+  }
+  plant(x, z, h, 0.28 + h * 0.035, b, col);
+};
+if (MAP.city) {
+  const add = (x, z, pk) => {
+    const s = 5 + rnd() * 6;
+    // pink blossom, some of it jacaranda, among the green
+    bush(x, z, rnd() < pk ? (rnd() < 0.4 ? VIOLET : C('#eb86a6')) : LEAF[(rnd() * 3) | 0], s);
+  };
+  for (let i = 0; i < 30000 && leaves.length < 3600; i++) {
+    const x = -2300 + rnd() * 4900,
+      z = -2400 + rnd() * 4300,
+      g = park(x, z);
+    if (sd(x, z) < 9 || (Math.abs(x) < 88 && z > -140 && z < 125)) continue;
+    if (g > 0.5 ? rnd() < 0.55 + (x > 50 && x < 750 && z > 0 && z < 1300 ? 0.45 : 0) : rnd() < 0.045)
+      if (nearB(x, z) > 40 && !solids.some(s => Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14))
+        add(x, z, 0.2);
+  }
+  // blossom along the Quay and the Opera forecourt
+  for (let i = 0; i < 16; i++) {
+    const z = 430 - i * 21;
+    let x = -150 + i * 2;
+    // the shore cuts in towards the Opera House, so step back until the roots are dry
+    while (sd(x, z) < 12) x += 2;
+    add(x, z, 0.75);
+    add(-508, 90 + i * 14, 0.6);
+  }
+} else {
+  const forest = MAP.id === 'forest',
+    dry = MAP.id === 'outback',
+    small = matchMedia('(pointer:coarse)').matches ? 0.45 : 1,
+    reach = MAP.edge + 260,
+    far = Math.hypot;
+  const clear = (x, z, r) =>
+    sd(x, z) > 7 &&
+    far(x - MAP.start[0], z - MAP.start[1]) > 34 &&
+    far(x - MAP.fort[0], z - MAP.fort[1]) > 125 &&
+    !solids.some(s => far(s.x - x, s.z - z) < r + s.w);
+  // steep ground and high snow stay bare
+  const slope = (x, z) => Math.hypot(H(x + 8, z) - H(x - 8, z), H(x, z + 8) - H(x, z - 8)) / 16;
+  for (let i = 0, n = 0; i < 60000 && n < MAP.trees * small; i++) {
+    const a = rnd() * 6.283,
+      r = Math.sqrt(rnd()) * reach,
+      x = -50 + Math.cos(a) * r,
+      z = 100 + Math.sin(a) * r,
+      // stands and clearings
+      thick = fb(x * 0.006 + 60, z * 0.006 + 8);
+    if (rnd() > (forest ? (thick - 0.4) * 6 : dry ? (thick - 0.45) * 5 : (thick - 0.36) * 4.5)) continue;
+    if (!clear(x, z, 8) || slope(x, z) > (dry ? 0.3 : 0.75) || mud(x, z) > 0.8) continue;
+    if (MAP.snow && H(x, z) > MAP.snow + 25) continue;
+    gum(x, z, forest ? 13 + rnd() * 15 : dry ? 4 + rnd() * 4 : 7 + rnd() * 9, LEAF[(rnd() * 3) | 0]);
+    n++;
+  }
+  for (let i = 0, n = 0; i < 20000 && n < MAP.scrub * small; i++) {
+    const x = -50 + (rnd() * 2 - 1) * reach,
+      z = 100 + (rnd() * 2 - 1) * reach;
+    if (!clear(x, z, 5) || slope(x, z) > 0.4 || (MAP.snow && H(x, z) > MAP.snow)) continue;
+    bush(x, z, dry && rnd() < 0.6 ? OCHRE : LEAF[(rnd() * 3) | 0], (dry ? 0.9 : 1.2) + rnd() * 1.6);
+    n++;
+  }
+}
+// drawn in square blocks, so the ones behind you cost nothing
+{
+  const ball = new T.IcosahedronGeometry(1, 1),
+    p = ball.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      k = 1 + 0.22 * Math.sin(x * 5 + y * 3) * Math.cos(z * 6 + y);
+    p.setXYZ(i, x * k, y * k * 0.8, z * k);
+  }
+  ball.computeVertexNormals();
+  const trunk = new T.CylinderGeometry(0.62, 1, 1, 6, 1, true).translate(0, 0.5, 0),
+    mLeaf = ink({ c: C('#ffffff'), id: 0.35, lo: 0.42, hi: 0.95, ink: 0.38 }),
+    mBark = ink({ c: C('#ffffff'), id: 0.8, lo: 0.3, hi: 0.85, ink: 0.4 }),
+    BARK = [C('#8c7a66'), C('#a08a6c'), C('#6f665c')],
+    blocks = new Map(),
+    size = MAP.city ? 1e5 : 380;
+  for (const t of trees) {
+    const k = `${Math.floor(t.x / size)},${Math.floor(t.z / size)}`;
+    blocks.has(k) ? blocks.get(k).push(t) : blocks.set(k, [t]);
+  }
+  for (const l of blocks.values()) {
+    const parts = l.flatMap(t => t.parts.map(e => [t, e])),
+      tall = l.filter(t => t.h),
+      A = new T.InstancedMesh(ball, mLeaf, parts.length);
+    parts.forEach(([t, e], i) => {
+      A.setMatrixAt(i, matrix(e));
+      A.setColorAt(i, t.col);
+      e.I = A;
+      e.i = i;
+    });
+    A.frustumCulled = !MAP.city;
+    scene.add(A);
+    if (!tall.length) continue;
+    const B = new T.InstancedMesh(trunk, mBark, tall.length);
+    tall.forEach((t, i) => {
+      t.trunk = Object.assign([t.x, t.y - 0.6, t.z, t.r, t.h, t.r, i], { I: B, i });
+      B.setMatrixAt(i, matrix(t.trunk));
+      B.setColorAt(i, BARK[i % 3]);
+    });
+    scene.add(B);
+  }
+}
+
+/* ---------- falling ---------- */
+const moving = [],
+  burning = [];
+const put = (e, m) => {
+  e.I.setMatrixAt(e.i, m);
+  e.I.instanceMatrix.needsUpdate = true;
+};
+const tint = (e, c) => {
+  e.I.setColorAt(e.i, c);
+  e.I.instanceColor.needsUpdate = true;
+};
+const gone = new T.Matrix4().makeScale(0, 0, 0),
+  tip = new T.Matrix4(),
+  spin = new T.Matrix4(),
+  back = new T.Matrix4(),
+  ax = V(0, 0, 0),
+  up = V(0, 1, 0);
+const chips = (t, y, n) => {
+  for (let i = 0; i < n; i++)
+    emit(wood, t.x + R1() * t.r, y + R1(), t.z + R1() * t.r, 9, 6, 0.5 + t.r * 0.4, 1.3, 0, 24);
+};
+// `dx, dz` is the way it is pushed
+const fell = (t, dx, dz) => {
+  if (t.down) return;
+  t.down = true;
+  const l = grid.get(key(t.x, t.z));
+  if (!t.h) {
+    // bushes are trodden flat
+    for (const e of t.parts) put(e, matrix([e[0], e[1] - e[4] * 0.6, e[2], e[3], e[4] * 0.14, e[5], e[6]]));
+    for (let q = 0; q < 3; q++) emit(smoke, t.x, t.y + 2, t.z, 6, 4, 0.6, 1, 0, 8);
+    l.splice(l.indexOf(t), 1);
+    return;
+  }
+  const d = Math.hypot(dx, dz) || 1;
+  t.ax = V(dz / d, 0, -dx / d);
+  t.dir = [dx / d, dz / d];
+  t.ang = 0.03;
+  t.turn = 0.12;
+  // it breaks a little way up, and leaves a splintered stump
+  t.cut = 1.2 + Math.random() * 2;
+  chips(t, t.y + t.cut, 9);
+  snd.crack(t);
+  moving.push(t);
+};
+const fallen = dt => {
+  for (let i = moving.length - 1; i >= 0; i--) {
+    const t = moving[i],
+      y = t.y + t.cut,
+      // where the ground is along the way it falls, so it comes to rest on a slope
+      far = t.h * 0.8,
+      rest = Math.PI / 2 + Math.atan2(y - 0.6 - H(t.x + t.dir[0] * far, t.z + t.dir[1] * far), far);
+    t.turn += dt * 1.5 * Math.sin(Math.min(t.ang + 0.15, 1.57));
+    t.ang = Math.min(rest, t.ang + t.turn * dt);
+    tip
+      .makeTranslation(t.x, y, t.z)
+      .multiply(spin.makeRotationAxis(t.ax, t.ang))
+      .multiply(back.makeTranslation(-t.x, -y, -t.z));
+    for (const e of t.parts) if (!t.bare) put(e, spin.copy(matrix(e)).premultiply(tip));
+    const k = [t.x, y, t.z, t.r * 0.9, t.h - t.cut, t.r * 0.9, 0];
+    put(t.trunk, spin.copy(matrix(k)).premultiply(tip));
+    if (t.ang >= rest) {
+      moving.splice(i, 1);
+      for (let n = 0; n < 5; n++) {
+        const u = t.h * (0.3 + Math.random() * 0.7);
+        emit(smoke, t.x + t.dir[0] * u, t.y + 1, t.z + t.dir[1] * u, 6, 3, 1.3, 1.4, 2);
+      }
+      snd.thump(t);
+    }
+  }
+};
+// the first standing trunk along a shot
+let stamp = 0;
+const inWay = (o, d, len) => {
+  let t = len,
+    hit = null;
+  stamp++;
+  for (let a = 0; a <= t + 8; a += 8) {
+    const x = o.x + d.x * a,
+      z = o.z + d.z * a;
+    for (const q of near(x, z)) {
+      if (!q.h || q.down || q.st === stamp) continue;
+      q.st = stamp;
+      const dx = q.x - o.x,
+        dz = q.z - o.z,
+        l = Math.hypot(d.x, d.z) || 1e-6,
+        u = (dx * d.x + dz * d.z) / l,
+        off = Math.abs(dx * d.z - dz * d.x) / l,
+        s = u / l;
+      if (u < 2 || off > q.r + 0.25 || s > t) continue;
+      const y = o.y + d.y * s - q.y;
+      if (y < 0 || y > q.h * 0.95) continue;
+      t = s;
+      hit = q;
+    }
+  }
+  return hit && { t, tree: hit };
+};
+// `how` is laser, shell, missile or rail
+const hitTree = (t, dmg, dir, how) => {
+  if (!t.h || t.down) return;
+  t.hp = (t.hp ?? TREES.hp * (0.6 + t.r)) - dmg;
+  chips(t, t.y + 3 + Math.random() * 3, 2);
+  if (Math.random() < TREES.light[how] * Math.min(1, dmg / 6)) light(t);
+  if (t.hp <= 0) fell(t, dir.x, dir.z);
+};
+// an explosion among trees
+const blast = (p, dmg, how) => {
+  for (const i of [-1, 0, 1])
+    for (const j of [-1, 0, 1])
+      for (const t of [...near(p.x + i * CELL, p.z + j * CELL)]) {
+        const d = Math.hypot(t.x - p.x, t.z - p.z);
+        if (d > TREES.blast || p.y > t.y + t.h + 6) continue;
+        if (t.h) hitTree(t, dmg * (1 - d / TREES.blast), { x: t.x - p.x || 0.1, z: t.z - p.z }, how);
+        else if (Math.random() < TREES.light[how]) light(t);
+      }
+};
+
+/* ---------- fire ---------- */
+const CHAR = C('#2a2623');
+const light = t => {
+  if (t.fire != null || t.burnt || burning.length >= TREES.most) return;
+  t.fire = TREES.burn * (0.7 + Math.random() * 0.6);
+  t.full = t.fire;
+  burning.push(t);
+  if (burning.length === 1) snd.kindle(t);
+};
+// `wet` slows fire down and puts it out sooner: 0 dry, 1 pouring
+const fireStep = (dt, wet) => {
+  fallen(dt);
+  for (let i = burning.length - 1; i >= 0; i--) {
+    const t = burning[i],
+      up = t.down ? 0.15 : 1,
+      k = 1 - t.fire / t.full;
+    t.fire -= dt * (1 + wet * 2.5);
+    const top = Math.max(3, t.h) * up,
+      // a fallen tree burns along its length
+      u = t.down && t.dir ? Math.random() * t.h : 0,
+      x = t.x + (t.dir ? t.dir[0] * u : 0) + R1() * 2.2,
+      z = t.z + (t.dir ? t.dir[1] * u : 0) + R1() * 2.2;
+    if (Math.random() < dt * 14 * (1 - k * 0.6))
+      emit(blaze, x, t.y + top * (0.35 + Math.random() * 0.75), z, 1.5, 7, 1.5 + t.r, 0.7, -0.7);
+    if (Math.random() < dt * 3.5) emit(soot, x, t.y + top + 2, z, 2, 9, 1.4, 3.2, 1.6);
+    if (k > 0.35 && !t.black) {
+      t.black = true;
+      for (const e of t.parts) tint(e, CHAR);
+      if (t.trunk) tint(t.trunk, CHAR);
+    }
+    for (const m of mechs)
+      if (m.alive && Math.hypot(m.p.x - t.x, m.p.z - t.z) < 9)
+        m.heat = Math.min(99, m.heat + TREES.heat * dt);
+    if (Math.random() < TREES.spread * (1 - wet) * 9 * dt) {
+      const l = near(t.x + R1() * TREES.near, t.z + R1() * TREES.near);
+      if (l.length) light(l[(Math.random() * l.length) | 0]);
+    }
+    if (t.fire > 0) continue;
+    burning.splice(i, 1);
+    t.fire = null;
+    t.burnt = t.bare = true;
+    // the leaves are gone, and a weakened trunk may come down by itself
+    for (const e of t.parts) put(e, gone);
+    if (t.h && !t.down && Math.random() < 0.4) fell(t, R1(), R1());
+  }
+};
+export {
+  blast as blastTrees,
+  burning,
+  fell,
+  fireStep,
+  hitTree,
+  inWay,
+  leaves,
+  light,
+  near as treesNear,
+  trees,
+};

@@ -2,10 +2,12 @@
 import { R1, clamp, lerp } from './core.js';
 import { game, mechs, note } from './state.js';
 import { HEAT, JET, USUAL, WALK } from './balance.js';
-import { TREE } from './city.js';
-import { ck, ground, near, treeG } from './collision.js';
+import { MAP } from './maps.js';
+import { mud, terrain } from './geography.js';
+import { ground, near } from './collision.js';
 import { emit, fire, smoke, splash } from './effects.js';
-import { kill, setI } from './demolition.js';
+import { kill } from './demolition.js';
+import { fell, treesNear } from './trees.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 
@@ -14,12 +16,28 @@ const move = (m, th, turn, jump, dt) => {
   const K = m.K,
     sc = K.sc,
     lame = (m.hp.LL <= 0 ? 1 : 0) + (m.hp.RL <= 0 ? 1 : 0),
-    wet = m.p.y < -2;
+    wet = m.p.y < -2,
+    boggy =
+      m.air || wet || (m.g ?? 0) > terrain(m.p.x, m.p.z) + 1
+        ? 0
+        : clamp(mud(m.p.x, m.p.z) * (MAP.city ? 0 : 1), 0, 1);
+  if (m === game.me && boggy > 0.6 && !(m.mud > 0.6) && Math.abs(m.v) > 3) note('Deep mud');
+  m.mud = boggy;
+  // metres gained for each one walked. Only going up costs anything
+  const way = th < 0 ? -1 : 1,
+    rise =
+      m.air || MAP.city
+        ? 0
+        : (terrain(m.p.x - Math.sin(m.yaw) * 7 * way, m.p.z - Math.cos(m.yaw) * 7 * way) -
+            terrain(m.p.x, m.p.z)) /
+          7;
   const top =
     K.spd *
     (m.bonus || 1) *
     (lame ? (lame > 1 ? WALK.crippled : WALK.lame) : 1) *
     (wet ? WALK.wade : 1) *
+    lerp(1, WALK.mud, boggy) *
+    clamp(1 - Math.max(0, rise - 0.12) * WALK.climb, WALK.steep, 1) *
     (m.heat > WALK.hotAt ? WALK.hot : 1);
   m.turning = turn;
   m.v = lerp(
@@ -76,24 +94,19 @@ const move = (m, th, turn, jump, dt) => {
       }
     }
   const e = Math.hypot(m.p.x + 50, m.p.z - 100);
-  if (e > 1750) {
+  if (e > MAP.edge) {
     m.p.x = ox;
     m.p.z = oz;
     hit = true;
     if (m === game.me) note('The paper ends here');
   }
   if (hit) m.v *= Math.exp(-dt * 2.5);
-  const tk = treeG.get(ck(Math.floor(m.p.x / 20) + 900, Math.floor(m.p.z / 20) + 900));
-  if (tk && !m.air)
-    for (let i = tk.length - 1; i >= 0; i--) {
-      const e = TREE.L[tk[i]];
-      if (Math.hypot(e[0] - m.p.x, e[2] - m.p.z) < 4.5 * sc) {
-        setI(TREE.I, tk[i], e, e[1] - e[4] * 0.6, e[4] * 0.14, 0, 0);
-        for (let q = 0; q < 3; q++)
-          emit(Math.random() < 0.4 ? fire : smoke, e[0], e[1] + 1, e[2], 6, 4, 0.6, 1, 0, 8);
-        tk.splice(i, 1);
+  if (!m.air)
+    for (const t of [...treesNear(m.p.x, m.p.z)])
+      if (!t.down && Math.hypot(t.x - m.p.x, t.z - m.p.z) < (t.h ? 2.6 : 4.5) * sc) {
+        fell(t, t.x - ox, t.z - oz);
+        if (t.h) m.v *= WALK.tree;
       }
-    }
   const g = (m.g = ground(m.p.x, m.p.z, m.p.y));
   if (jump && m.fuel > 0 && lame < 2) {
     if (!m.air) {
@@ -129,7 +142,9 @@ const move = (m, th, turn, jump, dt) => {
     m.air = true;
     m.vy = 0;
   } else m.p.y = lerp(m.p.y, g, 1 - Math.exp(-dt * 9));
-  m.heat = Math.max(0, m.heat - dt * (m.p.y < -2 ? HEAT.wet : HEAT.cool) * (K.cool || 1));
+  m.heat = Math.max(0, m.heat - dt * (m.p.y < -2 ? HEAT.wet : HEAT.cool) * (K.cool || 1) * MAP.cool);
+  if (m === game.me && m.off > 0 && Math.ceil(m.off) !== Math.ceil(m.off - dt) && m.off > 1)
+    note(`Shut down. Restarting in ${Math.ceil(m.off - dt)}`);
   if (m.off > 0 && (m.off -= dt) <= 0) {
     m.off = 0;
     if (m === game.me) {

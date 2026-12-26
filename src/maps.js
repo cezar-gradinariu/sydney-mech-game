@@ -1,0 +1,155 @@
+// The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
+import { clamp, lerp, sm } from './core.js';
+import { PLACE } from './balance.js';
+
+// the place is part of the address, so choosing another one reloads the page and rebuilds the world
+const chosen = () => {
+  const h = location.hash.slice(1);
+  if (PLACE[h]) return h;
+  try {
+    const k = localStorage.getItem('sumi-mech-place');
+    if (PLACE[k]) return k;
+  } catch {}
+  return 'sydney';
+};
+const id = chosen(),
+  MAP = { id, city: id === 'sydney', ...PLACE[id] };
+// true when `k` needs a reload
+const goTo = k => {
+  if (k === MAP.id || !PLACE[k]) return false;
+  try {
+    localStorage.setItem('sumi-mech-place', k);
+  } catch {}
+  location.hash = k;
+  location.reload();
+  return true;
+};
+
+/* ---------- noise ---------- */
+const hash = (i, j) => {
+  const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+const ns = (x, z) => {
+  const i = Math.floor(x),
+    j = Math.floor(z),
+    f = x - i,
+    g = z - j,
+    u = f * f * (3 - 2 * f),
+    v = g * g * (3 - 2 * g);
+  return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
+};
+const fb = (x, z) =>
+  ns(x, z) * 0.55 + ns(x * 2.1 + 7, z * 2.1 + 3) * 0.3 + ns(x * 4.3 + 3, z * 4.3 + 9) * 0.15;
+
+/* ---------- the shape of each wild place ---------- */
+// metres to a line of points, less its half width
+const river = (pts, w) => (x, z) => {
+  let d = 1e9;
+  for (let k = 1; k < pts.length; k++) {
+    const [ax, az] = pts[k - 1],
+      [bx, bz] = pts[k],
+      dx = bx - ax,
+      dz = bz - az,
+      t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
+    d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return d - w - (ns(x * 0.012, z * 0.012) - 0.5) * w;
+};
+const lake = (cx, cz, a, b) => (x, z) =>
+  (Math.hypot((x - cx) / a, (z - cz) / b) - 1) * Math.min(a, b) + (ns(x * 0.01, z * 0.01) - 0.5) * 40;
+const curve = (f, from, to, by) => {
+  const o = [];
+  for (let x = from; x <= to; x += by) o.push([x, f(x)]);
+  return o;
+};
+// steep-sided tablelands: x, z, radius, height
+const MESAS = [
+  [-420, -330, 150, 74],
+  [-760, 380, 210, 96],
+  [330, -760, 190, 88],
+  [820, 120, 120, 62],
+  [180, 820, 230, 104],
+  [-240, 1000, 110, 58],
+  [980, 860, 180, 90],
+  [-1250, -500, 260, 120],
+  [-900, -1150, 220, 100],
+  [1320, -620, 240, 116],
+  [60, -330, 46, 44],
+  [-150, 420, 40, 38],
+  [520, 420, 52, 46],
+];
+const SHAPE = {
+  forest: {
+    water: [
+      river(
+        curve(x => -230 + Math.sin(x * 0.0031) * 210 + Math.sin(x * 0.009) * 40, -4200, 4200, 90),
+        26,
+      ),
+    ],
+    high: (x, z, d) => {
+      const h = Math.pow(fb(x * 0.0024 + 5, z * 0.0024 + 1), 1.5) * 150 + fb(x * 0.009, z * 0.009) * 16;
+      return h * sm(10, 260, d);
+    },
+    green: (x, z) => clamp(0.35 + fb(x * 0.006 + 20, z * 0.006) * 1.1, 0, 1),
+    // the river flats, and hollows that never dry out
+    mud: (x, z, d) =>
+      Math.max(sm(70, 25, d), sm(0.62, 0.7, fb(x * 0.007 + 40, z * 0.007 + 11)) * sm(520, 380, d)),
+  },
+  outback: {
+    water: [lake(520, -250, 95, 46), lake(-560, 720, 70, 60)],
+    high: (x, z, d) => {
+      let h = fb(x * 0.004, z * 0.004) * 12;
+      // long dunes to the west and south
+      h += Math.pow(Math.abs(Math.sin((x * 0.35 + z) * 0.011 + ns(x * 0.004, z * 0.004) * 3)), 1.6) * 9;
+      for (const [a, b, r, t] of MESAS) {
+        const q = Math.hypot(x - a, z - b) + (ns(x * 0.013, z * 0.013) - 0.5) * r * 0.55;
+        // a cliff on top, and a skirt of fallen rock below
+        h += t * (0.72 * sm(r + 14, r - 22, q) + 0.28 * sm(r + 95, r, q));
+      }
+      return h * sm(5, 90, d);
+    },
+    green: (x, z, d) => sm(70, 10, d) * 0.8 + sm(0.62, 0.8, fb(x * 0.01, z * 0.01)) * 0.35,
+    mud: (x, z, d) => sm(26, 8, d),
+  },
+  mountains: {
+    water: [
+      lake(-330, -300, 250, 130),
+      river(
+        curve(x => -300 + Math.sin(x * 0.0035) * 150 + (x + 330) * 0.12, -330, 4200, 90),
+        17,
+      ),
+    ],
+    high: (x, z, d) => {
+      // a broad valley that wanders east and west, with ridges climbing away on both sides
+      const v = Math.abs(z + 60 - Math.sin(x * 0.0022) * 260),
+        r = 1 - Math.abs(2 * fb(x * 0.0019 + 9, z * 0.0019 + 4) - 1),
+        spur = 1 - Math.abs(2 * ns(x * 0.0052 + 2, z * 0.0052) - 1);
+      return (
+        (Math.pow(r, 1.5) * 330 * sm(170, 1000, v) +
+          spur * 60 * sm(90, 420, v) +
+          fb(x * 0.008, z * 0.008) * 16) *
+        sm(5, 150, d)
+      );
+    },
+    green: (x, z) => clamp(0.15 + fb(x * 0.006, z * 0.006 + 30) * 0.9, 0, 1),
+    mud: (x, z, d) => sm(34, 10, d) * 0.8,
+  },
+};
+// level ground for the fortress and the landing zone
+const LEVEL = 9;
+const shape = (x, z) => {
+  const s = SHAPE[MAP.id];
+  const d = Math.min(...s.water.map(f => f(x, z)));
+  let h = s.high(x, z, d);
+  for (const [p, r] of [
+    [MAP.fort, 135],
+    [MAP.start, 40],
+  ])
+    h = lerp(LEVEL, h, sm(r, r + 130, Math.hypot(x - p[0], z - p[1])));
+  // banks slope gently into the water
+  h = d > 0 ? Math.min(3, 0.4 + d * 0.13) + h * sm(0, 24, d) : Math.max(-8.2, d * 0.4);
+  return { d, h, green: s.green(x, z, d), mud: s.mud(x, z, d) };
+};
+
+export { MAP, fb, goTo, ns, shape };

@@ -1,9 +1,8 @@
 // Ground height, and what a shot hits first.
 import * as T from 'three';
 import { clamp, lerp } from './core.js';
-import { BD, BS, hill, sd } from './geography.js';
+import { BD, BS, sd, terrain } from './geography.js';
 import { solids } from './geometry.js';
-import { TREE } from './city.js';
 import { DECK, shellMeshes } from './landmarks.js';
 
 /* ---------- finding things in the world ---------- */
@@ -11,19 +10,21 @@ const CELL = 60,
   grid = new Map(),
   ck = (i, j) => i * 4096 + j,
   near = (x, z) => grid.get(ck(Math.floor(x / CELL) + 500, Math.floor(z / CELL) + 500)) || [];
-for (const s of solids) {
+const cells = (s, f) => {
   const r = Math.hypot(s.w, s.d) + 7;
   for (let i = Math.floor((s.x - r) / CELL); i <= Math.floor((s.x + r) / CELL); i++)
-    for (let j = Math.floor((s.z - r) / CELL); j <= Math.floor((s.z + r) / CELL); j++) {
-      const k = ck(i + 500, j + 500);
-      grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s]);
-    }
-}
-const treeG = new Map();
-TREE.L.forEach((t, i) => {
-  const k = ck(Math.floor(t[0] / 20) + 900, Math.floor(t[2] / 20) + 900);
-  treeG.has(k) ? treeG.get(k).push(i) : treeG.set(k, [i]);
-});
+    for (let j = Math.floor((s.z - r) / CELL); j <= Math.floor((s.z + r) / CELL); j++)
+      f(ck(i + 500, j + 500));
+};
+// solids made after loading, such as fortress walls, must be put on the grid too
+const enter = s => cells(s, k => (grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s])));
+const leave = s =>
+  cells(s, k => {
+    const l = grid.get(k),
+      i = l ? l.indexOf(s) : -1;
+    if (i >= 0) l.splice(i, 1);
+  });
+solids.forEach(enter);
 const deckAt = (x, z) => {
   const dx = x - BS[0],
     dz = z - BS[1],
@@ -33,13 +34,9 @@ const deckAt = (x, z) => {
   for (const [a, b, p, q] of DECK) if (s >= a && s <= b) return lerp(p, q, (s - a) / (b - a)) + 2;
   return null;
 };
-const terrain = (x, z) => {
-  const d = sd(x, z);
-  return d > 0 ? 3 + hill(x, z) : -Math.min(8.2, -d * 0.25);
-};
 const ground = (x, z, y) => {
   let g = terrain(x, z);
-  const k = deckAt(x, z);
+  const k = DECK.length ? deckAt(x, z) : null;
   if (k !== null && y > k - 7) g = Math.max(g, k);
   for (const s of near(x, z)) {
     if (s.dead || s.deck || s.kind === 'h' || s.y1 > y + 3.6 || s.y1 < g) continue;
@@ -58,7 +55,7 @@ const cast = (o, d, max, deep = false) => {
     hit = null,
     // starting under water, the surface doesn't count until the shot has left it
     under = deep || (o.y < 0 && sd(o.x, o.z) <= 0);
-  const low = (x, z) => (sd(x, z) > 0 ? 3 + hill(x, z) : under ? BED : 0);
+  const low = (x, z) => (sd(x, z) > 0 ? terrain(x, z) : under ? BED : 0);
   stamp++;
   for (let a = 0; a <= t; a += 16) {
     const x = o.x + d.x * a,
@@ -116,7 +113,7 @@ const cast = (o, d, max, deep = false) => {
       break;
     }
   }
-  if (o.y < 95 || d.y < 0) {
+  if (shellMeshes.length && (o.y < 95 || d.y < 0)) {
     const b = -(o.x * d.x + o.z * d.z),
       c = clamp(b, 0, t);
     if (Math.hypot(o.x + d.x * c, o.z + d.z * c) < 125) {
@@ -133,4 +130,4 @@ const cast = (o, d, max, deep = false) => {
   return { t, hit };
 };
 
-export { cast, ck, deckAt, ground, near, terrain, treeG };
+export { cast, deckAt, enter, ground, leave, near, terrain };

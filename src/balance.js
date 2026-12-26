@@ -237,7 +237,58 @@ const CM = {
 const FLARE = { cnt: 8, cd: 12, life: 3.2, range: 260, fool: 0.75, v: 24 };
 // reach, seconds between shots, share that hit, heat a shot, and the heat above which it stops
 const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
-const START = [330, 0, 130, 1.02];
+/* ---------- places ---------- */
+// start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
+// heat there. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
+// fort: where the fortress stands. The shape of the land itself is in src/maps.js
+const PLACE = {
+  sydney: {
+    n: 'Sydney Harbour',
+    d: 'City streets, deep water, and towers to hide behind or drop on someone.',
+    start: [330, 130, 1.02],
+    menu: [34, 122],
+    edge: 1750,
+    cool: 1,
+    fort: [560, 900],
+  },
+  forest: {
+    n: 'Tall timber',
+    d: 'Hills of gum trees. They hide you, stop shells, burn and fall. The river flats are deep mud.',
+    start: [300, 450],
+    edge: 1300,
+    cool: 1.05,
+    trees: 5200,
+    scrub: 700,
+    rocks: 70,
+    huts: [430, 640, 7],
+    fort: [-200, 1000],
+  },
+  outback: {
+    n: 'Red centre',
+    d: 'Sand, tablelands and long views. The heat is the enemy: mechs cool slowly here.',
+    start: [200, 180],
+    edge: 1500,
+    cool: 0.6,
+    trees: 420,
+    scrub: 1500,
+    rocks: 150,
+    huts: [330, 20, 6],
+    fort: [-450, 50],
+  },
+  mountains: {
+    n: 'High country',
+    d: 'Steep ridges around a valley lake. Climbing is slow, the air is cold, and height wins.',
+    start: [-200, 60],
+    edge: 1450,
+    cool: 1.25,
+    trees: 2600,
+    scrub: 500,
+    rocks: 170,
+    snow: 105,
+    huts: [60, 150, 9],
+    fort: [700, 230],
+  },
+};
 // `call` opens the wave on the radio, so it must be recorded
 const WAVES = [
   { call: 'Wave one. Two Magpies. Easy pickings.', f: ['magpie', 'magpie'] },
@@ -252,9 +303,9 @@ const WAVES = [
     f: ['cassowary', 'cassowary', 'goanna'],
   },
 ];
-// each wave picks a direction. How far away they start, how wide they spread (radians), the edge of the
-// map they must stay inside, and from which wave, and how often, they split and come from two sides
-const ATTACK = { near: 420, far: 560, spread: 0.32, edge: 1600, splitFrom: 3, split: 0.45 };
+// each wave picks a direction. How far away they start, how wide they spread (radians), how far
+// inside the edge of the map they stay, and from which wave, and how often, they split and come from two sides
+const ATTACK = { near: 420, far: 560, spread: 0.32, margin: 150, splitFrom: 3, split: 0.45 };
 // after the last wave they come round again, a little harder each time
 const ENDLESS = { armour: 0.08, wavesPerMech: 2, maxExtra: 3, extra: ['magpie', 'goanna'] };
 // seconds before the first wave, between waves, and after choosing to keep fighting
@@ -268,10 +319,22 @@ const ARMOUR = { CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
 const PLATE = { step: 0.2, max: 2, perTonne: 40 };
 // used when a mech doesn't set its own
 const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24 };
-const WALK = { back: 0.6, wade: 0.72, lame: 0.5, crippled: 0.25, hot: 0.8, hotAt: 78 };
+// `climb` is speed lost for each metre gained per metre walked, down to `steep`. `tree` is what pushing one over costs
+const WALK = {
+  back: 0.6,
+  wade: 0.72,
+  mud: 0.6,
+  lame: 0.5,
+  crippled: 0.25,
+  hot: 0.8,
+  hotAt: 78,
+  climb: 0.9,
+  steep: 0.3,
+  tree: 0.9,
+};
 const JET = { lift: 58, top: 21, kick: 9, fall: 34 };
 // heat lost a second on land and in the water, and what happens at the limit
-const HEAT = { cool: 7.5, wet: 15, max: 100, off: 3.5, after: 96 };
+const HEAT = { cool: 7.5, wet: 10.5, max: 100, off: 10, after: 96 };
 // how far below the surface a mech counts as wading, how far shots carry under water, and the share of
 // damage left by then. An explosion in the water reaches everyone wading within `blast` metres
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
@@ -317,6 +380,20 @@ const WEAR = {
   stains: 160,
   life: 28,
 };
+/* ---------- trees ---------- */
+// damage a trunk takes, how far explosions reach, how long one burns, how fast fire spreads (chance a second to
+// a neighbour within `near`), and how likely each kind of hit is to light one
+const TREES = {
+  hp: 16,
+  blast: 9,
+  burn: 16,
+  near: 24,
+  spread: 0.035,
+  most: 45,
+  light: { laser: 0.5, missile: 0.3, shell: 0.04, rail: 0.25 },
+  // heat a second for a mech standing beside a burning tree
+  heat: 5,
+};
 /* ---------- buildings ---------- */
 const BUILDING = { house: 10, tower: 70, perMetre: 0.45 };
 // how many pieces a tall tower, a shorter one and a house break into. `rough` is for slower devices, and for
@@ -357,12 +434,13 @@ export {
   LOCK,
   MASONRY,
   PILOT,
+  PLACE,
   PLATE,
   REPAIR,
   RNG,
   RUBBLE,
   SEC,
-  START,
+  TREES,
   USUAL,
   WALK,
   WATER,

@@ -20,7 +20,7 @@ const mats = {
   foe: FL('#4b4b4b', 0.7, 0.45, 0.9, 0.35),
   foeL: FL('#8d8d8d', 0.4, 0.3, 0.8, 0.28),
   pink: FL('#df6189', 0.55, 0.65, 0.95, 0.15),
-  flare: FL('#d9703f', 0.5, 0.65, 0.95, 0.15),
+  flare: FL('#e2932f', 0.5, 0.65, 0.95, 0.15),
   glass: FL('#d9487a', 0.1, 0.75, 1, 0.05),
 };
 // box with a tapered top, plus an optional forward slide of the top face

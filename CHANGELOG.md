@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Choose where to fight: Sydney Harbour, a hilly gum forest, the outback, or the mountains
+- Tall trees have trunks that stop shells. They splinter, fall and catch fire, and fire spreads
+- Mud and steep slopes slow you down. The desert makes cooling hard, and mountain air makes it easy. Water cools a little less than it did
+- Overheating now shuts a mech down for ten seconds
+- The sun and its light are yellow instead of pink, and fire is amber
 - Damaged mechs leak oil, then smoke, then burn, each from the part that was hit. Oil stains the ground and floats on the water, and overheated mechs steam
 - Towers and houses break into about two and a half times as many pieces. Phones, and computers that are struggling, keep the bigger ones
 - Flares (C) and anti-missile lasers, on a mount of their own, for you and for enemies
