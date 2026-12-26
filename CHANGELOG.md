@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Two missions in Sydney. **Hold the Harbour Bridge:** four waves, and part of each goes for the deck and ignores you until you hurt it. Six of the ten spans must stay up. **Escort the ferries:** four of them sail from the Quay to the heads through four ambushes, and wait when you fall behind. Two must get through. The panel, the map and the end screen say how they are doing
+- The mission list only offers what can happen in the place you chose
+- Harbour Control has eleven new lines for the two missions
 - The ground matters. Big craters throw up a ring of earth that stops shots at your legs, and that you can walk over
 - Fuel tanks, white with a pink band, stand about in every place. Shoot one and it blows up, sets off the ones beside it, and hurts everybody near, whichever side they are on
 - Timber bridges cross the rivers in the forest and the mountains. They carry 60 tonnes, creak when there is more, and drop. They can be shot down too, on top of somebody, and so can the deck of the Harbour Bridge

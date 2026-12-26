@@ -14,6 +14,7 @@ import { boats, ferries } from './landmarks.js';
 import { onSpan, spans, tanks } from './works.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
+import { MISSIONS, mission } from './missions.js';
 import { bare, lost } from './bosses.js';
 import { WANT, mySight, nextSight, setSight, settle, theirSight, turn, weather } from './weather.js';
 import { contactStep, hint, known } from './contacts.js';
@@ -79,6 +80,8 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  MISSIONS,
+  mission,
   onSpan,
   cast,
   spans,

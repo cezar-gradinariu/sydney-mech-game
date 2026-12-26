@@ -1029,6 +1029,17 @@ const bayAndFights = async () => {
       'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.',
       'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
       "That's all of them. Cracking work, lad. First pint's on me.",
+      "They're after the bridge. Keep them off it.",
+      'There goes a piece of the bridge! Get them off it!',
+      'One more span and the bridge is finished!',
+      "The bridge holds. Cracking work, lad. First pint's on me.",
+      "The bridge is doon. That's the north cut off. Come home, lad.",
+      'Four ferries, full of families. See them safe tae the heads.',
+      "They're after the ferries! Get between them!",
+      'One of the ferries is burning. Get them off it!',
+      "We've lost a ferry.",
+      "The ferries are clear. Cracking work, lad. First pint's on me.",
+      "That's too many gone. Come home, lad.",
     );
     for (const n of __g.MINE.map(k => __g.KIND[k].name))
       need.push(
@@ -2382,6 +2393,139 @@ const giant = (kind, place) => async () => {
   check(`${kind}: can be hunted down`, hunt[0] && !errors.length, errors[0] || `${hunt[1]} s`);
 };
 
+// the two missions in the harbour, each won, lost, and gone without a trace afterwards
+const harbour = kind => async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(kind => {
+    const g = __g,
+      { S } = g,
+      out = {},
+      text = i => document.getElementById(i).textContent,
+      keep = () => {
+        Object.assign(g.me.hp, g.me.max);
+        g.me.heat = 0;
+      },
+      st = s => {
+        for (let i = 0; i < s * 30 && S.mode === 'play'; i++) {
+          keep();
+          g.step(1 / 30);
+        }
+      },
+      foes = () => g.mechs.filter(m => m !== g.me && !m.ally && !m.ship && m.alive),
+      begin = () => {
+        g.toHangar();
+        g.WANT.mission = kind;
+        document.getElementById('go').click();
+        g.step(1 / 30);
+      };
+    begin();
+    out.start = [Math.round(g.me.p.x), g.terrain(g.me.p.x, g.me.p.z) > 0];
+    if (kind === 'bridge') {
+      const deck = g.spans[0].secs.filter(k => k.full),
+        up = () => deck.filter(k => !k.dead).length;
+      // left alone they bring it down. You stand out of the way, on the north shore
+      let first = 0;
+      for (let t = 0; t < 900 && S.mode === 'play'; t++) {
+        g.me.p.set(330, g.terrain(330, 130), 130);
+        st(1);
+        if (!first && up() < 10) {
+          first = t;
+          const k = deck.find(q => q.dead);
+          g.me.p.set(-480, g.terrain(-480, -216), -216);
+          g.aim.y = Math.atan2(-(k.home[0].x - g.me.p.x), -(k.home[0].z - g.me.p.z));
+          g.aim.p = 0.12;
+          for (let i = 0; i < 12; i++) g.step(1 / 30);
+          g.draw();
+          out.words = text('wv');
+          return Object.assign(out, { first });
+        }
+      }
+    } else {
+      const F = g.mechs.filter(m => m.ship);
+      out.fleet = F.length;
+      // far away, they wait
+      g.me.p.set(330, g.terrain(330, 130), 130 + 500);
+      st(6);
+      const was = F[0].s;
+      st(4);
+      out.waits = F[0].s - was < 1;
+      g.me.p.set(-82, g.terrain(-82, 76), 76);
+      st(6);
+      out.sails = F[0].s - was > 20;
+      // friends' shots pass through, and a hull that has had enough goes down
+      g.hurt(F[3], 'LL', 1e6);
+      st(1);
+      const p = F[0].p;
+      g.aim.y = Math.atan2(-(p.x - g.me.p.x), -(p.z - g.me.p.z));
+      g.aim.p = 0.02;
+      g.step(1 / 30);
+      g.draw();
+      out.words = text('wv');
+    }
+    return out;
+  }, kind);
+  await page.screenshot({ path: new URL(`${kind}.png`, shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(kind => {
+      const g = __g,
+        { S } = g,
+        out = {},
+        text = i => document.getElementById(i).textContent,
+        foes = () => g.mechs.filter(m => m !== g.me && !m.ally && !m.ship && m.alive),
+        run = f => {
+          for (let i = 0; i < 30 * 900 && S.mode === 'play'; i++) {
+            Object.assign(g.me.hp, g.me.max);
+            g.me.heat = 0;
+            f(i);
+            g.step(1 / 30);
+          }
+          return [S.won, text('et'), text('res')];
+        },
+        begin = () => {
+          g.toHangar();
+          g.WANT.mission = kind;
+          document.getElementById('go').click();
+          g.step(1 / 30);
+        },
+        clear = i => i % 30 === 0 && foes().forEach(m => g.hurt(m, 'CT', 1e6, g.me));
+      if (kind === 'bridge') {
+        out.lost = run(() => g.me.p.set(330, g.terrain(330, 130), 130));
+        begin();
+        out.whole = g.spans[0].secs.every(k => !k.dead);
+        out.won = run(clear);
+      } else {
+        out.lost = run(() => g.mechs.filter(m => m.ship).forEach(m => g.hurt(m, 'CT', 9)));
+        begin();
+        const near = i => {
+          const q = g.mechs.find(m => m.ship);
+          if (q) g.me.p.set(q.p.x + 40, 0, q.p.z + 40);
+          clear(i);
+        };
+        out.won = run(near);
+      }
+      g.toHangar();
+      g.WANT.mission = 'waves';
+      document.getElementById('go').click();
+      g.step(1 / 30);
+      out.after = [g.mechs.some(m => m.ship), g.ferries.some(f => f.held || !f.g.visible)];
+      return out;
+    }, kind),
+  );
+  check(
+    `${kind}: can be won and lost, and leaves nothing behind`,
+    r.start[1] &&
+      r.lost[0] === false &&
+      r.lost[1] === (kind === 'bridge' ? 'The bridge is down' : 'The ferries are lost') &&
+      r.won[0] &&
+      r.won[1] === (kind === 'bridge' ? 'The bridge holds' : 'The ferries are clear') &&
+      (kind === 'bridge' ? r.whole && r.first > 5 : r.fleet === 4 && r.waits && r.sails) &&
+      r.after.join() === 'false,false' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
 // bridges carry so much and no more, fuel goes up, and a big crater stops shots
 const hazards = async () => {
   const { page, errors } = await open({ url: `${url}#forest` });
@@ -2576,6 +2720,8 @@ const parts = {
   orders,
   devil: giant('devil', 'sydney'),
   fox: giant('fox', 'outback'),
+  bridge: harbour('bridge'),
+  ferries: harbour('ferries'),
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

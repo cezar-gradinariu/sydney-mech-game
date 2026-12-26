@@ -7,7 +7,7 @@ import { MAP } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
 import { hint } from './contacts.js';
-import { fortMap } from './fort.js';
+import { mission } from './missions.js';
 import { spans, tanks } from './works.js';
 import { mates } from './squad.js';
 
@@ -237,7 +237,7 @@ const paintMap = (seen, lost) => {
     mc.fill();
     mc.stroke();
   }
-  if (S.fort) fortMap(mc, at, to, cx, cy);
+  mission().map?.(mc, at, to, cx, cy);
   if (lost && hint.t > 0) {
     mc.beginPath();
     mc.arc(cx(hint.x), cy(hint.z), hint.r * Z, 0, 7);

@@ -91,3 +91,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: fuel hurts everybody.** Friendly fire is off because squadmates walk into your shots. A fuel tank stands still and can be seen, so it is a risk you choose, and enemies can be caught by it too.
 
 **2026-12-27: bridges ask for your weight class, not what you carry.** The limit is easy to remember that way: the three heavy mechs break a bridge and the other six don't.
+
+**2026-12-27: raiders at the bridge ignore you until you hurt them.** That is what makes it a different fight from the waves: you choose whom to pull away, and standing still and winning a duel can lose the bridge.
+
+**2026-12-27: ferries wait for you, and don't shoot.** A convoy that sails on without you is lost while you walk to it, and one that defends itself doesn't need you. Their hulls are thicker when you bring a squad, because more enemies come too.

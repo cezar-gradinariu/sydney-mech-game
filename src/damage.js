@@ -3,13 +3,15 @@ import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
 import { G1, S, foes, game, mechs, note, ours } from './state.js';
-import { HEAD, MOD, SEC, WATER, WAVES, WP } from './balance.js';
+import { HEAD, MOD, SEC, WATER, WP } from './balance.js';
 import { scene } from './ink.js';
 import { STEEL, boom, fling, inWater } from './effects.js';
 import { snd } from './sound.js';
 import { NUM, hush, say } from './radio.js';
 import { squadLoss } from './squad.js';
 import { hitGiant } from './bosses.js';
+import { hitShip } from './convoy.js';
+import { lines } from './missions.js';
 
 /* ---------- damage ---------- */
 const DOLL = {
@@ -107,6 +109,7 @@ const slain = (m, by) => {
 const hurt = (m, sec, d, by, head) => {
   if (!m.alive) return;
   if (m.boss) return hitGiant(m, sec, d, by, head);
+  if (m.ship) return hitShip(m, d);
   if (m === game.me) {
     S.hurt = Math.min(1, S.hurt + d * 0.03);
     game.shake = Math.max(game.shake, 0.16 + d * 0.012);
@@ -194,7 +197,7 @@ const hurt = (m, sec, d, by, head) => {
       else if (n < 6 && (n || !(S.fort || S.boss)))
         say(
           'ctl',
-          `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === WAVES.length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
+          `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === lines().length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
           2,
           'kill',
           0.5,

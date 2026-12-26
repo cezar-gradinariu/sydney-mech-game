@@ -39,17 +39,19 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | How weapons look and come apart                                          | `src/weapon-models.js`                                                                               |
 | Firing, heat and missiles                                                | `src/weapons.js`                                                                                     |
 | Flares and anti-missile lasers                                           | `src/counter.js`                                                                                     |
-| Explosions, smoke, sparks and flying debris | `src/effects.js`, `BLAST` in `src/balance.js` |
-| Craters and burnt ground | `src/craters.js` |
-| Bridges and fuel tanks: shapes and places, and what happens to them | `SPAN`, `FUEL` and `PLACE` in `src/balance.js`, `src/works.js`, `src/hazards.js` |
-| The colours of each place | `TINT` in `src/ink.js` |
+| Explosions, smoke, sparks and flying debris                              | `src/effects.js`, `BLAST` in `src/balance.js`                                                        |
+| Craters and burnt ground                                                 | `src/craters.js`                                                                                     |
+| Bridges and fuel tanks: shapes and places, and what happens to them      | `SPAN`, `FUEL` and `PLACE` in `src/balance.js`, `src/works.js`, `src/hazards.js`                     |
+| The colours of each place                                                | `TINT` in `src/ink.js`                                                                               |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
 | The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
 | Enemy and squadmate behaviour                                            | `src/enemies.js`                                                                                     |
 | Your squad: choosing it, and how the enemy grows                         | `SQUAD` and `CROWD` in `src/balance.js`, `src/squad.js`                                              |
-| Orders for the squad | `ORDER` in `src/balance.js`, `src/orders.js` |
-| The giants: numbers, shapes, how they fight | `BOSS` in `src/balance.js`, `src/giants.js`, `src/bosses.js` |
+| Orders for the squad                                                     | `ORDER` in `src/balance.js`, `src/orders.js`                                                         |
+| The giants: numbers, shapes, how they fight                              | `BOSS` in `src/balance.js`, `src/giants.js`, `src/bosses.js`                                         |
 | The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                                               |
+| Every mission: its name, brief, steps, and what its end says             | `src/missions.js`                                                                                    |
+| Holding the bridge, and escorting the ferries                            | `BRIDGE` and `CONVOY` in `src/balance.js`, `src/bridge.js`, `src/convoy.js`                          |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
 | Shapes of the six later mechs                                            | `src/chassis.js`                                                                                     |
@@ -63,9 +65,9 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The start screen's choices                                               | `src/brief.js`                                                                                       |
 | The ink look                                                             | `src/ink.js`                                                                                         |
 | Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
-| Ambience, effects, radio                                                  | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                          |
+| Ambience, effects, radio                                                 | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                   |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |
-| Checking the balance | `tools/balance.mjs` |
+| Checking the balance                                                     | `tools/balance.mjs`                                                                                  |
 | Packing it all into one file                                             | `tools/build.mjs`                                                                                    |
 
 `src/main.js` starts everything. `src/state.js` holds what is happening right now.

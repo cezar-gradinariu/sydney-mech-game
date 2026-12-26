@@ -5,7 +5,7 @@
 //   --mechs quokka,saltie     which of your mechs, all of them if left out
 //   --squad 0,2,4       squad sizes, just you if left out
 //   --place outback     sydney, forest, outback or mountains
-//   --mission waves     or fort, devil or fox
+//   --mission waves     or fort, devil, fox, bridge or ferries
 //   --hand 0.4          how unsteady the autopilot's aim is
 //   --set 'a=>b'        try a change: replaces text in src/balance.js, for this run only. Can be given more than once
 import fs from 'node:fs';
@@ -66,7 +66,7 @@ const player = () => {
       foe = null;
     for (let i = 0; i < 30 * 60 * 14 && S.mode === 'play'; i++) {
       if (i % 12 === 0) {
-        const all = g.mechs.filter(x => x !== m && !x.ally && x.alive);
+        const all = g.mechs.filter(x => x !== m && !x.ally && !x.ship && x.alive);
         foe = all.sort((a, b) => a.p.distanceTo(m.p) - b.p.distanceTo(m.p))[0];
         // a hand that wanders a few metres either side
         ox = ox * 0.6 + (Math.random() - 0.5) * 0.018 * hand;
@@ -75,7 +75,7 @@ const player = () => {
       if (i % 200 === 0 && Math.random() < 0.5) side *= -1;
       if (i % 60 === 0) {
         const p = `${Math.round(m.p.x / 5)} ${Math.round(m.p.z / 5)}`;
-        stuck = p === out.at && foe && foe.p.distanceTo(m.p) > want ? 90 : stuck;
+        stuck = p === out.at && (foe ? foe.p.distanceTo(m.p) > want : g.mission().goal?.()) ? 90 : stuck;
         out.at = p;
       }
       cool = cool ? m.heat < 80 : m.heat < 45;
@@ -120,6 +120,14 @@ const player = () => {
           out.on++;
         }
       }
+      // nobody near: stay with whatever it is looking after
+      const goal = (!foe || foe.p.distanceTo(m.p) > 260) && g.mission().goal?.();
+      if (goal) {
+        const go = wrap(
+          Math.atan2(-(goal[0] - m.p.x), -(goal[1] - m.p.z)) + (stuck > 0 ? 1.2 * side : 0) - m.yaw,
+        );
+        Object.assign(K, { KeyA: go > 0.15, KeyD: go < -0.15, KeyW: Math.abs(go) < 1.4, Space: stuck > 60 });
+      }
       if (i % 30 === 0) g.dropFlares?.(m);
       g.step(dt);
       if (m.off > 0) {
@@ -130,7 +138,9 @@ const player = () => {
       if (m.limp < 1) out.limp += dt;
     }
     return {
-      won: S.won || (S.mode === 'end' && m.alive),
+      won: S.won || (S.mode === 'end' && m.alive && !S.failed),
+      // spans standing, or ferries through
+      kept: parseInt(g.mission().tale?.() ?? 0) || 0,
       late: S.mode === 'play',
       wave: S.wave,
       time: S.time,
@@ -228,6 +238,7 @@ const mean = (l, f) => l.reduce((a, q) => a + +f(q), 0) / l.length,
           `${Math.round(mean(l, q => q.seen) * 100)}%`,
           `${Math.round(mean(l, q => q.on) * 100)}%`,
           Math.round(mean(l, q => q.far)),
+          mean(l, q => q.kept).toFixed(1),
         ]
           .map(s => String(s).padStart(8))
           .join(''),
@@ -235,7 +246,20 @@ const mean = (l, f) => l.reduce((a, q) => a + +f(q), 0) / l.length,
 console.log(
   'mech, squad'.padEnd(16) +
     '   won' +
-    ['wave', 'kills', 'squad’s', 'lost', 'time', 'limping', 'shut', 'no end', 'seen', 'aimed', 'metres']
+    [
+      'wave',
+      'kills',
+      'squad’s',
+      'lost',
+      'time',
+      'limping',
+      'shut',
+      'no end',
+      'seen',
+      'aimed',
+      'metres',
+      'kept',
+    ]
       .map(s => s.padStart(8))
       .join(''),
 );

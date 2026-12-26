@@ -35,6 +35,8 @@ const S = {
     lock: 0,
     tgt: null,
     won: false,
+    // what you were to look after is gone
+    failed: false,
     from: [],
     // the fortress, when that is the mission: see fort.js
     fort: null,
@@ -51,8 +53,8 @@ game.pos = game.me.p;
 const mechs = [],
   aim = { y: 0, p: 0 };
 mechs.push(game.me);
-// you and your squad on one side, everybody else on the other
-const ours = m => m === game.me || !!m.ally,
+// you, your squad and ferries on one side, everybody else on the other
+const ours = m => m === game.me || !!m.ally || !!m.ship,
   foes = () => mechs.filter(m => !ours(m) && m.alive);
 const keys = {},
   btn = {};

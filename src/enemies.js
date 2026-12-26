@@ -1,7 +1,7 @@
 // How the other pilots think: the enemy's, and your squad's.
 import { R1, clamp, wrap } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { FORT, MOD, PILOT, SQUAD, WP } from './balance.js';
+import { BRIDGE, FORT, MOD, PILOT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
@@ -19,6 +19,7 @@ const dodge = (m, dt) => {
     hp = Object.values(m.hp).reduce((a, b) => a + b, 0),
     hurt = hp < (A.hp ?? hp);
   A.hp = hp;
+  A.mad = hurt && m.ai.prey ? PILOT.prey.mad : (A.mad || 0) - dt;
   A.back = (A.back || 0) - dt;
   A.ev = (A.ev || 0) - dt;
   const dx = m.p.x - game.pos.x,
@@ -50,6 +51,9 @@ const choose = (m, range) => {
       m.p.distanceTo(o.p) *
       (1 + SQUAD.crowd * taken(o)) *
       (o === m.ai.foe ? SQUAD.loyal : 1) *
+      // one span at a time, or they would never finish any
+      (o.span && o === m.ai.foe ? 0.1 : 1) *
+      (o.ship ? PILOT.prey.others : 1) *
       (m.ally && o === S.tgt && S.lock > 0 && !wide ? SQUAD.help : 1) *
       (m.ally && o === S.order.tgt ? 0.02 : 1);
   return rivals(m)
@@ -57,7 +61,13 @@ const choose = (m, range) => {
     .sort((a, b) => a[0] - b[0])
     .find(([, o]) => clearTo(m, o, range))?.[1];
 };
-const rivals = m => (ours(m) ? foes() : mechs.filter(o => ours(o) && o.alive));
+// one sent to break something has eyes for nothing else, until you hurt it
+const prey = m => (m.ai?.prey && !(m.ai.mad > 0) ? m.ai.prey().filter(o => o.alive) : []);
+const rivals = m => {
+  if (ours(m)) return foes();
+  const l = prey(m);
+  return l.length ? l : mechs.filter(o => ours(o) && o.alive);
+};
 const nearest = m =>
   rivals(m).reduce((a, o) => (!a || m.p.distanceTo(o.p) < m.p.distanceTo(a.p) ? o : a), null);
 // a squadmate's place beside you
@@ -88,6 +98,11 @@ const think = (m, dt) => {
   if (told.target && S.order.tgt?.alive) {
     // they are told where it is, wherever they are
     A.foe = S.order.tgt;
+    A.mem = Math.max(A.mem, 1);
+  }
+  if (prey(m).length) {
+    // they know where it is, and go straight there
+    if (!A.foe.span && !A.foe.ship) A.foe = nearest(m);
     A.mem = Math.max(A.mem, 1);
   }
   // while they remember you they know where you are. After that, only where you were
@@ -204,7 +219,8 @@ const think = (m, dt) => {
     const miss = PILOT.miss,
       jit =
         (miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + d * miss.dist) *
-        (kit(m, 'computer') ? MOD.computer.still : 1);
+        (kit(m, 'computer') ? MOD.computer.still : 1) *
+        (T.span ? 0.4 : 1);
     for (const sl in m.sl) {
       const w = m.sl[sl],
         D = WP[w],
@@ -223,7 +239,7 @@ const think = (m, dt) => {
           w,
           a,
           T,
-          PILOT.dmg[w] * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
+          PILOT.dmg[w] * (T.span ? BRIDGE.dmg : 1) * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
           homing ? miss.missile : jit * (PILOT.steady[w] || 1),
           sl,
         )

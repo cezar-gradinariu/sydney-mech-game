@@ -1,6 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
 import { $, cap, clamp, tmp } from './core.js';
-import { BOSS, FORT, KIND, ROLE, SQUAD, WAVES, WP } from './balance.js';
+import { KIND, ROLE, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -9,7 +9,7 @@ import { terrain } from './collision.js';
 import { HG, inside, lively, quick, standard, unfit } from './hangar.js';
 import { copy, fitRole, paste } from './layouts.js';
 import { place, wakeUp } from './waves.js';
-import { WANT } from './weather.js';
+import { mission } from './missions.js';
 import { say } from './radio.js';
 import { paintOrders, setOrder } from './orders.js';
 
@@ -261,15 +261,7 @@ const threat = () => {
     for (let i = 0; i < 20; i++) n += muster(line, k).f.length;
     return Math.round(n / 20);
   };
-  const long = l => Math.round(l.reduce((a, w) => a + count(w.f), 0) / l.length);
-  return [
-    k,
-    WANT.mission === 'fort'
-      ? `about ${count(FORT.guard.map(g => g[0]))} mechs guarding the fortress`
-      : BOSS[WANT.mission]
-        ? `a tougher giant, with about ${count(BOSS[WANT.mission].with.map(g => g[0]))} mechs beside it`
-        : `about ${long(WAVES[0])} mechs in the first wave and ${long(WAVES.at(-1))} in the last`,
-  ];
+  return [k, mission().foes(count)];
 };
 const paintSquad = () => {
   const team = chosen();
