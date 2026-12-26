@@ -4,7 +4,7 @@ import { R1, V, rnd } from './core.js';
 import { MAP, fb } from './maps.js';
 import { H, mud, park, sd } from './geography.js';
 import { TREES } from './balance.js';
-import { C, OCHRE, VIOLET, ink, scene } from './ink.js';
+import { C, OCHRE, TINT, VIOLET, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { nearB } from './city.js';
 import { blaze, emit, smoke, soot, wood } from './effects.js';
@@ -46,7 +46,7 @@ const plant = (x, z, h, r, balls, col, a = 0) => {
   const k = key(x, z);
   grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]);
 };
-const LEAF = ['#4c7a58', '#5d8a66', '#38604a'].map(C);
+const LEAF = TINT.leaves.map(C);
 // low and round, resting on the ground
 const bush = (x, z, col, s = 5 + rnd() * 6) => {
   const b = [];

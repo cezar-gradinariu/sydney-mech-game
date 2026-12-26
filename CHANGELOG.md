@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The world is in colour: blue skies with warm haze round the sun, deep water with pale shallows, red desert, green hills, snowy rock, and a city of brick, sandstone, glass and tiled roofs. Each place has its own colours, and the map matches
+- Explosions are made of many small pieces: a flash that lights up the ground, a ball of flames that cools from white to soot, sparks, boiling black smoke, a skirt of dust in the colour of the land, and flying earth. In water they throw up a column of spray
+- Explosions leave craters with burnt earth around them, which smoke for a while and grow when hit again. Shells dig small pits and lasers scorch the ground. Clods and scrap metal stay where they land
+- Mechs scatter burning scrap when they lose a limb or blow up, and wrecks smoke black
+- In the mech bay, the plus and minus beside the armour say what a step gains and weighs, and the buttons on the shoulders explain themselves even while you hold a part
+- Fixed: changing mech in the bay while another was still riding in could leave mechs standing across the floor
+- Tracers glow, and rubble matches the building it came from
 - A squad: up to four pilots, Bluey, Kez, Macca and Jaz, drop with you. "Pick a squad" on the start screen chooses their mechs and layouts, suggests four different squads, tells you what yours is missing and how strong the enemy will be
 - Squadmates stay near you, go after what any of you can see, and help with the enemy in your sights. Shots pass through friends. The panel shows their armour and how many enemies each has destroyed, and they are green on the map
 - The enemy matches your squad: more mechs in each wave, then thicker armour, and more guards at the fortress. Losing somebody makes the next wave smaller. Alone, the waves are as before

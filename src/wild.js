@@ -3,7 +3,7 @@ import * as T from 'three';
 import { V, rnd } from './core.js';
 import { MAP } from './maps.js';
 import { G, H, sd } from './geography.js';
-import { C, GREY, SAND, ink, scene } from './ink.js';
+import { C, TINT, ink, scene } from './ink.js';
 import { beams, block, boxG, mesh, solid } from './geometry.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
@@ -23,7 +23,7 @@ if (!MAP.city) {
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, G.hi[i]);
     g.computeVertexNormals();
-    mesh(g, ink({ mode: 6, c: dry ? SAND : GREY, id: 0.3, lo: dry ? 0.44 : 0.2, ink: dry ? 0.1 : 0.2 }));
+    mesh(g, ink({ mode: 6, c: C(TINT.ground), id: 0.3, lo: 0.5, ink: 0.16 }));
   }
   /* ---------- rocks: cover that nothing breaks ---------- */
   {

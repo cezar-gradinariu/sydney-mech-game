@@ -641,6 +641,32 @@ const bayAndFights = async () => {
     rows.join(' '),
   );
 
+  // every button that is only a drawing says what it does, with a part in hand too
+  await page.click('[data-tab=w]');
+  await page.click('#bin [data-it="w:mg"]');
+  const said = {};
+  for (const b of [
+    '#strip',
+    '#thin',
+    '#auto',
+    '#fill',
+    '[data-sec=CT] [data-plate="-1"]',
+    '[data-sec=CT] [data-plate="1"]',
+  ]) {
+    await page.mouse.move(300, 30);
+    await page.hover(b);
+    await tip.waitFor({ timeout: 3000 }).catch(() => {});
+    said[b] = (await tip.isVisible()) ? await tip.textContent() : '';
+    if (b === '#thin') await page.screenshot({ path: new URL('tip.png', shots).pathname });
+  }
+  await page.keyboard.press('Escape');
+  const words = Object.values(said);
+  check(
+    'the buttons in the bay explain themselves, even while a part is held',
+    new Set(words).size === 6 && words.every(w => w.length > 25) && /from 125 to 1\d\d/.test(words[4]),
+    JSON.stringify(words),
+  );
+
   // heat from the engine, sinks to shed it, and a head that can be lost
   const hot = await page.evaluate(() => {
     const g = __g,
@@ -728,14 +754,27 @@ const bayAndFights = async () => {
     document.getElementById('vb').click();
     g.step(0.04);
     out.back = !hid('#cards') && !hid('#panels');
-    document.querySelector('[data-mech=currawong]').click();
+    // one after another, each while the last is still riding in
+    out.most = 0;
+    for (const k of ['bunyip', 'saltie', 'quokka', 'pelican', 'currawong']) {
+      document.querySelector(`[data-mech=${k}]`).click();
+      for (let j = 0; j < 8; j++) g.step(0.04);
+      out.most = Math.max(out.most, g.bay.children.length);
+    }
     for (let j = 0; j < 45; j++) g.step(0.04);
+    // the hall, the mech and its shadow
+    out.left = g.bay.children.length;
     return out;
   });
   check(
     'every mech comes with another bay, and the load-out can be hidden',
     !moves2.twice && moves2.places >= 3 && moves2.bare && moves2.back,
     JSON.stringify(moves2),
+  );
+  check(
+    'changing mech in a hurry leaves none behind',
+    moves2.most <= 4 && moves2.left === 3,
+    `at most ${moves2.most} things in the bay, ${moves2.left} at the end`,
   );
 
   await page.evaluate(() => __g.closeBay());
@@ -1603,6 +1642,39 @@ const combat = async () => {
         out.stand[`${kind} ${f.n}`] = got;
         if (!right(got)) out.odd.push([`${kind} ${f.n}`, ...got]);
       });
+    // what explosions leave behind
+    {
+      g.reset();
+      g.mechs.length = 1;
+      g.S.next = 99;
+      const V = g.me.p.constructor,
+        at = (x, z, up = 0.3) => new V(x, g.ground(x, z, 60) + up, z),
+        lying = () => g.clods.p.filter(q => q.l > 0 && q.still).length,
+        wait = s => {
+          for (let i = 0; i < s * 30; i++) g.step(1 / 30);
+        };
+      const [px, pz] = [g.me.p.x + 40, g.me.p.z];
+      g.boom(at(px, pz), 1);
+      const first = g.craters[0]?.r;
+      wait(4);
+      out.blast = [g.craters.length, lying()];
+      // the same hole again only gets bigger, a burst in the air digs none, and nor does one in the water
+      g.boom(at(px + 1, pz), 1);
+      out.blast.push(g.craters.length, g.craters[0].r > first);
+      g.boom(at(px + 60, pz, 25), 1);
+      // the middle of the bigger lake
+      const wet = [520, -250];
+      out.lake = g.sd(...wet) < 0;
+      g.boom(new V(wet[0], 0.5, wet[1]), 2);
+      out.blast.push(g.craters.length);
+      // there is a limit, and a new game starts on clean ground
+      for (let i = 0; i < 400; i++) g.dig(px + (i % 20) * 9, pz + Math.floor(i / 20) * 9, 2);
+      wait(0.1);
+      out.blast.push(g.craters.length);
+      g.reset();
+      g.step(0.03);
+      out.blast.push(g.craters.length, lying());
+    }
     // walls
     g.toHangar();
     g.WANT.mission = 'fort';
@@ -1640,6 +1712,20 @@ const combat = async () => {
     'the end screen counts headshots among the kills',
     r.res.startsWith(`${r.all} enemies destroyed in `) && r.res.includes(' 2 by headshot.'),
     r.res,
+  );
+  check(
+    'explosions leave craters and debris, but not in the air or the water',
+    r.lake &&
+      r.blast[0] === 1 &&
+      r.blast[1] > 5 &&
+      r.blast[2] === 1 &&
+      r.blast[3] &&
+      r.blast[4] === 1 &&
+      r.blast[5] > 100 &&
+      r.blast[5] <= 140 &&
+      r.blast[6] === 0 &&
+      r.blast[7] === 0,
+    JSON.stringify(r.blast),
   );
   check(
     'on one leg everybody limps, on none they crawl',
@@ -1762,6 +1848,7 @@ const sight = async () => {
     look(120);
     g.me.off = 5;
     look(60);
+    g.draw();
     return out;
   });
   await page.screenshot({ path: new URL('shutdown.png', shots).pathname });

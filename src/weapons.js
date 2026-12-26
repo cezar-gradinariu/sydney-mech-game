@@ -1,7 +1,8 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm } from './core.js';
 import { S, game, note, ours } from './state.js';
-import { HEAT, HOMING, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
+import { BLAST, HEAT, HOMING, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
+import { dig } from './craters.js';
 import { scene } from './ink.js';
 import { cast, terrain } from './collision.js';
 import {
@@ -150,6 +151,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       if (m === game.me) S.hit = 0.25;
     } else if (h.hit) {
       h.hit.water ? splash(e.x, e.z, 1.6) : chip(e);
+      if (h.hit.land) dig(e.x, e.z, 0, 1.5);
       hitSolid(h.hit.s, D.dmg * k, d);
       if (h.hit.tree) hitTree(h.hit.tree, D.dmg * k, d, 'laser');
     }
@@ -226,6 +228,7 @@ const shotStep = dt => {
       rm = true;
     } else if (h.hit) {
       h.hit.water ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.2) : quiet || chip(s.p);
+      if (h.hit.land && !s.fl && !s.mg && !s.rail) dig(s.p.x, s.p.z, BLAST.crater * 0.4);
       if (s.rail) {
         boom(s.p, 1.8);
         waterBlast(s.p, dm * WATER.rail, s.m);

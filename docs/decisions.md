@@ -2,6 +2,10 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-26: the world is in full colour.** This replaces the rule that colour is only an accent. Black, grey and white looked flat, and explosions had nothing to stand out against. Outlines, paper grain and bare highlights stay, so it still reads as painted.
+
+**2026-12-26: craters are only for show.** They sit on the ground instead of cutting into it, and mechs walk over them. Changing the ground would mean rebuilding the collision grid and the physics after every missile.
+
 **2026-12-26: the aim holds still for people who ask for less motion.** The zoom wander moves the whole view, which is what that setting is meant to stop. They get slightly easier aiming in return.
 
 **2026-12-26: actuators weigh a share of the mech.** With fixed weights, the Bunyip could have afforded everything and the Wagtail nothing.

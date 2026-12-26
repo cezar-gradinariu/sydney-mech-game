@@ -1,21 +1,34 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback and the mountains, drawn in Japanese wash ink. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback and the mountains, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+Both ways need [Node.js](https://nodejs.org) 20 or newer, and this once, in the project's folder:
 
 ```
-npm install        # once
-npm run build      # packs the game into sumi-mech.html
+npm install
 ```
 
-Then double-click `sumi-mech.html`. It needs no server and no network, and you can copy it anywhere. Offline, the headings fall back to another font. Build again after changing the code or pulling; `npm test` does it too. Git ignores the file.
+### As a single file, to play or share
 
-### While changing the code
+```
+npm run build
+```
 
-`npm start`, then open http://localhost:8080. Reloading shows your changes with no build. You need to be online: three.js and the physics load from jsDelivr. Opening `index.html` straight from the folder won't work, because browsers don't load module files from disk.
+This packs the whole game into `sumi-mech.html`. Double-click it to play. It needs no server and no network, and the file works on its own: copy it anywhere or send it to a friend, who doesn't need Node.js. Offline, the headings fall back to another font.
+
+Build again after changing the code or pulling; `npm test` does it too. Git ignores the file.
+
+### With the npm server, to change the code
+
+```
+npm start
+```
+
+Then open http://localhost:8080, and press Ctrl+C in the terminal to stop. Reloading the page shows your changes with no build. You need to be online: three.js and the physics load from jsDelivr.
+
+Don't open `index.html` straight from the folder. Browsers don't load module files from disk, so it won't start.
 
 ## Where things are
 
@@ -26,6 +39,9 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 | How weapons look and come apart                                          | `src/weapon-models.js`                                                                               |
 | Firing, heat and missiles                                                | `src/weapons.js`                                                                                     |
 | Flares and anti-missile lasers                                           | `src/counter.js`                                                                                     |
+| Explosions, smoke, sparks and flying debris | `src/effects.js`, `BLAST` in `src/balance.js` |
+| Craters and burnt ground | `src/craters.js` |
+| The colours of each place | `TINT` in `src/ink.js` |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
 | The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
 | Enemy and squadmate behaviour                                            | `src/enemies.js`                                                                                     |

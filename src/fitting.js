@@ -479,8 +479,26 @@ $('bay').addEventListener('click', e => {
 // (less on a button that's only a drawing)
 const TIP = 500,
   SOON = 150;
-// what the buttons on the shoulders do: a heading, and a sentence worked out when it's wanted
+// what the buttons on the shoulders and beside the armour do: a heading, and a sentence worked out when it's wanted
 const DOES = {};
+const does = b => DOES[b.dataset.plate || b.id];
+for (const d of [-1, 1])
+  DOES[d] = [
+    d < 0 ? 'Less armour' : 'More armour',
+    b => {
+      const s = b.closest('.sec').dataset.sec,
+        k = HG.kind,
+        P = PLATING[HG.pl[k]],
+        was = plate(k, s);
+      HG.ar[k][s] += d;
+      const now = plate(k, s);
+      HG.ar[k][s] -= d;
+      const t = (((Math.abs(now - was) / P.k) * P.w) / PLATE.perTonne).toFixed(1);
+      return `${AREA[s]}: from ${Math.round(was)} to ${Math.round(now)}. ${d < 0 ? `Frees ${t} t for other things.` : `Adds ${t} t.`}`;
+    },
+  ];
+// a held part hides what other parts say, but a button still explains itself unless you are dragging
+const busy = b => (does(b) ? H.drag : H.it);
 let tipOn = null,
   tipAt;
 const untip = () => {
@@ -490,25 +508,25 @@ const untip = () => {
   $('tip').hidden = true;
 };
 const tip = b => {
-  if (!b.isConnected || H.it) return;
+  if (!b.isConnected || busy(b)) return;
   const e = $('tip'),
     r = b.getBoundingClientRect();
-  const does = DOES[b.id];
-  e.className = does ? 'do' : 'g-' + GROUP[b.dataset.it];
-  e.innerHTML = does
-    ? `<h3>${does[0]}</h3><p>${does[1]()}</p>`
+  const say = does(b);
+  e.className = say ? 'do' : 'g-' + GROUP[b.dataset.it];
+  e.innerHTML = say
+    ? `<h3>${say[0]}</h3><p>${say[1](b)}</p>`
     : details(b.dataset.it, b.closest('.sec')?.dataset.sec);
   e.hidden = false;
   b.setAttribute('aria-describedby', 'tip');
   // beside the part, on whichever side has room. Under a button, so as not to hide the next one
   const w = e.offsetWidth,
-    x = does
+    x = say
       ? (r.left + r.right - w) / 2
       : r.left - w - 10 > 0 && (r.left > innerWidth / 2 || r.right + w + 10 > innerWidth)
         ? r.left - w - 10
         : r.right + 10;
   e.style.left = `${clamp(x, 6, innerWidth - w - 6)}px`;
-  e.style.top = `${clamp(does ? r.bottom + 8 : r.top - 8, 6, Math.max(6, innerHeight - e.offsetHeight - 6))}px`;
+  e.style.top = `${clamp(say ? r.bottom + 8 : r.top - 8, 6, Math.max(6, innerHeight - e.offsetHeight - 6))}px`;
 };
 for (const [on, off] of [
   ['pointerover', 'pointerout'],
@@ -516,11 +534,11 @@ for (const [on, off] of [
 ]) {
   $('bay').addEventListener(on, e => {
     const b = e.target.closest('.it, [data-do]');
-    if (!b || b === tipOn || H.it || e.pointerType === 'touch') return;
+    if (!b || b === tipOn || busy(b) || e.pointerType === 'touch') return;
     if (on === 'focusin' && !b.matches(':focus-visible')) return;
     untip();
     tipOn = b;
-    tipAt = setTimeout(() => tip(b), DOES[b.id] ? SOON : TIP);
+    tipAt = setTimeout(() => tip(b), does(b) ? SOON : TIP);
   });
   $('bay').addEventListener(off, e => {
     if (tipOn && !tipOn.contains(e.relatedTarget)) untip();
@@ -619,7 +637,7 @@ const card = s => {
     skin = SEC.includes(s),
     left = spareIn(s),
     step = (d, sign, say, off) =>
-      `<button data-plate="${d}" aria-label="${say} armour, ${low(s)}" ${off ? 'disabled' : ''}>${sign}</button>`;
+      `<button data-do data-plate="${d}" aria-label="${say} armour, ${low(s)}" ${off ? 'disabled' : ''}>${sign}</button>`;
   // armour, from thin and pale to thick and dark
   const marks = Array.from(
     { length: PLATE.max * 2 + 1 },

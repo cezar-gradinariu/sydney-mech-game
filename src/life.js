@@ -6,7 +6,7 @@ import { MAP } from './maps.js';
 import { BL, H, onB, park, sd } from './geography.js';
 import { LIFE } from './balance.js';
 import { S, game } from './state.js';
-import { C, GREY, GRN, OCHRE, PINK, ink, scene, waveH } from './ink.js';
+import { C, ink, scene, waveH } from './ink.js';
 import { boxG } from './geometry.js';
 import { boats, ferries } from './landmarks.js';
 import { deckAt, near } from './collision.js';
@@ -173,8 +173,8 @@ const carI = crowd(
   cars.length,
 );
 {
-  const paint = ['#4a4a4a', '#8a8a8a', '#c9c9c9', '#6d8f76'].map(C);
-  cars.forEach((_, i) => carI[0].setColorAt(i, i % 9 === 4 ? OCHRE : paint[i % 4]));
+  const paint = ['#b8372e', '#e9e9e6', '#2f5f96', '#3c4046', '#d9a02e', '#8fa6b2', '#3f7a5a'].map(C);
+  cars.forEach((_, i) => carI[0].setColorAt(i, paint[i % paint.length]));
 }
 const carStep = dt => {
   const t = since();
@@ -286,9 +286,8 @@ const manI = crowd(
     ],
     roos.length,
   );
-people.forEach((_, i) =>
-  manI[0].setColorAt(i, [GREY, GRN, C('#2c2c2c'), C('#b9b9b9'), PINK][i % 11 === 4 ? 4 : i % 4]),
-);
+const CLOTHES = ['#c8463c', '#2f5f96', '#f0ede6', '#3c4046', '#d9a02e', '#4c8a62', '#8a6fae'].map(C);
+people.forEach((_, i) => manI[0].setColorAt(i, CLOTHES[i % CLOTHES.length]));
 const walkStep = dt => {
   const t = since();
   for (const [list, Is] of [

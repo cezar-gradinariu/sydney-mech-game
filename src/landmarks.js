@@ -18,9 +18,9 @@ if (MAP.city) {
   opera.position.set(-2, 0, -14);
   opera.rotation.y = -0.1;
   scene.add(opera);
-  const mSail = ink({ mode: 2, c: C('#a8a8a8'), id: 0.42, lo: 0.0, hi: 0.4, ink: 0.05, two: 1 }),
+  const mSail = ink({ mode: 2, c: C('#efe4cc'), id: 0.42, lo: 0.0, hi: 0.4, ink: 0.05, two: 1 }),
     mGlass = ink({ mode: 4, c: C('#2c2c2c'), id: 0.98, ink: 0.1, two: 1 }),
-    mPod = ink({ c: C('#9a9a9a'), id: 0.7, lo: 0.18, hi: 0.62, ink: 0.18 });
+    mPod = ink({ c: C('#c2a088'), id: 0.7, lo: 0.18, hi: 0.62, ink: 0.18 });
   const RAD = 75;
   const sail = (par, z, dir, w, h, back, lean) => {
     // z: feet, dir -1 mouth faces the harbour (north), +1 city
@@ -173,7 +173,7 @@ if (MAP.city) {
         }
       }
     B.push([P(BL, -15, 9), P(BL, -15, 64), 2], [P(BL, 15, 9), P(BL, 15, 64), 2]);
-    beams(ink({ c: C('#1f1f1f'), id: 0.95, lo: 0.6, hi: 0.96, ink: 0.45 }), B);
+    beams(ink({ c: C('#4d565e'), id: 0.95, lo: 0.6, hi: 0.96, ink: 0.45 }), B);
     const deck = (s0, s1, y0, y1) => {
       const a = P(s0, 0, y0),
         b = P(s1, 0, y1);
@@ -348,7 +348,7 @@ if (MAP.city) {
       null,
       g,
     );
-    const mw = ink({ mode: 1, c: C('#777777'), id: 0.35, lo: 0.06, hi: 0.45, ink: 0.08 });
+    const mw = ink({ mode: 1, c: C('#e3c47c'), id: 0.35, lo: 0.06, hi: 0.45, ink: 0.08 });
     block(mw, 0, 3.4, 0, 9.4, 3.6, 34, 0, false, g);
     block(mGreen, 0, 7, 0, 10, 0.6, 36, 0, false, g);
     block(mw, 0, 7.6, 0, 8.4, 3, 24, 0, false, g);

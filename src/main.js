@@ -52,6 +52,8 @@ import './enemies.js';
 import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
 import './hud.js';
 import { stains } from './wear.js';
+import { craters, dig } from './craters.js';
+import { clods } from './effects.js';
 import './brief.js';
 import { step } from './loop.js';
 import { draw, loop } from './render.js';
@@ -200,6 +202,9 @@ window.__g = {
   counterStep,
   flares,
   stains,
+  craters,
+  dig,
+  clods,
   msl,
   fireW,
   shotStep,

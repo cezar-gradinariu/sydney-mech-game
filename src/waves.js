@@ -10,6 +10,8 @@ import { flares } from './counter.js';
 import { guess } from './contacts.js';
 import { setSight, settle, turn } from './weather.js';
 import { stains } from './wear.js';
+import { fillIn } from './craters.js';
+import { clods } from './effects.js';
 import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
 import { clearFort } from './fort.js';
@@ -163,6 +165,8 @@ const reset = () => {
   for (let i = mechs.length - 1; i > 0; i--) free(mechs[i]);
   mechs.length = 1;
   shots.length = msl.length = beamsL.length = flares.length = stains.length = 0;
+  fillIn();
+  for (const q of clods.p) q.l = 0;
   game.physics?.clear();
   Object.assign(S, {
     wave: 0,

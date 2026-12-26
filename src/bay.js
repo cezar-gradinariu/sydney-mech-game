@@ -366,6 +366,10 @@ const junk = o => {
     o.traverse(n => n.geometry && n.geometry !== boxG && n.geometry.dispose());
   }
 };
+// nothing stands in the bay but the mechs named here, however quickly you went from one to the next
+const clear = (...keep) => {
+  for (const o of [...bay.children]) if (o !== hall && !keep.includes(o)) junk(o);
+};
 const nameOf = c =>
   B.solo ? c : c[0] === 'w' && SLOT[c.slice(1)] ? inMount(HG.kind, c.slice(1)).n : FACT[c][0];
 const buildBay = () => {
@@ -377,15 +381,12 @@ const buildBay = () => {
   if (B.slide?.fresh && B.m && !B.solo) {
     B.slide.old = B.root;
     B.slide.fresh = false;
+    clear(B.root);
   } else {
-    if (B.slide) junk(B.slide.old);
     B.slide = null;
-    junk(B.root);
+    clear();
   }
-  if (B.m) {
-    bay.remove(B.m.disc);
-    B.m = null;
-  }
+  B.m = null;
   B.sel = null;
   if (B.solo) {
     const w = lo[B.slot],
@@ -550,13 +551,11 @@ const openBay = () => {
 };
 const closeBay = () => {
   roomTone(false);
-  if (B.slide) junk(B.slide.old);
   B.slide = null;
   release();
   $('bay').hidden = true;
   cam.clearViewOffset();
-  junk(B.root);
-  if (B.m) bay.remove(B.m.disc);
+  clear();
   B.root = B.m = null;
   $('labels').innerHTML = '';
   $('leads').innerHTML = '';
