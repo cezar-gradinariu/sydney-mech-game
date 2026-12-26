@@ -75,6 +75,8 @@ const open = async (options = {}) => {
   const context = await browser.newContext({ viewport: { width: 1200, height: 700 }, ...options.context });
   opened.getStore().push(context);
   const page = await context.newPage();
+  // a picture can take a minute where there is no graphics card, with other parts running beside it
+  page.setDefaultTimeout(180000);
   const errors = [];
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
   // stop the live loop: the tests step the game by hand
