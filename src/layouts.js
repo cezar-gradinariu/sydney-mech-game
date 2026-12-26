@@ -184,4 +184,4 @@ DOES.strip = [
     'Takes out every part and sets the armour back to standard, to build from scratch. Press again to undo.',
 ];
 
-export { fitRole, spread, trim };
+export { copy, fitRole, paste, spread, trim };

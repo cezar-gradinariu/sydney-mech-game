@@ -25,6 +25,7 @@ import { terrain } from './collision.js';
 import { mk, pose } from './mechs.js';
 import { WHO, hush } from './radio.js';
 import { reset } from './waves.js';
+import { lineUp, paintSquad } from './squad.js';
 import { drop, letGo, setPause, showKeys } from './controls.js';
 import { shop } from './sound.js';
 import { B, buildBay, openBay } from './bay.js';
@@ -260,6 +261,7 @@ const paintHangar = () => {
     `<b>${K.name}</b>, ${K.desc.split('.')[0].toLowerCase()}, ${K.t} t<br>${stop || cap(names.join(', '))}`;
   $('go').disabled = $('bgo').disabled = !!stop || !window.__ready;
   paintFit();
+  paintSquad();
 };
 const saveH = () => {
   try {
@@ -274,6 +276,7 @@ const stage = () => {
   aim.y = game.me.yaw;
   aim.p = 0.02;
   game.cameraReady = false;
+  lineUp();
 };
 const toHangar = () => {
   hush();
@@ -344,6 +347,8 @@ export {
   quick,
   used,
   saveH,
+  standard,
+  lively,
   setMech,
   stage,
   toHangar,

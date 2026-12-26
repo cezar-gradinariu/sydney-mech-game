@@ -2,10 +2,19 @@
 
 ## Unreleased
 
+- A squad: up to four pilots, Bluey, Kez, Macca and Jaz, drop with you. "Pick a squad" on the start screen chooses their mechs and layouts, suggests four different squads, tells you what yours is missing and how strong the enemy will be
+- Squadmates stay near you, go after what any of you can see, and help with the enemy in your sights. Shots pass through friends. The panel shows their armour and how many enemies each has destroyed, and they are green on the map
+- The enemy matches your squad: more mechs in each wave, then thicker armour, and more guards at the fortress. Losing somebody makes the next wave smaller. Alone, the waves are as before
+- The map is square, stays centred on you and shows what is close. It has a compass round the edge, your heading below, and the outline of each mech: you in black, your squad in green, the enemy in pink. Whatever is further off sits at the edge, in its direction
+- Harbour Control has new calls for the bigger waves and for losses
 - The music is gone. In its place is the sound of the machine: a reactor, hydraulics, wind and a soft radar on patrol; throbbing machinery, far-off guns, ringing metal and garbled radio in a fight; a groaning frame and venting steam when you are hot or badly hurt. "Ambience" turns it off
 - A ship's horn announces each wave instead of a gong, and your engine idles more quietly
 - The bay has muffled announcements now and then
-- The end screen no longer seems to claim more headshots than enemies: it says how often you hit them in the head
+- Fixed: now and then a falling building stopped the game for a moment with an error
+- Shut down by heat, you are blind until the power is back: the view turns into a hot, shimmering blur, the map goes to static, and you lose your lock and every contact
+- A mech with a crippled leg limps, at a fifth of its speed and never above 16 km/h, and turns at half the rate. With both gone it crawls. That goes for you, your squad and the enemy
+- Missiles leave an unbroken trail of yellow smoke that swells and drifts
+- The end screen adds up: it gives the total destroyed, then a table of who got how many and who was lost. A headshot now counts, and earns its skull below the squad's bars, only when it finishes an enemy off, so there are never more than your kills
 - On a phone held upright, the buttons along the bottom all fit on the screen
 - Six more mechs, for nine in three classes: the Quokka (20 t), Quoll (40 t), Brolga (48 t), Wombat (65 t), Pelican (75 t) and Saltie (100 t). Each has its own shape, mounts and way of fighting, and Harbour Control knows them all by name
 - A new mech bay: a card lies over each section of the mech, together making the shape of its body, and weapons, actuators and countermeasures are dragged on, off and between them. Tapping works too, and so does the keyboard. Armour has plus and minus buttons

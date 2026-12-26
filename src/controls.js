@@ -11,11 +11,12 @@ import { nextSight } from './weather.js';
 import { VO, hush, say } from './radio.js';
 import { HG, toHangar, unfit } from './hangar.js';
 import { openBay } from './bay.js';
+import { deploy } from './squad.js';
 import { repair, reset } from './waves.js';
 
 const play = () => {
   S.mode = 'play';
-  $('start').hidden = $('end').hidden = $('keys').hidden = true;
+  $('start').hidden = $('squad').hidden = $('end').hidden = $('keys').hidden = true;
   $('kana').hidden = true;
   $('cred').hidden = true;
   $('hud').hidden = false;
@@ -206,6 +207,7 @@ $('go').onclick = () => {
   $('go').blur();
   const w = S.keep | 0;
   reset();
+  deploy();
   if (w) S.wave = w;
   play();
   hello();
@@ -214,6 +216,7 @@ $('again').onclick = () => {
   if (grounded()) return;
   $('again').blur();
   reset();
+  deploy();
   play();
   hello();
 };

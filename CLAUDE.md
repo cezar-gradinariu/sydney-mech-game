@@ -7,7 +7,7 @@ A three.js mech game set in Sydney Harbour and three wilder places. Plain JavaSc
 - Mostly black, grey and white. This covers the 3D scene, the page and effects. Colour is an accent, and each has a job:
   - pink: blossom, enemies' trim and warnings
   - green: parks, leaves, your mech and good news
-  - yellow: the sun and its light, and desert sand
+  - yellow: the sun and its light, desert sand, and the smoke behind missiles
   - ochre: sandstone, tiled roofs, bark, rock and mud
   - amber: fire, explosions and flares
   - jacaranda violet: some of the blossom

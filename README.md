@@ -27,7 +27,9 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 | Firing, heat and missiles                                                | `src/weapons.js`                                                                                     |
 | Flares and anti-missile lasers                                           | `src/counter.js`                                                                                     |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
-| Enemy behaviour                                                          | `src/enemies.js`                                                                                     |
+| The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
+| Enemy and squadmate behaviour                                            | `src/enemies.js`                                                                                     |
+| Your squad: choosing it, and how the enemy grows                         | `SQUAD` and `CROWD` in `src/balance.js`, `src/squad.js`                                              |
 | The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                                               |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |

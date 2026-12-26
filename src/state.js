@@ -41,12 +41,15 @@ const S = {
     fin: 0,
     cock: true,
   },
-  G1 = { kills: 0, felled: 0, crushed: 0, heads: 0 };
+  G1 = { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 };
 game.me = mk('currawong');
 game.pos = game.me.p;
 const mechs = [],
   aim = { y: 0, p: 0 };
 mechs.push(game.me);
+// you and your squad on one side, everybody else on the other
+const ours = m => m === game.me || !!m.ally,
+  foes = () => mechs.filter(m => !ours(m) && m.alive);
 const keys = {},
   btn = {};
 const note = s => {
@@ -61,4 +64,4 @@ const title = (a, b) => {
 };
 /* ---------- frame ---------- */
 
-export { G1, S, aim, btn, keys, mechs, note, title };
+export { G1, S, aim, btn, foes, keys, mechs, note, ours, title };

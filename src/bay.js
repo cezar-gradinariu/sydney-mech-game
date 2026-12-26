@@ -72,8 +72,14 @@ const FACT = {
   RT: ['Right torso', 'Anchors the right arm. Lose it and that arm goes too.'],
   LA: ['Left arm', 'Carries your right-click weapon. It can be shot clean off.'],
   RA: ['Right arm', 'Carries your left-click weapon. It can be shot clean off.'],
-  LL: ['Left leg', 'One crippled leg halves your speed. Two leave you crawling, with no jump jets.'],
-  RL: ['Right leg', 'One crippled leg halves your speed. Two leave you crawling, with no jump jets.'],
+  LL: [
+    'Left leg',
+    'One crippled leg leaves you limping at a fifth of your speed. Two leave you crawling, with no jump jets.',
+  ],
+  RL: [
+    'Right leg',
+    'One crippled leg leaves you limping at a fifth of your speed. Two leave you crawling, with no jump jets.',
+  ],
   gyro: ['Gyro', 'Keeps the machine upright and swings the torso.'],
   hips: ['Hips', 'The turret ring lets you aim one way and walk another.'],
   jets: ['Jump jets', 'Hold Space to climb. They recharge on the ground.'],
@@ -520,7 +526,7 @@ const openBay = () => {
   hush();
   letGo();
   drop();
-  for (const i of ['start', 'end', 'hud', 'kana', 'cred', 'keys']) $(i).hidden = true;
+  for (const i of ['start', 'squad', 'end', 'hud', 'kana', 'cred', 'keys']) $(i).hidden = true;
   $('bay').hidden = false;
   bare(false);
   B.t = 0;

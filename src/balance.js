@@ -600,6 +600,102 @@ const ENDLESS = {
   maxExtra: 3,
   extra: ['magpie', 'goanna', 'dingo', 'kookaburra'],
 };
+// the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
+const RADAR = { range: 280, icon: 21 };
+/* ---------- your squad ---------- */
+const SQUAD = {
+  most: 4,
+  pilots: ['Bluey', 'Kez', 'Macca', 'Jaz'],
+  // what a 55-tonne squadmate adds to the enemy's strength, where you alone are 1, and how much weight matters
+  worth: 0.45,
+  heavy: 0.6,
+  // enemies on the field at once. What doesn't fit under that goes into their armour, up to this much
+  foes: 9,
+  armour: 1.6,
+  // kinds that can stand in for each other when a wave grows
+  like: [
+    ['magpie', 'dingo'],
+    ['goanna', 'kookaburra'],
+    ['echidna', 'cassowary'],
+  ],
+  // places beside and behind you, and how far from you they will fight
+  spots: [
+    [-34, 12],
+    [34, 12],
+    [-62, 38],
+    [62, 38],
+  ],
+  leash: 260,
+  // where they stand in the picture on the start screen
+  pose: [
+    [-24, -8],
+    [2, -26],
+    [-34, -34],
+    [20, -44],
+  ],
+  // whoever is in your sights looks this much closer to them, and the enemy they have looks this much closer still
+  help: 0.6,
+  loyal: 0.8,
+  // how much further away somebody looks to the enemy for each of them already shooting at them
+  crowd: 0.35,
+  // share of a weapon's damage on top of the usual for pilots
+  dmg: 1.5,
+  // the distance each weapon likes
+  likes: { mg: 75, llaser: 170, laser: 200, cannon: 170, flak: 42, rail: 420, missile: 290, swarm: 320 },
+  // closer than the first is a brawler, further than the second keeps its distance
+  manner: [110, 235],
+  // ideas for a squad, best mates first: mech and number of the layout in ROLE
+  ideas: [
+    {
+      n: 'One of each',
+      d: 'a wall in front, a sniper behind, missiles over the top and a raider round the side.',
+      mates: [
+        ['wombat', 1],
+        ['brolga', 'std'],
+        ['pelican', 'std'],
+        ['quoll', 2],
+      ],
+    },
+    {
+      n: 'The pack',
+      d: 'fast and light. They surround one enemy at a time, and few new ones come.',
+      mates: [
+        ['wagtail', 2],
+        ['quoll', 1],
+        ['quokka', 2],
+        ['wagtail', 1],
+      ],
+    },
+    {
+      n: 'The wall',
+      d: 'heavy, slow and close. It draws the biggest waves.',
+      mates: [
+        ['bunyip', 1],
+        ['saltie', 1],
+        ['wombat', 1],
+        ['pelican', 3],
+      ],
+    },
+    {
+      n: 'The long arm',
+      d: 'snipers and missiles from far away. Somebody has to keep the enemy off them: you.',
+      mates: [
+        ['brolga', 'std'],
+        ['pelican', 'std'],
+        ['currawong', 0],
+        ['bunyip', 0],
+      ],
+    },
+  ],
+};
+// the calls for waves that have grown, which name nobody. These are recorded too
+const CROWD = [
+  'Wave one. Wee ones, but plenty of them. Stay together.',
+  "Wave two. They've brought more this time. Watch for missiles.",
+  "Wave three. A proper pack of them. Watch each other's backs.",
+  "Wave four. The big brutes are coming, and they've brought company.",
+  "Last wave. Everything they've got. This is it, lads.",
+];
 // seconds before the first wave, between waves, and after choosing to keep fighting
 const GAP = { first: 1.6, next: 4.5, more: 2 };
 // share of armour given back, and the least any section is left with
@@ -857,8 +953,11 @@ const WALK = {
   mud: 0.6,
   // how muddy open ground gets in the rain
   rain: 0.22,
-  lame: 0.5,
-  crippled: 0.25,
+  // with one leg gone, and with both: the share of your speed left, and the most that can be in metres a second, so
+  // that a light mech limps too. `limp` is the share left of your turning
+  lame: [0.2, 4.5],
+  crippled: [0.08, 1.5],
+  limp: 0.5,
   hot: 0.8,
   hotAt: 78,
   climb: 0.9,
@@ -870,11 +969,16 @@ const JET = { lift: 58, top: 21, kick: 9, fall: 34 };
 // hull: what your own chassis sheds before heat sinks. idle: share of an engine's heat it makes standing still.
 // An engine alone never takes you past `run`
 const HEAT = { cool: 7.5, wet: 10.5, max: 100, off: 10, after: 96, hull: 6, idle: 0.3, run: 92 };
+// shut down by heat, you can't see. How fast the picture goes and comes back, in shares a second, how far it is
+// smeared, as a share of the screen's height, and how much of its light and dark is left
+const BLIND = { go: 3, back: 0.9, blur: 0.11, left: 0.3 };
 // how far below the surface a mech counts as wading, how far shots carry under water, and the share of
 // damage left by then. An explosion in the water reaches everyone wading within `blast` metres
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
 const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
+// the smoke they leave: metres between puffs, how big each starts, how fast it swells, and seconds until it is gone
+const TRAIL = { gap: 1.3, size: 0.3, swell: 0.95, life: 1.5 };
 // how far your shots stray, in radians: always, and what running flat out or being in the air adds. Zoomed in, it is
 // mostly the view that wanders: `sway` times as much, with `zoomed` of the stray left for the shots themselves
 const AIM = { still: 0.007, run: 0.007, air: 0.012, sway: 0.9, zoomed: 0.35 };
@@ -1054,6 +1158,8 @@ const AMBIENCE = {
 };
 
 export {
+  TRAIL,
+  BLIND,
   ACTUATOR,
   AIM,
   AMBIENCE,
@@ -1062,6 +1168,7 @@ export {
   ATTACK,
   BUILDING,
   CM,
+  CROWD,
   ENDLESS,
   ENGINE,
   FLARE,
@@ -1082,6 +1189,7 @@ export {
   PLATE,
   PLATING,
   PUSH,
+  RADAR,
   REPAIR,
   RNG,
   ROLE,
@@ -1089,6 +1197,7 @@ export {
   SEC,
   SHOP,
   SIGHT,
+  SQUAD,
   TREES,
   TURRET,
   USUAL,

@@ -1,8 +1,8 @@
 // Weather, day and night, and the sights that help you see through them.
-import { $, lerp } from './core.js';
+import { $, clamp, lerp } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { NIGHT, SIGHT, WEATHER, MOD } from './balance.js';
+import { BLIND, NIGHT, SIGHT, WEATHER, MOD } from './balance.js';
 import { kit } from './kit.js';
 import { U } from './ink.js';
 import { hiss } from './sound.js';
@@ -73,6 +73,11 @@ const weatherStep = dt => {
   U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk;
   U.uFar.value = inBay ? 2500 : v === 'heat' ? 1500 : sky.far;
   U.uDark.value = v === 'plain' ? NIGHT.gloom : NIGHT.gloom * 3;
+  const out = S.mode === 'play' && game.me.alive && game.me.off > 0;
+  U.uBlind.value = clamp(U.uBlind.value + dt * (out ? BLIND.go : -BLIND.back), 0, 1);
+  document.body.classList.toggle('blind', out);
+  // straight away once the fight is over
+  if (S.mode !== 'play') U.uBlind.value = 0;
   hiss(S.mode === 'play' && !game.paused ? sky.rain : 0);
   document.body.classList.toggle('dark', !inBay && (sky.night > 0.5 || v !== 'plain'));
 };

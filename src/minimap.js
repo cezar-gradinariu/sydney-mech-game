@@ -1,0 +1,235 @@
+// The map in the corner: square, north up, with you in the middle and a compass round the edge.
+import { $, clamp } from './core.js';
+import { RADAR } from './balance.js';
+import { S, aim, game } from './state.js';
+import { MAP } from './maps.js';
+import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
+import { towers } from './city.js';
+import { hint } from './contacts.js';
+import { fortMap } from './fort.js';
+import { mates } from './squad.js';
+
+/* ---------- the land, drawn once ---------- */
+// a square round the whole playing area. The harbour is drawn from its outlines, the wild places dot by dot
+const HALF = MAP.edge * 1.2,
+  MID = [-50, 100],
+  N = MAP.city ? 1600 : 640,
+  // dots to the metre
+  K = N / (HALF * 2),
+  X = x => (x - MID[0] + HALF) * K,
+  Y = z => (z - MID[1] + HALF) * K;
+const land = document.createElement('canvas');
+land.width = land.height = N;
+{
+  const c = land.getContext('2d');
+  c.fillStyle = '#e4ebf0';
+  c.fillRect(0, 0, N, N);
+  if (!MAP.city) {
+    // land lit from the north-west, with water, mud and green washed in
+    const im = c.getImageData(0, 0, N, N);
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const k = (j * N + i) * 4,
+          x = MID[0] - HALF + i / K,
+          z = MID[1] - HALF + j / K,
+          wet = sd(x, z) < 0,
+          q = wet ? 0 : clamp((terrain(x + 12, z + 12) - terrain(x - 12, z - 12)) * 5, -70, 40),
+          base = wet
+            ? [168, 190, 208]
+            : MAP.snow && terrain(x, z) > MAP.snow
+              ? [244, 244, 244]
+              : mud(x, z) > 0.5
+                ? [176, 156, 128]
+                : park(x, z) > 0.55
+                  ? [160, 184, 166]
+                  : MAP.id === 'outback'
+                    ? [226, 204, 160]
+                    : [205, 210, 204];
+        for (let n = 0; n < 3; n++) im.data[k + n] = clamp(base[n] + q, 0, 255);
+      }
+    c.putImageData(im, 0, 0);
+  } else {
+    const path = p => {
+      c.beginPath();
+      p.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
+      c.closePath();
+    };
+    const wash = (list, colour) => {
+      c.fillStyle = colour;
+      for (const p of list) {
+        path(p);
+        c.fill();
+      }
+    };
+    wash(LANDS, '#cfcfcf');
+    wash(GREEN, '#8fae96');
+    c.strokeStyle = '#222';
+    c.lineWidth = 2;
+    for (const p of LANDS) {
+      path(p);
+      c.stroke();
+    }
+    c.fillStyle = '#9a9a9a';
+    for (const t of towers) {
+      c.save();
+      c.translate(X(t[0]), Y(t[2]));
+      c.rotate(-(t[6] || 0));
+      c.fillRect((-t[3] / 2) * K, (-t[5] / 2) * K, t[3] * K, t[5] * K);
+      c.restore();
+    }
+    // the bridge, and the sails of the Opera House
+    c.beginPath();
+    c.moveTo(X(BA[0]), Y(BA[1]));
+    c.lineTo(X(BB[0]), Y(BB[1]));
+    c.lineWidth = 30 * K;
+    c.stroke();
+    c.fillStyle = '#fff';
+    c.lineWidth = 2;
+    for (const o of [-24, 30]) {
+      c.beginPath();
+      c.moveTo(X(o), Y(-70));
+      c.lineTo(X(o + 29), Y(50));
+      c.lineTo(X(o - 29), Y(50));
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+  }
+}
+
+/* ---------- what is on it now ---------- */
+const mc = $('map').getContext('2d'),
+  SIZE = $('map').width,
+  C = SIZE / 2,
+  // the compass band round the edge
+  BAND = 32,
+  // dots on the panel to the metre
+  Z = (C - BAND) / RADAR.range;
+// each mech's outline, the same as on the buttons in the bay
+const shapes = {};
+const shape = m => {
+  const k = m.K.fixed ? 'turret' : m.kind;
+  return (shapes[k] ??= new Path2D(document.querySelector(`#i-${k} path`).getAttribute('d')));
+};
+// px: how big it is. Things further off than the map reaches sit at its edge, smaller, in the direction they are
+const mark = (m, colour, px, x, y) => {
+  const far = Math.max(Math.abs(x), Math.abs(y)) / (C - BAND - px / 2),
+    k = (px / 56) * (far > 1 ? 0.75 : 1);
+  if (far > 1) {
+    x /= far;
+    y /= far;
+  }
+  mc.save();
+  mc.translate(C + x, C + y);
+  mc.scale(k, k);
+  mc.translate(-24, -30);
+  mc.lineJoin = 'round';
+  mc.lineWidth = 9;
+  mc.strokeStyle = '#f5f5f4';
+  mc.stroke(shape(m));
+  mc.fillStyle = colour;
+  mc.fill(shape(m));
+  mc.restore();
+};
+// a point on the inside of the square, in a compass direction
+const rim = (a, r) => {
+  const x = Math.sin(a),
+    y = -Math.cos(a),
+    k = r / Math.max(Math.abs(x), Math.abs(y));
+  return [C + x * k, C + y * k];
+};
+const NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const compass = (a, unit) => {
+  mc.fillStyle = '#f5f5f4';
+  mc.beginPath();
+  mc.rect(0, 0, SIZE, SIZE);
+  mc.rect(BAND, BAND, SIZE - BAND * 2, SIZE - BAND * 2);
+  mc.fill('evenodd');
+  mc.strokeStyle = '#181818';
+  mc.lineWidth = 2;
+  mc.strokeRect(BAND, BAND, SIZE - BAND * 2, SIZE - BAND * 2);
+  mc.beginPath();
+  for (let i = 0; i < 24; i++) {
+    if (i % 6 === 0) continue;
+    const q = (i * Math.PI) / 12;
+    mc.moveTo(...rim(q, C - BAND));
+    mc.lineTo(...rim(q, C - BAND + (i % 3 ? 8 : 15)));
+  }
+  mc.stroke();
+  mc.textAlign = 'center';
+  mc.textBaseline = 'middle';
+  mc.font = `${Math.min(BAND - 2, 14 * unit)}px Georgia, serif`;
+  for (let i = 0; i < 4; i++) {
+    mc.fillStyle = i ? '#181818' : '#cf4d76';
+    mc.fillText(NAMES[i * 2], ...rim((i * Math.PI) / 2, C - BAND / 2 + 1));
+  }
+  // where you are looking
+  const [x, y] = rim(a, C - BAND);
+  mc.save();
+  mc.translate(x, y);
+  mc.rotate(a);
+  mc.beginPath();
+  mc.moveTo(0, -24);
+  mc.lineTo(9, 6);
+  mc.lineTo(-9, 6);
+  mc.closePath();
+  mc.fillStyle = '#4c7657';
+  mc.strokeStyle = '#f5f5f4';
+  mc.lineWidth = 3;
+  mc.stroke();
+  mc.fill();
+  mc.restore();
+};
+const paintMap = (seen, lost) => {
+  const { x: px, z: pz } = game.pos,
+    // canvas dots to one on the page, so that icons and letters are never too small to read
+    unit = SIZE / ($('map').clientWidth || SIZE / 2),
+    size = RADAR.icon * unit,
+    at = x => C + (x - px) * Z,
+    to = z => C + (z - pz) * Z,
+    // degrees clockwise from north
+    way = -aim.y;
+  mc.fillStyle = '#f5f5f4';
+  mc.fillRect(0, 0, SIZE, SIZE);
+  const w = HALF * 2 * Z;
+  mc.drawImage(land, at(MID[0] - HALF), to(MID[1] - HALF), w, w);
+  const inner = C - BAND - 12,
+    cx = x => C + clamp((x - px) * Z, -inner, inner),
+    cy = z => C + clamp((z - pz) * Z, -inner, inner);
+  if (S.fort) fortMap(mc, at, to, cx, cy);
+  if (lost && hint.t > 0) {
+    mc.beginPath();
+    mc.arc(cx(hint.x), cy(hint.z), hint.r * Z, 0, 7);
+    mc.fillStyle = '#cf4d7640';
+    mc.fill();
+  }
+  // what you can see from the cockpit
+  mc.beginPath();
+  mc.moveTo(C, C);
+  mc.arc(C, C, C, way - Math.PI / 2 - 0.5, way - Math.PI / 2 + 0.5);
+  mc.closePath();
+  mc.fillStyle = '#4c765733';
+  mc.fill();
+  compass(way, unit);
+  const put = (m, colour) => mark(m, colour, size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
+  // paler once out of sight, until the track is lost
+  for (const m of seen) put(m, m.seen ? '#cf4d76' : '#e59ab3');
+  for (const { m } of mates) if (m.alive) put(m, '#4c7657');
+  mark(game.me, '#181818', size * 1.15, 0, 0);
+  const deg = Math.round(((((way * 180) / Math.PI) % 360) + 360) % 360) % 360,
+    words = `${NAMES[Math.round(deg / 45) % 8]} ${deg}°`;
+  if ($('hdg').textContent !== words) $('hdg').textContent = words;
+};
+
+// shut down by heat: nothing but hot static
+const blankMap = () => {
+  mc.fillStyle = '#e2932f';
+  mc.fillRect(0, 0, SIZE, SIZE);
+  for (let i = 0; i < 420; i++) {
+    mc.fillStyle = ['#18181830', '#f5f5f459', '#e6b44099'][i % 3];
+    mc.fillRect(Math.random() * SIZE, Math.random() * SIZE, 20 + Math.random() * 90, 5);
+  }
+  $('hdg').textContent = 'No signal';
+};
+
+export { blankMap, paintMap };

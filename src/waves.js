@@ -1,6 +1,6 @@
 // Spawning waves, repairs and starting over.
-import { G1, S, aim, game, mechs, title } from './state.js';
-import { ATTACK, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
+import { G1, S, aim, foes, game, mechs, ours, title } from './state.js';
+import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
@@ -11,11 +11,12 @@ import { guess } from './contacts.js';
 import { setSight, settle, turn } from './weather.js';
 import { stains } from './wear.js';
 import { bits, skulls } from './damage.js';
+import { muster } from './squad.js';
 import { clearFort } from './fort.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
 
-const place = (m, x, z) => {
+const place = (m, x, z, far = 120) => {
   for (let i = 0; i < 60; i++) {
     const a = i * 2.4,
       r = i * 6,
@@ -23,7 +24,7 @@ const place = (m, x, z) => {
       Z = z + Math.sin(a) * r;
     if (
       !near(X, Z).some(s => !s.dead && !s.deck && Math.hypot(s.x - X, s.z - Z) < Math.hypot(s.w, s.d) + 6) &&
-      Math.hypot(X - game.pos.x, Z - game.pos.z) > 120 &&
+      Math.hypot(X - game.pos.x, Z - game.pos.z) > far &&
       Math.abs(terrain(X + 9, Z) - terrain(X - 9, Z)) + Math.abs(terrain(X, Z + 9) - terrain(X, Z - 9)) <
         12 &&
       !mechs.some(o => o !== m && Math.hypot(o.p.x - X, o.p.z - Z) < 16)
@@ -98,24 +99,33 @@ const startWave = () => {
       free(mechs[i]);
       mechs.splice(i, 1);
     }
-  const f = [...w.f];
+  const line = [...w.f];
   for (let i = 0; i < Math.min(ENDLESS.maxExtra, Math.ceil(extra / ENDLESS.wavesPerMech)); i++)
-    f.push(ENDLESS.extra[i % ENDLESS.extra.length]);
+    line.push(ENDLESS.extra[i % ENDLESS.extra.length]);
+  const { f, armour } = muster(line),
+    more = f.length > line.length;
   const from = sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
   S.from = from.map(i => COMPASS[i][0]);
   f.forEach((k, i) => {
     const dir = (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
       q = spot(dir, ATTACK.near + Math.random() * (ATTACK.far - ATTACK.near));
-    send(k, q[0], q[1], 1 + extra * ENDLESS.armour);
+    send(k, q[0], q[1], (1 + extra * ENDLESS.armour) * armour);
   });
-  guess(mechs[1]);
+  guess(foes()[0]);
   if (S.wave > 1) turn();
   title(
     `<span lang="ja">${from.map(i => COMPASS[i][1]).join('と')}より敵襲</span>`,
     `Wave ${S.wave}: from the ${S.from.join(' and the ')}`,
   );
   snd.horn();
-  say('ctl', S.wave <= WAVES.length ? w.call : 'More of them. Here we go again.', 2, 'wave', 1, 12);
+  say(
+    'ctl',
+    S.wave <= WAVES.length ? (more ? CROWD[S.wave - 1] : w.call) : 'More of them. Here we go again.',
+    2,
+    'wave',
+    1,
+    12,
+  );
   say(
     'ctl',
     from.length > 1 ? "They've split up. Watch yer back, lad." : `They're coming from the ${S.from[0]}.`,
@@ -125,14 +135,13 @@ const startWave = () => {
     16,
   );
 };
-const repair = k => {
+// everybody on your side who is still standing
+const repair = k => mechs.forEach(m => ours(m) && m.alive && patch(m, k));
+const patch = (me, k) => {
   for (const s of SEC)
-    game.me.hp[s] = Math.min(
-      game.me.max[s],
-      Math.max(game.me.hp[s] + game.me.max[s] * k, game.me.max[s] * REPAIR.least),
-    );
+    me.hp[s] = Math.min(me.max[s], Math.max(me.hp[s] + me.max[s] * k, me.max[s] * REPAIR.least));
   for (const q of ['LA', 'RA']) {
-    const a = game.me.arms[q];
+    const a = me.arms[q];
     if (a.off) {
       a.off = false;
       const i = bits.findIndex(b => b.g === a.g);
@@ -142,13 +151,13 @@ const repair = k => {
         game.physics.world.removeRigidBody(game.physics.lims[li].b);
         game.physics.lims.splice(li, 1);
       }
-      game.me.torso.add(a.g);
+      me.torso.add(a.g);
       a.g.position.copy(a.home);
       a.g.rotation.set(0, 0, 0);
       a.g.scale.setScalar(1);
     }
   }
-  for (const k in game.me.pods) game.me.pods[k].g.visible = true;
+  for (const p in me.pods) me.pods[p].g.visible = true;
 };
 const reset = () => {
   for (let i = mechs.length - 1; i > 0; i--) free(mechs[i]);
@@ -169,7 +178,7 @@ const reset = () => {
   turn(true);
   settle();
   setSight('plain');
-  Object.assign(G1, { kills: 0, felled: 0, crushed: 0, heads: 0 });
+  Object.assign(G1, { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 });
   skulls();
   clearFort();
   calm();

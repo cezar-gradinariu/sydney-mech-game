@@ -2,12 +2,13 @@
 import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
-import { G1, S, game, mechs, note } from './state.js';
+import { G1, S, foes, game, mechs, note, ours } from './state.js';
 import { HEAD, MOD, SEC, WATER, WAVES, WP } from './balance.js';
 import { scene } from './ink.js';
 import { boom, inWater } from './effects.js';
 import { snd } from './sound.js';
 import { NUM, hush, say } from './radio.js';
+import { squadLoss } from './squad.js';
 
 /* ---------- damage ---------- */
 const DOLL = {
@@ -32,8 +33,8 @@ for (const [id, e] of [
 }
 const paintDoll = (d, m) =>
   d.forEach(e => {
-    // only your head has armour of its own
-    const s = e.dataset.s === 'HD' && m !== game.me ? 'CT' : e.dataset.s,
+    // only your side's heads have armour of their own
+    const s = e.dataset.s === 'HD' && !ours(m) ? 'CT' : e.dataset.s,
       k = m.hp[s] / m.max[s];
     e.style.fill =
       k <= 0
@@ -70,27 +71,27 @@ const shed = (m, k) => {
   }
   bits.push({ g, v: V(R1() * 9, 14, R1() * 9), r: V(R1() * 3, R1() * 3, R1() * 3), t: 14 });
 };
-// what a hit on the cockpit multiplies the damage by. Yours are counted, one for each burst
+// what a hit on the cockpit multiplies the damage by. You are told of yours, once for each burst
 const inHead = (q, by) => {
   if (!q.h.head) return 1;
   if (by === game.me && q.m.alive && game.time > (q.m.headed || 0)) {
     q.m.headed = game.time + HEAD.gap;
-    G1.heads++;
     note('Headshot');
     snd.skull();
-    skulls();
   }
   return HEAD.dmg;
 };
 const SKULL =
   '<svg viewBox="0 0 24 26"><path d="M12 1.5C5.6 1.5 2 5.8 2 11c0 3.300 1.500 5.500 3.800 6.800L6.200 23h2.600v-2h1.700v2.500h3V21h1.700v2h2.600l.400-5.200C20.500 16.500 22 14.300 22 11c0-5.200-3.600-9.500-10-9.500z" fill="#181818" stroke="#f5f5f4" stroke-width="1.200"/><path d="M7.700 9.300a2.600 2.900 0 1 0 .010 0zM16.300 9.300a2.600 2.900 0 1 0 .010 0zM12 14.200l-1.300 2.700h2.600z" fill="#f5f5f4"/></svg>';
+// one for each enemy you finished off with a shot to the head, so never more than your kills
 const skulls = () => {
   const n = G1.heads,
     most = 8;
   $('skulls').innerHTML = SKULL.repeat(Math.min(n, most)) + (n > most ? `<b>×${n}</b>` : '');
-  $('skulls').setAttribute('aria-label', `${n} headshots`);
+  $('skulls').setAttribute('aria-label', `${n} killed by a headshot`);
 };
-const hurt = (m, sec, d, from) => {
+// `by` is who did it, if anybody, and `head` says the shot hit the cockpit
+const hurt = (m, sec, d, by, head) => {
   if (!m.alive) return;
   if (m === game.me) {
     S.hurt = Math.min(1, S.hurt + d * 0.03);
@@ -105,7 +106,7 @@ const hurt = (m, sec, d, from) => {
   m.hp[sec] = Math.max(0, was - d);
   if (m.hp[sec] > 0) return;
   // a hit too big for the head carries on into the core
-  if (sec === 'HD' && d > was) hurt(m, 'CT', (d - was) * 0.7);
+  if (sec === 'HD' && d > was) hurt(m, 'CT', (d - was) * 0.7, by, head);
   if (!m.alive) return;
   const lost =
     m === game.me
@@ -146,15 +147,15 @@ const hurt = (m, sec, d, from) => {
     }[sec];
     note(what + (lost.length ? ': lost ' + lost.join(' and ').toLowerCase() : ''));
     say('cpu', what + '.' + (lost.length ? ' ' + lost.join(' and ') + ' offline.' : ''), 3, 'lost' + sec, 5);
-  } else if (m !== game.me && sec !== 'CT')
+  } else if (!ours(m) && sec !== 'CT')
     note(
       {
         LA: 'Arm off',
         RA: 'Arm off',
         LT: 'Torso breached',
         RT: 'Torso breached',
-        LL: 'Legged it',
-        RL: 'Legged it',
+        LL: 'Leg crippled',
+        RL: 'Leg crippled',
       }[sec],
     );
   if (sec === 'CT') {
@@ -162,13 +163,22 @@ const hurt = (m, sec, d, from) => {
     if (m !== game.me && game.physics) for (const a of ['LA', 'RA']) shed(m, a);
     m.die = 0;
     m.disc.visible = false;
-    game.shake = Math.max(game.shake, 0.6);
-    if (m !== game.me) {
-      G1.kills++;
-      note(m.K.name + ' destroyed');
-      const n = mechs.filter(o => o !== game.me && o.alive && !o.K.fixed).length;
+    game.shake = Math.max(game.shake, m.ally ? 0.3 : 0.6);
+    if (m.ally) squadLoss(m);
+    else if (m !== game.me) {
+      if (by?.ally) {
+        G1.squad++;
+        by.kills++;
+      } else G1.kills++;
+      const skull = head && by === game.me;
+      if (skull) {
+        G1.heads++;
+        skulls();
+      }
+      note(m.K.name + ' destroyed' + (by?.ally ? ' by ' + by.pilot : skull ? ' by a headshot' : ''));
+      const n = foes().filter(o => !o.K.fixed).length;
       if (m.K.fixed) say('ctl', "That's a turret gone.", 1, 'turret', 6);
-      else if (!S.fort || (n && n < 6))
+      else if (n < 6 && (n || !S.fort))
         say(
           'ctl',
           `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === WAVES.length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
@@ -189,7 +199,8 @@ const vsMech = (o, d, len, owner) => {
     b = null;
   const foe = owner === game.me;
   for (const m of mechs) {
-    if (m === owner || !m.alive || (foe ? m === game.me : m !== game.me)) continue;
+    // shots pass through friends
+    if (!m.alive || ours(m) === ours(owner)) continue;
     const bx = m.p.x - o.x,
       bz = m.p.z - o.z,
       q = clamp(bx * d.x + bz * d.z, 0, len);
@@ -227,10 +238,10 @@ const waterBlast = (p, dmg, owner) => {
   if (!inWater(p)) return;
   snd.deep(p);
   for (const m of mechs) {
-    if (!m.alive || (owner === game.me) === (m === game.me) || m.p.y > WATER.depth) continue;
+    if (!m.alive || ours(owner) === ours(m) || m.p.y > WATER.depth) continue;
     const d = Math.hypot(m.p.x - p.x, m.p.z - p.z);
     if (d > WATER.blast) continue;
-    hurt(m, ['LL', 'RL', 'LL', 'RL', 'CT'][(Math.random() * 5) | 0], dmg * (1 - d / WATER.blast));
+    hurt(m, ['LL', 'RL', 'LL', 'RL', 'CT'][(Math.random() * 5) | 0], dmg * (1 - d / WATER.blast), owner);
     if (owner === game.me) S.hit = 0.2;
   }
 };

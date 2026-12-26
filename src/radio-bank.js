@@ -206,6 +206,13 @@ const BANK = {
   "Pelican is doon. I say again, Pelican is doon.": [489.004, 2.324],
   "Saltie, this is Harbour Control. Weapons free. Give them what for, lad.": [491.547, 3.476],
   "Saltie is doon. I say again, Saltie is doon.": [495.243, 2.723],
+  "Wave one. Wee ones, but plenty of them. Stay together.": [498.187, 3.212],
+  "Wave two. They've brought more this time. Watch for missiles.": [501.618, 2.837],
+  "Wave three. A proper pack of them. Watch each other's backs.": [504.675, 3.16],
+  "Wave four. The big brutes are coming, and they've brought company.": [508.055, 2.947],
+  "Last wave. Everything they've got. This is it, lads.": [511.223, 2.957],
+  "One of yours is doon.": [514.399, 1.116],
+  "That's the last of yer squad. You're on yer own, lad.": [515.736, 2.434],
 };
 
 export { BANK };

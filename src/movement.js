@@ -36,22 +36,24 @@ const move = (m, th, turn, jump, dt) => {
         : (terrain(m.p.x - Math.sin(m.yaw) * 7 * way, m.p.z - Math.cos(m.yaw) * 7 * way) -
             terrain(m.p.x, m.p.z)) /
           7;
-  const top =
+  const [left, most] = !lame ? [1, 1e3] : lame > 1 ? WALK.crippled : WALK.lame;
+  m.limp = left;
+  const full =
     K.spd *
     (m.bonus || 1) *
     act.spd *
-    (lame ? (lame > 1 ? WALK.crippled : WALK.lame) : 1) *
     (wet ? WALK.wade : 1) *
     lerp(1, WALK.mud, boggy) *
     clamp(1 - Math.max(0, rise - 0.12) * WALK.climb, WALK.steep, 1) *
     (m.heat > WALK.hotAt ? WALK.hot : 1);
+  const top = Math.min(full * left, most);
   m.turning = turn;
   m.v = lerp(
     m.v,
     th * top * (th < 0 ? WALK.back : 1),
     1 - Math.exp(-dt * (m.air ? 0.6 : (K.acc || USUAL.acc) * act.acc)),
   );
-  const dy = -turn * K.turn * act.turn * (m.air ? 0.6 : 1) * dt;
+  const dy = -turn * K.turn * act.turn * (m.air ? 0.6 : 1) * (lame ? WALK.limp : 1) * dt;
   m.yaw += dy;
   const ox = m.p.x,
     oz = m.p.z;

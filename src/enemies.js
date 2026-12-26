@@ -1,7 +1,8 @@
-// How enemy pilots think.
+// How the other pilots think: the enemy's, and your squad's.
 import { R1, clamp, wrap } from './core.js';
-import { S, aim, game, mechs, note } from './state.js';
-import { FORT, PILOT, WP } from './balance.js';
+import { S, aim, foes, game, mechs, note, ours } from './state.js';
+import { FORT, MOD, PILOT, SQUAD, WP } from './balance.js';
+import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { ri, say } from './radio.js';
@@ -20,7 +21,7 @@ const dodge = (m, dt) => {
   A.ev = (A.ev || 0) - dt;
   const dx = m.p.x - game.pos.x,
     dz = m.p.z - game.pos.z,
-    on = A.see && Math.abs(wrap(Math.atan2(-dx, -dz) - aim.y)) * Math.hypot(dx, dz) < E.aim;
+    on = !m.ally && A.see && Math.abs(wrap(Math.atan2(-dx, -dz) - aim.y)) * Math.hypot(dx, dz) < E.aim;
   A.on = on ? (A.on || 0) + dt : 0;
   if (A.ev > 0 || !(hurt || A.on > E.notice)) return;
   A.ev = E.every * (0.6 + Math.random() * 0.8);
@@ -31,33 +32,81 @@ const dodge = (m, dt) => {
     A.dy = m.yaw + (Math.random() < 0.5 ? 1 : -1);
   }
 };
+// whoever is nearest and in sight, with some loyalty to the one they are fighting. The squad helps with your target
+const choose = (m, range) => {
+  // the enemy spreads its fire: every other one already on somebody makes them look further away
+  const taken = o =>
+      m.ally ? 0 : mechs.filter(q => q !== m && q.alive && !ours(q) && q.ai?.foe === o && q.ai.see).length,
+    near = o =>
+      m.p.distanceTo(o.p) *
+      (1 + SQUAD.crowd * taken(o)) *
+      (o === m.ai.foe ? SQUAD.loyal : 1) *
+      (m.ally && o === S.tgt && S.lock > 0 ? SQUAD.help : 1);
+  return rivals(m)
+    .map(o => [near(o), o])
+    .sort((a, b) => a[0] - b[0])
+    .find(([, o]) => clearTo(m, o, range))?.[1];
+};
+const rivals = m => (ours(m) ? foes() : mechs.filter(o => ours(o) && o.alive));
+const nearest = m =>
+  rivals(m).reduce((a, o) => (!a || m.p.distanceTo(o.p) < m.p.distanceTo(a.p) ? o : a), null);
+// a squadmate's place beside you
+const post = m => {
+  const [x, z] = SQUAD.spots[m.ally - 1],
+    a = game.me.yaw;
+  return [game.pos.x + x * Math.cos(a) + z * Math.sin(a), game.pos.z - x * Math.sin(a) + z * Math.cos(a)];
+};
 const think = (m, dt) => {
   const A = m.ai,
     fixed = m.K.fixed,
     { role } = m.fit;
   A.mem = Math.max(0, (A.mem || 0) - dt);
+  if (!A.foe?.alive) {
+    // the enemy starts out looking for the nearest of you. Your squad waits until somebody sees something
+    const next = m.ally ? null : nearest(m);
+    if (next || m.ally) {
+      if (A.foe) A.mem = 0;
+      A.see = false;
+      A.foe = next;
+    }
+  }
+  const spot = m.ally && post(m),
+    apart = m.ally ? m.p.distanceTo(game.pos) : 0;
   // while they remember you they know where you are. After that, only where you were
   if (A.mem > 0) {
-    A.kx = game.pos.x;
-    A.kz = game.pos.z;
-  } else if (A.home) {
+    A.kx = A.foe.p.x;
+    A.kz = A.foe.p.z;
+  } else if (m.ally) [A.kx, A.kz] = spot;
+  else if (A.home) {
     // guards go back to their post, and stay there until something wakes them
     if ((A.lost = (A.lost || 0) + dt) > PILOT.search) [A.kx, A.kz] = A.home;
   } else if ((A.lost = (A.lost || 0) + dt) > PILOT.search) {
     // a rough guess, so nobody wanders for ever
     A.lost = 0;
-    A.kx = game.pos.x + R1() * 160;
-    A.kz = game.pos.z + R1() * 160;
+    const about = A.foe?.p || game.pos;
+    A.kx = about.x + R1() * 160;
+    A.kz = about.z + R1() * 160;
   }
   const dx = A.kx - m.p.x,
     dz = A.kz - m.p.z,
     d = Math.hypot(dx, dz);
   if ((A.t -= dt) < 0) {
     A.t = 0.45 + Math.random() * 0.3;
-    A.see = clearTo(m, game.me, theirSight());
-    if (A.see) {
+    const saw = choose(m, theirSight() * (kit(m, 'optics') ? MOD.optics.see : 1));
+    A.see = !!saw;
+    if (saw) {
+      A.foe = saw;
       A.mem = PILOT.track;
       A.lost = 0;
+    } else if (m.ally) {
+      // go after what the others can see
+      const told = foes()
+        .filter(o => o.track > 0 && o.p.distanceTo(game.pos) < SQUAD.leash * 2)
+        .sort((a, b) => m.p.distanceTo(a.p) - m.p.distanceTo(b.p))[0];
+      if (told && !(A.mem > 0)) {
+        A.foe = told;
+        A.mem = 2;
+      }
     }
     if ((A.pick = (A.pick || 0) - 1) < 0) {
       A.pick = (4 + Math.random() * 4) | 0;
@@ -80,8 +129,15 @@ const think = (m, dt) => {
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
     }
+    if (m.ally && (!(A.mem > 0) || apart > SQUAD.leash)) {
+      // back to your side, and stay there
+      [A.gx, A.gz] = spot;
+      A.pick = 0;
+    }
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
-    A.st = mvd < 2.2 ? A.st + 1 : 0;
+    // one on a bad leg is only slow, and a squadmate waiting in its place isn't stuck
+    const there = m.ally && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
+    A.st = mvd < 2.2 * (m.limp ?? 1) && !there ? A.st + 1 : 0;
     A.lx = m.p.x;
     A.lz = m.p.z;
     if (A.st > 3) {
@@ -108,20 +164,23 @@ const think = (m, dt) => {
       dt,
     );
   }
-  // torso tracks you, arms fire when they bear
+  // torso tracks the target, arms fire when they bear
+  const T = A.foe || game.me;
   const o = m.hs[0].w,
-    e = game.me.hs[Math.random() < 0.4 ? 1 + ((Math.random() * 4) | 0) : 0].w;
+    e = T.hs[Math.random() < 0.4 ? 1 + ((Math.random() * 4) | 0) : 0]?.w || T.hs[0].w;
   // with nobody to aim at, they look where they are going
-  const want = A.mem > 0 ? Math.atan2(-(game.me.hs[0].w.x - o.x), -(game.me.hs[0].w.z - o.z)) : m.yaw,
+  const want = A.mem > 0 ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
     te = wrap(want - m.ty);
   m.ty += clamp(te, -1.5 * dt, 1.5 * dt);
   const tw = wrap(m.ty - m.yaw);
   if (!fixed && Math.abs(tw) > 2.2) m.ty = m.yaw + Math.sign(tw) * 2.2;
-  m.pitch = A.mem > 0 ? clamp(Math.atan2(game.me.hs[0].w.y - o.y, d), -0.6, 0.6) : 0;
-  if (!game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
+  m.pitch = A.mem > 0 ? clamp(Math.atan2(T.hs[0].w.y - o.y, d), -0.6, 0.6) : 0;
+  if (!T.alive || !game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
   if (A.see && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
-      jit = miss.base + Math.abs(game.me.v) * miss.speed + (game.me.air ? miss.air : 0) + d * miss.dist;
+      jit =
+        (miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + d * miss.dist) *
+        (kit(m, 'computer') ? MOD.computer.still : 1);
     for (const sl in m.sl) {
       const w = m.sl[sl],
         D = WP[w],
@@ -131,22 +190,22 @@ const think = (m, dt) => {
       if (D.v) {
         // lead the target
         const t = d / D.v;
-        a.x -= Math.sin(game.me.yaw) * game.me.v * t;
-        a.z -= Math.cos(game.me.yaw) * game.me.v * t;
+        a.x -= Math.sin(T.yaw) * T.v * t;
+        a.z -= Math.cos(T.yaw) * T.v * t;
       }
       if (
         !fireW(
           m,
           w,
           a,
-          game.me,
-          PILOT.dmg[w] * (fixed ? FORT.dmg : 1),
+          T,
+          PILOT.dmg[w] * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
           homing ? miss.missile : jit * (PILOT.steady[w] || 1),
           sl,
         )
       )
         continue;
-      if (homing) {
+      if (homing && T === game.me) {
         note('Missiles inbound');
         say(
           'ctl',
@@ -164,11 +223,11 @@ const think = (m, dt) => {
     }
   }
 };
-// gunfire gives you away, roughly, to anyone who hears it
-const heard = () => {
-  for (const m of mechs)
-    if (m !== game.me && m.alive && m.ai && !(m.ai.mem > 0) && m.p.distanceTo(game.pos) < PILOT.hears)
-      Object.assign(m.ai, { kx: game.pos.x + R1() * 60, kz: game.pos.z + R1() * 60, lost: 0 });
+// gunfire gives you and your squad away, roughly, to anyone who hears it
+const heard = by => {
+  for (const m of foes())
+    if (m.ai && !(m.ai.mem > 0) && m.p.distanceTo(by.p) < PILOT.hears)
+      Object.assign(m.ai, { kx: by.p.x + R1() * 60, kz: by.p.z + R1() * 60, lost: 0 });
 };
 
 export { heard, think };

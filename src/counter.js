@@ -1,6 +1,6 @@
 // Flares and anti-missile lasers, for you and for them.
 import { R1, V } from './core.js';
-import { S, game, mechs, note } from './state.js';
+import { S, game, mechs, note, ours } from './state.js';
 import { AMS, CM, FLARE, PILOT } from './balance.js';
 import { terrain } from './collision.js';
 import { emit, fire, smoke } from './effects.js';
@@ -60,7 +60,7 @@ const shootDown = (m, dt) => {
   let best = null,
     near = AMS.range;
   for (const s of msl) {
-    if (s.w > 0 || s.shot || (s.m === game.me) === (m === game.me)) continue;
+    if (s.w > 0 || s.shot || ours(s.m) === ours(m)) continue;
     const d = s.p.distanceTo(m.p);
     if (d < near) {
       near = d;
