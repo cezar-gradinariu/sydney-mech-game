@@ -1,7 +1,7 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note } from './state.js';
-import { WP } from './balance.js';
+import { GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky, waveH } from './ink.js';
 import { boats, ferries, wheel } from './landmarks.js';
 import { cast, terrain } from './collision.js';
@@ -58,8 +58,8 @@ function step(dt) {
     if (Math.abs(tw) > 2.2) aim.y = game.me.yaw + Math.sign(tw) * 2.2;
     game.me.ty += clamp(
       wrap(aim.y - game.me.ty),
-      -(game.me.K.tors || 4.5) * dt,
-      (game.me.K.tors || 4.5) * dt,
+      -(game.me.K.tors || USUAL.tors) * dt,
+      (game.me.K.tors || USUAL.tors) * dt,
     );
     game.me.pitch = aim.p;
   } else if (!playing) {
@@ -183,9 +183,9 @@ function step(dt) {
         const l = tmp.length();
         S.los = cast(cam.position, tmp.normalize(), l - 3).t >= l - 3.1;
       }
-      S.lock = clamp(S.lock + (S.los ? dt / 0.9 : -dt), 0, 1);
+      S.lock = clamp(S.lock + (S.los ? dt / LOCK.time : -dt), 0, 1);
       if (o < 1 && S.lock >= 1) snd.lock();
-    } else S.lock = Math.max(0, S.lock - dt * 1.5);
+    } else S.lock = Math.max(0, S.lock - dt * LOCK.fade);
     if (Math.abs(wrap(aim.y - game.me.ty)) < 0.4) {
       const trig = { RA: btn.cannon || keys.KeyF, LA: btn.laser || keys.KeyE, LT: btn.missile || keys.KeyQ };
       trig.RT = trig.LT;
@@ -208,12 +208,12 @@ function step(dt) {
     const left = mechs.filter(m => m !== game.me && m.alive).length;
     if (!left) {
       if (S.next <= 0) {
-        if (S.wave === 5 && !S.won) {
+        if (S.wave === WAVES.length && !S.won) {
           S.won = true;
           S.fin = 2.6;
         } else if (S.wave)
-          ((S.next = 4.5),
-            repair(0.4),
+          ((S.next = GAP.next),
+            repair(REPAIR.wave),
             setTimeout(() => S.mode === 'play' && note('Field repairs done'), 1500));
       } else if (!S.fin && (S.next -= dt) <= 0) {
         S.next = 0;

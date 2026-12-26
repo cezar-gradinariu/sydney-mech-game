@@ -1,7 +1,7 @@
 // Chosen mech and weapons, the weight limit, and saving them.
 import { $, cap, clamp } from './core.js';
 import { S, aim, game, mechs } from './state.js';
-import { KIND, WP } from './balance.js';
+import { ARMOUR, KIND, SEC, WP } from './balance.js';
 import { scene } from './ink.js';
 import { boxG } from './geometry.js';
 import { terrain } from './collision.js';
@@ -84,7 +84,7 @@ const paintHangar = () => {
   $('mdesc').textContent = K.desc;
   $('stats').innerHTML = [
     ['Top speed', `${Math.round(K.spd * 3.6 * quick(k))} km/h`, (K.spd * quick(k)) / 41],
-    ['Armour', Math.round(565 * K.hp), K.hp / 1.75],
+    ['Armour', Math.round(SEC.reduce((a, s) => a + ARMOUR[s], 0) * K.hp), K.hp / 1.75],
     ['Turning', K.turn > 1.5 ? 'Quick' : K.turn > 1 ? 'Steady' : 'Ponderous', K.turn / 1.9],
     ['Jump jets', K.jv > 1.1 ? 'Strong' : K.jv < 0.95 ? 'Short hops' : 'Fair', (K.burn * K.jv) / 3.5],
   ]

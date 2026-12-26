@@ -1,6 +1,6 @@
 // Spawning waves, repairs and starting over.
 import { G1, S, aim, game, mechs, title } from './state.js';
-import { SEC, START, WAVES } from './balance.js';
+import { ENDLESS, GAP, PILOT, REPAIR, SEC, START, WAVES } from './balance.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
 import { free, mk, pose } from './mechs.js';
@@ -28,21 +28,22 @@ const place = (m, x, z) => {
 };
 const startWave = () => {
   S.wave++;
-  const w = WAVES[(S.wave - 1) % 5],
-    extra = Math.max(0, S.wave - 5);
+  const w = WAVES[(S.wave - 1) % WAVES.length],
+    extra = Math.max(0, S.wave - WAVES.length);
   for (let i = mechs.length - 1; i > 0; i--)
     if (!mechs[i].alive) {
       free(mechs[i]);
       mechs.splice(i, 1);
     }
   const f = [...w.f];
-  for (let i = 0; i < Math.min(3, Math.ceil(extra / 2)); i++) f.push(i % 2 ? 'goanna' : 'magpie');
+  for (let i = 0; i < Math.min(ENDLESS.maxExtra, Math.ceil(extra / ENDLESS.wavesPerMech)); i++)
+    f.push(ENDLESS.extra[i % ENDLESS.extra.length]);
   f.forEach((k, i) => {
     const m = mk(k),
       q = w.s[i % w.s.length];
     mechs.push(m);
     place(m, q[0] + (i > 2 ? 40 : 0), q[1]);
-    for (const s of SEC) m.hp[s] = m.max[s] *= 1 + extra * 0.08;
+    for (const s of SEC) m.hp[s] = m.max[s] *= 1 + extra * ENDLESS.armour;
     m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
     m.ai = {
       t: 1 + Math.random(),
@@ -55,25 +56,16 @@ const startWave = () => {
       lz: 0,
       side: Math.random() < 0.5 ? -1 : 1,
     };
-    m.cd.missile = 4;
-    m.cd.laser = 2 + Math.random() * 2;
-    m.cd.cannon = 2;
+    m.cd.missile = PILOT.first.missile;
+    m.cd.laser = PILOT.first.laser + Math.random() * PILOT.laserMore;
+    m.cd.cannon = PILOT.first.cannon;
     pose(m, 0);
   });
   title(`<span lang="ja">${w.ja}</span>`, `Wave ${S.wave}: ${w.at}`);
   snd.gong();
-  const wh = (S.wave - 1) % 5;
   say(
     'ctl',
-    S.wave < 6
-      ? [
-          'Wave one. Two Magpies at the Opera House. Easy pickings.',
-          'Wave two. One Goanna and two Magpies, doon at the Quay. Watch for missiles.',
-          'Wave three. Two Goannas and a Magpie at the bridge. Watch yersel.',
-          `Wave four. There's a Cassowary in the city. Big ugly brute. Get in close and finish it.`,
-          'Last wave. Two Cassowaries and a Goanna in the Gardens. This is it, lad.',
-        ][wh]
-      : `More of them ${['at the Opera House', 'doon at the Quay', 'at the bridge', 'in the city', 'in the Gardens'][wh]}. Here we go again.`,
+    S.wave <= WAVES.length ? w.call : `More of them ${w.where}. Here we go again.`,
     2,
     'wave',
     1,
@@ -84,7 +76,7 @@ const repair = k => {
   for (const s of SEC)
     game.me.hp[s] = Math.min(
       game.me.max[s],
-      Math.max(game.me.hp[s] + game.me.max[s] * k, game.me.max[s] * 0.45),
+      Math.max(game.me.hp[s] + game.me.max[s] * k, game.me.max[s] * REPAIR.least),
     );
   for (const q of ['LA', 'RA']) {
     const a = game.me.arms[q];
@@ -110,7 +102,17 @@ const reset = () => {
   mechs.length = 1;
   shots.length = msl.length = beamsL.length = 0;
   game.physics?.clear();
-  Object.assign(S, { wave: 0, next: 1.6, time: 0, hurt: 0, dead: 0, lock: 0, tgt: null, won: false, fin: 0 });
+  Object.assign(S, {
+    wave: 0,
+    next: GAP.first,
+    time: 0,
+    hurt: 0,
+    dead: 0,
+    lock: 0,
+    tgt: null,
+    won: false,
+    fin: 0,
+  });
   Object.assign(G1, { kills: 0, felled: 0, crushed: 0 });
   game.me.alive = true;
   game.me.die = null;

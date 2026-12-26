@@ -1,6 +1,7 @@
 // Damage to buildings, and how they come down.
 import { R1 } from './core.js';
 import { G1, S, game, note } from './state.js';
+import { BUILDING } from './balance.js';
 import { CR, HS, TW, crowns, houses, towers } from './city.js';
 import { terrain } from './collision.js';
 import { O, blots, emit, smoke } from './effects.js';
@@ -48,7 +49,7 @@ const kill = (s, dir) => {
 };
 const hitSolid = (s, d, dir) => {
   if (s?.ref == null || s.dead) return;
-  s.hp ??= s.kind === 'h' ? 10 : 70 + s.h * 0.45;
+  s.hp ??= s.kind === 'h' ? BUILDING.house : BUILDING.tower + s.h * BUILDING.perMetre;
   if ((s.hp -= d) <= 0) kill(s, dir && s.kind !== 'h' ? dir : undefined);
 };
 const setI = (I, i, e, y, sy, rx, rz) => {

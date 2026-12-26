@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
 import { G1, S, game, mechs, note } from './state.js';
-import { SEC, WP } from './balance.js';
+import { SEC, WAVES, WP } from './balance.js';
 import { scene } from './ink.js';
 import { boom } from './effects.js';
 import { snd } from './sound.js';
@@ -136,7 +136,7 @@ const hurt = (m, sec, d, from) => {
       const n = mechs.filter(o => o !== game.me && o.alive).length;
       say(
         'ctl',
-        `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === 5 && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
+        `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === WAVES.length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
         2,
         'kill',
         0.5,

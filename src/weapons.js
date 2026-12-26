@@ -1,7 +1,7 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, lerp, sm } from './core.js';
 import { S, game, note } from './state.js';
-import { WP } from './balance.js';
+import { HEAT, HOMING, PILOT, WP } from './balance.js';
 import { scene } from './ink.js';
 import { cast, terrain } from './collision.js';
 import { O, beamI, blots, boom, chip, emit, fire, mslI, shotI, smoke, splash } from './effects.js';
@@ -30,9 +30,9 @@ const muzzle = (m, w, o, sl) => {
 };
 const heatUp = (m, h) => {
   m.heat += h;
-  if (m.heat >= 100) {
-    m.off = 3.5;
-    m.heat = 96;
+  if (m.heat >= HEAT.max) {
+    m.off = HEAT.off;
+    m.heat = HEAT.after;
     if (m === game.me) {
       note('Overheated. Shutting down');
       say('cpu', 'Overheat. Shutting down.', 3, 'shut', 4);
@@ -44,8 +44,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
   if (!can(m, w, sl)) return false;
   const D = WP[w],
     o = muzzle(m, w, V(0, 0, 0), sl);
-  m.cd[sl || w] = D.cd * (m === game.me ? 1 : w === 'cannon' ? 1.6 : 1.5);
-  heatUp(m, D.heat * (m === game.me ? 1 : 0.45));
+  m.cd[sl || w] = D.cd * (m === game.me ? 1 : PILOT.reload[w]);
+  heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat));
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
   d.y += R1() * spread * 0.6;
@@ -80,15 +80,15 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
     snd.mg(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.035);
   } else if (w === 'cannon') {
-    shots.push({ p: o, d, v: 430, l: 2.4, m, dmg: D.dmg * k });
+    shots.push({ p: o, d, v: D.v, l: 2.4, m, dmg: D.dmg * k });
     emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 2, 0, 1.1, 0.12, 4);
     emit(smoke, o.x, o.y, o.z, 2, 2, 0.7, 0.7, 1.6);
     snd.gun(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.1);
   } else if (w === 'flak') {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < D.cnt; i++) {
       const a = Math.random() * 6.283,
-        q = Math.sqrt(Math.random()) * 0.055,
+        q = Math.sqrt(Math.random()) * D.cone,
         rx = Math.cos(aim_y(d)),
         rz = -Math.sin(aim_y(d)),
         e = d.clone();
@@ -98,7 +98,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
       shots.push({
         p: o.clone(),
         d: e.normalize(),
-        v: 300 + Math.random() * 50,
+        v: D.v + Math.random() * 50,
         l: 0.6,
         m,
         dmg: D.dmg * k,
@@ -135,7 +135,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
     game.physics?.shot(o, d, t, 16);
     snd.zap(m);
   } else {
-    const n = m === game.me ? D.cnt : 5;
+    const n = m === game.me ? D.cnt : PILOT.missiles;
     for (let i = 0; i < n; i++)
       msl.push({
         w: i * 0.07,
@@ -145,7 +145,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
           .clone()
           .add(V(R1() * 0.16, 0.28 + Math.random() * 0.22, R1() * 0.16))
           .normalize(),
-        l: 7,
+        l: HOMING.life,
         m,
         tgt,
         aim: aim.clone(),
@@ -157,7 +157,9 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
   }
   return true;
 };
-const flakFall = d => lerp(1, 0.12, sm(45, 130, d));
+// full damage up to the first distance, down to the last figure at the second
+const fade = ([near, far, least], d) => lerp(1, least, sm(near, far, d));
+const flakFall = d => fade(WP.flak.fa, d);
 const shotStep = dt => {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i],
@@ -173,12 +175,12 @@ const shotStep = dt => {
     s.p.addScaledVector(s.d, t);
     s.l -= dt;
     s.r = (s.r || 0) + t;
-    const dm = s.fl ? s.dmg * flakFall(s.r) : s.fa ? s.dmg * lerp(1, 0.15, sm(s.fa[0], s.fa[1], s.r)) : s.dmg,
+    const dm = s.fl ? s.dmg * flakFall(s.r) : s.fa ? s.dmg * fade(s.fa, s.r) : s.dmg,
       quiet = s.mg && Math.random() < 0.6;
     let rm = s.l < 0;
     if (q) {
       if (s.fl && s.r < 70 && q.m !== game.me && q.m.alive) {
-        const k = 0.55 * flakFall(s.r) * (55 / q.m.K.t);
+        const k = WP.flak.push * flakFall(s.r) * (55 / q.m.K.t);
         q.m.p.x += s.d.x * k;
         q.m.p.z += s.d.z * k;
         q.m.v *= 0.86;
@@ -207,9 +209,9 @@ const shotStep = dt => {
     const to = tA.copy(s.aim).sub(s.p),
       ds = to.length();
     to.normalize();
-    const tr = 7 - s.l > 0.45 ? 1 - Math.exp(-dt * (ds < 60 ? 7 : 3.2)) : 0;
+    const tr = HOMING.life - s.l > 0.45 ? 1 - Math.exp(-dt * (ds < 60 ? HOMING.near : HOMING.turn)) : 0;
     s.d.lerp(to, tr).normalize();
-    const len = (70 + Math.min(60, (7 - s.l) * 60)) * dt,
+    const len = (HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,
       h = cast(s.p, s.d, len),
       q = vsMech(s.p, s.d, h.t, s.m);
     s.p.addScaledVector(s.d, q ? q.t : h.t);
