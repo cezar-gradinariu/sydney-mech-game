@@ -38,7 +38,7 @@ import { hurt } from './damage.js';
   const world = new RP.World({ x: 0, y: -19, z: 0 });
   world.timestep = 1 / 60;
   const small = matchMedia('(pointer:coarse)').matches,
-    CAP = small ? RUBBLE.most.rough : RUBBLE.most.fine;
+    most = () => RUBBLE.most[small ? 'phone' : game.smooth ? 'fine' : 'rough'];
   // sea bed, streets and hills
   {
     const n = 170,
@@ -92,7 +92,7 @@ import { hurt } from './damage.js';
         .filter(q => q.v.length >= 36),
     };
   };
-  // the same blocks cut twice: fine for most falls, rough when the device or the scene is already busy.
+  // the same blocks cut twice: fine for most falls, rough when the device or the scene is already busy
   const cuts = {},
     kinds = {
       tallA: n => cut(32, 130, 32, n.tall, 3),
@@ -100,9 +100,7 @@ import { hurt } from './damage.js';
       mid: n => cut(32, 60, 32, n.mid, 5),
       house: n => cut(16, 10, 14, n.house, 8),
     };
-  for (const k in kinds) {
-    cuts[k] = { rough: kinds[k](RUBBLE.rough) };
-  }
+  for (const k in kinds) cuts[k] = { rough: kinds[k](RUBBLE.rough) };
   // cutting takes a moment, so the fine set is made one block at a time once the game is running
   const sharpen = ks => {
     if (!ks.length) return;
@@ -113,7 +111,8 @@ import { hurt } from './damage.js';
     setTimeout(() => sharpen(ks.slice(1)), 120);
   };
   if (!small) setTimeout(() => sharpen(Object.keys(kinds)), 400);
-  const pick = k => (cuts[k].fine && game.smooth && chunks.length < CAP * 0.6 ? cuts[k].fine : cuts[k].rough);
+  const pick = k =>
+    cuts[k].fine && game.smooth && chunks.length < most() * 0.6 ? cuts[k].fine : cuts[k].rough;
   const chunks = [],
     fixed = new Map(),
     lims = [],
@@ -170,7 +169,7 @@ import { hurt } from './damage.js';
       r = Math.cbrt((bb.max.x - bb.min.x) * sx * (bb.max.y - bb.min.y) * sy * (bb.max.z - bb.min.z) * sz) / 2;
     const c = { o, b, r, t: 0, hit: new Set(), pv: 0, wet: false, pop: tp.pop, share: tp.share ?? 1 };
     chunks.push(c);
-    if (chunks.length > CAP) {
+    if (chunks.length > most()) {
       const old = chunks.find(k => k.b);
       old && retire(old);
     }
@@ -222,7 +221,7 @@ import { hurt } from './damage.js';
     return base;
   };
   const home = (s, from) => {
-    if (chunks.length > CAP * 0.85 || Math.hypot(s.x - game.pos.x, s.z - game.pos.z) > 260) return;
+    if (chunks.length > most() * 0.85 || Math.hypot(s.x - game.pos.x, s.z - game.pos.z) > 260) return;
     const e = houses[s.ref],
       tp = pick('house');
     q0.setFromAxisAngle(up, e[6] || 0);

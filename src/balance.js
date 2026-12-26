@@ -324,7 +324,7 @@ const BUILDING = { house: 10, tower: 70, perMetre: 0.45 };
 const RUBBLE = {
   fine: { tall: 84, mid: 46, house: 15 },
   rough: { tall: 34, mid: 18, house: 6 },
-  most: { fine: 380, rough: 120 },
+  most: { fine: 380, rough: 170, phone: 90 },
 };
 // falling masonry: damage for size and speed, its limits, and the share that hurts you
 // `fine` is each small piece's share, measured so that a whole fall does the same as one in rough pieces
