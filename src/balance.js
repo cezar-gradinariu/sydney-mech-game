@@ -715,7 +715,7 @@ const COMPANY = {
   bank: 7,
   wage: 2,
   // mending: a point of armour, a section that is gone, and a mech that was knocked out, by weight
-  repair: { armour: 0.07, section: 16, wreck: 0.8 },
+  repair: { armour: 0.14, section: 28, wreck: 1.6 },
   // parts: a flat price and so much a tonne. w: weapons, e: engines, m: extras, c: countermeasures
   price: { w: [16, 11], e: [18, 9], m: [10, 9], c: [6, 12] },
   // a mech with its standard fit, by weight. What you get when you sell, and how far prices in the yard wander

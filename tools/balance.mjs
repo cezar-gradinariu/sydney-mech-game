@@ -171,6 +171,13 @@ const player = () => {
       won: S.won || (S.mode === 'end' && m.alive && !S.failed),
       // spans standing, or ferries through
       kept: parseInt(g.mission().tale?.() ?? 0) || 0,
+      // in the campaign: what is left of the pay once everything is mended
+      money: (() => {
+        const { C, mending } = g.company,
+          R = C.on && C.d.result;
+        if (!R) return 0;
+        return R.lines.reduce((a, [, n]) => a + n, 0) - C.d.mechs.reduce((a, q) => a + mending(q), 0);
+      })(),
       late: S.mode === 'play',
       wave: S.wave,
       time: S.time,
@@ -269,6 +276,7 @@ const mean = (l, f) => l.reduce((a, q) => a + +f(q), 0) / l.length,
           `${Math.round(mean(l, q => q.on) * 100)}%`,
           Math.round(mean(l, q => q.far)),
           mean(l, q => q.kept).toFixed(1),
+          ...(opt.mission.startsWith('c:') ? [Math.round(mean(l, q => q.money))] : []),
         ]
           .map(s => String(s).padStart(8))
           .join(''),
@@ -289,6 +297,7 @@ console.log(
       'aimed',
       'metres',
       'kept',
+      ...(opt.mission.startsWith('c:') ? ['money'] : []),
     ]
       .map(s => s.padStart(8))
       .join(''),
