@@ -18,7 +18,7 @@ const X = x => ((x - MP.x0) / MP.w) * 400,
   const c = mapBase.getContext('2d');
   c.beginPath();
   c.ellipse(200, 158, 196, 154, 0, 0, 7);
-  c.fillStyle = '#f5f5f4e6';
+  c.fillStyle = '#e4ebf0e6';
   c.fill();
   c.clip();
   const path = p => {

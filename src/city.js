@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { V, rnd, sm } from './core.js';
 import { BA, BB, G, H, LANDS, hill, ll, park, sd, segD } from './geography.js';
-import { C, GREY, GRN, PINK, ink } from './ink.js';
+import { C, GREY, GRN, OCHRE, PINK, VIOLET, ink } from './ink.js';
 import { boxG, inst, mesh, solid, solids, surf } from './geometry.js';
 
 /* ---------- land ---------- */
@@ -112,11 +112,12 @@ const HS = inst(
   houses,
   houses.map(() => {
     const r = rnd();
-    return r < 0.1 ? C('#e79ab1') : r < 0.24 ? C('#7d9a82') : C('#777777');
+    return r < 0.07 ? C('#e79ab1') : r < 0.17 ? C('#7d9a82') : r < 0.33 ? OCHRE : C('#777777');
   }),
 );
 // Sydney Tower and the tall curve at Barangaroo
 const mStone = ink({ c: C('#7a7a7a'), id: 0.8, lo: 0.18, hi: 0.6, ink: 0.25 }),
+  mSand = ink({ c: OCHRE, id: 0.8, lo: 0.2, hi: 0.66, ink: 0.25 }),
   mInk = ink({ c: C('#262626'), id: 0.95, lo: 0.62, hi: 0.95, ink: 0.4 }),
   mGreen = ink({ c: GRN, id: 0.5, lo: 0.55, hi: 0.95, ink: 0.25 }),
   mWhite = ink({ c: C('#c9c9c9'), id: 0.4, lo: 0.05, hi: 0.6, ink: 0.14 }),
@@ -162,7 +163,13 @@ const mStone = ink({ c: C('#7a7a7a'), id: 0.8, lo: 0.18, hi: 0.6, ink: 0.25 }),
   const add = (x, z, pk) => {
     const s = 5 + rnd() * 6,
       y = H(x, z);
-    const col = rnd() < pk ? C('#eb86a6') : C(['#4c7a58', '#5d8a66', '#38604a'][(rnd() * 3) | 0]);
+    // pink blossom, some of it jacaranda, among the green
+    const col =
+      rnd() < pk
+        ? rnd() < 0.4
+          ? VIOLET
+          : C('#eb86a6')
+        : C(['#4c7a58', '#5d8a66', '#38604a'][(rnd() * 3) | 0]);
     for (let k = 0; k < 2; k++) {
       const q = s * (k ? 0.7 : 1);
       L.push([
@@ -188,11 +195,15 @@ const mStone = ink({ c: C('#7a7a7a'), id: 0.8, lo: 0.18, hi: 0.6, ink: 0.25 }),
   }
   // blossom along the Quay and the Opera forecourt
   for (let i = 0; i < 16; i++) {
-    add(-150 + i * 2, 430 - i * 21, 0.75);
-    add(-470, 90 + i * 14, 0.6);
+    const z = 430 - i * 21;
+    let x = -150 + i * 2;
+    // the shore cuts in towards the Opera House, so step back until the roots are dry
+    while (sd(x, z) < 12) x += 2;
+    add(x, z, 0.75);
+    add(-508, 90 + i * 14, 0.6);
   }
   TREE.L = L;
   TREE.I = inst(g, ink({ c: C('#ffffff'), id: 0.35, lo: 0.42, hi: 0.95, ink: 0.38 }), L, K);
 }
 
-export { CR, HS, TREE, TW, crowns, hg, houses, mDark, mGreen, mInk, mPink, mStone, mWhite, towers };
+export { CR, HS, TREE, TW, crowns, hg, houses, mDark, mGreen, mInk, mPink, mSand, mStone, mWhite, towers };

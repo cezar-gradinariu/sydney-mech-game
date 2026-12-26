@@ -2,11 +2,12 @@
 
 ## Unreleased
 
+- The harbour is washed in very faint blue, sandstone and tiles in ochre, fire in persimmon, and some of the blossom is jacaranda violet
 - `npm run build` packs the whole game into `sumi-mech.html`, which opens with a double-click and needs no server or network
 - Tests now play a whole game: all five waves, winning, endless waves, losing and the radio calls along the way
 - Heat, enemy aim, repairs, building strength and the rest of the tuning numbers now live in `src/balance.js`, and the game ends after however many waves are listed there
 
-Fixed: the mech bay showed total armour slightly too high.
+Fixed: blossom trees stood in the water beside the Opera House. The mech bay showed total armour slightly too high.
 
 ## 1.0.1
 

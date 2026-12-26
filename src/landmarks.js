@@ -4,7 +4,7 @@ import { V, lerp, rnd } from './core.js';
 import { BD, BL, H, ll, onB, sd } from './geography.js';
 import { C, FADE, GRN, HEAD, PINK, U, ink, scene } from './ink.js';
 import { beams, block, boxG, mesh, solid, solids, surf } from './geometry.js';
-import { hg, mDark, mGreen, mInk, mPink, mStone, mWhite } from './city.js';
+import { hg, mDark, mGreen, mInk, mPink, mSand, mStone, mWhite } from './city.js';
 
 /* ---------- Opera House: every sail is cut from one sphere, as Utzon did ---------- */
 const opera = new T.Group();
@@ -195,14 +195,14 @@ const DECK = [];
   for (const s of [-12, BL + 12])
     for (const o of [-27, 27]) {
       const [x, z] = onB(s, o);
-      block(mStone, x, -3, z, 19, 60, 26, ry);
-      block(mStone, x, 55, z, 15, 28, 21, ry);
-      block(mStone, x, 83, z, 17, 3, 23, ry);
-      block(mStone, x, 86, z, 11, 4, 16, ry);
+      block(mSand, x, -3, z, 19, 60, 26, ry);
+      block(mSand, x, 55, z, 15, 28, 21, ry);
+      block(mSand, x, 83, z, 17, 3, 23, ry);
+      block(mSand, x, 86, z, 11, 4, 16, ry);
     }
   for (const s of [-12, BL + 12]) {
     const [x, z] = onB(s, 0);
-    block(mStone, x, -3, z, 74, 14, 34, ry);
+    block(mSand, x, -3, z, 74, 14, 34, ry);
   }
   for (const o of [-6, 6]) {
     const p = P(BL / 2, o, 134);
@@ -270,8 +270,8 @@ mesh(hg, mDark, [-480, 14, 205], 0, [32, 4, 194]);
 /* ---------- Fort Denison, Luna Park-side wheel ---------- */
 {
   const [x, z] = ll(-33.8549, 151.2256);
-  block(mStone, x - 8, 0, z, 62, 8, 17, -0.25);
-  mesh(new T.CylinderGeometry(9, 10.5, 17, 18), mStone, [x + 28, 8.5, z + 6]);
+  block(mSand, x - 8, 0, z, 62, 8, 17, -0.25);
+  mesh(new T.CylinderGeometry(9, 10.5, 17, 18), mSand, [x + 28, 8.5, z + 6]);
   mesh(new T.CylinderGeometry(9.8, 9.8, 2.2, 18), mDark, [x + 28, 17.6, z + 6]);
   mesh(new T.CylinderGeometry(0.3, 0.4, 16, 5), mInk, [x + 28, 26, z + 6]);
   solid(x + 28, z + 6, 19, 19, 0, 0, 19);
