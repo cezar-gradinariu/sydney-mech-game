@@ -1,0 +1,7 @@
+node_modules/
+tests/shots/
+.DS_Store
+
+# Large speech models, downloaded by hand. See tools/voice/README.md
+tools/voice/models/
+__pycache__/

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Git now ignores installed packages, test pictures and macOS folder files, and `npm run format` leaves the generated radio bank alone
+
 ## 1.0.0
 
 First version in this repository.
