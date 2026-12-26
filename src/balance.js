@@ -489,7 +489,7 @@ const PILOT = {
   // how a standoff pilot keeps away: too close below the first share of the range, content between the two
   keep: [0.72, 1.15],
   // share of the range they close to while looking for you again: most of them, and standoff pilots
-  search: [0.4, 0.65],
+  close: [0.4, 0.65],
   // metres a fortress guard wanders from its post
   post: 70,
   // countermeasures: seconds to notice missiles, how often they use flares, seconds lost when they don't,

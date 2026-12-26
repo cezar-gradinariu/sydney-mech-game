@@ -47,7 +47,7 @@ const think = (m, dt) => {
         r = A.see
           ? want * (0.7 + Math.random() * 0.5)
           : A.mem > 0
-            ? want * PILOT.search[role === 'standoff' ? 1 : 0]
+            ? want * PILOT.close[role === 'standoff' ? 1 : 0]
             : Math.random() * (A.home ? PILOT.post : 90);
       if (role === 'standoff' && A.see) {
         // back away when crowded, and otherwise hold the range with small sidesteps

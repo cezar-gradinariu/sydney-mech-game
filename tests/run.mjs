@@ -74,7 +74,7 @@ const open = async (options = {}) => {
     await browser.newContext({ viewport: { width: 1200, height: 700 }, ...options.context })
   ).newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
   // stop the live loop: the tests step the game by hand
   await page.addInitScript(() => (window.__stop = true));
   await page.addInitScript(autopilot);
