@@ -1,6 +1,7 @@
 // Spawning waves, repairs and starting over.
 import { G1, S, aim, game, mechs, title } from './state.js';
-import { ATTACK, ENDLESS, GAP, PILOT, REPAIR, SEC, START, WAVES } from './balance.js';
+import { ATTACK, ENDLESS, GAP, PILOT, REPAIR, SEC, WAVES } from './balance.js';
+import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
 import { free, mk, pose } from './mechs.js';
@@ -20,6 +21,8 @@ const place = (m, x, z) => {
     if (
       !near(X, Z).some(s => !s.dead && !s.deck && Math.hypot(s.x - X, s.z - Z) < Math.hypot(s.w, s.d) + 6) &&
       Math.hypot(X - game.pos.x, Z - game.pos.z) > 120 &&
+      Math.abs(terrain(X + 9, Z) - terrain(X - 9, Z)) + Math.abs(terrain(X, Z + 9) - terrain(X, Z - 9)) <
+        12 &&
       !mechs.some(o => o !== m && Math.hypot(o.p.x - X, o.p.z - Z) < 16)
     ) {
       x = X;
@@ -41,7 +44,7 @@ const COMPASS = [
   ['north-west', '北西'],
 ];
 const spot = (dir, dist) => [game.pos.x + Math.sin(dir) * dist, game.pos.z - Math.cos(dir) * dist];
-const inside = ([x, z]) => Math.hypot(x + 50, z - 100) < ATTACK.edge;
+const inside = ([x, z]) => Math.hypot(x + 50, z - 100) < MAP.edge - ATTACK.margin;
 let came = -1;
 // one side, or two that are well apart. Never the same main side twice running, and never off the map
 const sides = split => {
@@ -153,8 +156,9 @@ const reset = () => {
   game.me.root.rotation.set(0, 0, 0);
   repair(1);
   for (const s of SEC) game.me.hp[s] = game.me.max[s];
-  game.pos.set(START[0], terrain(START[0], START[2]), START[2]);
-  game.me.yaw = game.me.ty = aim.y = START[3];
+  const [x, z, yaw] = MAP.start;
+  game.pos.set(x, terrain(x, z), z);
+  game.me.yaw = game.me.ty = aim.y = yaw ?? Math.atan2(x - MAP.fort[0], z - MAP.fort[1]);
   aim.p = 0.04;
   Object.assign(game.me, { v: 0, vy: 0, air: false, heat: 0, off: 0, fuel: 1 });
   for (const k in game.me.cd) game.me.cd[k] = 0;

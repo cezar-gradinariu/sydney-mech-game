@@ -1,5 +1,7 @@
-// Sydney Harbour from latitude and longitude: coastline, parks, hills, bridge line.
+// The lie of the land. Sydney Harbour comes from latitude and longitude: coastline, parks, hills, bridge
+// line. The other places are described in maps.js. Both end up in the same grid.
 import { clamp, lerp, sm } from './core.js';
+import { MAP, shape } from './maps.js';
 
 /* ---------- geography: real latitude/longitude, 1 unit = 1 metre, origin at the Opera House ---------- */
 const LAT0 = -33.8568,
@@ -60,22 +62,36 @@ const segD = (x, z, a, b) => {
     t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
   return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
 };
-// signed distance to shore (+ inland), and parkland, baked to one grid used by terrain, sea and map
-const G = { n: 400, x0: -3200, z0: -3100, w: 6600, h: 6000 };
+// signed distance to shore (+ inland), greenery and mud, baked to one grid used by terrain, sea and map.
+// Wild places also bake their height, as `hi`
+const G = MAP.city
+  ? { n: 400, x0: -3200, z0: -3100, w: 6600, h: 6000 }
+  : { n: 320, x0: -4050, z0: -3900, w: 8000, h: 8000 };
 G.sd = new Float32Array(G.n * G.n);
 G.gr = new Float32Array(G.n * G.n);
+G.mud = new Float32Array(G.n * G.n);
+if (!MAP.city) G.hi = new Float32Array(G.n * G.n);
 for (let j = 0; j < G.n; j++)
   for (let i = 0; i < G.n; i++) {
     const x = G.x0 + (i / (G.n - 1)) * G.w,
-      z = G.z0 + (j / (G.n - 1)) * G.h;
+      z = G.z0 + (j / (G.n - 1)) * G.h,
+      k = j * G.n + i;
+    if (!MAP.city) {
+      const q = shape(x, z);
+      G.sd[k] = q.d;
+      G.hi[k] = q.h;
+      G.gr[k] = q.green;
+      G.mud[k] = q.mud;
+      continue;
+    }
     let d = 1e9,
       land = false;
     for (const P of LANDS) {
       if (inP(P, x, z)) land = true;
       for (let k = 0, l = P.length - 1; k < P.length; l = k++) d = Math.min(d, segD(x, z, P[k], P[l]));
     }
-    G.sd[j * G.n + i] = land ? d : -d;
-    G.gr[j * G.n + i] = land && GREEN.some(P => inP(P, x, z)) ? 1 : 0;
+    G.sd[k] = land ? d : -d;
+    G.gr[k] = land && GREEN.some(P => inP(P, x, z)) ? 1 : 0;
   }
 const samp = (A, x, z) => {
   const u = clamp((x - G.x0) / G.w, 0, 0.9999) * (G.n - 1),
@@ -88,14 +104,33 @@ const samp = (A, x, z) => {
   return lerp(lerp(A[k], A[k + 1], f), lerp(A[k + G.n], A[k + G.n + 1], f), g);
 };
 const sd = (x, z) => samp(G.sd, x, z),
-  park = (x, z) => samp(G.gr, x, z);
+  park = (x, z) => samp(G.gr, x, z),
+  mud = (x, z) => samp(G.mud, x, z);
 const hill = (x, z) => {
   const d = sd(x, z);
   if (d < 35) return 0;
   const n = 0.6 + 0.4 * Math.sin(x * 0.004 + 1) * Math.cos(z * 0.0047);
   return sm(35, 520, d) * (z < -600 ? 58 : x < -1900 ? 30 : 26) * n;
 };
-const H = (x, z) => (sd(x, z) > 0 ? 3 + hill(x, z) : 0);
+// height of the ground, or of the bed under water. Wild ground is read off the same triangles that are drawn
+const terrain = (x, z) => {
+  if (G.hi) {
+    const u = clamp((x - G.x0) / G.w, 0, 0.9999) * (G.n - 1),
+      v = clamp((z - G.z0) / G.h, 0, 0.9999) * (G.n - 1),
+      i = u | 0,
+      j = v | 0,
+      f = u - i,
+      g = v - j,
+      k = j * G.n + i,
+      A = G.hi;
+    return f + g < 1
+      ? A[k] + f * (A[k + 1] - A[k]) + g * (A[k + G.n] - A[k])
+      : A[k + G.n + 1] + (1 - f) * (A[k + G.n] - A[k + G.n + 1]) + (1 - g) * (A[k + 1] - A[k + G.n + 1]);
+  }
+  const d = sd(x, z);
+  return d > 0 ? 3 + hill(x, z) : -Math.min(8.2, -d * 0.25);
+};
+const H = (x, z) => (sd(x, z) > 0 ? terrain(x, z) : 0);
 /* bridge line, south pylons to north pylons */
 const BS = [-522, -270],
   BN = [-317, -728],
@@ -105,4 +140,4 @@ const onB = (s, o) => [BS[0] + BD[0] * s - BD[1] * o, BS[1] + BD[1] * s + BD[0] 
 const BA = onB(-640, 0),
   BB = onB(BL + 600, 0);
 
-export { BA, BB, BD, BL, BS, G, GREEN, H, LANDS, hill, ll, onB, park, sd, segD };
+export { BA, BB, BD, BL, BS, G, GREEN, H, LANDS, hill, ll, mud, onB, park, sd, segD, terrain };

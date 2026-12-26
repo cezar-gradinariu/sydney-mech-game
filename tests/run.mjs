@@ -158,7 +158,7 @@ const bayAndFights = async () => {
   });
   check('every mech and weapon part has a note', !bay.bad.length, bay.bad.join(', ') || `${bay.n} parts`);
 
-  const wet = await page.evaluate(() => __g.TREE.L.filter(t => __g.sd(t[0], t[2]) < 4).length);
+  const wet = await page.evaluate(() => __g.leaves.filter(t => __g.sd(t[0], t[2]) < 4).length);
   check('no tree stands in the water', wet === 0, `${wet} wet`);
 
   // where forty waves come from: always inside the map, never close, never twice from the same side
@@ -570,7 +570,7 @@ const music = async () => {
     const heard = [__g.music.piece()];
     for (let i = 0; i < 4; i++) {
       __g.music.turn = true;
-      for (let n = 0; n < 80 && __g.music.turn; n++) await new Promise(r => setTimeout(r, 50));
+      for (let n = 0; n < 500 && __g.music.turn; n++) await new Promise(r => setTimeout(r, 50));
       heard.push(__g.music.piece());
     }
     return heard;
@@ -732,6 +732,73 @@ const single = async () => {
   );
 };
 
+// the other maps: dry trees, solid ground, and a fight on each
+const wild = where => async () => {
+  const { page, errors } = await open({ url: `${url}#${where}` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {
+        place: g.MAP.id,
+        trees: g.trees.length,
+        wet: g.leaves.filter(t => g.sd(t[0], t[2]) < 0.5).length,
+      };
+    // standing still, a mech sheds heat at the rate the place allows
+    g.S.next = 99;
+    g.me.heat = 80;
+    for (let i = 0; i < 60; i++) g.step(1 / 30);
+    out.cooled = Math.round((80 - g.me.heat) * 10) / 10;
+    // a trunk stops a shell, gives way in the end, and burns
+    const t = g.trees.find(t => t.h > 5 && !t.down && t.trunk);
+    for (let i = 0; i < 400 && !t.down; i++) {
+      g.shots.push({
+        p: t.trunk && new g.me.p.constructor(t.x - 6, t.y + 2, t.z),
+        d: new g.me.p.constructor(1, 0, 0),
+        v: 400,
+        l: 1,
+        m: g.me,
+        dmg: 9,
+      });
+      g.shotStep(0.03);
+    }
+    out.felled = t.down === true;
+    const b = g.trees.find(t => t.h > 5 && !t.down);
+    g.light(b);
+    out.lit = g.burning.length;
+    for (let i = 0; i < 900; i++) g.step(1 / 30);
+    out.burnt = b.burnt === true;
+    g.S.next = 0.1;
+    let deep = 0;
+    for (let i = 0; i < 14000 && g.S.mode === 'play' && g.G1.kills < 2; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      pilot(g, i);
+      g.step(0.033);
+      for (const m of g.mechs) deep = Math.max(deep, g.terrain(m.p.x, m.p.z) - m.p.y);
+    }
+    out.kills = g.G1.kills;
+    out.sunk = Math.round(deep * 10) / 10;
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL(`${where}.png`, shots).pathname });
+  check(
+    `${where} can be fought in`,
+    r.place === where &&
+      r.trees > 500 &&
+      !r.wet &&
+      r.felled &&
+      r.lit &&
+      r.burnt &&
+      r.kills >= 2 &&
+      r.sunk < 4 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  const [lo, hi] = { forest: [14, 17], outback: [8, 10], mountains: [17, 20] }[where];
+  check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
+};
+
 const phone = async () => {
   const phone = await open({
     context: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
@@ -747,7 +814,17 @@ const phone = async () => {
 };
 
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
-const parts = { bayAndFights, music, fullGame, bare, single, phone };
+const parts = {
+  bayAndFights,
+  music,
+  fullGame,
+  forest: wild('forest'),
+  outback: wild('outback'),
+  mountains: wild('mountains'),
+  bare,
+  single,
+  phone,
+};
 const wanted = process.argv.slice(2);
 const queue = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));
 const worker = async () => {

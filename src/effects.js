@@ -3,7 +3,7 @@ import * as T from 'three';
 import { R1 } from './core.js';
 import { game } from './state.js';
 import { sd } from './geography.js';
-import { C, FLAME, ink, scene } from './ink.js';
+import { C, FLAME, OCHRE, ink, scene } from './ink.js';
 import { boxG } from './geometry.js';
 import { mPink } from './city.js';
 
@@ -39,7 +39,14 @@ const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5
   soot = pool(150, puffG, ink({ c: C('#3b3b3b'), id: 0.3, lo: 0.35, hi: 0.8, ink: 0.3 })),
   oil = pool(90, new T.IcosahedronGeometry(1, 0), ink({ c: C('#141414'), lo: 0.9, hi: 1, ink: 0.4 })),
   spray = pool(240, puffG, ink({ c: C('#a9bccb'), id: 0.15, lo: 0.05, hi: 0.5, ink: 0.06 })),
-  fire = pool(90, puffG, ink({ c: FLAME, lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 }));
+  fire = pool(90, puffG, ink({ c: FLAME, lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 })),
+  // burning trees have flames of their own, so they never use up the ones for guns
+  blaze = pool(220, puffG, ink({ c: FLAME, lo: 0.6, hi: 0.95, ink: 0.1, soft: 1 })),
+  wood = pool(
+    110,
+    new T.BoxGeometry(0.35, 2.6, 0.3),
+    ink({ c: OCHRE, id: 0.7, lo: 0.5, hi: 0.9, ink: 0.35 }),
+  );
 // returns the particle, for the few places that steer one
 const emit = (I, x, y, z, v, up, s, l, gr = 0, g = 0) =>
   Object.assign(I.p[I.k++ % I.p.length], {
@@ -135,6 +142,7 @@ for (const I of [shotI, beamI, flareI, mslI]) {
 export {
   O,
   beamI,
+  blaze,
   blots,
   boom,
   chip,
@@ -151,4 +159,5 @@ export {
   soot,
   splash,
   spray,
+  wood,
 };

@@ -2,13 +2,16 @@
 import { $, clamp, tmp, wrap } from './core.js';
 import { S, aim, game, mechs } from './state.js';
 import { CM, FLARE, WAVES, WP } from './balance.js';
-import { BA, BB, GREEN, LANDS } from './geography.js';
+import { MAP } from './maps.js';
+import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { cam } from './ink.js';
 import { towers } from './city.js';
 import { dolls, paintDoll } from './damage.js';
 
 /* ---------- instruments ---------- */
-const MP = { x0: -1150, z0: -1000, w: 2300, h: 1817 };
+const MP = MAP.city
+  ? { x0: -1150, z0: -1000, w: 2300, h: 1817 }
+  : { x0: -50 - MAP.edge * 1.2, z0: 100 - MAP.edge * 0.948, w: MAP.edge * 2.4, h: MAP.edge * 1.896 };
 const mapBase = document.createElement('canvas');
 mapBase.width = 400;
 mapBase.height = 316;
@@ -21,44 +24,73 @@ const X = x => ((x - MP.x0) / MP.w) * 400,
   c.fillStyle = '#e4ebf0e6';
   c.fill();
   c.clip();
-  const path = p => {
+  if (!MAP.city) {
+    // land lit from the north-west, with water, mud and green washed in
+    const im = c.getImageData(0, 0, 400, 316);
+    for (let j = 0; j < 316; j++)
+      for (let i = 0; i < 400; i++) {
+        const k = (j * 400 + i) * 4;
+        if (im.data[k + 3] < 200) continue;
+        const x = MP.x0 + (i / 400) * MP.w,
+          z = MP.z0 + (j / 316) * MP.h,
+          q = clamp((terrain(x + 12, z + 12) - terrain(x - 12, z - 12)) * 5, -70, 40),
+          dry = MAP.id === 'outback',
+          g = park(x, z),
+          base =
+            sd(x, z) < 0
+              ? [168, 190, 208]
+              : MAP.snow && terrain(x, z) > MAP.snow
+                ? [244, 244, 244]
+                : mud(x, z) > 0.5
+                  ? [176, 156, 128]
+                  : g > 0.55
+                    ? [160, 184, 166]
+                    : dry
+                      ? [226, 204, 160]
+                      : [205, 210, 204];
+        for (let n = 0; n < 3; n++) im.data[k + n] = clamp(base[n] + (sd(x, z) < 0 ? 0 : q), 0, 255);
+      }
+    c.putImageData(im, 0, 0);
+  } else {
+    const path = p => {
+      c.beginPath();
+      p.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
+      c.closePath();
+    };
+    for (const p of LANDS) {
+      path(p);
+      c.fillStyle = '#cfcfcf';
+      c.fill();
+    }
+    for (const p of GREEN) {
+      path(p);
+      c.fillStyle = '#8fae96';
+      c.fill();
+    }
+    for (const p of LANDS) {
+      path(p);
+      c.strokeStyle = '#222';
+      c.lineWidth = 2.5;
+      c.stroke();
+    }
+    c.fillStyle = '#9a9a9a';
+    for (const t of towers) c.fillRect(X(t[0]) - 2, Y(t[2]) - 2, 4.5, 4.5);
     c.beginPath();
-    p.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
-    c.closePath();
-  };
-  for (const p of LANDS) {
-    path(p);
-    c.fillStyle = '#cfcfcf';
-    c.fill();
-  }
-  for (const p of GREEN) {
-    path(p);
-    c.fillStyle = '#8fae96';
-    c.fill();
-  }
-  for (const p of LANDS) {
-    path(p);
-    c.strokeStyle = '#222';
-    c.lineWidth = 2.5;
+    c.moveTo(X(BA[0]), Y(BA[1]));
+    c.lineTo(X(BB[0]), Y(BB[1]));
+    c.lineWidth = 6;
     c.stroke();
-  }
-  c.fillStyle = '#9a9a9a';
-  for (const t of towers) c.fillRect(X(t[0]) - 2, Y(t[2]) - 2, 4.5, 4.5);
-  c.beginPath();
-  c.moveTo(X(BA[0]), Y(BA[1]));
-  c.lineTo(X(BB[0]), Y(BB[1]));
-  c.lineWidth = 6;
-  c.stroke();
-  c.fillStyle = '#fff';
-  c.lineWidth = 2;
-  for (const o of [-4, 5]) {
-    c.beginPath();
-    c.moveTo(X(0) + o, Y(-70));
-    c.lineTo(X(0) + o + 5, Y(50));
-    c.lineTo(X(0) + o - 5, Y(50));
-    c.closePath();
-    c.fill();
-    c.stroke();
+    c.fillStyle = '#fff';
+    c.lineWidth = 2;
+    for (const o of [-4, 5]) {
+      c.beginPath();
+      c.moveTo(X(0) + o, Y(-70));
+      c.lineTo(X(0) + o + 5, Y(50));
+      c.lineTo(X(0) + o - 5, Y(50));
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
   }
 }
 const mc = $('map').getContext('2d');

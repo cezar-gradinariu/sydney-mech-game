@@ -2,6 +2,7 @@
 import { $, cap, clamp } from './core.js';
 import { S, aim, game, mechs } from './state.js';
 import { ARMOUR, CM, KIND, PLATE, SEC, WP } from './balance.js';
+import { MAP } from './maps.js';
 import { scene } from './ink.js';
 import { boxG } from './geometry.js';
 import { terrain } from './collision.js';
@@ -147,7 +148,8 @@ const saveH = () => {
 };
 const stage = () => {
   S.mode = 'menu';
-  game.pos.set(34, terrain(34, 122), 122);
+  const [x, z] = MAP.menu || MAP.start;
+  game.pos.set(x, terrain(x, z), z);
   game.me.yaw = game.me.ty = 0.75 + Math.PI + 0.45;
   aim.y = game.me.yaw;
   aim.p = 0.02;

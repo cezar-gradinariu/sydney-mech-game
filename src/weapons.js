@@ -9,6 +9,7 @@ import { hitSolid } from './demolition.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
+import { blastTrees, hitTree, inWay } from './trees.js';
 import { bits, hurt, struck, waterBlast } from './damage.js';
 
 const aim_y = d => Math.atan2(-d.x, -d.z);
@@ -35,7 +36,7 @@ const heatUp = (m, h) => {
     m.off = HEAT.off;
     m.heat = HEAT.after;
     if (m === game.me) {
-      note('Overheated. Shutting down');
+      note(`Overheated. Shut down for ${HEAT.off} seconds`);
       say('cpu', 'Overheat. Shutting down.', 3, 'shut', 4);
       snd.alarm();
     }
@@ -121,7 +122,9 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
     }
   } else if (D.ty === 'laser') {
     const h = cast(o, d, 900),
-      q = struck(o, d, h, m),
+      tr = inWay(o, d, h.t);
+    if (tr) Object.assign(h, { t: tr.t, hit: { tree: tr.tree } });
+    const q = struck(o, d, h, m),
       t = q ? q.t : h.t,
       e = o.clone().addScaledVector(d, t);
     beamsL.push({ a: o, b: e, l: 0.26, m, w: D.bw || 1 });
@@ -132,6 +135,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
     } else if (h.hit) {
       h.hit.water ? splash(e.x, e.z, 1.6) : chip(e);
       hitSolid(h.hit.s, D.dmg * k, d);
+      if (h.hit.tree) hitTree(h.hit.tree, D.dmg * k, d, 'laser');
     }
     game.physics?.shot(o, d, t, 16);
     snd.zap(m);
@@ -172,6 +176,13 @@ const shotStep = dt => {
       h.t = rb;
       h.hit = { rubble: 1 };
     }
+    const tr = inWay(s.p, s.d, h.t);
+    if (tr) {
+      if (s.rail) {
+        // a rail shot goes straight through a trunk
+        hitTree(tr.tree, s.dmg, s.d, 'rail');
+      } else Object.assign(h, { t: tr.t, hit: { tree: tr.tree } });
+    }
     const q = struck(s.p, s.d, h, s.m),
       t = q ? q.t : h.t;
     s.p.addScaledVector(s.d, t);
@@ -204,6 +215,8 @@ const shotStep = dt => {
         waterBlast(s.p, dm * WATER.rail, s.m);
       }
       hitSolid(h.hit.s, dm, s.d);
+      if (h.hit.tree) hitTree(h.hit.tree, dm, s.d, 'shell');
+      if (s.rail) blastTrees(s.p, dm * 0.5, 'rail');
       rm = true;
     }
     if (rm) shots.splice(i, 1);
@@ -228,7 +241,9 @@ const shotStep = dt => {
     s.d.lerp(to, tr).normalize();
     const len = (HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,
       h = cast(s.p, s.d, len),
-      q = struck(s.p, s.d, h, s.m);
+      trunk = inWay(s.p, s.d, h.t);
+    if (trunk) Object.assign(h, { t: trunk.t, hit: { tree: trunk.tree } });
+    const q = struck(s.p, s.d, h, s.m);
     s.p.addScaledVector(s.d, q ? q.t : h.t);
     if ((s.tr -= dt) < 0) {
       s.tr = 0.035;
@@ -241,6 +256,7 @@ const shotStep = dt => {
       } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d);
       boom(s.p, 1);
       snd.pop(s.p);
+      blastTrees(s.p, s.dmg * 1.5, 'missile');
       waterBlast(s.p, s.dmg * WATER.missile, s.m);
       msl.splice(i, 1);
     }

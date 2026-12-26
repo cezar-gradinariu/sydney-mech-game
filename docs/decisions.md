@@ -2,6 +2,10 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-26: choosing another place reloads the page.** The land, the collision grid and the physics are all built while the game loads. Rebuilding them in place would touch every file, and a reload takes about a second.
+
+**2026-12-26: the sun, its light and fire turned yellow, enemies stayed pink.** The request was for yellow instead of pink. Pink still marks enemies and warnings, because that is how you find them.
+
 **2026-12-26: buildings are cut twice, finely and roughly.** The fine pieces are used when frames are quick and little else is falling. The rough ones are the old set, so a slow device is no worse off than before. A small piece does three quarters of the damage (`MASONRY.fine`), measured over about two hundred falls so that a whole collapse hurts about as much as it used to.
 
 **2026-12-26: your own mech doesn't smoke in the cockpit view.** It would hide the fight just when you are in trouble. The oil still shows, and the heat and armour are on the panel.

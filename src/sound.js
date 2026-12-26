@@ -103,6 +103,17 @@ const snd = {
     for (let i = 0; i < 4; i++) setTimeout(() => blast(3600, 900, 0.3, 0.3 * v, 1.4, 'bandpass'), i * 70);
   },
   ams: m => tone('sawtooth', 3200, 900, 0.09, 0.09 * vol(m.p)),
+  crack: p => {
+    const v = vol(p);
+    blast(3200, 500, 0.12, 0.6 * v, 2, 'bandpass');
+    setTimeout(() => blast(2200, 200, 0.5, 0.35 * v, 1, 'bandpass'), 90);
+  },
+  thump: p => {
+    const v = vol(p);
+    blast(500, 60, 0.6, 0.6 * v);
+    tone('sine', 70, 30, 0.3, 0.4 * v);
+  },
+  kindle: p => blast(700, 2400, 1.2, 0.4 * vol(p), 0.8, 'bandpass'),
   // a blast heard through water: dull and long
   deep: p => {
     const v = vol(p);

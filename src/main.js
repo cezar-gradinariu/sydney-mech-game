@@ -2,11 +2,14 @@
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
 import { KIND, WP } from './balance.js';
-import { sd } from './geography.js';
+import { sd, terrain } from './geography.js';
 import { R, cam } from './ink.js';
 import { solids } from './geometry.js';
-import { TREE, towers } from './city.js';
+import { towers } from './city.js';
 import './landmarks.js';
+import './wild.js';
+import { MAP } from './maps.js';
+import { burning, fell, leaves, light, trees } from './trees.js';
 import { deckAt, ground } from './collision.js';
 import { boom } from './effects.js';
 import { falling, hitSolid, kill } from './demolition.js';
@@ -28,6 +31,7 @@ import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
 import './hud.js';
 import { stains } from './wear.js';
+import './brief.js';
 import { step } from './loop.js';
 import { draw, loop } from './render.js';
 import './physics.js';
@@ -88,7 +92,13 @@ window.__g = {
     return music;
   },
   towers,
-  TREE,
+  MAP,
+  burning,
+  fell,
+  leaves,
+  light,
+  trees,
+  terrain,
   sd,
   hitSolid,
   falling,
