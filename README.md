@@ -28,6 +28,8 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 | Flares and anti-missile lasers                                           | `src/counter.js`                                                            |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                               |
 | Enemy behaviour                                                          | `src/enemies.js`                                                            |
+| The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                      |
+| Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                   |
 | The mech bay                                                             | `src/bay.js`, `src/hangar.js`                                               |
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                       |
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                   |
@@ -49,7 +51,9 @@ Mechs: `t` tonnes, `sc` size, `hp` armour multiplier, `spd` metres a second, `tu
 
 Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles or flak pellets per shot, `sp` spread, `v` shell speed, `fa` where damage starts and stops fading and what share is left, `cone` flak spread, `push` flak shove, `zoom` how far the sight zooms, `d` description.
 
-Waves: `f` mechs, `call` the opening radio line, which needs recording (see `tools/voice/README.md`). `ATTACK` sets where they come from.
+Enemies: `KIND` holds each one and its `fits`, one of which is picked at random. A fit names its weapons by mount, the `range` it wants, and its `role`: `brawl`, `skirmish`, `standoff` or `fixed`. `HEAD` is what a hit on the cockpit does.
+
+Waves: each has several line-ups to pick from. `f` mechs, `call` the opening radio line, which needs recording (see `tools/voice/README.md`). `ATTACK` sets where they come from.
 
 Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 

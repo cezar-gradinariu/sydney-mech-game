@@ -2,6 +2,12 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-26: bystanders can't be hurt.** People, cars and kangaroos run from the first shot and vanish once they are well away. Shots and feet pass through them. The game is about mechs, and nobody asked for casualties.
+
+**2026-12-26: turrets do half a gun's usual damage.** At full strength, several firing together ended a frontal attack in seconds. The fortress is still the harder mission, above all in a light mech.
+
+**2026-12-26: a headshot is worth 1.6 times the damage, not a kill.** Enemies can hit your cockpit too, and being killed by one lucky shot is no fun.
+
 **2026-12-26: a lost contact leaves a rough hint.** With nobody in sight for a while, the map shows a wide circle near the closest enemy, and enemies get an equally rough guess about you. Without it a game could stall with everyone wandering.
 
 **2026-12-26: night vision may turn the screen green.** It is the one place where colour floods the picture, because that is how everybody recognises it.

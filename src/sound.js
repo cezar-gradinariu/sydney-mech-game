@@ -113,12 +113,27 @@ const snd = {
     blast(500, 60, 0.6, 0.6 * v);
     tone('sine', 70, 30, 0.3, 0.4 * v);
   },
+  // a flock taking off: harsh calls, one over another
+  squawk: p => {
+    const v = vol(p);
+    for (let i = 0; i < 9; i++) {
+      const at = i * 0.13 + Math.random() * 0.25,
+        f = 900 + Math.random() * 700;
+      tone('sawtooth', f * 1.5, f * 0.7, 0.13 + Math.random() * 0.14, 0.13 * v, at);
+      tone('square', f * 1.56, f * 0.66, 0.12, 0.05 * v, at);
+    }
+    blast(900, 2600, 1.6, 0.16 * v, 0.9, 'bandpass');
+  },
   kindle: p => blast(700, 2400, 1.2, 0.4 * vol(p), 0.8, 'bandpass'),
   // a blast heard through water: dull and long
   deep: p => {
     const v = vol(p);
     blast(260, 35, 1.1, 0.8 * v);
     tone('sine', 58, 20, 0.8, 0.6 * v);
+  },
+  skull: () => {
+    tone('triangle', 1320, 1300, 0.12, 0.2);
+    tone('triangle', 880, 860, 0.3, 0.2, 0.09);
   },
   lock: () => tone('triangle', 990, 990, 0.09, 0.16),
   gong: () => {

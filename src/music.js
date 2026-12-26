@@ -179,7 +179,7 @@ const musicTick = () => {
   for (const m of mechs)
     if (m !== game.me && m.alive) {
       d = Math.min(d, m.p.distanceTo(game.pos));
-      if (m.kind === 'cassowary') boss = true;
+      if (m.K.t >= 75) boss = true;
     }
   music.want =
     S.mode !== 'play' || d > 600

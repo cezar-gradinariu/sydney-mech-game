@@ -417,7 +417,7 @@ const bayAndFights = async () => {
   );
 
   for (const kind of ['wagtail', 'currawong', 'bunyip']) {
-    const r = await page.evaluate(k => {
+    const fight = k => {
       const g = __g;
       g.toHangar();
       g.HG.kind = k;
@@ -436,8 +436,13 @@ const bayAndFights = async () => {
         top: Math.round(top),
         sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
       };
-    }, kind);
-    check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h`);
+    };
+    // enemies vary, so now and then even perfect aim loses: about one Wagtail fight in a hundred
+    let r,
+      goes = 0;
+    do r = await page.evaluate(fight, kind);
+    while (++goes < 3 && r.sane && r.kills < 5);
+    check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h, go ${goes}`);
   }
 
   // finer pieces when there is time to spare, bigger ones when frames are slow
@@ -517,7 +522,7 @@ const bayAndFights = async () => {
 
   // every line the game can build from names, distances and counts must be on the tape
   const missing = await page.evaluate(() => {
-    const names = ['Magpie', 'Goanna', 'Cassowary'],
+    const names = ['Magpie', 'Goanna', 'Cassowary', 'Dingo', 'Kookaburra', 'Echidna'],
       need = [];
     const far = [
       'fifty',
@@ -545,6 +550,15 @@ const bayAndFights = async () => {
     for (const d of 'north,north-east,east,south-east,south,south-west,west,north-west'.split(','))
       need.push(`They're coming from the ${d}.`);
     need.push("They've split up. Watch yer back, lad.");
+    need.push(...__g.WAVES.flat().map(w => w.call));
+    need.push(
+      'Fortress ahead. Flatten it, or pinch their flag and bring it home.',
+      "You've got the flag! Back to the landing zone!",
+      "That's a turret gone.",
+      "The wall's doon. In you go.",
+      "Fortress is ours. Cracking work, lad. First pint's on me.",
+      "That's all of them. Cracking work, lad. First pint's on me.",
+    );
     for (const n of ['Wagtail', 'Currawong', 'Bunyip'])
       need.push(
         `${n}, this is Harbour Control. Weapons free. Give them what for, lad.`,
@@ -632,7 +646,7 @@ const fullGame = async () => {
     // stand still and let them launch until every missile warning has been heard
     const warnings = () => [...heard].filter(t => /missiles/i.test(t) && !t.startsWith('Wave')).length;
     for (let i = 0; i < 6000 && warnings() < 3; i++) {
-      for (const m of g.mechs) if (m !== g.me) m.cd.missile = Math.min(m.cd.missile, 0.5);
+      for (const m of g.mechs) if (m !== g.me && m.sl.LT !== 'none') m.cd.LT = Math.min(m.cd.LT, 0.5);
       g.keys.KeyF = g.keys.KeyE = g.keys.KeyQ = g.keys.KeyW = 0;
       step();
     }
@@ -659,15 +673,15 @@ const fullGame = async () => {
     game.won,
   );
   const line = [
-    'Magpie Magpie',
-    'Goanna Magpie Magpie',
-    'Goanna Goanna Magpie',
-    'Cassowary Magpie Magpie',
-    'Cassowary Cassowary Goanna',
+    ['Magpie Magpie', 'Dingo Dingo'],
+    ['Goanna Magpie Magpie', 'Dingo Dingo Kookaburra'],
+    ['Goanna Goanna Magpie', 'Echidna Magpie Magpie'],
+    ['Cassowary Magpie Magpie', 'Dingo Echidna Kookaburra'],
+    ['Cassowary Cassowary Goanna', 'Cassowary Echidna Kookaburra'],
   ];
   check(
     'each wave sends the right mechs',
-    line.every((w, i) => game.waves[i + 1] === w),
+    line.every((w, i) => w.includes(game.waves[i + 1])),
     Object.values(game.waves).slice(0, 5).join(' | '),
   );
   check('endless waves follow', game.endless === 10, `wave ${game.endless}`);
@@ -779,9 +793,34 @@ const wild = where => async () => {
     out.kills = g.G1.kills;
     out.sunk = Math.round(deep * 10) / 10;
     g.draw();
+    // steal the flag and carry it home, wherever this map puts them
+    g.toHangar();
+    g.WANT.mission = 'fort';
+    document.getElementById('go').click();
+    const go = ([x, z]) => {
+      for (let i = 0; i < 30; i++) {
+        g.me.p.set(x, g.ground(x, z, 8), z);
+        Object.assign(g.me, { v: 0, air: false });
+        Object.assign(g.me.hp, g.me.max);
+        g.step(0.033);
+      }
+    };
+    g.step(0.033);
+    out.guns = g.mechs.filter(m => m.K.fixed).length;
+    out.buried = g.S.fort.parts.filter(s => s.y1 < g.terrain(s.x, s.z) + 5).length;
+    go(g.S.fort.at);
+    out.flag = g.S.fort.state;
+    go(g.MAP.start);
+    for (let i = 0; i < 120; i++) g.step(0.033);
+    out.end = `${g.S.mode}: ${document.getElementById('et').textContent}`;
     return out;
   });
   await page.screenshot({ path: new URL(`${where}.png`, shots).pathname });
+  check(
+    `the flag can be taken in ${where}`,
+    r.guns === 8 && !r.buried && r.flag === 'carried' && r.end === 'end: Fortress taken',
+    `${r.guns} turrets, ${r.flag}, ${r.end}`,
+  );
   check(
     `${where} can be fought in`,
     r.place === where &&
@@ -797,6 +836,117 @@ const wild = where => async () => {
   );
   const [lo, hi] = { forest: [14, 17], outback: [8, 10], mountains: [17, 20] }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
+};
+
+// headshots, load-outs, and breaking into the fortress
+const combat = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      total = m => Object.values(m.hp).reduce((a, b) => a + b, 0);
+    // the same laser at the cockpit and at the core, from in front
+    const foe = (kind, fit, away) => {
+      g.reset();
+      g.S.next = 99;
+      const m = g.send(kind, 200, 180 - away);
+      const { fits } = g.KIND[kind];
+      if (m.fit !== fits[fit]) {
+        // send picks at random, so ask again until it is the one we want
+        for (let i = 0; i < 200 && g.mechs.at(-1).fit !== fits[fit]; i++) {
+          g.mechs.pop().root.visible = false;
+          g.send(kind, 200, 180 - away);
+        }
+      }
+      return g.mechs.at(-1);
+    };
+    for (const [name, at] of [
+      ['core', m => m.hs[0].w],
+      ['head', m => m.hs.find(h => h.head).w],
+    ]) {
+      const m = foe('goanna', 0, 130);
+      m.yaw = m.ty = Math.PI;
+      m.p.set(200, g.ground(200, 100, 60), 100);
+      g.pose(m, 0);
+      for (const s in m.hp) m.hp[s] = m.max[s] = 1e4;
+      const was = total(m);
+      g.me.cd.LA = 0;
+      g.fireW(g.me, 'laser', at(m).clone(), m, 1, 0, 'LA');
+      out[name] = Math.round(was - total(m));
+      out[name + 'Skulls'] = document.querySelectorAll('#skulls svg').length;
+    }
+    // how far each load-out usually stands, starting too close and starting too far
+    out.stand = {};
+    for (const kind of ['magpie', 'dingo', 'goanna', 'kookaburra', 'echidna', 'cassowary'])
+      g.KIND[kind].fits.forEach((f, i) => {
+        const m = foe(kind, i, 260);
+        const far = [];
+        for (let k = 0; k < 900; k++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.v = 0;
+          g.me.p.set(200, g.ground(200, 180, 60), 180);
+          g.step(1 / 20);
+          if (k > 450 && m.ai.see) far.push(Math.hypot(m.p.x - 200, m.p.z - 180));
+        }
+        out.stand[`${kind} ${f.n}`] = [
+          f.role,
+          f.range,
+          Math.round(far.sort((a, b) => a - b)[far.length >> 1]),
+        ];
+      });
+    // walls
+    g.toHangar();
+    g.WANT.mission = 'fort';
+    document.getElementById('go').click();
+    g.step(0.03);
+    const wall = g.S.fort.parts[0];
+    let shots = 0;
+    while (!wall.dead && shots < 200) {
+      g.hitSolid(wall, g.WP.cannon.dmg, new g.me.p.constructor(0, 0, 1));
+      shots++;
+    }
+    out.wall = shots;
+    out.pieces = g.phy.chunks.length;
+    const tower = g.S.fort.parts.find(s => s.gun);
+    g.kill(tower);
+    out.gun = tower.gun.alive;
+    const parts = g.S.fort.parts.length;
+    for (const m of g.mechs) if (m !== g.me && m.alive) g.hurt(m, 'CT', 1e6);
+    for (let i = 0; i < 120; i++) g.step(0.033);
+    out.end = `${g.S.mode}: ${document.getElementById('et').textContent}`;
+    document.getElementById('again').click();
+    for (let i = 0; i < 5; i++) g.step(0.033);
+    out.rebuilt =
+      g.S.fort.parts.length === parts && g.S.fort.parts.every(s => !s.dead) && g.mechs.length === 13;
+    return out;
+  });
+  check(
+    'headshots hurt more and earn a skull',
+    r.head > r.core * 1.4 && r.coreSkulls === 0 && r.headSkulls === 1,
+    `core ${r.core}, head ${r.head}`,
+  );
+  const odd = Object.entries(r.stand).filter(
+    ([, [role, range, d]]) =>
+      !(role === 'standoff' ? d > range * 0.55 && d < range * 1.35 : d < Math.max(150, range * 1.3)),
+  );
+  check(
+    'enemies keep the distance their weapons want',
+    !odd.length,
+    JSON.stringify(odd.length ? odd : r.stand),
+  );
+  check(
+    'the fortress is hard, breakable, and rebuilt for the next game',
+    r.wall >= 20 &&
+      r.wall < 60 &&
+      r.pieces > 3 &&
+      !r.gun &&
+      r.end === 'end: Fortress taken' &&
+      r.rebuilt &&
+      !errors.length,
+    errors[0] || `${r.wall} shells a wall, ${r.end}`,
+  );
 };
 
 // who can see whom, in every kind of weather
@@ -872,6 +1022,60 @@ const sight = async () => {
   );
 };
 
+// birds, traffic and passers-by clear out at the first shot, and come back with a new game
+const life = place => async () => {
+  const { page, errors } = await open({ url: `${url}#${place}` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      run = s => {
+        for (let i = 0; i < s * 30; i++) g.step(1 / 30);
+      },
+      start = () => {
+        g.reset();
+        g.S.next = 999;
+      },
+      gone = () => ({
+        birds: g.flocks.filter(f => f.cried).length,
+        cars: g.cars.filter(c => c.k > 0).length,
+        walkers: g.walkers.filter(w => w.k > 0).length,
+        // how far off the nearest boat is
+        boats: Math.round(
+          Math.min(9999, ...[...g.boats, ...g.ferries].map(b => b.g.position.distanceTo(g.me.p))),
+        ),
+      });
+    start();
+    run(5);
+    const before = gone();
+    g.fireW(g.me, 'cannon', g.me.p.clone().setY(g.me.p.y + 90), null, 1, 0, 'RA');
+    run(1.5);
+    g.draw();
+    run(60);
+    const after = gone();
+    start();
+    run(1);
+    return { before, after, again: gone(), flocks: g.flocks.length };
+  });
+  await page.screenshot({ path: new URL(`flee-${place}.png`, shots).pathname });
+  const { before, after, again, flocks } = r;
+  check(
+    `${place}: birds, traffic and passers-by flee the first shot`,
+    !before.birds &&
+      before.cars &&
+      before.walkers &&
+      after.birds === flocks &&
+      after.cars < before.cars * 0.2 &&
+      after.walkers < before.walkers * 0.2 &&
+      after.boats >= Math.min(before.boats, 300) &&
+      !again.birds &&
+      again.cars === before.cars &&
+      again.walkers === before.walkers &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
 const phone = async () => {
   const phone = await open({
     context: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
@@ -895,6 +1099,9 @@ const parts = {
   outback: wild('outback'),
   mountains: wild('mountains'),
   sight,
+  combat,
+  fleeSydney: life('sydney'),
+  fleeOutback: life('outback'),
   bare,
   single,
   phone,

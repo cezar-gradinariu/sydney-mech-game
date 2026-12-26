@@ -2,8 +2,9 @@
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note } from './state.js';
 import { GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
-import { U, cam, sea, sky, waveH } from './ink.js';
-import { boats, ferries, wheel } from './landmarks.js';
+import { U, cam, sea, sky } from './ink.js';
+import { wheel } from './landmarks.js';
+import { lifeStep } from './life.js';
 import { cast, terrain } from './collision.js';
 import { blaze, blots, boom, emit, fire, oil, run, smoke, soot, spray, wood } from './effects.js';
 import { fallStep } from './demolition.js';
@@ -24,7 +25,8 @@ import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
 import { fireStep } from './trees.js';
 import { contactStep, known } from './contacts.js';
-import { weather, weatherStep } from './weather.js';
+import { fortStep } from './fort.js';
+import { WANT, weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
 import { MAP } from './maps.js';
 
@@ -95,10 +97,13 @@ function step(dt) {
     if (!m.alive && m.die != null && m.die < 3) {
       m.die += dt;
       const k = Math.min(1, m.die / 1.3);
-      m.root.rotation.x = m === game.me ? 0 : -1.35 * k * k;
-      m.hip.rotation.x = m === game.me ? 0 : 0.25 * k;
-      m.root.position.y = m.p.y = lerp(m.p.y, terrain(m.p.x, m.p.z) + 1.2 * k, 0.1);
-      if (m === game.me) m.land = 1;
+      if (m.K.fixed) m.torso.rotation.x = -0.35 * k;
+      else {
+        m.root.rotation.x = m === game.me ? 0 : -1.35 * k * k;
+        m.hip.rotation.x = m === game.me ? 0 : 0.25 * k;
+        m.root.position.y = m.p.y = lerp(m.p.y, terrain(m.p.x, m.p.z) + 1.2 * k, 0.1);
+        if (m === game.me) m.land = 1;
+      }
       if (Math.random() < dt * 9)
         boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
     } else if (!m.alive && m !== game.me && Math.random() < dt * 2.5)
@@ -225,9 +230,10 @@ function step(dt) {
       }
       if (wait && !shot && game.noteTime <= 0) note('Hold the ring on a target to lock');
     }
+    if (WANT.mission === 'fort') fortStep(dt);
     // waves
     const left = mechs.filter(m => m !== game.me && m.alive).length;
-    if (!left) {
+    if (WANT.mission !== 'fort' && !left) {
       if (S.next <= 0) {
         if (S.wave === WAVES.length && !S.won) {
           S.won = true;
@@ -263,20 +269,7 @@ function step(dt) {
   run(wood, dt);
   fireStep(dt, weather.rain);
   wildStep(game.time);
-  for (const f of ferries) {
-    const u = (f.o + (game.time * 9) / f.L) % 1;
-    f.c.getPointAt(u, tmp);
-    f.g.position.set(tmp.x, waveH(tmp.x, tmp.z, game.time) * 0.3, tmp.z);
-    f.c.getTangentAt(u, tmp);
-    f.g.rotation.y = Math.atan2(-tmp.x, -tmp.z);
-  }
-  for (const b of boats) {
-    const a = b.a + game.time * 0.02,
-      x = b.x + Math.cos(a) * 45,
-      z = b.z + Math.sin(a) * 45;
-    b.g.position.set(x, waveH(x, z, game.time) * 0.6, z);
-    b.g.rotation.set(0, -a + Math.PI, 0.16 + Math.sin(game.time + b.a) * 0.05);
-  }
+  lifeStep(dt);
   if (wheel.w) wheel.w.rotation.z = game.time * 0.12;
   sea.position.set(cam.position.x, 0, cam.position.z);
   sky.position.copy(cam.position);
@@ -291,23 +284,41 @@ function step(dt) {
 }
 const finish = w => {
   S.mode = 'end';
-  if (w) say('ctl', "The harbour holds. Cracking work, lad. First pint's on me.", 3, 'win', 1);
+  const fort = WANT.mission === 'fort';
+  if (w)
+    say(
+      'ctl',
+      fort
+        ? "Fortress is ours. Cracking work, lad. First pint's on me."
+        : MAP.city
+          ? "The harbour holds. Cracking work, lad. First pint's on me."
+          : "That's all of them. Cracking work, lad. First pint's on me.",
+      3,
+      'win',
+      1,
+    );
   game.noteTime = 0;
   $('note').style.opacity = 0;
   drop();
   letGo();
   $('hud').hidden = true;
   $('end').hidden = false;
-  $('more').hidden = !w;
-  $('et').textContent = w ? 'The harbour holds' : 'Mech down';
+  $('more').hidden = !w || fort;
+  $('et').textContent = !w
+    ? 'Mech down'
+    : fort
+      ? 'Fortress taken'
+      : MAP.city
+        ? 'The harbour holds'
+        : 'The line holds';
   let bw = 0;
   try {
     bw = +localStorage.getItem('sumi-mech-best') || 0;
     if (G1.kills > bw) localStorage.setItem('sumi-mech-best', G1.kills);
   } catch {}
   $('res').textContent =
-    `${G1.kills} ${G1.kills === 1 ? 'mech' : 'mechs'} destroyed in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}, reaching wave ${S.wave}. ${MAP.city ? 'The city' : 'The locals'} lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
+    `${G1.kills} ${G1.kills === 1 ? 'enemy' : 'enemies'} destroyed${G1.heads ? `, with ${G1.heads} ${G1.heads === 1 ? 'headshot' : 'headshots'},` : ''} in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}${fort ? '' : `, reaching wave ${S.wave}`}. ${MAP.city ? 'The city' : 'The locals'} lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
   $('again').focus({ preventScroll: true });
 };
 
-export { step };
+export { finish, step };

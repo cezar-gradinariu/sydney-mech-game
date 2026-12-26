@@ -61,6 +61,8 @@ const KIND = {
     def: { RA: 'rail', LA: 'flak', LT: 'swarm', RT: 'laser', CM: 'flare' },
     desc: 'Heavy. A walking wall with four mounts. Pick your ground, then hold it.',
   },
+  // enemies. `fits` are the load-outs they come with: what's in each mount, the distance it wants, and how it is
+  // fought. brawl closes in, skirmish circles, standoff keeps its distance and backs away
   magpie: {
     name: 'Magpie',
     t: 30,
@@ -70,9 +72,28 @@ const KIND = {
     turn: 1.5,
     knee: -1,
     w: 0.78,
-    range: 150,
     cm: 'flare',
-    guns: ['laser'],
+    fits: [
+      { n: 'laser', LA: 'laser', range: 150, role: 'skirmish' },
+      { n: 'machine guns', RA: 'mg', LA: 'mg', range: 75, role: 'brawl' },
+      { n: 'flak', RA: 'flak', range: 42, role: 'brawl' },
+    ],
+  },
+  dingo: {
+    name: 'Dingo',
+    t: 35,
+    sc: 0.82,
+    hp: 0.42,
+    spd: 31,
+    turn: 1.6,
+    knee: -1,
+    w: 0.82,
+    cm: 'none',
+    fits: [
+      { n: 'raider', RA: 'mg', LA: 'llaser', range: 85, role: 'brawl' },
+      { n: 'light lasers', RA: 'llaser', LA: 'llaser', range: 190, role: 'skirmish' },
+      { n: 'missiles', LT: 'missile', range: 300, role: 'standoff', cm: 'flare' },
+    ],
   },
   goanna: {
     name: 'Goanna',
@@ -83,9 +104,42 @@ const KIND = {
     turn: 1,
     knee: -1,
     w: 1.2,
-    range: 270,
     cm: 'ams',
-    guns: ['missile', 'laser'],
+    fits: [
+      { n: 'missiles', LT: 'missile', LA: 'laser', range: 270, role: 'standoff' },
+      { n: 'missile storm', LT: 'swarm', range: 340, role: 'standoff' },
+      { n: 'autocannons', RA: 'cannon', LA: 'cannon', range: 170, role: 'skirmish' },
+    ],
+  },
+  kookaburra: {
+    name: 'Kookaburra',
+    t: 45,
+    sc: 0.96,
+    hp: 0.5,
+    spd: 19,
+    turn: 1.1,
+    knee: 1,
+    w: 0.9,
+    cm: 'flare',
+    fits: [
+      { n: 'rail cannon', RA: 'rail', LA: 'llaser', range: 430, role: 'standoff' },
+      { n: 'heavy lasers', RA: 'laser', LA: 'laser', range: 310, role: 'standoff' },
+    ],
+  },
+  echidna: {
+    name: 'Echidna',
+    t: 75,
+    sc: 1.16,
+    hp: 1.1,
+    spd: 17,
+    turn: 0.9,
+    knee: 1,
+    w: 1.25,
+    cm: 'ams',
+    fits: [
+      { n: 'twin flak', RA: 'flak', LA: 'flak', range: 40, role: 'brawl' },
+      { n: 'assault', RA: 'flak', LA: 'laser', LT: 'missile', range: 70, role: 'brawl' },
+    ],
   },
   cassowary: {
     name: 'Cassowary',
@@ -96,11 +150,42 @@ const KIND = {
     turn: 0.75,
     knee: 1,
     w: 1.12,
-    range: 190,
     cm: 'both',
-    guns: ['cannon', 'missile', 'laser'],
+    fits: [
+      { n: 'all-rounder', RA: 'cannon', LA: 'laser', LT: 'missile', range: 190, role: 'skirmish' },
+      { n: 'siege', RA: 'rail', LA: 'laser', LT: 'missile', range: 350, role: 'standoff' },
+      { n: 'close quarters', RA: 'flak', LA: 'laser', LT: 'missile', range: 65, role: 'brawl' },
+    ],
   },
 };
+// fixed guns on the fortress. armour is for the whole turret
+const TURRET = {
+  gun: { name: 'Gun turret', armour: 85, RA: 'cannon', LA: 'cannon' },
+  beam: { name: 'Laser turret', armour: 75, RA: 'laser' },
+  rack: { name: 'Missile turret', armour: 75, LT: 'missile' },
+};
+// the fortress: half its width, wall size and strength, tower size and strength, turrets on the towers (the four
+// corners, then either side of the gate) and on the ground, and who is home. reach: how close you must step to the
+// flag and the landing zone. patch: share of armour a second the landing zone gives back while nobody sees you
+const FORT = {
+  half: 62,
+  wall: { h: 15, d: 5, hp: 230 },
+  tower: { w: 13, h: 21, hp: 380 },
+  turrets: ['gun', 'rack', 'beam', 'gun', 'beam', 'gun'],
+  yard: ['rack', 'gun'],
+  guard: [
+    ['magpie', 'dingo'],
+    ['goanna', 'kookaburra'],
+    ['echidna', 'cassowary'],
+    ['magpie', 'dingo'],
+  ],
+  reach: { flag: 8, zone: 20 },
+  // turrets do this share of what the same gun does on a mech, or a frontal attack would be over in seconds
+  dmg: 0.5,
+  patch: 0.03,
+};
+// a hit on the cockpit: how much worse it is, and seconds before another one counts
+const HEAD = { dmg: 1.6, gap: 0.8 };
 /* ---------- weapons ---------- */
 const WP = {
   none: { n: 'Empty', s: '', t: 0, d: 'Nothing fitted. Saves weight, and spare weight makes you faster.' },
@@ -249,7 +334,7 @@ const PLACE = {
     menu: [34, 122],
     edge: 1750,
     cool: 1,
-    fort: [560, 900],
+    fort: [-40, 680],
   },
   forest: {
     n: 'Tall timber',
@@ -289,25 +374,60 @@ const PLACE = {
     fort: [700, 230],
   },
 };
-// `call` opens the wave on the radio, so it must be recorded
+// each wave is one of these, chosen at random. `call` opens it on the radio, so it must be recorded
 const WAVES = [
-  { call: 'Wave one. Two Magpies. Easy pickings.', f: ['magpie', 'magpie'] },
-  { call: 'Wave two. One Goanna and two Magpies. Watch for missiles.', f: ['goanna', 'magpie', 'magpie'] },
-  { call: 'Wave three. Two Goannas and a Magpie. Watch yersel.', f: ['goanna', 'goanna', 'magpie'] },
-  {
-    call: "Wave four. There's a Cassowary coming. Big ugly brute. Get in close and finish it.",
-    f: ['cassowary', 'magpie', 'magpie'],
-  },
-  {
-    call: 'Last wave. Two Cassowaries and a Goanna. This is it, lad.',
-    f: ['cassowary', 'cassowary', 'goanna'],
-  },
+  [
+    { call: 'Wave one. Two Magpies. Easy pickings.', f: ['magpie', 'magpie'] },
+    { call: 'Wave one. Two Dingoes. Quick wee beggars.', f: ['dingo', 'dingo'] },
+  ],
+  [
+    {
+      call: 'Wave two. One Goanna and two Magpies. Watch for missiles.',
+      f: ['goanna', 'magpie', 'magpie'],
+    },
+    {
+      call: 'Wave two. A Kookaburra and two Dingoes. Mind the sniper.',
+      f: ['kookaburra', 'dingo', 'dingo'],
+    },
+  ],
+  [
+    { call: 'Wave three. Two Goannas and a Magpie. Watch yersel.', f: ['goanna', 'goanna', 'magpie'] },
+    {
+      call: 'Wave three. An Echidna and two Magpies. Keep yer distance.',
+      f: ['echidna', 'magpie', 'magpie'],
+    },
+  ],
+  [
+    {
+      call: "Wave four. There's a Cassowary coming. Big ugly brute. Get in close and finish it.",
+      f: ['cassowary', 'magpie', 'magpie'],
+    },
+    {
+      call: 'Wave four. An Echidna, a Kookaburra and a Dingo. Take them one at a time.',
+      f: ['echidna', 'kookaburra', 'dingo'],
+    },
+  ],
+  [
+    {
+      call: 'Last wave. Two Cassowaries and a Goanna. This is it, lad.',
+      f: ['cassowary', 'cassowary', 'goanna'],
+    },
+    {
+      call: 'Last wave. A Cassowary, an Echidna and a Kookaburra. This is it, lad.',
+      f: ['cassowary', 'echidna', 'kookaburra'],
+    },
+  ],
 ];
 // each wave picks a direction. How far away they start, how wide they spread (radians), how far
 // inside the edge of the map they stay, and from which wave, and how often, they split and come from two sides
 const ATTACK = { near: 420, far: 560, spread: 0.32, margin: 150, splitFrom: 3, split: 0.45 };
 // after the last wave they come round again, a little harder each time
-const ENDLESS = { armour: 0.08, wavesPerMech: 2, maxExtra: 3, extra: ['magpie', 'goanna'] };
+const ENDLESS = {
+  armour: 0.08,
+  wavesPerMech: 2,
+  maxExtra: 3,
+  extra: ['magpie', 'goanna', 'dingo', 'kookaburra'],
+};
 // seconds before the first wave, between waves, and after choosing to keep fighting
 const GAP = { first: 1.6, next: 4.5, more: 2 };
 // share of armour given back, and the least any section is left with
@@ -356,14 +476,22 @@ const PILOT = {
   // they hold fire above this heat, and gain less heat than you
   hot: 85,
   heat: 0.45,
-  missiles: 5,
-  range: { laser: 340, missile: 520, cannon: 420 },
+  missiles: { missile: 5, swarm: 9 },
+  // the distance at which they start to use each weapon
+  range: { mg: 125, llaser: 420, laser: 340, cannon: 420, flak: 95, rail: 640, missile: 520, swarm: 520 },
   // share of the weapon's damage, and how much longer it takes to reload
-  dmg: { laser: 0.33, missile: 0.62, cannon: 0.6 },
-  reload: { laser: 1.5, missile: 1.5, cannon: 1.6 },
-  // seconds before the first shot. Lasers add up to laserMore at random
-  first: { laser: 2, missile: 4, cannon: 2 },
-  laserMore: 2,
+  dmg: { mg: 0.4, llaser: 0.5, laser: 0.33, cannon: 0.6, flak: 0.3, rail: 0.3, missile: 0.62, swarm: 0.55 },
+  reload: { mg: 1.6, llaser: 1.6, laser: 1.5, cannon: 1.6, flak: 1.8, rail: 1.8, missile: 1.5, swarm: 1.6 },
+  // seconds before the first shot, plus up to `more` at random
+  first: { mg: 1, llaser: 1.5, laser: 2, cannon: 2, flak: 1, rail: 4, missile: 4, swarm: 5, more: 1.5 },
+  // snipers aim better: share of the usual error
+  steady: { rail: 0.3, llaser: 0.7 },
+  // how a standoff pilot keeps away: too close below the first share of the range, content between the two
+  keep: [0.72, 1.15],
+  // share of the range they close to while looking for you again: most of them, and standoff pilots
+  search: [0.4, 0.65],
+  // metres a fortress guard wanders from its post
+  post: 70,
   // countermeasures: seconds to notice missiles, how often they use flares, seconds lost when they don't,
   // and how much longer theirs take to reload
   cm: { notice: 0.8, use: 0.8, missed: 4, reload: 1.2 },
@@ -395,6 +523,22 @@ const SIGHT = {
   wetHeat: 0.75,
   hotSand: 0.6,
   change: 0.6,
+};
+/* ---------- bystanders ---------- */
+// how many of each, by place; speeds in metres a second once they flee; and seconds until they are gone
+const LIFE = {
+  flocks: 9,
+  flock: 10,
+  birdsGone: 16,
+  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9 },
+  carFlee: 30,
+  people: { sydney: 90, forest: 12, outback: 12, mountains: 22 },
+  roos: { forest: 14, outback: 26, mountains: 10 },
+  // people, kangaroos
+  run: [6.5, 14],
+  hide: 15,
+  ferryFlee: 24,
+  sailFlee: 11,
 };
 /* ---------- wear ---------- */
 // share of armour left when a section starts to leak, smoke and burn, and the heat that makes a mech steam.
@@ -458,11 +602,14 @@ export {
   CM,
   ENDLESS,
   FLARE,
+  FORT,
   GAP,
+  HEAD,
   HEAT,
   HOMING,
   JET,
   KIND,
+  LIFE,
   LOCK,
   MASONRY,
   NIGHT,
@@ -475,6 +622,7 @@ export {
   SEC,
   SIGHT,
   TREES,
+  TURRET,
   USUAL,
   WALK,
   WATER,

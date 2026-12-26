@@ -248,6 +248,17 @@ const fallen = dt => {
     }
   }
 };
+// clears the ground for a building
+const clearTrees = (x, z, r) => {
+  for (const t of trees) {
+    if (t.down || Math.hypot(t.x - x, t.z - z) > r) continue;
+    t.down = t.burnt = true;
+    const l = grid.get(key(t.x, t.z));
+    l.splice(l.indexOf(t), 1);
+    for (const e of t.parts) put(e, gone);
+    if (t.trunk) put(t.trunk, gone);
+  }
+};
 // the first standing trunk along a shot
 let stamp = 0;
 const inWay = (o, d, len) => {
@@ -344,6 +355,7 @@ const fireStep = (dt, wet) => {
 export {
   blast as blastTrees,
   burning,
+  clearTrees,
   fell,
   fireStep,
   hitTree,

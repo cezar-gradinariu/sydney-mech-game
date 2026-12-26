@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { ARMOUR, KIND, PLATE, SEC } from './balance.js';
+import { ARMOUR, KIND, PLATE, SEC, TURRET } from './balance.js';
 import { C, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
@@ -37,7 +37,7 @@ const cyl = (r, l, r2 = r) => new T.CylinderGeometry(r2, r, l, 9).rotateX(-Math.
 const discG = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
   discM = ink({ c: C('#1c1c1c'), lo: 0.55, hi: 0.6, ink: 0.2, soft: 1 });
 // `lo` is what's fitted, and `ar` the armour steps chosen for each section
-const mk = (kind, lo = KIND[kind].def, bay, ar) => {
+const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
   const K = KIND[kind],
     wag = kind === 'wagtail',
     bun = kind === 'bunyip',
@@ -70,9 +70,11 @@ const mk = (kind, lo = KIND[kind].def, bay, ar) => {
     ph: 0,
     fuel: 1,
     heat: 0,
-    cd: { cannon: 0, flak: 0, laser: 0, missile: 0, RA: 0, LA: 0, LT: 0, RT: 0, fl: 0, ams: 0 },
-    cm: (K.mine ? lo.CM : K.cm) || 'none',
-    sl: K.mine ? { ...lo } : null,
+    cd: { RA: 0, LA: 0, LT: 0, RT: 0, fl: 0, ams: 0 },
+    cm: (K.mine ? lo.CM : lo.cm || K.cm) || 'none',
+    // what is in each mount. `fit` is how an enemy wants to use it
+    sl: Object.fromEntries(['RA', 'LA', 'LT', 'RT'].map(k => [k, lo[k] || 'none'])),
+    fit: K.mine ? null : lo,
     pods: {},
     wg: {},
     hp: {},
@@ -174,6 +176,29 @@ const mk = (kind, lo = KIND[kind].def, bay, ar) => {
         T1,
       );
   }
+  if (kind === 'dingo') {
+    for (const q of [-1, 1])
+      mesh(tg(0.5, 1.5, 0.7, 0.2, 0.3), pk, [q * 0.85, 3.9, -0.6], 0, null, T1).rotation.z = -q * 0.18;
+    mesh(tg(0.5, 0.5, 2.6, 0.5, 0.3, 0.6), pk, [0, 2.2, 3.1], 0, null, T1).rotation.x = 0.5;
+  }
+  if (kind === 'kookaburra') {
+    // a heavy bill, and a flat crest
+    mesh(tg(0.95, 0.8, 3, 0.7, 0.4, -0.5), pk, [0, 2.1, -3.7], 0, null, T1);
+    mesh(tg(1.7, 0.35, 3, 0.8, 0.8), f, [0, 3.75, -0.4], 0, null, T1);
+  }
+  if (kind === 'echidna')
+    for (let i = 0; i < 11; i++) {
+      const t = mesh(
+        new T.ConeGeometry(0.24, 2.3, 5),
+        i % 3 ? f : pk,
+        [((i % 4) - 1.5) * 1.15, 3.7, 0.2 + ((i / 4) | 0) * 1],
+        0,
+        null,
+        T1,
+      );
+      t.rotation.x = 0.5 + ((i / 4) | 0) * 0.3;
+      t.rotation.z = -((i % 4) - 1.5) * 0.25;
+    }
   if (wag) {
     for (let i = -1; i < 2; i++) {
       const q = mesh(tg(0.55, 0.16, 4.4, 1, 1), i ? b : f, [i * 0.75, 1.9, 4.2], 0, null, T1);
@@ -212,24 +237,11 @@ const mk = (kind, lo = KIND[kind].def, bay, ar) => {
     g.add(mz);
     m.pods[sec] = { g, mz };
   };
-  // missile pods
-  const pod = (s, par) => {
-    const g = new T.Group();
-    g.position.set(s * 2.3 * W, 4.1, 0.1);
-    par.add(g);
-    mesh(tg(2.3, 1.9, 3, 0.95, 0.9), a, null, 0, null, g);
-    mesh(tg(2, 1.6, 0.2), f, [0, 0, -1.6], 0, null, g);
-    for (let i = 0; i < 6; i++)
-      mesh(cyl(0.24, 0.3), pk, [((i % 3) - 1) * 0.62, i > 2 ? 0.38 : -0.38, -1.7], 0, null, g);
-    return g;
-  };
-  if (liz || hump) m.pod = pod(-1, side[-1]);
-  if (liz) pod(1, side[1]);
   if (K.mine) {
     podOn(-1, side[-1], lo.LT, 'LT');
     if (lo.RT) podOn(1, side[1], lo.RT, 'RT');
     else mesh(tg(1.6 * W, 1, 1.8, 0.7), b, [2.15 * W, 3.7, 0], 0, null, side[1]);
-  }
+  } else if (lo.LT) podOn(-1, side[-1], lo.LT, 'LT');
   m.side = side;
   // countermeasures ride on the back, clear of the vents
   m.cmg = new T.Group();
@@ -260,25 +272,12 @@ const mk = (kind, lo = KIND[kind].def, bay, ar) => {
     const e = new T.Group();
     e.position.set(s * 0.35, -2, 0);
     g.add(e);
-    const z = s > 0 && !mag ? -1 : -0.4;
     mesh(tg(1.6, 1.5, 3.3, 0.85, 0.9), b, [0, 0, -0.9], 0, null, e);
     const mz = new T.Object3D();
     e.add(mz);
     if (wag) e.scale.setScalar(0.8);
-    if (K.mine) mz.position.set(0, 0.1, armGun(e, lo[s < 0 ? 'LA' : 'RA'], s < 0 ? 'LA' : 'RA'));
-    else if (s > 0 && !mag && !liz) {
-      const ac = new T.Group();
-      e.add(ac);
-      mesh(cyl(0.36, 4.2), f, [0, 0.1, -3.8], 0, null, ac);
-      mesh(cyl(0.52, 0.9), f, [0, 0.1, -5.6], 0, null, ac);
-      mesh(tg(0.8, 1.2, 1.4), a, [0, -1.1, -0.8], 0, null, ac);
-      mz.position.set(0, 0.1, -6.2);
-    } else {
-      mesh(cyl(0.3, 2.4), f, [-0.36, 0.1, -3.4], 0, null, e);
-      mesh(cyl(0.3, 2.4), f, [0.36, 0.1, -3.4], 0, null, e);
-      mesh(tg(1.5, 0.45, 0.5), pk, [0, 0.1, -4.4], 0, null, e);
-      mz.position.set(0, 0.1, -4.9);
-    }
+    const w = m.sl[s < 0 ? 'LA' : 'RA'];
+    mz.position.set(0, 0.1, armGun(e, w, s < 0 ? 'LA' : 'RA'));
     m.arms[s < 0 ? 'LA' : 'RA'] = { g, e, mz, home: g.position.clone() };
   }
   const H1 = (sec, n, x, y, z, r) => m.hs.push({ sec, n, o: V(x, y, z), r: r * K.sc, w: V(0, 0, 0) });
@@ -291,7 +290,84 @@ const mk = (kind, lo = KIND[kind].def, bay, ar) => {
     H1(l.key, l.h, 0, -1.8, 0, 1.4);
     H1(l.key, l.kn, 0, -1.9, 0, 1.4);
   }
+  // the cockpit. It sits in front of the core, so a shot has to come from ahead or above
+  H1('CT', torso, 0, 2.95, wag ? -3.3 : liz ? -3.2 : -2.25, 0.95);
+  m.hs.at(-1).head = true;
   m.disc = mesh(discG, discM, null, 0, [5 * K.sc, 1, 4.4 * K.sc]);
+  return m;
+};
+// a gun that can't walk. It answers to the same names as a mech, so everything that works on one works on it
+const mkTurret = type => {
+  const D = TURRET[type],
+    root = new T.Group(),
+    hip = new T.Group(),
+    torso = new T.Group(),
+    a = mats.foe,
+    b = mats.foeL,
+    f = mats.frame;
+  scene.add(root);
+  root.add(hip);
+  hip.add(torso);
+  const m = {
+    kind: type,
+    K: { name: D.name, t: 60, sc: 0.9, spd: 0, turn: 0, fixed: true },
+    fit: { n: '', range: 400, role: 'fixed' },
+    root,
+    hip,
+    torso,
+    p: V(0, 0, 0),
+    g: 0,
+    yaw: 0,
+    ty: 0,
+    pitch: 0,
+    v: 0,
+    vy: 0,
+    air: false,
+    ph: 0,
+    fuel: 0,
+    heat: 0,
+    cd: { RA: 0, LA: 0, LT: 0, RT: 0, fl: 0, ams: 0 },
+    cm: 'none',
+    sl: { RA: D.RA || 'none', LA: D.LA || 'none', LT: D.LT || 'none', RT: 'none' },
+    pods: {},
+    wg: {},
+    hp: {},
+    max: {},
+    legs: [],
+    arms: {},
+    alive: true,
+    hs: [],
+  };
+  for (const s of SEC) m.hp[s] = m.max[s] = D.armour;
+  mesh(new T.CylinderGeometry(2.6, 3.2, 1.6, 10), f, [0, 0.8, 0], 0, null, hip);
+  torso.position.y = 1.6;
+  mesh(tg(4.2, 2.6, 4.6, 0.75, 0.8), a, [0, 1.3, 0.2], 0, null, torso);
+  mesh(tg(2.2, 0.5, 2.2, 0.8, 0.8), mats.pink, [0, 2.8, 0.4], 0, null, torso);
+  for (const [k, s] of [
+    ['LA', -1],
+    ['RA', 1],
+  ]) {
+    if (m.sl[k] === 'none') continue;
+    const e = new T.Group(),
+      x = m.sl.LA === 'none' ? 0 : s * 1.3;
+    e.position.set(x, 1.2, -1);
+    torso.add(e);
+    const mz = new T.Object3D();
+    mz.position.set(0, 0.1, gunOn(e, m.sl[k], a, b));
+    e.add(mz);
+    m.arms[k] = { g: e, e, mz, home: e.position.clone() };
+  }
+  if (D.LT) {
+    const g = new T.Group(),
+      mz = new T.Object3D();
+    g.position.set(0, 3.6, 0);
+    torso.add(g);
+    mz.position.z = rackOn(g, D.LT, a, b);
+    g.add(mz);
+    m.pods.LT = { g, mz };
+  }
+  m.hs.push({ sec: 'CT', n: torso, o: V(0, 1.6, 0), r: 2.7, w: V(0, 0, 0) });
+  m.disc = new T.Object3D();
   return m;
 };
 const free = m => {
@@ -319,6 +395,13 @@ const pose = (m, dt) => {
     sc = K.sc;
   m.root.position.copy(m.p);
   m.root.rotation.y = m.yaw;
+  if (K.fixed) {
+    m.torso.rotation.y = wrap(m.ty - m.yaw);
+    for (const k in m.arms) m.arms[k].e.rotation.x = m.pitch;
+    m.root.updateMatrixWorld(true);
+    for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
+    return;
+  }
   const S1 = 2.5,
     mv = clamp(Math.abs(m.v) / 6, 0, 1);
   m.ph += (m.v / sc / S1) * dt + (mv < 0.05 && Math.abs(m.turning || 0) > 0.1 ? dt * 4 : 0);
@@ -359,4 +442,4 @@ const foot = (m, l) => {
   snd.step(m, d);
 };
 
-export { FL, cyl, free, mats, mk, pose, tg };
+export { FL, cyl, free, mats, mk, mkTurret, pose, tg };

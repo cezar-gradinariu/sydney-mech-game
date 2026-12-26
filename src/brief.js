@@ -1,4 +1,4 @@
-// The choices on the start screen: where, and in what weather.
+// The choices on the start screen: where, what for, and in what weather.
 import { $ } from './core.js';
 import { PLACE, WEATHER } from './balance.js';
 import { WANT, settle, turn } from './weather.js';
@@ -11,8 +11,6 @@ const fill = (id, list, now) => {
 };
 fill('oplace', Object.fromEntries(Object.entries(PLACE).map(([k, p]) => [k, p.n])), MAP.id);
 $('pdesc').textContent = MAP.d;
-if (!MAP.city)
-  $('msg').textContent = 'Five waves of hostile mechs are closing in. You’re what stands in the way.';
 $('oplace').onchange = e => {
   // the land is made while the page loads, so a new place means loading it again
   $('go').disabled = true;
@@ -20,8 +18,17 @@ $('oplace').onchange = e => {
   setTimeout(() => goTo(e.target.value), 30);
 };
 
-/* ---------- weather and time ---------- */
+/* ---------- mission, weather and time ---------- */
+const brief = () => {
+  $('msg').textContent =
+    WANT.mission === 'fort'
+      ? 'Break into the fortress and destroy every defender, or step on their flag and carry it back to your landing zone.'
+      : MAP.city
+        ? 'Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.'
+        : 'Five waves of hostile mechs are closing in. You’re what stands in the way.';
+};
 const LISTS = {
+  mission: { waves: 'Hold off five waves', fort: 'Take the fortress' },
   weather: { ...Object.fromEntries(Object.entries(WEATHER).map(([k, w]) => [k, w.n])), random: 'Changing' },
   time: { day: 'Day', night: 'Night', random: 'Either' },
 };
@@ -38,5 +45,7 @@ for (const k in LISTS) {
     } catch {}
     turn(true);
     settle();
+    brief();
   };
 }
+brief();

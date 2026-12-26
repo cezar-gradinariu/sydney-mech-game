@@ -43,14 +43,21 @@ SAY = {
     "cassowary's": "k ˈ æ s ə w ˌ ɛ ɹ i z",
     "cassowaries": "k ˈ æ s ə w ˌ ɛ ɹ i z",
     "currawong": "k ˈ ʌ ɹ ə w ˌ ɔ ŋ",
-    "magpie's": "m ˈ æ ɡ p a ɪ z"
+    "magpie's": "m ˈ æ ɡ p a ɪ z",
+    "dingo": "d ˈ ɪ ŋ ɡ o ʊ",
+    "dingo's": "d ˈ ɪ ŋ ɡ o ʊ z",
+    "dingoes": "d ˈ ɪ ŋ ɡ o ʊ z",
+    "kookaburra": "k ˈ ʊ k ə b ˌ ʌ ɹ ə",
+    "kookaburra's": "k ˈ ʊ k ə b ˌ ʌ ɹ ə z",
+    "echidna": "ɪ k ˈ ɪ d n ə",
+    "echidna's": "ɪ k ˈ ɪ d n ə z",
 }
 
 # Everyday spellings, so the listener can be compared with the script
 SAME = {"heid": "head", "yer": "your", "yersel": "yourself", "cannae": "cannot", "oot": "out", "aboot": "about", "metres": "meters", "harbour": "harbor", "quay": "key"}
 NUMBERS = {"50": "fifty", "100": "one hundred", "150": "one hundred and fifty", "200": "two hundred", "250": "two hundred and fifty", "300": "three hundred", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five"}
 # Names and Scots words the listener never spells the same way twice
-IGNORE = {"doon", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "currawong", "magpie", "magpies", "wagtail", "bunyip", "lad", "and", "a"}
+IGNORE = {"doon", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "currawong", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "echidna", "echidnas", "wagtail", "bunyip", "lad", "and", "a"}
 
 RADIO = "highpass=f=210,tremolo=f=36:d=0.18,equalizer=f=1900:t=q:w=1:g=5,lowpass=f=3800,acompressor=threshold=-26dB:ratio=6:attack=3:release=90:makeup=5,volume=5dB,asoftclip=type=tanh:threshold=.62:oversample=4,lowpass=f=4300,loudnorm=I=-15:TP=-1.5"
 

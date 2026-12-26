@@ -720,6 +720,33 @@ h2 {
   font-size: 16px;
   color: var(--grey);
 }
+#skulls {
+  left: 14px;
+  top: 98px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 18px;
+}
+#skulls svg {
+  width: 26px;
+  height: 28px;
+}
+#skulls svg:last-of-type {
+  animation: skull 0.45s ease-out;
+}
+#skulls b {
+  font-weight: 400;
+  background: #f5f5f4d9;
+  border-radius: 8px;
+  padding: 0 7px;
+}
+@keyframes skull {
+  from {
+    transform: scale(2.4) rotate(-14deg);
+    opacity: 0;
+  }
+}
 #map {
   right: 14px;
   top: 12px;
@@ -1067,6 +1094,8 @@ h2 {
 .dark #ret {
   stroke: var(--paper);
 }
+.dark #kana,
+.dark #cred,
 .dark #hud #tgt,
 .dark #place,
 .dark #note {
