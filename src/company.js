@@ -1,7 +1,7 @@
 // The campaign: the company's money, mechs and pilots, what it has been through, and saving all that. Nothing here
 // draws anything (see base.js), and nothing here knows the story (see tide.js).
 import { clamp } from './core.js';
-import { COMPANY, CREW, RIVAL, SQUAD, CM, ENGINE, KIND, MOD, ROLE, SEC, WP } from './balance.js';
+import { COMPANY, CREW, LAB, RIVAL, SQUAD, CM, ENGINE, KIND, MOD, ROLE, SEC, WP } from './balance.js';
 import { S, game } from './state.js';
 import { STORY } from './tide.js';
 import { HG, MINE, plate, setMech, unfit } from './hangar.js';
@@ -11,6 +11,7 @@ import { reset, tape } from './waves.js';
 import { deploy, fitted, mates } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { cripple } from './damage.js';
+import { morePicks, smuggle, tinker, tougher, wages } from './deals.js';
 import { catchUp, freshFaces, heal, inFight, pilot, ready, wounds } from './crew.js';
 
 const KEY = 'sumi-mech-campaign';
@@ -205,8 +206,10 @@ const pass = days => {
   C.d.day += days;
   pay(-costs() * days, `Wages and the bank, ${days} ${days === 1 ? 'day' : 'days'}`);
   heal();
+  tinker();
   if (C.d.day >= C.d.fresh) {
     stock();
+    smuggle();
     freshFaces();
   }
 };
@@ -234,6 +237,7 @@ const begin = () => {
   C.d.mine = C.d.mechs[0].id;
   C.d.pilots = STORY.crew.map(pilot);
   freshFaces();
+  smuggle();
   Object.assign(C.d.pilots[0], { mech: C.d.mechs[1].id, in: true });
   stock();
   save();
@@ -252,6 +256,15 @@ const offers = () => {
     now = l.find(m => m.now);
   return now ? [now] : l;
 };
+// now and then somebody you know is after the same money
+const acquaintance = () => {
+  const l = Object.keys(C.d.rivals ?? {}).filter(
+    id => STORY.rivals[id].breaks && !C.d.flags[id + 'Down'] && C.d.rivals[id].last !== 'spared',
+  );
+  return act() > 1 && l.length && C.d.day % RIVAL.often === 0
+    ? [{ id: l[(C.d.day / RIVAL.often) % l.length], at: 3 }]
+    : null;
+};
 const chores = place => {
   if (offers().some(m => m.now)) return [];
   const all = ['sydney', 'forest', 'outback', 'mountains'];
@@ -265,13 +278,14 @@ const chores = place => {
       kind: 'waves',
       act: act(),
       with: { waves: j.waves[act()].map(f => [{ f }]) },
+      rivals: j.known ? acquaintance() : null,
       weather: ['clear', 'rain', 'clear', 'fog', 'clear'][C.d.day % 5],
       time: C.d.day % 3 === 2 ? 'night' : 'day',
     };
   });
 };
 const take = m => {
-  C.d.going = m;
+  C.d.going = { ...m };
   C.d.told = false;
   save();
 };
@@ -297,28 +311,32 @@ const greeting = (R, q, r, leaves) => {
 };
 const rivals = J => {
   C.d.rivals ??= {};
-  return (J.rivals || [])
-    .filter(q => has(q.if) && !C.d.flags[q.id + 'Down'])
-    .map(q => {
-      const R = STORY.rivals[q.id],
-        r = C.d.rivals[q.id] ?? { met: 0 },
-        grudge = R.pair && C.d.flags[R.pair + 'Down'];
-      return {
-        id: q.id,
-        n: STORY.people[q.id].n,
-        p: STORY.people[q.id],
-        at: q.at,
-        leaves: q.leaves,
-        k: R.k,
-        fit: R.fits[r.style] ?? R.fits.first,
-        armour: R.armour * (1 + RIVAL.grow * r.met) * (grudge ? 1 + RIVAL.grow : 1),
-        skill: R.skill,
-        breaks: !R.breaks || grudge ? 0 : r.last === 'spared' ? RIVAL.tired : R.breaks,
-        hold: R.hold && !r.held,
-        pair: R.pair,
-        lines: { ...R.lines, in: greeting(R, q, r, q.leaves) },
-      };
-    });
+  return (
+    (J.rivals || [])
+      // Wren sent them somewhere else
+      .filter(q => q.leaves || J.wren?.what !== 'trail' || !C.d.rivals[q.id]?.met)
+      .filter(q => has(q.if) && !C.d.flags[q.id + 'Down'])
+      .map(q => {
+        const R = STORY.rivals[q.id],
+          r = C.d.rivals[q.id] ?? { met: 0 },
+          grudge = R.pair && C.d.flags[R.pair + 'Down'];
+        return {
+          id: q.id,
+          n: STORY.people[q.id].n,
+          p: STORY.people[q.id],
+          at: q.at,
+          leaves: q.leaves,
+          k: R.k,
+          fit: R.fits[r.style] ?? R.fits.first,
+          armour: R.armour * (1 + RIVAL.grow * r.met) * (grudge ? 1 + RIVAL.grow : 1),
+          skill: R.skill,
+          breaks: !R.breaks || grudge ? 0 : r.last === 'spared' ? RIVAL.tired : R.breaks,
+          hold: R.hold && !r.held,
+          pair: R.pair,
+          lines: { ...R.lines, in: greeting(R, q, r, q.leaves) },
+        };
+      })
+  );
 };
 // somebody else's pilot, for one fight. They cost nothing and bring no more enemies
 const guests = J =>
@@ -363,7 +381,13 @@ const launch = () => {
   was ??= { weather: WANT.weather, time: WANT.time };
   WANT.weather = J.weather || 'clear';
   WANT.time = J.time || 'day';
-  game.plan = { kind: J.kind, with: J.with, armour: J.armour, bare: J.bare, foes: rivals(J) };
+  game.plan = {
+    kind: J.kind,
+    with: J.with,
+    armour: (J.armour ?? 1) * tougher(J),
+    bare: J.bare,
+    foes: rivals(J),
+  };
   game.team = [
     ...team.map(({ p, m }) => ({ k: m.k, fit: m.fit, name: p.name, skills: inFight(p), m, p })),
     ...guests(J),
@@ -378,6 +402,8 @@ const launch = () => {
   for (const m of [game.me, ...mates.map(q => q.m)]) m.worst = null;
   cripple(game.me, me.hp);
   mates.forEach((q, i) => team[i] && cripple(q.m, team[i].m.hp));
+  game.me.proto = LAB[me.proto];
+  mates.forEach((q, i) => (q.m.proto = LAB[team[i]?.m.proto]));
 };
 // the state of a mech after a fight, as shares of what each section had
 const state = m => {
@@ -414,8 +440,7 @@ const debrief = how => {
     R.lines.push([why, n]);
     pay(n, why);
   };
-  if (won) earn(J.pay, `${J.n}: paid in full`);
-  else if (how === 'lost') earn(Math.round(J.pay * COMPANY.half), `${J.n}: for trying`);
+  for (const [why, n] of wages(J, won || (how === 'lost' ? false : null), team.length)) earn(n, why);
   if (J.kind === 'ferries') earn(convoyThrough() * COMPANY.ferry, 'Ferries that got through');
   if (won) {
     const l = S.wrecks.map(w => KIND[w.kind]).filter(Boolean);
@@ -426,7 +451,7 @@ const debrief = how => {
       .sort(() => Math.random() - 0.5)
       .slice(0, COMPANY.salvage.most)
       .sort((a, b) => price(b) - price(a));
-    R.picks = Math.min(COMPANY.salvage.picks, R.salvage.length);
+    R.picks = Math.min(COMPANY.salvage.picks + morePicks(J), R.salvage.length);
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
   remember(R);
   const day = C.d.day;
@@ -435,6 +460,7 @@ const debrief = how => {
   R.lines.push([`Wages and the bank, days ${day} to ${C.d.day}`, -spent]);
   if (!J.job) {
     C.d.done[J.id] = won ? 'won' : 'lost';
+    C.d.flags[J.id + 'Met'] = 1;
     Object.assign(
       C.d.flags,
       { [J.id + (won ? 'Won' : 'Lost')]: 1 },
@@ -459,7 +485,7 @@ const salvage = p => {
 };
 // what the fight changed is put back, for the start screen
 const stand = () => {
-  game.plan = game.team = null;
+  game.plan = game.team = game.me.proto = null;
   if (was) Object.assign(WANT, was);
   was = null;
 };

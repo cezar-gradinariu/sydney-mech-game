@@ -63,9 +63,16 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   const D = WP[w],
     o = muzzle(m, w, V(0, 0, 0), sl);
   m.cd[sl || w] = D.cd * (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) * (m === game.me ? 1 : PILOT.reload[w]);
+  k *= m.proto?.dmg ?? 1;
   if (ours(m)) heard(m);
   startle(m.p);
-  heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat) * (1 - (m.skills?.cool ?? 0) * CREW.skills.cool.k));
+  heatUp(
+    m,
+    D.heat *
+      (m === game.me ? 1 : PILOT.heat) *
+      (1 - (m.skills?.cool ?? 0) * CREW.skills.cool.k) *
+      (m.proto?.heat ?? 1),
+  );
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
   d.y += R1() * spread * 0.6;

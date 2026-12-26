@@ -6,6 +6,8 @@
 - In the campaign, damage lasts. Field repairs are only tape: whatever was shot away has to be paid for at the base, or stays broken in the next fight. Parts come out of wrecks, off your other mechs or out of your pocket, and mechs are bought and sold in the yard
 - Enemy pilots with a name: Halloran, the Tran twins, Sparrow and Voss herself. They talk to you, break off when they have had enough, and you can let them go or shoot them in the back and collect the price on their heads. They remember which, and come back with weapons against the way you fight
 - Your pilots are people now. They have four skills, learn from fights, and can be taught at Nan's academy. When their mech is destroyed they may be hurt, and Dr Pham asks you to choose between a slow, safe rest and a quick operation that can go wrong. Seldom, one doesn't come home. New pilots ask for work every few days
+- Three more people to deal with. Sunny finds contracts that pay more and have a catch, and sells parts under the counter. Wren counts the enemy for you, loosens their bolts, sends rivals the wrong way, or buys your plans. Priya builds prototypes that are very good at one thing and worse at another
+- Rivals you have met may turn up on odd jobs
 - You can't get stuck: there is always an easy job, and a Quokka on loan that costs nothing to mend. Losing a mission changes the story but doesn't end it
 - The campaign saves itself in the browser, and can be saved to a file and loaded from one
 - Two missions outside the city: guard a town, and search for a lost pilot

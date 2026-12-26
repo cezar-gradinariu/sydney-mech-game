@@ -47,7 +47,7 @@ Each of them owns one decision.
 
 5. **Red centre.** Raid a depot. The unmarked machines carry Surety parts.
 6. **Tall timber.** The Tran twins ambush you.
-7. **Red centre.** The Thorny Devil walks on a mining town. Nan recognises it: she designed it, to build sea walls.
+7. **Red centre.** The Thorny Devil walks on a mining town. Nan recognises it: she designed it, to build sea walls. Afterwards Priya turns up in the rain, with a suitcase full of drawings.
 8. **High country.** Search for the missing pilot. You find Sparrow, and the truth: the pilot changed sides.
 
 ### Act 3: The tide turns

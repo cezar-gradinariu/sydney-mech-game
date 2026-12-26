@@ -516,6 +516,11 @@ const MISSIONS = [
       ['nan', 'I went out to look at it. It still had my initials on the frame.'],
       ['nan', 'The money didn’t run out. Somebody bought the wall, and left out the wall part.'],
       ['dot', 'I kept you a rivet, Nan.'],
+      [
+        'dot',
+        'And there’s a woman out in the rain with a suitcase full of drawings. I’ve given her a bench.',
+      ],
+      ['priya', 'Priya Raman. I used to work for Voss. I would like to not say on what. I can build things.'],
     ],
     lost: [
       [
@@ -523,6 +528,8 @@ const MISSIONS = [
         'It walked straight through the Reef. It was so quiet, for its size. I was always proud of how quiet it was.',
       ],
       ['fergus', 'They’d time to get out. That was you. Remember that part.'],
+      ['dot', 'There’s a woman out in the rain with a suitcase full of drawings. I’ve given her a bench.'],
+      ['priya', 'Priya Raman. I used to work for Voss. I would like to not say on what. I can build things.'],
     ],
   },
   {
@@ -654,9 +661,9 @@ const MISSIONS = [
     brief:
       'Voss’s gunship keeps the mountain towns quiet. It is hangared above the snow line, and tonight it will be looking for you.',
     talk: [
-      ['priya', 'Priya Raman. I used to work for her. I would like to not say on what.'],
-      ['priya', 'On that. The gunship. I did the engines. They are very good. I am sorry about the engines.'],
-      ['dot', 'She turned up in the rain with a suitcase full of drawings. I’ve given her a bench.'],
+      ['priya', 'I said I would not say what I worked on. It is that. The gunship.'],
+      ['priya', 'I did the engines. They are very good. I am sorry about the engines.'],
+      ['dot', 'You’ve been eating my biscuits for weeks, and you didn’t think to mention the engines?'],
       ['priya', 'If you break one engine it can still fly. If you break both, it finds out what it weighs.'],
     ],
     won: [
@@ -816,6 +823,8 @@ const JOBS = [
   },
   {
     id: 'bounty',
+    // rivals you have met may turn up
+    known: 1,
     n: 'Bounty on raiders',
     pay: 230,
     days: 2,
@@ -975,6 +984,10 @@ const RECRUITS = [
 // what became of the others, after any of the endings
 const EPILOGUE = [
   {
+    if: ['leaked', 'stood'],
+    text: 'Wren sends back every plan you ever sold, in one envelope, unopened. “I was curious whether you would,” says the note.',
+  },
+  {
     if: ['halloranSpared', 'stood'],
     text: 'A postcard comes from Halloran, who has taken up sailing. “Dreadful at it,” he writes. “Nobody shoots.”',
   },
@@ -1000,6 +1013,85 @@ const EPILOGUE = [
   },
 ];
 
+// What Sunny, Wren and Priya have to offer, in their own words. from: the flag that says you have met them. The rules
+// behind it are in deals.js
+const HELPERS = {
+  sunny: {
+    from: 'raidMet',
+    hello:
+      'Sunny Marchetti. I used to be a lawyer, and then I was a warning to other lawyers. Let me read things for you.',
+    plain: 'Plain contract. You do it, they pay. I’m almost disappointed.',
+    nine: 'Page nine is fine. Don’t read page nine.',
+    counter: 'Fell off a boat. I was on the boat. Don’t ask what I was doing on the boat.',
+    clauses: {
+      nofee: {
+        n: 'No win, no fee',
+        say: 'They pay well over the odds. If you lose, they never heard of you.',
+      },
+      breakages: {
+        n: 'Breakages paid for',
+        say: 'Better money, but you pay for every house and tower that comes down, whoever leant on it.',
+      },
+      quick: { n: 'By teatime', say: 'More if it’s over in five minutes. A good deal less if it isn’t.' },
+      alone: {
+        n: 'Just you',
+        say: 'The client is shy. Come alone and it’s worth your while. Bring friends and it isn’t.',
+      },
+      finders: { n: 'Finders keepers', say: 'Less money, and nobody counts what you put on the truck.' },
+    },
+  },
+  wren: {
+    from: 'depotMet',
+    hello: 'Ask me one thing. Not two. Two makes people curious.',
+    after: 'That’s your one.',
+    asks: {
+      count: { n: 'Count them for me', say: 'I counted them twice. They have terrible taste in music.' },
+      soft: {
+        n: 'Loosen a few bolts',
+        say: 'I’ve been round with a spanner. Aim for anything that rattles.',
+      },
+      trail: { n: 'Send somebody the wrong way', say: 'They think it’s on Thursday, three valleys over.' },
+      leak: {
+        n: 'Sell Wren our plans',
+        say: 'Thank you. I’ll tell somebody who’ll be very interested. No, I won’t say who.',
+      },
+    },
+  },
+  priya: {
+    from: 'devilMet',
+    idle: 'I can build one thing at a time. All of them work. All of them also do something else.',
+    busy: 'Please do not open that door.',
+    done: 'I have run out of ideas. That is a lie, but the others frighten me.',
+    things: {
+      blood: {
+        n: 'Cold blood',
+        d: 'Guns make 30% less heat. The coolant is heavy, and it runs 10% slower.',
+        say: 'It is a very good coolant. Do not drink the coolant.',
+      },
+      loud: {
+        n: 'Overvolted guns',
+        d: 'Every shot does 20% more, and makes 25% more heat.',
+        say: 'I took out the part that stops it. It was a small part.',
+      },
+      shell: {
+        n: 'Ceramic shell',
+        d: 'Hits do 20% less. Nothing sticks to it, so field repairs do nothing.',
+        say: 'Like a teacup. A very angry teacup.',
+      },
+      shy: {
+        n: 'Shimmer',
+        d: 'Enemy shots stray half as far again. Your own missiles take twice as long to lock.',
+        say: 'They cannot quite see you. You also cannot quite see you.',
+      },
+      ward: {
+        n: 'A lamp for Dr Pham',
+        d: 'Operations go wrong less than half as often. It is for the sick bay, not for a mech.',
+        say: 'She cried a little. She says she did not.',
+      },
+    },
+  },
+};
+
 const STORY = {
   id: 'tide',
   n: 'The Long Tide',
@@ -1010,6 +1102,7 @@ const STORY = {
   missions: MISSIONS,
   rivals: RIVALS,
   epilogue: EPILOGUE,
+  helpers: HELPERS,
   jobs: JOBS,
   endings: ENDINGS,
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing

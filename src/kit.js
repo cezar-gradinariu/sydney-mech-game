@@ -20,7 +20,7 @@ const stray = (m, run, air) =>
   (air ? AIM.air : AIM.run * clamp(run, 0, 1)) * (kit(m, 'gyro') ? MOD.gyro.move : 1);
 // metres of leaves it can see through, seconds to lock missiles, and seconds a lost enemy stays on the map
 const leafy = m => SIGHT.leaves * (kit(m, 'optics') ? MOD.optics.leaves : 1),
-  lockTime = m => LOCK.time * (kit(m, 'computer') ? MOD.computer.lock : 1),
+  lockTime = m => LOCK.time * (kit(m, 'computer') ? MOD.computer.lock : 1) * (m.proto?.lock ?? 1),
   trackTime = m => SIGHT.track * (kit(m, 'scanner') ? MOD.scanner.track : 1);
 
 // the longest reach among working weapons decides how far you can zoom

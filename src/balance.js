@@ -761,6 +761,38 @@ const CREW = {
   // recruits: how many ask, what they cost to sign, and more for each point of skill
   hire: { n: 3, fee: 30, point: 40 },
 };
+// what Wren does, one thing for each job. cost: less than nothing is what you are paid. armour: the enemy's, afterwards
+const SPY = {
+  count: { cost: 20 },
+  soft: { cost: 85, armour: 0.87 },
+  trail: { cost: 60 },
+  leak: { cost: -70, armour: 1.12 },
+};
+// Sunny's contracts. pay: share of the usual if you win and keep to them, and `or` if you don't. picks: more parts from
+// the wrecks. nine: one contract in so many has something on page nine, and what it costs. counter: parts sold under
+// it, and their share of the price
+const DEAL = {
+  kinds: {
+    nofee: { pay: 1.45 },
+    breakages: { pay: 1.4, each: 12 },
+    // not for missions that take their own time
+    quick: { pay: 1.4, or: 0.6, minutes: 5, not: ['ferries', 'search', 'fort'] },
+    alone: { pay: 1.35, or: 0.5 },
+    finders: { pay: 0.75, picks: 3 },
+  },
+  nine: { one: 4, cost: 45 },
+  counter: { n: 2, k: 0.6 },
+};
+// Priya's prototypes, one of each. heat: from your guns. dmg: yours. cut: what gets through to you. aim: how far shots
+// at you stray. spd: your top speed. lock: seconds to lock missiles. bare: field repairs do nothing for it. All are
+// shares of the usual. flag: it is for the company, not for a mech
+const LAB = {
+  blood: { cost: 90, days: 4, heat: 0.7, spd: 0.9 },
+  loud: { cost: 110, days: 5, dmg: 1.2, heat: 1.25 },
+  shell: { cost: 120, days: 6, cut: 0.8, bare: true },
+  shy: { cost: 100, days: 5, aim: 1.5, lock: 2 },
+  ward: { cost: 80, days: 4, flag: 'ward' },
+};
 // enemy pilots with a name. mercy: share of your core left when a gentleman holds fire, and for how many seconds.
 // Breaking off: how much faster they run, seconds before a hit counts as shooting them in the back, metres at which
 // they are away, and seconds after which they are if nobody sees them. talk: seconds a line stays, and more a letter.
@@ -778,6 +810,8 @@ const RIVAL = {
   tired: 0.6,
   style: [210, 120],
   bounty: 120,
+  // on odd jobs: days between chances to meet one you know
+  often: 3,
 };
 // the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
 const RADAR = { range: 280, icon: 21 };
@@ -1526,6 +1560,9 @@ export {
   BOSS,
   GUARD,
   COMPANY,
+  DEAL,
+  LAB,
+  SPY,
   CREW,
   RIVAL,
   SEARCH,

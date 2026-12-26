@@ -1,7 +1,7 @@
 // The company's own screens: who offers work, who mends the mechs, and what everybody has to say. What the buttons do
 // to the company is in company.js.
 import { $, cap } from './core.js';
-import { COMPANY, CREW, KIND, PLACE, SEC, SQUAD, WEATHER, WP } from './balance.js';
+import { COMPANY, CREW, DEAL, KIND, LAB, SPY, PLACE, SEC, SQUAD, WEATHER, WP } from './balance.js';
 import { S, game } from './state.js';
 import { STORY } from './tide.js';
 import { MAP, goTo } from './maps.js';
@@ -60,6 +60,20 @@ import {
   train,
   wellness,
 } from './crew.js';
+import {
+  ask,
+  build,
+  buyPart,
+  cheap,
+  clauses,
+  favours,
+  fitProto,
+  here,
+  lab,
+  nine,
+  projects,
+  sign,
+} from './deals.js';
 import { face } from './faces.js';
 import { HG, setMech, toHangar } from './hangar.js';
 import { copy, paste } from './layouts.js';
@@ -168,6 +182,60 @@ const workPage = () => {
       : '')
   );
 };
+// somebody of the company, and what they say
+const speak = (who, text) => {
+  const p = STORY.people[who];
+  return `<div class="say">${face(p)}<p><b>${p.n}</b> <small>${p.job}</small><br>${text}</p></div>`;
+};
+/* ---------- before a job: the contract, and what Wren can do ---------- */
+const contract = J => {
+  const l = clauses(J),
+    H = STORY.helpers.sunny;
+  if (!l.length) return '';
+  const now = J.deal?.kind,
+    first = !C.d.flags.signed,
+    one = (k, n, d, pay) =>
+      `<label class="deal"><input type="radio" name="deal" data-deal="${k}"${(now ?? '') === k ? ' checked' : ''}> <b>${n}</b> ${cash(pay)}<br><small>${d}</small></label>`;
+  return `<h3>The contract</h3>${speak('sunny', now ? (nine(J) ? H.nine : 'Signed. I kept a copy. I keep a copy of everything.') : first ? H.hello : H.plain)}
+    ${one('', 'As it is', 'Paid if you win, and a little if you lose.', J.pay)}
+    ${l.map(k => one(k, H.clauses[k].n, H.clauses[k].say, Math.round(J.pay * DEAL.kinds[k].pay))).join('')}`;
+};
+const spying = J => {
+  const l = favours(J),
+    H = STORY.helpers.wren;
+  if (!l.length && !J.wren) return '';
+  const { what, seen, who } = J.wren ?? {};
+  return `<h3>A word with Wren</h3>${speak('wren', what ? H.asks[what].say : H.hello)}
+    ${
+      seen
+        ? `<ol class="store">${seen.map((q, i) => `<li>${i + 1}. ${q}</li>`).join('')}</ol><p class="meta">${who.length ? `And somebody you’ll want to know about: ${who.join(' and ')}. ` : ''}More of the same come if you bring friends.</p>`
+        : ''
+    }
+    ${what ? `<p class="meta">${H.after}</p>` : `<div class="acts">${l.map(k => btn(`wren:${k}`, `${H.asks[k].n}, ${SPY[k].cost < 0 ? `for ${cash(-SPY[k].cost)}` : cash(SPY[k].cost)}`, SPY[k].cost > C.d.money ? 'disabled' : '')).join('')}</div>`}`;
+};
+const labPage = () => {
+  const H = STORY.helpers.priya,
+    L = lab(),
+    left = projects(),
+    fits = C.d.mechs.filter(m => !m.loan);
+  const thing = (k, tail) =>
+    `<article class="mech lab"><div><h4>${H.things[k].n}</h4><p class="meta">${H.things[k].d}</p><div class="acts">${tail}</div></div></article>`;
+  return `${speak('priya', word || (L.at ? H.busy : left.length ? H.idle : H.done))}
+  ${L.made
+    .map(k =>
+      thing(
+        k,
+        LAB[k].flag
+          ? '<span class="meta">In use.</span>'
+          : `<select data-proto="${k}" aria-label="${H.things[k].n} goes on">${options([['', 'On the shelf'], ...fits.map(m => [m.id, `On the ${label(m)}`])], C.d.mechs.find(m => m.proto === k)?.id ?? '')}</select>`,
+      ),
+    )
+    .join('')}
+  ${L.at ? thing(L.at, `<span class="who">Ready in ${days(Math.max(1, L.until - C.d.day))}</span>`) : ''}
+  ${left.length ? '<h3>What she could build</h3>' : ''}
+  ${left.map(k => thing(k, btn(`build:${k}`, `Build it, ${cash(LAB[k].cost)}, ${days(LAB[k].days)}`, L.at || LAB[k].cost > C.d.money ? 'disabled' : ''))).join('')}
+  <p class="meta">There is only one of each, and a mech has room for one.</p>`;
+};
 const options = (list, now) =>
   list
     .map(([v, t]) => `<option value="${v}"${String(v) === String(now) ? ' selected' : ''}>${t}</option>`)
@@ -193,6 +261,8 @@ const readyPage = () => {
       <select data-sel="${id}" aria-label="${name}’s mech">${sel}</select>
       <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}` : 'Stays home'}</small></div>`;
   return `${card(m, '')}
+    ${contract(m)}
+    ${spying(m)}
     <h3>Who goes</h3>
     ${row(
       'You',
@@ -387,6 +457,7 @@ const mechPage = () => {
       return machine(
         m,
         (who ? `<span class="who">${who}</span>` : '') +
+          (m.proto ? `<span class="who">${STORY.helpers.priya.things[m.proto].n}</span>` : '') +
           (n ? btn(`mend:${m.id}`, `Repair, ${cash(n)}`, n > C.d.money ? 'disabled' : '') : '') +
           (m.loan
             ? '<span class="meta">Belongs to the port. Mended for nothing, and not ours to change or sell.</span>'
@@ -406,6 +477,11 @@ const mechPage = () => {
     store.length
       ? `<ul class="store">${store.map(([p, n]) => `<li>${n} × ${part(p).n} ${btn(`part:${p}`, `Sell one, ${cash(Math.round(price(p) * COMPANY.sell))}`)}</li>`).join('')}</ul>`
       : '<p class="meta">Empty. Even the spiders have gone.</p>'
+  }
+  ${
+    here('sunny') && C.d.counter?.length
+      ? `<h3>Under the counter</h3>${speak('sunny', STORY.helpers.sunny.counter)}<ul class="store">${C.d.counter.map(p => `<li>${part(p).n} ${btn(`counter:${p}`, `Buy it, ${cash(cheap(p))}`, cheap(p) > C.d.money ? 'disabled' : '')}</li>`).join('')}</ul>`
+      : ''
   }
   <h3>For sale in the yard</h3>
   <p class="meta">New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p>
@@ -470,6 +546,7 @@ const resultPage = () => {
 const endPage = () => {
   const e = ending();
   return `<h3>${esc(e.n)}</h3>${[...e.text, ...epilogue().map(q => q.text)].map(q => `<p>${esc(q)}</p>`).join('')}
+    ${C.d.fallen.length ? `<p>Not here to see it: ${C.d.fallen.map(p => p.n).join(', ')}.</p>` : ''}
     <p class="meta">${STORY.n}. ${days(C.d.day)}, ${Object.values(C.d.done).filter(q => q === 'won').length} of ${Object.keys(C.d.done).length} missions won, ${cash(C.d.money)} in the bank.</p>
     <div class="foot">${btn('rewind', e.again ? 'Go back and try' : 'Fight the last one again', 'class="go"')}${btn('again', sure === 'again' ? 'Really? This one will be gone' : 'A new campaign', 'class="go alt"')}</div>`;
 };
@@ -484,6 +561,7 @@ const TABS = {
   mechs: ['dot', 'Mechs'],
   crew: ['nan', 'Crew'],
   sick: ['pham', 'Sick bay'],
+  lab: ['priya', 'Laboratory'],
   books: [null, 'Books'],
 };
 const paint = top => {
@@ -496,6 +574,7 @@ const paint = top => {
   $('bcash').classList.toggle('low', !!d && d.money < 0);
   $('btabs').hidden = !d || !!d.result;
   $('btabs').innerHTML = Object.entries(TABS)
+    .filter(([k]) => k !== 'lab' || here('priya'))
     .map(([k, [, n]]) =>
       btn(`page:${k}`, n + (k === 'sick' && waiting ? ` (${waiting})` : ''), `aria-pressed="${page === k}"`),
     )
@@ -504,7 +583,9 @@ const paint = top => {
     ? newPage()
     : d.result
       ? resultPage()
-      : { work: workPage, mechs: mechPage, crew: crewPage, sick: sickPage, books: bookPage }[page]();
+      : { work: workPage, mechs: mechPage, crew: crewPage, sick: sickPage, lab: labPage, books: bookPage }[
+          page
+        ]();
   $('base').scrollTop = top ? 0 : at;
 };
 // onto the screen, from anywhere
@@ -592,6 +673,11 @@ const go = {
     sure = '';
   },
   part: p => void sellPart(p),
+  counter: p => void buyPart(p),
+  wren: what => void ask(what),
+  build: k => {
+    if (build(k)) word = STORY.helpers.priya.things[k].say;
+  },
   train: (id, s) => {
     const p = C.d.pilots.find(q => q.id === +id);
     if (train(p, s)) word = `Right. ${p.name}, with me. Bring a coat.`;
@@ -657,13 +743,22 @@ $('base').addEventListener('click', e => {
   word = '';
   if (!['sell', 'again', 'letgo'].includes(act)) sure = '';
   // parts have a colon in their names
-  const top = go[act](...(act === 'part' || act === 'save' ? [rest.join(':')] : rest));
+  const top = go[act](...(['part', 'save', 'counter'].includes(act) ? [rest.join(':')] : rest));
   if (top === null) return;
   paint(top);
 });
 $('base').addEventListener('change', e => {
-  const { sel, in: id } = e.target.dataset,
+  const { sel, in: id, deal, proto } = e.target.dataset,
     v = e.target.value ? +e.target.value : null;
+  if (deal != null) {
+    sign(deal);
+    if (deal) C.d.flags.signed = 1;
+    return paint();
+  }
+  if (proto) {
+    fitProto(proto, v);
+    return paint();
+  }
   if (sel === 'mine') C.d.mine = v;
   else if (sel) {
     const p = C.d.pilots.find(q => `p${q.id}` === sel);
