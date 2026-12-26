@@ -98,7 +98,7 @@ const run = (I, dt) => {
   for (const q of I.p) {
     if (!(q.l > 0) || (q.l -= dt) <= 0) continue;
     if (!q.still) {
-      q.vy -= q.g * dt;
+      q.vy -= q.g * MAP.grav * dt;
       const f = Math.exp(-dt * (q.g ? 0.2 : 1.6));
       q.vx *= f;
       q.vz *= f;

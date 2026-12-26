@@ -8,6 +8,7 @@
 - Enemies miss fast movers more often, so light mechs live longer
 - The enemy grows a little more for each squadmate, so a squad no longer wins much more often than you do alone
 - Harbour Control has five new lines for the giants
+- Every place has its own gravity, for the day a mission goes further than Earth
 - `npm run balance` plays many whole games and says how often each mech wins
 - The world is in colour: blue skies with warm haze round the sun, deep water with pale shallows, red desert, green hills, snowy rock, and a city of brick, sandstone, glass and tiled roofs. Each place has its own colours, and the map matches
 - Explosions are made of many small pieces: a flash that lights up the ground, a ball of flames that cools from white to soot, sparks, boiling black smoke, a skirt of dust in the colour of the land, and flying earth. In water they throw up a column of spray

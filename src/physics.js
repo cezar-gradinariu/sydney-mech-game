@@ -1,6 +1,7 @@
 // Rapier and three-pinata: breaking towers and tumbling wreckage. Optional; loads after the game starts.
 import * as T from 'three';
 import { CDN, R1, V, clamp, tmp } from './core.js';
+import { MAP } from './maps.js';
 import { game, mechs, note, ours } from './state.js';
 import { MASONRY, RUBBLE } from './balance.js';
 import { sd } from './geography.js';
@@ -35,7 +36,7 @@ import { hurt } from './damage.js';
     console.info('Physics unavailable, towers will sink instead', e);
     return;
   }
-  const world = new RP.World({ x: 0, y: -19, z: 0 });
+  const world = new RP.World({ x: 0, y: -19 * MAP.grav, z: 0 });
   world.timestep = 1 / 60;
   const small = matchMedia('(pointer:coarse)').matches,
     most = () => RUBBLE.most[small ? 'phone' : game.smooth ? 'fine' : 'rough'];

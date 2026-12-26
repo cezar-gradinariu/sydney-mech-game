@@ -3,6 +3,7 @@ import * as T from 'three';
 import { $, R1, V, clamp, lerp, tmp, wrap } from './core.js';
 import { BOSS, PILOT, SEC } from './balance.js';
 import { S, game, mechs, note, ours, title } from './state.js';
+import { MAP } from './maps.js';
 import { scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { near, terrain } from './collision.js';
@@ -284,7 +285,7 @@ const bombStep = dt => {
     const b = bombs[i],
       { p } = b,
       B = b.m.boss.bomb;
-    b.v.y -= 30 * dt;
+    b.v.y -= 30 * MAP.grav * dt;
     p.addScaledVector(b.v, dt);
     b.o.position.copy(p);
     b.o.lookAt(tmp.copy(p).add(b.v));
@@ -315,7 +316,7 @@ const bombStep = dt => {
 };
 // down it goes, sliding along the ground at the end
 const fall = (m, dt) => {
-  m.vy -= 17 * dt;
+  m.vy -= 17 * MAP.grav * dt;
   m.v *= Math.exp(-dt * 0.35);
   m.yaw += dt * 0.9;
   m.p.x -= Math.sin(m.yaw) * m.v * dt;
