@@ -95,3 +95,11 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: raiders at the bridge ignore you until you hurt them.** That is what makes it a different fight from the waves: you choose whom to pull away, and standing still and winning a duel can lose the bridge.
 
 **2026-12-27: ferries wait for you, and don't shoot.** A convoy that sails on without you is lost while you walk to it, and one that defends itself doesn't need you. Their hulls are thicker when you bring a squad, because more enemies come too.
+
+**2026-12-27: field repairs in the campaign are only tape.** They work as usual during the fight, or missions would have to be easier. But the worst each section has been is what comes home, or damage would never cost anything.
+
+**2026-12-27: only parts cost money, not armour or actuators.** Weapons, engines, extras and countermeasures are bought, stored and salvaged. Armour already costs weight and slots, and a bill for every plate would make changing a fit a chore.
+
+**2026-12-27: a lost story mission is not played again.** The story goes on from the loss, with other words and less money. Only the last mission can be fought again, because after it there is nothing left to go on to.
+
+**2026-12-27: people in the story are read, not heard.** Only Harbour Control has a recorded voice. A dozen more would make the single file several times bigger.

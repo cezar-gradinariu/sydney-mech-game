@@ -45,6 +45,7 @@ import { mates, squadTally } from './squad.js';
 import { orderStep } from './orders.js';
 import { contactStep, known } from './contacts.js';
 import { job, mission } from './missions.js';
+import { report } from './base.js';
 import { dieGiant } from './bosses.js';
 import { weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
@@ -311,7 +312,7 @@ const finish = w => {
   // nobody walks on the spot
   for (const m of mechs) m.v = m.turning = 0;
   const M = mission(),
-    [how, words] = w ? M.won() : S.failed ? M.lost() : ['Mech down'],
+    [how, words] = w ? M.won() : S.failed ? M.lost() : [S.quit ? 'You walk away' : 'Mech down'],
     waves = job() === 'waves';
   if (words) say('ctl', words, 3, w ? 'win' : 'lost', 1);
   game.noteTime = 0;
@@ -341,6 +342,7 @@ const finish = w => {
       ? `${some(kills, 'kill', 'kills')}: your best yet.`
       : `Your own best is ${some(bw, 'kill', 'kills')}.`);
   $('again').focus({ preventScroll: true });
+  if (game.plan) report(w);
 };
 
 export { finish, step };

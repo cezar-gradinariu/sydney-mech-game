@@ -618,13 +618,16 @@ const ENDLESS = {
   extra: ['magpie', 'goanna', 'dingo', 'kookaburra'],
 };
 /* ---------- missions in the harbour ---------- */
-// hold the bridge. least: spans that must stay up, of ten. share: how many of each wave shoot at the bridge rather
-// than you. crowd: how much a squad's extra enemies leave it alone. dmg: how much harder their guns are on it than on a mech. start: where you begin
-const BRIDGE = {
-  least: 6,
+// keep something standing, the bridge or a town. least: the share of its pieces that must stay up. share: how many of
+// each wave shoot at it rather than you. crowd: how much a squad's extra enemies leave it alone. dmg: how much harder their guns are on it than on a mech. start: where you begin
+const GUARD = {
+  least: 0.6,
+  // what a house takes, when it is the town you are guarding
+  house: 900,
   share: 0.5,
   crowd: 0.6,
   dmg: 3,
+  // the bridge: where you begin, and its own waves
   start: [-480, -216, -0.3],
   waves: [
     [
@@ -650,6 +653,12 @@ const BRIDGE = {
         f: ['cassowary', 'magpie', 'magpie'],
       },
     ],
+  ],
+  town: [
+    [{ f: ['magpie', 'dingo'] }, { f: ['dingo', 'dingo'] }],
+    [{ f: ['goanna', 'magpie', 'dingo'] }],
+    [{ f: ['kookaburra', 'dingo', 'dingo'] }, { f: ['echidna', 'magpie', 'magpie'] }],
+    [{ f: ['cassowary', 'dingo', 'magpie'] }],
   ],
 };
 // escort the ferries. hp: each hull, and `each` the share of the squad's strength added to it. lead and gap: metres along the way the first one starts, and between them. wait:
@@ -684,6 +693,42 @@ const CONVOY = {
   ahead: 270,
   wide: 90,
   sink: 9,
+};
+// search for somebody. reach: how close you must come to each place, on foot. first and more: metres to the first place
+// from where you start, and further for each one after it. groups: who waits near each, `near` metres from it
+const SEARCH = {
+  reach: 16,
+  first: 260,
+  more: 90,
+  near: 190,
+  groups: [
+    ['dingo', 'magpie'],
+    ['goanna', 'dingo', 'magpie'],
+    ['cassowary', 'kookaburra'],
+  ],
+};
+/* ---------- the campaign ---------- */
+// all money is in thousands of dollars.
+const COMPANY = {
+  money: 220,
+  // for each day that passes: the bank and the ship, and each pilot
+  bank: 7,
+  wage: 2,
+  // mending: a point of armour, a section that is gone, and a mech that was knocked out, by weight
+  repair: { armour: 0.07, section: 16, wreck: 0.8 },
+  // parts: a flat price and so much a tonne. w: weapons, e: engines, m: extras, c: countermeasures
+  price: { w: [16, 11], e: [18, 9], m: [10, 9], c: [6, 12] },
+  // a mech with its standard fit, by weight. What you get when you sell, and how far prices in the yard wander
+  mech: 8.5,
+  sell: 0.5,
+  haggle: 0.18,
+  // mechs for sale at any time, and days until there are others
+  yard: { n: 3, days: 6 },
+  // after a win: parts worth taking from the wrecks, how many you can carry, and scrap by weight for each wreck
+  salvage: { most: 6, picks: 2, scrap: 0.2 },
+  // a lost mission still pays this share, and each ferry that gets through is worth this much
+  half: 0.3,
+  ferry: 25,
 };
 // the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
 const RADAR = { range: 280, icon: 21 };
@@ -1428,7 +1473,9 @@ export {
   RIM,
   SPAN,
   BOSS,
-  BRIDGE,
+  GUARD,
+  COMPANY,
+  SEARCH,
   CONVOY,
   TRAIL,
   BLIND,

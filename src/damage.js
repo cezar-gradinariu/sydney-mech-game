@@ -93,7 +93,8 @@ const skulls = () => {
   $('skulls').innerHTML = SKULL.repeat(Math.min(n, most)) + (n > most ? `<b>×${n}</b>` : '');
   $('skulls').setAttribute('aria-label', `${n} killed by a headshot`);
 };
-const score = by => {
+const score = (by, m) => {
+  S.wrecks.push({ kind: m.kind, sl: { ...m.sl } });
   if (by?.ally) {
     G1.squad++;
     by.kills++;
@@ -101,9 +102,23 @@ const score = by => {
 };
 // the end of a giant
 const slain = (m, by) => {
-  score(by);
+  score(by, m);
   note(`${m.K.name} destroyed${by?.ally ? ` by ${by.pilot}` : ''}`);
   say('ctl', "Would you look at that. The big yin's doon!", 3, 'slain', 5);
+};
+// a mech that dropped with damage from an earlier fight. What was gone stays gone, however long the fight
+const cripple = (m, hp) => {
+  m.out = new Set(SEC.filter(s => hp[s] <= 0));
+  for (const s of SEC) m.hp[s] = Math.min(m.hp[s], m.max[s] * hp[s]);
+  for (const s of m.out) {
+    const a = m.arms[s];
+    if (a) {
+      a.off = true;
+      a.g.visible = false;
+      a.g.scale.setScalar(0.001);
+    }
+    if (m.pods[s]) m.pods[s].g.visible = false;
+  }
 };
 // `by` is who did it, if anybody, and `head` says the shot hit the cockpit
 const hurt = (m, sec, d, by, head) => {
@@ -185,7 +200,7 @@ const hurt = (m, sec, d, by, head) => {
     game.shake = Math.max(game.shake, m.ally ? 0.3 : 0.6);
     if (m.ally) squadLoss(m);
     else if (m !== game.me) {
-      score(by);
+      score(by, m);
       const skull = head && by === game.me;
       if (skull) {
         G1.heads++;
@@ -264,4 +279,4 @@ const waterBlast = (p, dmg, owner) => {
   }
 };
 
-export { bits, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };
+export { bits, cripple, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };

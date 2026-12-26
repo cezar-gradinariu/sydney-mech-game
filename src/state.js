@@ -21,6 +21,9 @@ export const game = {
   zoom: 1,
   // false while frames are coming slowly
   smooth: true,
+  // in a campaign: what this fight is, and who drops with you. See company.js
+  plan: null,
+  team: null,
 };
 /* ---------- buildings that fall ---------- */
 /* ---------- state ---------- */
@@ -43,6 +46,8 @@ const S = {
     // the giant, when that is the mission: see bosses.js
     boss: null,
     fin: 0,
+    // every enemy destroyed, for the salvage
+    wrecks: [],
     // what the squad was told, and who to attack: see orders.js
     order: { what: 'with', tgt: null },
     cock: true,

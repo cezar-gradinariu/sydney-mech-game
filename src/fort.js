@@ -16,6 +16,7 @@ import { say } from './radio.js';
 import { send, wakeUp } from './waves.js';
 import { muster } from './squad.js';
 import { guess } from './contacts.js';
+import { mission } from './missions.js';
 
 const mWall = ink({ mode: 1, local: 1, c: C('#8d8577'), id: 0.8, lo: 0.3, hi: 0.78, ink: 0.35 }),
   mCrack = ink({ mode: 1, local: 1, c: C('#5d564c'), id: 0.8, lo: 0.5, hi: 0.92, ink: 0.5 }),
@@ -121,13 +122,13 @@ const startFort = () => {
   ].forEach(([x, z], i) => {
     const s = box(...at(x, z), P.w, P.h, P.w, P.hp);
     F.parts.push(s);
-    gun(FORT.turrets[i], s.x, s.z, s);
+    if (i < (mission().turrets ?? 9)) gun(FORT.turrets[i], s.x, s.z, s);
   });
-  FORT.yard.forEach((t, i) => gun(t, ...at(i ? 34 : -34, 6)));
+  if (!mission().turrets) FORT.yard.forEach((t, i) => gun(t, ...at(i ? 34 : -34, 6)));
   // a blockhouse behind the flag
   F.parts.push(box(...at(0, 40), 40, 10, 16, P.hp));
   // a bigger squad finds more of them at home
-  const home = muster(FORT.guard.map(k => k[(Math.random() * k.length) | 0]));
+  const home = muster((mission().guard ?? FORT.guard).map(k => k[(Math.random() * k.length) | 0]));
   home.f.forEach((k, i) => {
     const [x, z] = at(i % 2 ? 38 : -38, i % 4 < 2 ? -H - 45 : 24),
       m = send(k, x, z, home.armour);
@@ -292,4 +293,4 @@ const fortMap = (mc, X, Y, cx, cy) => {
   mc.stroke();
 };
 
-export { breach, clearFort, fortGoal, fortMap, fortStep, fortWords, startFort };
+export { flagOn, mHome, breach, clearFort, fortGoal, fortMap, fortStep, fortWords, startFort };

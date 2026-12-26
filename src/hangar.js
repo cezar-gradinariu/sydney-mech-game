@@ -29,6 +29,8 @@ import { lineUp, paintSquad } from './squad.js';
 import { drop, letGo, setPause, showKeys } from './controls.js';
 import { shop } from './sound.js';
 import { B, buildBay, openBay } from './bay.js';
+import { C } from './company.js';
+import { fitBill, openBase, poor, retreat } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 
 /* ---------- hangar: nine machines, lightest first, each with its own mounts and weight limit ---------- */
@@ -251,12 +253,12 @@ const paintHangar = () => {
     )
     .join('');
   const stop = unfit(k);
-  $('wt').classList.toggle('over', !!stop);
+  $('wt').classList.toggle('over', !!stop || poor());
   $('wt').querySelector('i').style.transform = `scaleX(${Math.min(1, w / K.t)})`;
   const msg =
     stop ||
     `${w} of ${K.t} t${over < 0 && quick(k) > 1.005 ? `. Spare weight adds ${Math.round((quick(k) - 1) * 100)}% speed` : ''}`;
-  $('wn').textContent = msg;
+  $('wn').textContent = msg + fitBill();
   $('sum').innerHTML =
     `<b>${K.name}</b>, ${K.desc.split('.')[0].toLowerCase()}, ${K.t} t<br>${stop || cap(names.join(', '))}`;
   $('go').disabled = $('bgo').disabled = !!stop || !window.__ready;
@@ -264,6 +266,8 @@ const paintHangar = () => {
   paintSquad();
 };
 const saveH = () => {
+  // a campaign keeps its own
+  if (C.on) return;
   try {
     localStorage.setItem('sumi-mech-hangar', JSON.stringify(HG));
   } catch {}
@@ -293,6 +297,7 @@ const toHangar = () => {
   S.keep = 0;
   $('go').textContent = 'Power up';
   paintHangar();
+  if (C.on) return openBase();
   $('go').focus({ preventScroll: true });
 };
 for (const b of document.querySelectorAll('[data-mech]'))
@@ -322,6 +327,8 @@ $('std').onclick = () => {
   buildBay();
 };
 $('hang').onclick = $('chg').onclick = () => {
+  // halfway through a job, that is walking away from it
+  if (game.plan) return retreat();
   toHangar();
   openBay();
 };

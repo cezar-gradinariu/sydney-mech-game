@@ -27,13 +27,15 @@ try {
     });
   }
 } catch {}
-const chosen = () => SQ.list.slice(0, SQ.n);
+const chosen = () => game.team ?? SQ.list.slice(0, SQ.n);
 
 /* ---------- mechs with a layout ---------- */
 // the bay's workings, borrowed for a moment. What you have fitted yourself is put back
-const fitted = ({ k, f }, use) => {
+const fitted = ({ k, f, fit }, use) => {
   const was = copy(k);
-  if (ROLE[f]) fitRole(k, ROLE[f]);
+  // a campaign keeps a fit for each mech of its own
+  if (fit) paste(k, fit);
+  else if (ROLE[f]) fitRole(k, ROLE[f]);
   else if (f === 'std' || unfit(k)) standard(k);
   try {
     return use(k);
@@ -83,14 +85,14 @@ const build = (q, i) =>
     const m = mk(k, { ...HG.lo[k] }, false, { ...HG.ar[k] }, structuredClone(inside(k)));
     Object.assign(m, {
       ally: i + 1,
-      pilot: SQUAD.pilots[i],
+      pilot: q.name ?? SQUAD.pilots[i],
       kills: 0,
       bonus: quick(k),
       act: lively(k),
       fit: { n: '', ...manner(m.sl) },
     });
     mechs.push(m);
-    mates.push({ m, name: SQUAD.pilots[i] });
+    mates.push({ m, name: m.pilot });
     return m;
   });
 // beside you, for a fight
@@ -334,4 +336,4 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !$('squad').hidden) show(false);
 });
 
-export { SQ, deploy, lineUp, mates, muster, paintSquad, squadHud, squadLoss, squadTally, strength };
+export { SQ, deploy, fitted, lineUp, mates, muster, paintSquad, squadHud, squadLoss, squadTally, strength };

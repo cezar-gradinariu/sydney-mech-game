@@ -51,7 +51,10 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The giants: numbers, shapes, how they fight                              | `BOSS` in `src/balance.js`, `src/giants.js`, `src/bosses.js`                                         |
 | The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                                               |
 | Every mission: its name, brief, steps, and what its end says             | `src/missions.js`                                                                                    |
-| Holding the bridge, and escorting the ferries                            | `BRIDGE` and `CONVOY` in `src/balance.js`, `src/bridge.js`, `src/convoy.js`                          |
+| Guarding a bridge or a town, escorting the ferries, searching            | `GUARD`, `CONVOY` and `SEARCH` in `src/balance.js`, `src/guard.js`, `src/convoy.js`, `src/search.js` |
+| The campaign's story: people, missions, talk, endings                    | `src/tide.js`, told in one go in `docs/story.md`                                                     |
+| The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
+| The campaign's screens, and everybody's portrait                         | `src/base.js`, `src/faces.js`                                                                        |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
 | Shapes of the six later mechs                                            | `src/chassis.js`                                                                                     |

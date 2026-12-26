@@ -59,6 +59,8 @@ import { stains } from './wear.js';
 import { craters, dig } from './craters.js';
 import { clods } from './effects.js';
 import './brief.js';
+import { closeBase, openBase, resume } from './base.js';
+import * as company from './company.js';
 import { step } from './loop.js';
 import { draw, loop } from './render.js';
 import './physics.js';
@@ -76,12 +78,16 @@ const boot = d => {
   paintHangar();
   $('go').textContent = S.keep ? `Resume at wave ${S.keep + 1}` : 'Power up';
   requestAnimationFrame(loop);
+  resume();
 };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
   MISSIONS,
   mission,
+  company,
+  openBase,
+  closeBase,
   onSpan,
   cast,
   spans,

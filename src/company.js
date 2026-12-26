@@ -1,0 +1,437 @@
+// The campaign: the company's money, mechs and pilots, what it has been through, and saving all that. Nothing here
+// draws anything (see base.js), and nothing here knows the story (see tide.js).
+import { clamp } from './core.js';
+import { COMPANY, CM, ENGINE, KIND, MOD, ROLE, SEC, WP } from './balance.js';
+import { S, game } from './state.js';
+import { STORY } from './tide.js';
+import { HG, MINE, plate, setMech, unfit } from './hangar.js';
+import { copy, fitRole, paste } from './layouts.js';
+import { WANT, settle, turn } from './weather.js';
+import { reset, tape } from './waves.js';
+import { deploy, fitted, mates } from './squad.js';
+import { convoyThrough } from './convoy.js';
+import { cripple } from './damage.js';
+
+const KEY = 'sumi-mech-campaign';
+// on: the campaign is what is being played. d: everything that is saved
+const C = { on: false, d: null };
+const whole = () => Object.fromEntries(SEC.map(s => [s, 1]));
+const mission = id => STORY.missions.find(m => m.id === id);
+const has = f => !f || (f[0] === '!' ? !C.d.flags[f.slice(1)] : !!C.d.flags[f]);
+
+/* ---------- saving ---------- */
+const save = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(C.d));
+  } catch {}
+};
+// what is wrong with a saved campaign, or nothing
+const wrong = d => {
+  if (!d || typeof d !== 'object' || d.story !== STORY.id) return 'This is not a saved campaign.';
+  if (d.v !== 1) return 'This was saved by another version of the game.';
+  const good =
+    Number.isFinite(d.money) &&
+    Number.isFinite(d.day) &&
+    ['done', 'flags', 'store'].every(k => d[k] && typeof d[k] === 'object') &&
+    ['mechs', 'pilots', 'yard', 'log'].every(k => Array.isArray(d[k])) &&
+    d.mechs.length &&
+    d.mechs.every(m => MINE.includes(m.k) && typeof m.fit === 'string' && SEC.every(s => m.hp?.[s] >= 0));
+  return good ? '' : 'This saved campaign is damaged.';
+};
+const load = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d && !wrong(d)) C.d = d;
+  } catch {}
+  return !!C.d;
+};
+// the text of a file somebody saved. Says what is wrong, or nothing
+const restore = text => {
+  let d = null;
+  try {
+    d = JSON.parse(text);
+  } catch {}
+  const no = wrong(d);
+  if (no) return no;
+  C.d = d;
+  save();
+  return '';
+};
+
+/* ---------- mechs and parts ---------- */
+const freshFit = (k, role) =>
+  fitted({ k, f: 'std' }, () => {
+    if (role != null) fitRole(k, ROLE[role]);
+    return copy(k);
+  });
+const mech = (k, more = {}) => ({ id: C.d.next++, k, fit: freshFit(k, more.role), hp: whole(), ...more });
+const byId = id => C.d.mechs.find(m => m.id === id);
+// every part in a fit, as `w:laser`, once for each
+const parts = m =>
+  fitted(m, k => {
+    const l = KIND[k].slots.filter(s => HG.lo[k][s] !== 'none').map(s => 'w:' + HG.lo[k][s]);
+    if (HG.lo[k].CM !== 'none') l.push('c:' + HG.lo[k].CM);
+    if (HG.eng[k] !== 'none') l.push('e:' + HG.eng[k]);
+    for (const q of Object.values(HG.mod[k]))
+      for (const x in q) for (let i = 0; i < q[x]; i++) l.push('m:' + x);
+    return l;
+  });
+const LISTS = { w: WP, c: CM, e: ENGINE, m: MOD };
+const part = p => LISTS[p[0]][p.slice(2)],
+  price = p => Math.round(COMPANY.price[p[0]][0] + COMPANY.price[p[0]][1] * part(p).t),
+  worth = m => Math.round((KIND[m.k].t * COMPANY.mech * COMPANY.sell - mending(m)) / 5) * 5;
+const count = l => l.reduce((o, p) => ((o[p] = (o[p] || 0) + 1), o), {});
+// what turning one fit into another costs, and what the store looks like after it. Parts come out of the store first
+const bill = (from, to) => {
+  const a = count(parts(from)),
+    b = count(parts(to)),
+    store = { ...C.d.store },
+    buy = [];
+  let cost = 0;
+  for (const p of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const more = (b[p] || 0) - (a[p] || 0);
+    for (let i = 0; i < Math.abs(more); i++) {
+      if (more < 0) store[p] = (store[p] || 0) + 1;
+      else if (store[p] > 0) store[p]--;
+      else {
+        cost += price(p);
+        buy.push(p);
+      }
+    }
+    if (!store[p]) delete store[p];
+  }
+  return { cost, store, buy };
+};
+const armourOf = m => fitted(m, k => Object.fromEntries(SEC.map(s => [s, plate(k, s)])));
+const mending = m => {
+  if (m.loan) return 0;
+  const full = armourOf(m);
+  return Math.round(
+    SEC.reduce(
+      (a, s) =>
+        a + (1 - m.hp[s]) * full[s] * COMPANY.repair.armour + (m.hp[s] > 0 ? 0 : COMPANY.repair.section),
+      0,
+    ) + (m.hp.CT > 0 ? 0 : KIND[m.k].t * COMPANY.repair.wreck),
+  );
+};
+// how much of it is left, from 0 to 1
+const health = m => {
+  const full = armourOf(m),
+    all = SEC.reduce((a, s) => a + full[s], 0);
+  return SEC.reduce((a, s) => a + full[s] * m.hp[s], 0) / all;
+};
+// why it can't go out, or nothing
+const grounded = m =>
+  m.hp.CT <= 0
+    ? 'A wreck until it is repaired'
+    : KIND[m.k].slots.every(s => m.hp[s] <= 0)
+      ? 'Both its gun arms are gone'
+      : fitted(m, k => unfit(k));
+
+const pay = (n, why) => {
+  C.d.money += n;
+  C.d.log.push([C.d.day, why, n]);
+  if (C.d.log.length > 60) C.d.log.shift();
+};
+const mend = m => {
+  const n = mending(m);
+  if (n > C.d.money && n > 0) return false;
+  if (n) pay(-n, `Repairs: ${KIND[m.k].name}`);
+  m.hp = whole();
+  save();
+  return true;
+};
+// takes the fit made in the bay, if there is money for it. Says what went wrong, or nothing
+const refit = (m, fit) => {
+  const { cost, store } = bill(m, { ...m, fit });
+  if (cost > C.d.money) return `That would cost $${cost}k, and there is $${C.d.money}k. The old fit is back.`;
+  if (cost) pay(-cost, `Parts for the ${KIND[m.k].name}`);
+  C.d.store = store;
+  m.fit = fit;
+  save();
+  return '';
+};
+const sellPart = p => {
+  if (!C.d.store[p]) return;
+  pay(Math.round(price(p) * COMPANY.sell), `Sold: ${part(p).n}`);
+  if (!--C.d.store[p]) delete C.d.store[p];
+  save();
+};
+const sellMech = m => {
+  if (m.loan) return;
+  pay(Math.max(5, worth(m)), `Sold: ${KIND[m.k].name}`);
+  C.d.mechs = C.d.mechs.filter(q => q !== m);
+  for (const p of C.d.pilots) if (p.mech === m.id) p.mech = null;
+  if (C.d.mine === m.id) C.d.mine = C.d.mechs[0].id;
+  save();
+};
+// mechs for sale. Some have seen better days, and are cheaper for it
+const stock = () => {
+  const l = [...MINE].sort(() => Math.random() - 0.5).slice(0, COMPANY.yard.n);
+  C.d.yard = l
+    .sort((a, b) => KIND[a].t - KIND[b].t)
+    .map(k => {
+      const worn = Math.random() < 0.5 ? 0.35 + Math.random() * 0.4 : 1,
+        m = mech(k, {
+          hp: Object.fromEntries(
+            SEC.map(s => [s, worn < 1 ? clamp(worn + Math.random() * 0.4 - 0.2, 0.15, 1) : 1]),
+          ),
+        }),
+        full = KIND[k].t * COMPANY.mech * (1 + (Math.random() * 2 - 1) * COMPANY.haggle);
+      m.price = Math.round((full - mending(m) * 1.6) / 5) * 5;
+      return m;
+    });
+  C.d.fresh = C.d.day + COMPANY.yard.days;
+};
+const buyMech = m => {
+  if (m.price > C.d.money) return false;
+  pay(-m.price, `Bought: ${KIND[m.k].name}`);
+  C.d.yard = C.d.yard.filter(q => q !== m);
+  delete m.price;
+  C.d.mechs.push(m);
+  save();
+  return true;
+};
+
+/* ---------- time ---------- */
+const costs = () => COMPANY.bank + COMPANY.wage * C.d.pilots.length;
+const pass = days => {
+  C.d.day += days;
+  pay(-costs() * days, `Wages and the bank, ${days} ${days === 1 ? 'day' : 'days'}`);
+  if (C.d.day >= C.d.fresh) stock();
+};
+
+/* ---------- a new campaign ---------- */
+const begin = () => {
+  C.d = {
+    v: 1,
+    story: STORY.id,
+    day: 1,
+    money: COMPANY.money,
+    next: 1,
+    done: {},
+    flags: {},
+    store: {},
+    mechs: [],
+    pilots: STORY.crew.map((name, i) => ({ id: i + 1, name, mech: null, in: false })),
+    yard: [],
+    log: [],
+    going: null,
+    result: null,
+  };
+  C.d.mechs = STORY.mechs.map(({ k, role, loan }) => mech(k, { role, ...(loan && { loan: 1 }) }));
+  C.d.mine = C.d.mechs[0].id;
+  Object.assign(C.d.pilots[0], { mech: C.d.mechs[1].id, in: true });
+  stock();
+  save();
+};
+
+/* ---------- work ---------- */
+const act = () => {
+  const open = STORY.missions.filter(m => !C.d.done[m.id]);
+  return open.length ? Math.min(...open.map(m => m.act)) : 3;
+};
+// story missions that can be taken now. One that won't wait is the only one
+const offers = () => {
+  const l = STORY.missions.filter(
+      m => !C.d.done[m.id] && (m.after || []).every(id => C.d.done[id]) && has(m.if),
+    ),
+    now = l.find(m => m.now);
+  return now ? [now] : l;
+};
+const chores = place => {
+  if (offers().some(m => m.now)) return [];
+  const all = ['sydney', 'forest', 'outback', 'mountains'];
+  return STORY.jobs.map((j, i) => {
+    // the same all day, so looking away doesn't change it
+    const at = j.here ? place : all[(C.d.day * 7 + i * 3) % 4];
+    return {
+      ...j,
+      job: true,
+      place: at,
+      kind: 'waves',
+      act: act(),
+      with: { waves: j.waves[act()].map(f => [{ f }]) },
+      weather: ['clear', 'rain', 'clear', 'fog', 'clear'][C.d.day % 5],
+      time: C.d.day % 3 === 2 ? 'night' : 'day',
+    };
+  });
+};
+const take = m => {
+  C.d.going = m;
+  C.d.told = false;
+  save();
+};
+const drop = () => {
+  C.d.going = null;
+  save();
+};
+const myMech = () => byId(C.d.mine) ?? C.d.mechs[0];
+// pilots who come along, with the mech each of them drives
+const crew = () =>
+  C.d.pilots.filter(p => p.in && byId(p.mech) && p.mech !== C.d.mine).map(p => ({ p, m: byId(p.mech) }));
+
+// into the fight
+let was = null;
+const launch = () => {
+  const { going: J } = C.d,
+    me = myMech(),
+    team = crew();
+  was ??= { weather: WANT.weather, time: WANT.time };
+  WANT.weather = J.weather || 'clear';
+  WANT.time = J.time || 'day';
+  game.plan = { kind: J.kind, with: J.with, armour: J.armour, bare: J.bare, foes: J.foes };
+  game.team = team.map(({ p, m }) => ({ k: m.k, fit: m.fit, name: p.name, m, p }));
+  HG.kind = me.k;
+  paste(me.k, me.fit);
+  setMech();
+  reset();
+  turn(true);
+  settle();
+  deploy();
+  for (const m of [game.me, ...mates.map(q => q.m)]) m.worst = null;
+  cripple(game.me, me.hp);
+  mates.forEach((q, i) => cripple(q.m, team[i].m.hp));
+};
+// the state of a mech after a fight, as shares of what each section had
+const state = m => {
+  tape(m);
+  return Object.fromEntries(
+    SEC.map(s => [s, m.alive || s !== 'CT' ? +clamp(m.worst[s], 0, 1).toFixed(3) : 0]),
+  );
+};
+// how it went, and what it earned. `how` is won, lost, or left if you walked away
+const debrief = how => {
+  const { going: J } = C.d,
+    won = how !== 'lost' && how !== 'left',
+    team = crew(),
+    R = { how, won, id: J.id, n: J.n, lines: [], mechs: [], kills: S.wrecks.length };
+  const put = (m, f, name) => {
+    if (m.loan) return;
+    const before = health(m);
+    m.hp = state(f);
+    R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive });
+  };
+  put(myMech(), game.me, 'You');
+  mates.forEach((q, i) => put(team[i].m, q.m, q.name));
+  const earn = (n, why) => {
+    if (!n) return;
+    R.lines.push([why, n]);
+    pay(n, why);
+  };
+  if (won) earn(J.pay, `${J.n}: paid in full`);
+  else if (how === 'lost') earn(Math.round(J.pay * COMPANY.half), `${J.n}: for trying`);
+  if (J.kind === 'ferries') earn(convoyThrough() * COMPANY.ferry, 'Ferries that got through');
+  if (won) {
+    const l = S.wrecks.map(w => KIND[w.kind]).filter(Boolean);
+    earn(Math.round(l.reduce((a, K) => a + K.t, 0) * COMPANY.salvage.scrap), 'Scrap from the wrecks');
+    // every enemy leaves its guns behind, but only some are worth having
+    const guns = S.wrecks.flatMap(w => Object.values(w.sl || {}).filter(x => WP[x]?.t)).map(x => 'w:' + x);
+    R.salvage = guns
+      .sort(() => Math.random() - 0.5)
+      .slice(0, COMPANY.salvage.most)
+      .sort((a, b) => price(b) - price(a));
+    R.picks = Math.min(COMPANY.salvage.picks, R.salvage.length);
+  } else if (J.fine) earn(-J.fine, 'Damage to the ship');
+  const day = C.d.day;
+  pass(J.days);
+  R.lines.push([`Wages and the bank, days ${day} to ${C.d.day}`, -costs() * J.days]);
+  if (!J.job) {
+    C.d.done[J.id] = won ? 'won' : 'lost';
+    Object.assign(
+      C.d.flags,
+      { [J.id + (won ? 'Won' : 'Lost')]: 1 },
+      J.sets?.[how] ?? (won ? J.sets?.won : null),
+    );
+    R.story = true;
+    if (J.last) C.d.over = true;
+  }
+  C.d.going = null;
+  C.d.result = R;
+  save();
+  return R;
+};
+const salvage = p => {
+  const R = C.d.result,
+    i = R.salvage.indexOf(p);
+  if (i < 0 || !R.picks) return;
+  R.salvage.splice(i, 1);
+  R.picks--;
+  C.d.store[p] = (C.d.store[p] || 0) + 1;
+  save();
+};
+// what the fight changed is put back, for the start screen
+const stand = () => {
+  game.plan = game.team = null;
+  if (was) Object.assign(WANT, was);
+  was = null;
+};
+const ending = () => STORY.endings.find(e => has(e.if));
+// the last mission once more
+const rewind = () => {
+  const last = STORY.missions.filter(m => m.last && C.d.done[m.id]);
+  for (const m of last) {
+    delete C.d.done[m.id];
+    for (const s of Object.values(m.sets || {})) for (const f in s) delete C.d.flags[f];
+  }
+  C.d.over = false;
+  C.d.result = null;
+  save();
+};
+// standard fits for the bay's own mechs are never touched: whatever the campaign borrows, it gives back
+let kept = null;
+const enter = () => {
+  if (C.on) return;
+  C.on = true;
+  kept = JSON.stringify(HG);
+};
+const leave = () => {
+  if (!C.on) return;
+  C.on = false;
+  stand();
+  const d = JSON.parse(kept);
+  for (const k in d) HG[k] = d[k];
+  kept = null;
+  setMech();
+};
+
+export {
+  C,
+  act,
+  begin,
+  bill,
+  buyMech,
+  byId,
+  chores,
+  costs,
+  crew,
+  debrief,
+  drop,
+  ending,
+  enter,
+  freshFit,
+  grounded,
+  has,
+  health,
+  launch,
+  leave,
+  load,
+  mend,
+  mending,
+  mission as storyMission,
+  myMech,
+  offers,
+  part,
+  pay,
+  price,
+  refit,
+  restore,
+  rewind,
+  salvage,
+  save,
+  sellMech,
+  sellPart,
+  stand,
+  take,
+  worth,
+};

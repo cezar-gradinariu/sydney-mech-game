@@ -1,9 +1,11 @@
 // The mech bay: turntable, exploded view, labels and weapon cards.
+import { C } from './company.js';
+import { fromBay } from './base.js';
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, sm, tmp } from './core.js';
 import { S, game } from './state.js';
 import { ACTUATOR, ENGINE, KIND, SEC, USUAL } from './balance.js';
-import { C, cam, ink, scene } from './ink.js';
+import { cam, scene } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
 import { FL, mats, mk, paint, pose, tg } from './mechs.js';
@@ -517,6 +519,8 @@ const setX = v => {
 // the next mech along, or the one before
 const swapMech = d => {
   if (B.slide) return;
+  // in a campaign you change the one you came for
+  if (C.on) return;
   const to = MINE[(MINE.indexOf(HG.kind) + d + MINE.length) % MINE.length];
   document.querySelector(`[data-mech=${to}]`).click();
 };
@@ -559,6 +563,7 @@ const closeBay = () => {
   B.root = B.m = null;
   $('labels').innerHTML = '';
   $('leads').innerHTML = '';
+  fromBay();
   toHangar();
 };
 /* leader-line labels in two columns, like a workshop drawing */
