@@ -24,9 +24,10 @@ A three.js mech game set in Sydney Harbour and three wilder places. Plain JavaSc
 - Tunable numbers go in `src/balance.js`, not in the files that use them.
 - A value changed from more than one file lives on `game` in `src/state.js`. Imported names can't be reassigned.
 - Files import each other in circles. That's fine inside functions, but code that runs while a file loads may only use files that load before it. `npm test` catches mistakes.
-- Library versions are pinned in three places that must agree: `index.html` (three), `src/physics.js` and `src/music.js`, and `package.json` for the tests.
+- Library versions are pinned in three places that must agree: `index.html` (three), `src/physics.js`, and `package.json` for the tests.
 - Anything new loaded over the network or from `assets` must also be packed by `tools/build.mjs`. Never edit or commit `sumi-mech.html`.
-- Physics, music and voices are optional. The game must still play when they fail to load.
+- Physics and voices are optional. The game must still play when they fail to load.
+- There is no music. The ambience is made in code, stays at 15–25% of the guns' loudness and keeps to low pitches, so it never covers weapons, warnings or voices.
 - Radio voices stay off until the player turns them on.
 - `src/radio-bank.js` and `assets/radio.mp3` are generated. See `tools/voice/README.md`.
 - Keep the voice credit in the game and in CREDITS.md.

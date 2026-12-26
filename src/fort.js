@@ -149,7 +149,7 @@ const startFort = () => {
   scene.add(F.home);
   guess({ p: { x: FX, z: FZ } });
   title('<span lang="ja">城攻め</span>', 'Take the flag, or leave nobody to guard it');
-  snd.gong();
+  snd.horn();
   say('ctl', 'Fortress ahead. Flatten it, or pinch their flag and bring it home.', 2, 'fort', 1, 12);
 };
 const clearFort = () => {
@@ -224,7 +224,7 @@ const fortStep = dt => {
           m.ai.lost = 99;
         }
       note('You have the flag');
-      snd.gong();
+      snd.horn();
       say('ctl', "You've got the flag! Back to the landing zone!", 3, 'flag', 30);
     }
   } else if (F.state === 'carried' && near(LZ, FORT.reach.zone)) return win('won');

@@ -53,3 +53,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-26: removing all armour leaves some.** Every section keeps the three fifths its chassis is made of, because a section with none would count as lost.
 
 **2026-12-26: the later mechs are described, not coded.** `src/chassis.js` lists the shapes of the six added after the first three, and `leg` in `KIND` makes legs longer or shorter. The first three stay in `src/mechs.js` with the enemies.
+
+**2026-12-26: ambience instead of music.** Taiko, koto and flute suited the ink but not the machines. The layers for each phase are in `AMBIENCE`, set by measuring them against the guns. It only reacts to enemies you know of, or to being hit, because a change of sound would otherwise give away a mech hidden in the leaves. It needs no library, so Tone.js is gone.

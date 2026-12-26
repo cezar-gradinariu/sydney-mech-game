@@ -29,16 +29,9 @@ const packed = {
       `import('packed:${pinata}/build/three-pinata.es.js')`,
     ],
   ],
-  'music.js': [
-    [
-      `CDN + 'tone@${version('tone')}/build/Tone.js'`,
-      `URL.createObjectURL(new Blob([TONE], { type: 'text/javascript' }))`,
-    ],
-  ],
   'radio.js': [[`fetch('assets/radio.mp3')`, `fetch(TAPE)`]],
 };
 const imports = {
-  'music.js': `import TONE from 'text:tone/build/Tone.js';\n`,
   'radio.js': `import TAPE from '../assets/radio.mp3';\n`,
 };
 
@@ -47,15 +40,7 @@ const pack = {
   setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: at(`node_modules/${three}`) }));
     b.onResolve({ filter: /^packed:/ }, a => ({ path: at(`node_modules/${a.path.slice(7)}`) }));
-    b.onResolve({ filter: /^text:/ }, a => ({
-      path: at(`node_modules/${a.path.slice(5)}`),
-      namespace: 'text',
-    }));
-    b.onLoad({ filter: /./, namespace: 'text' }, a => ({
-      contents: fs.readFileSync(a.path, 'utf8'),
-      loader: 'text',
-    }));
-    b.onLoad({ filter: /[\\/]src[\\/](physics|music|radio)\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](physics|radio)\.js$/ }, a => {
       const name = a.path.split(/[\\/]/).pop();
       const code = packed[name].reduce(
         (text, [from, to]) => swap(text, from, to, `src/${name}`),

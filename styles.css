@@ -1504,6 +1504,20 @@ h2 {
   border-color: var(--pink);
   color: var(--pink);
 }
+/* every button on the screen of a phone held upright. A second row only while paused */
+@media (max-width: 480px) {
+  #sys {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: 100vw;
+    font-size: 13px;
+    gap: 0;
+  }
+  #sys button {
+    padding: 0 4px;
+  }
+}
 /* at night, and in either sight, the marks over the scene turn to paper */
 .dark #ret {
   stroke: var(--paper);

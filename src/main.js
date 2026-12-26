@@ -19,11 +19,11 @@ import { burning, fell, leaves, light, trees, veil } from './trees.js';
 import { deckAt, ground } from './collision.js';
 import { boom } from './effects.js';
 import { falling, hitSolid, kill } from './demolition.js';
-import { ac } from './sound.js';
+import { ac, master, snd } from './sound.js';
 import './weapon-models.js';
 import { pose } from './mechs.js';
 import { BANK } from './radio-bank.js';
-import { music } from './music.js';
+import { ambience } from './ambience.js';
 import { VO, loadTape, say, setRadio, tape } from './radio.js';
 import { hurt, waterBlast } from './damage.js';
 import { fireW, msl, shotStep, shots } from './weapons.js';
@@ -112,6 +112,10 @@ window.__g = {
   get paused() {
     return game.paused;
   },
+  snd,
+  get master() {
+    return master;
+  },
   BANK,
   loadTape,
   VO,
@@ -123,8 +127,8 @@ window.__g = {
   get phy() {
     return game.physics;
   },
-  get music() {
-    return music;
+  get ambience() {
+    return ambience;
   },
   towers,
   MAP,

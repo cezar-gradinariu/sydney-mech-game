@@ -3,7 +3,6 @@ import { $, clamp, wrap } from './core.js';
 import { S, aim, game, mechs, note } from './state.js';
 import { ac, blast, master } from './sound.js';
 import { BANK } from './radio-bank.js';
-import { music } from './music.js';
 
 /* ---------- radio: Claude's voices on claude.ai, the browser's own speech anywhere else ---------- */
 const VO = { on: false, ns: null, ready: false, q: [], cur: null, cd: {}, gap: 0, hold: 0, id: 0 };
@@ -54,7 +53,6 @@ const hush = () => {
     window.speechSynthesis?.cancel();
   } catch {}
   $('radio').style.opacity = 0;
-  music?.vol();
 };
 let tape = null,
   tapeP = null,
@@ -103,7 +101,6 @@ const speak = async l => {
   $('radio').append(l.text);
   $('radio').style.opacity = 1;
   crackle();
-  music?.vol();
   let err = null;
   const wait = ms => new Promise(r => setTimeout(r, ms)),
     long = 1800 + l.text.length * 62;
@@ -140,7 +137,6 @@ const speak = async l => {
   VO.cur = null;
   VO.gap = 0.5;
   $('radio').style.opacity = 0;
-  music?.vol();
 };
 // pri 3 cuts in, 2 waits its turn, 1 is dropped if anyone is talking
 const say = (who, text, pri = 2, key = text, cd = 8, ttl = 6) => {

@@ -5,7 +5,7 @@ import { GAP, REPAIR } from './balance.js';
 import { reach } from './kit.js';
 import { cam } from './ink.js';
 import { ac, master, sound } from './sound.js';
-import { music, startMusic } from './music.js';
+import { startAmbience } from './ambience.js';
 import { dropFlares } from './counter.js';
 import { nextSight } from './weather.js';
 import { VO, hush, say } from './radio.js';
@@ -21,7 +21,7 @@ const play = () => {
   $('hud').hidden = false;
   setPause(false);
   sound();
-  startMusic();
+  startAmbience();
   grab();
 };
 const cv = $('c');
@@ -53,11 +53,9 @@ const setPause = v => {
     $('note').textContent = 'Paused. Click to carry on';
     $('note').style.opacity = 1;
     ac?.suspend();
-    music?.rest();
   } else {
     $('note').style.opacity = 0;
     ac?.resume();
-    music?.wake();
   }
 };
 const hello = () => {
@@ -249,7 +247,6 @@ const setMute = v => {
   }
   if (v && VO.cur) hush();
   if (master) master.gain.value = v ? 0 : 0.6;
-  music?.vol();
 };
 for (const b of document.querySelectorAll('.mute'))
   b.onclick = () => {

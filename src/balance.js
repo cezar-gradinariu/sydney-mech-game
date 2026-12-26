@@ -1019,10 +1019,44 @@ const RNG = {
 // the mech bay's sounds: loudness of the engines, of work far off and of your own work, how dull they
 // are (Hz), and the shortest and longest quiet between two sounds, in seconds
 const SHOP = { bed: 0.07, yard: 0.9, own: 0.4, dull: 1100, gap: [7, 20] };
+// the sound around you in the field. Loudness of it all, and how far it drops under a voice on the radio
+const AMBIENCE = {
+  loud: 0.17,
+  talk: 0.5,
+  // your own engine: standing still, and more for each m/s
+  engine: [0.045, 0.003],
+  // an enemy you know of within `near` metres makes it a fight, and it lingers for some seconds after
+  near: 450,
+  linger: 9,
+  // heat, and the share of core armour, at which things are critical
+  hot: 72,
+  core: 0.4,
+  // seconds for one layer to fade into another, roughly
+  fade: 1.4,
+  // the layers of each phase. Critical is laid over the phase you are in
+  mix: {
+    rest: { reactor: 0.35, air: 0.35 },
+    scout: { reactor: 0.5, air: 0.3, thud: 0.9, ping: 0.6, metal: 0.7 },
+    fight: { reactor: 0.3, air: 0.12, thud: 1, drone: 0.35, war: 1.2, metal: 1.1, chatter: 0.8 },
+    critical: { dread: 0.22, strain: 1.1, drone: 0.4, war: 0.7, ping: 0, chatter: 0 },
+  },
+  // seconds between strokes of the hydraulics
+  beat: { scout: 2.6, fight: 1.3 },
+  // shortest and longest quiet between two sounds of a layer, in seconds
+  gap: { ping: [8, 14], war: [2.5, 8], metal: [6, 15], chatter: [11, 26], strain: [2.5, 6] },
+  // wind for each place: pitch (Hz), how much it whistles, loudness, seconds between gusts
+  wind: {
+    sydney: [260, 0.7, 1, 13],
+    forest: [420, 0.5, 1.2, 19],
+    outback: [330, 1.6, 1.8, 11],
+    mountains: [300, 2.6, 2.4, 9],
+  },
+};
 
 export {
   ACTUATOR,
   AIM,
+  AMBIENCE,
   AMS,
   ARMOUR,
   ATTACK,
