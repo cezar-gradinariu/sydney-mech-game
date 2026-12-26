@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The music is gone. In its place is the sound of the machine: a reactor, hydraulics, wind and a soft radar on patrol; throbbing machinery, far-off guns, ringing metal and garbled radio in a fight; a groaning frame and venting steam when you are hot or badly hurt. "Ambience" turns it off
+- A ship's horn announces each wave instead of a gong, and your engine idles more quietly
+- The bay has muffled announcements now and then
+- The end screen no longer seems to claim more headshots than enemies: it says how often you hit them in the head
+- On a phone held upright, the buttons along the bottom all fit on the screen
 - Six more mechs, for nine in three classes: the Quokka (20 t), Quoll (40 t), Brolga (48 t), Wombat (65 t), Pelican (75 t) and Saltie (100 t). Each has its own shape, mounts and way of fighting, and Harbour Control knows them all by name
 - A new mech bay: a card lies over each section of the mech, together making the shape of its body, and weapons, actuators and countermeasures are dragged on, off and between them. Tapping works too, and so does the keyboard. Armour has plus and minus buttons
 - The bay is the hold of a huge transport ship, running back into the dark past other mechs asleep in their cradles. It has gantries, stairs, a crane, chains, a forklift, welding robots and a crew, under a low engine drone with now and then a sound from far off. It stays the same size, so a Bunyip fills it and a Wagtail doesn't
@@ -43,7 +48,6 @@
 - Choose how much armour each of the seven sections carries, traded against weight
 - Water no longer makes a mech nearly immune. It softens direct hits, but an explosion in it hurts everyone wading nearby and throws up a column of spray. Enemies can see you in it too
 - Waves come from a random direction each time, and later ones can split and come from two. Harbour Control has new lines to match
-- Five pieces of music, picked at random and changing as the fight goes on
 - Mute button on every screen, and an M key that works anywhere. The game remembers your choice
 - H shows the controls at any time, without pausing
 - Zoom with Z or the mouse wheel: 2× for long-range weapons, 3× for the rail cannon
@@ -59,7 +63,7 @@ Fixed: a mech leaping at a cliff could end up inside it. Enemies that lost you n
 - Git now ignores installed packages, test pictures and macOS folder files, and `npm run format` leaves the generated radio bank alone
 - GitHub checks the formatting and runs the tests on every pull request, and keeps the test pictures
 
-Fixed: after winning once, playing again never reached the win screen. The music could throw an error when the browser stalled.
+Fixed: after winning once, playing again never reached the win screen.
 
 ## 1.0.0
 

@@ -1,7 +1,7 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note } from './state.js';
-import { AIM, GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
+import { AIM, AMBIENCE, GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { lifeStep } from './life.js';
@@ -10,7 +10,7 @@ import { blaze, blots, boom, emit, fire, oil, run, smoke, soot, spray, wood } fr
 import { fallStep } from './demolition.js';
 import { hum, snd } from './sound.js';
 import { pose } from './mechs.js';
-import { musicTick } from './music.js';
+import { ambienceTick } from './ambience.js';
 import { radioTick, say } from './radio.js';
 import { counterStep } from './counter.js';
 import { struck } from './damage.js';
@@ -64,7 +64,7 @@ function step(dt) {
   if (S.mode === 'bay') {
     U.uT.value = game.time;
     bayStep(dt);
-    musicTick();
+    ambienceTick();
     return;
   }
   const playing = S.mode === 'play';
@@ -124,7 +124,7 @@ function step(dt) {
   }
   fallStep(dt);
   game.physics?.step(dt);
-  musicTick();
+  ambienceTick();
   radioTick(dt);
   // camera, then aim point, then triggers
   aimDir();
@@ -290,7 +290,8 @@ function step(dt) {
   if (game.titleTime > 0 && (game.titleTime -= dt) <= 0) $('place').style.opacity = 0;
   S.hurt *= Math.exp(-dt * 2.2);
   S.hit -= dt;
-  if (hum) hum.gain.value = game.me.off > 0 ? 0.01 : 0.09 + Math.abs(game.me.v) * 0.004;
+  if (hum)
+    hum.gain.value = game.me.off > 0 ? 0.01 : AMBIENCE.engine[0] + Math.abs(game.me.v) * AMBIENCE.engine[1];
   if (playing) hud(dt);
 }
 const finish = w => {
@@ -328,7 +329,7 @@ const finish = w => {
     if (G1.kills > bw) localStorage.setItem('sumi-mech-best', G1.kills);
   } catch {}
   $('res').textContent =
-    `${G1.kills} ${G1.kills === 1 ? 'enemy' : 'enemies'} destroyed${G1.heads ? `, with ${G1.heads} ${G1.heads === 1 ? 'headshot' : 'headshots'},` : ''} in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}${fort ? '' : `, reaching wave ${S.wave}`}. ${MAP.city ? 'The city' : 'The locals'} lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
+    `${G1.kills} ${G1.kills === 1 ? 'enemy' : 'enemies'} destroyed in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}${fort ? '' : `, reaching wave ${S.wave}`}. ${G1.heads ? `You hit them in the head ${G1.heads === 1 ? 'once' : `${G1.heads} times`}. ` : ''}${MAP.city ? 'The city' : 'The locals'} lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
   $('again').focus({ preventScroll: true });
 };
 

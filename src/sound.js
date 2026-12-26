@@ -10,9 +10,9 @@ const vol = p => {
   const d = Math.hypot((p.x ?? p.p.x) - game.pos.x, (p.z ?? p.p.z) - game.pos.z);
   return Math.exp(-d / 320);
 };
-const blast = (f0, f1, len, g, q = 0.7, ty = 'lowpass') => {
+const blast = (f0, f1, len, g, q = 0.7, ty = 'lowpass', dl = 0) => {
   if (!ac || g < 0.01 || ac.state !== 'running') return;
-  const t = ac.currentTime,
+  const t = ac.currentTime + dl,
     s = ac.createBufferSource(),
     f = ac.createBiquadFilter(),
     a = ac.createGain();
@@ -141,10 +141,16 @@ const snd = {
     tone('triangle', 880, 860, 0.3, 0.2, 0.09);
   },
   lock: () => tone('triangle', 990, 990, 0.09, 0.16),
-  gong: () => {
-    tone('sine', 196, 190, 2.2, 0.35);
-    tone('sine', 523, 515, 1.4, 0.12);
-  },
+  // a warning horn on a big ship: low, and twice
+  horn: () =>
+    ac &&
+    through(lowpass(620, master), () => {
+      for (const at of [0, 0.75]) {
+        tone('sawtooth', 87, 84, at ? 1.7 : 0.6, 0.26, at);
+        tone('sawtooth', 130.5, 126, at ? 1.5 : 0.55, 0.14, at);
+        tone('sine', 43.5, 42, at ? 1.7 : 0.6, 0.24, at);
+      }
+    }),
 };
 function sound() {
   if (ac) {
@@ -225,13 +231,19 @@ const drift = (param, d, secs) => {
   o.connect(g);
   o.start();
 };
-const makeRoom = () => {
-  const out = gain(0, master);
-  // the echo of a steel hall: four seconds, and darker as it dies
+// the echo of a steel hall: four seconds, and darker as it dies
+let ir = null;
+const echo = to => {
+  const c = ac.createConvolver();
+  c.buffer = ir ??= steel();
+  c.connect(to);
+  return c;
+};
+const steel = () => {
   const len = 4 * ac.sampleRate,
-    ir = ac.createBuffer(2, len, ac.sampleRate);
+    b = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) {
-    const d = ir.getChannelData(c);
+    const d = b.getChannelData(c);
     let y = 0;
     for (let i = 0; i < len; i++) {
       const k = i / len;
@@ -239,9 +251,11 @@ const makeRoom = () => {
       d[i] = y * (1 - k) ** 3;
     }
   }
-  const echo = ac.createConvolver();
-  echo.buffer = ir;
-  echo.connect(out);
+  return b;
+};
+const makeRoom = () => {
+  const out = gain(0, master),
+    hall = echo(out);
   // the bed: air and engines. Lengths and swells never line up, so no loop shows
   const bed = gain(SHOP.bed, out);
   for (const [secs, f, v, swell] of [
@@ -270,9 +284,9 @@ const makeRoom = () => {
   }
   // the yard is far off, so mostly echo. Your own work is close, with a little
   const yard = lowpass(SHOP.dull, gain(SHOP.yard * 0.35, out));
-  yard.connect(gain(SHOP.yard, echo));
+  yard.connect(gain(SHOP.yard, hall));
   const own = lowpass(SHOP.dull * 2.5, gain(SHOP.own, out));
-  own.connect(gain(SHOP.own * 0.3, echo));
+  own.connect(gain(SHOP.own * 0.3, hall));
   return { out, yard, own };
 };
 // the hold's air, on or off. The mech's own reactor is quiet there
@@ -301,6 +315,33 @@ const later = (n, gap, f) => {
   for (let i = 0; i < n; i++) wait(i * gap * (1 + (Math.random() - 0.5) * 0.25), f);
 };
 const any = (a, b) => a + Math.random() * (b - a);
+// a voice too muffled to make out: a buzz through two moving resonances, one jump to a syllable
+const babble = (len, g, dl = 0) => {
+  if (!ac || ac.state !== 'running') return;
+  const o = ac.createOscillator(),
+    a = gain(0, bus || master),
+    mouth = [ac.createBiquadFilter(), ac.createBiquadFilter()],
+    from = ac.currentTime + dl,
+    pitch = any(95, 125);
+  o.type = 'sawtooth';
+  for (const m of mouth) {
+    m.type = 'bandpass';
+    m.Q.value = 5;
+    o.connect(m).connect(a);
+  }
+  for (let t = from; t < from + len;) {
+    const s = any(0.09, 0.2);
+    o.frequency.setTargetAtTime(pitch * any(0.88, 1.15), t, 0.03);
+    mouth[0].frequency.setTargetAtTime(any(300, 700), t, 0.02);
+    mouth[1].frequency.setTargetAtTime(any(850, 1500), t, 0.02);
+    // a breath now and then
+    a.gain.setTargetAtTime(Math.random() < 0.14 ? 0 : g * any(0.6, 1), t, 0.015);
+    a.gain.setTargetAtTime(0, t + s * 0.7, 0.02);
+    t += s;
+  }
+  o.start(from);
+  o.stop(from + len + 0.2);
+};
 const noise = {
   // a rattle gun: quick knocks, then the bolt bites
   wrench: v => {
@@ -357,6 +398,12 @@ const noise = {
       50,
       () => Math.random() < 0.7 && blast(any(2500, 4500), 1800, 0.04, any(0.03, 0.12) * v, 1, 'bandpass'),
     ),
+  // an announcement for somebody else, decks away
+  pa: v => {
+    tone('triangle', 392, 390, 0.7, 0.12 * v);
+    tone('triangle', 311, 309, 1, 0.12 * v, 0.4);
+    babble(any(2, 4.5), 0.5 * v, 1.4);
+  },
   beep: v => later(3, 1100, () => tone('sine', 880, 880, 0.3, 0.05 * v)),
 };
 /* the yard: one sound at a time, long gaps, and nothing heard twice in a row.
@@ -393,4 +440,24 @@ const shop = {
     }),
 };
 
-export { ac, blast, hiss, hum, master, roomTone, shop, snd, sound };
+export {
+  ac,
+  any,
+  babble,
+  blast,
+  drift,
+  echo,
+  gain,
+  hiss,
+  hum,
+  lowpass,
+  master,
+  noise,
+  roomTone,
+  rumble,
+  shop,
+  snd,
+  sound,
+  through,
+  tone,
+};

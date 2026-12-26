@@ -15,7 +15,7 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 
 ### While changing the code
 
-`npm start`, then open http://localhost:8080. Reloading shows your changes with no build. You need to be online: three.js, the physics and the music load from jsDelivr. Opening `index.html` straight from the folder won't work, because browsers don't load module files from disk.
+`npm start`, then open http://localhost:8080. Reloading shows your changes with no build. You need to be online: three.js and the physics load from jsDelivr. Opening `index.html` straight from the folder won't work, because browsers don't load module files from disk.
 
 ## Where things are
 
@@ -42,7 +42,7 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 | The start screen's choices                                               | `src/brief.js`                                                                                       |
 | The ink look                                                             | `src/ink.js`                                                                                         |
 | Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
-| Music, effects, radio                                                    | `src/score.js` (the pieces), `src/music.js`, `src/sound.js`, `src/radio.js`                          |
+| Ambience, effects, radio                                                  | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                          |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |
 | Packing it all into one file                                             | `tools/build.mjs`                                                                                    |
 

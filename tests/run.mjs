@@ -14,7 +14,6 @@ const libs = {
   'three.module.min.js': 'three/build/three.module.min.js',
   'rapier.mjs': '@dimforge/rapier3d-compat/rapier.mjs',
   'three-pinata.es.js': '@dgreenheck/three-pinata/build/three-pinata.es.js',
-  'Tone.js': 'tone/build/Tone.js',
 };
 
 // an autopilot with perfect aim, added to every page
@@ -994,43 +993,119 @@ const bayAndFights = async () => {
   check('no errors on the page', !errors.length, errors.join(' | '));
 };
 
-const music = async () => {
-  // a busy page makes beats arrive late and in a bunch, which must not upset the music
-  const stall = await open();
-  await stall.page.click('#go');
-  await stall.page.waitForFunction("__g.music && __g.music.T0.state === 'started'", null, { timeout: 30000 });
-  // the busiest score: calm music has too few beats to collide
-  await stall.page.evaluate(() => (__g.music.want = 2));
-  await stall.page.waitForFunction('__g.music.level() === 2', null, { timeout: 30000 });
-  const pieces = await stall.page.evaluate(async () => {
-    const heard = [__g.music.piece()];
-    for (let i = 0; i < 4; i++) {
-      __g.music.turn = true;
-      for (let n = 0; n < 500 && __g.music.turn; n++) await new Promise(r => setTimeout(r, 50));
-      heard.push(__g.music.piece());
+const ambience = async () => {
+  const { page, errors } = await open();
+  await page.click('#go');
+  await page.waitForFunction("__g.ac?.state === 'running' && __g.ambience");
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      A = g.ambience,
+      rest = ms => new Promise(r => setTimeout(r, ms)),
+      layers = () =>
+        Object.keys(A.mix)
+          .filter(k => A.mix[k])
+          .sort()
+          .join(' '),
+      state = () => `${A.phase}${A.critical ? ' critical' : ''}: ${layers()}`,
+      out = {};
+    // nobody about, then under fire, then too hot, then in the clear again
+    g.S.next = 1e9;
+    g.step(0.03);
+    out.scout = state();
+    g.S.hurt = 1;
+    g.step(0.03);
+    out.fight = state();
+    g.me.heat = 90;
+    g.step(0.03);
+    out.critical = state();
+    g.me.heat = 0;
+    for (let i = 0; i < 400; i++) g.step(0.03);
+    out.after = state();
+    // an enemy nobody has seen must not be given away
+    g.send('magpie', g.me.p.x + 200, g.me.p.z, 1);
+    const foe = g.mechs[1];
+    foe.track = 0;
+    out.unseen = g.known(foe);
+    foe.track = 5;
+    g.step(0.03);
+    out.seen = A.phase;
+    foe.alive = false;
+    g.mechs.length = 1;
+
+    // how loud it is beside the guns, in the middle of a fight
+    const meter = g.ac.createAnalyser(),
+      wave = new Float32Array((meter.fftSize = 8192));
+    const level = () => {
+      meter.getFloatTimeDomainData(wave);
+      return Math.sqrt(wave.reduce((a, v) => a + v * v, 0) / wave.length);
+    };
+    A.out.connect(meter);
+    const heard = [];
+    for (let i = 0; i < 100; i++) {
+      g.S.hurt = 1;
+      g.step(0.03);
+      await rest(100);
+      if (i > 20) heard.push(level());
     }
-    return heard;
-  });
-  check(
-    'the music changes, never to the same piece',
-    pieces.every((p, i) => !i || p !== pieces[i - 1]),
-    pieces.join(', '),
-  );
-  const beats = await stall.page.evaluate(async () => {
-    const ctx = __g.music.N.getContext(),
-      from = ctx.currentTime;
-    for (let i = 0; i < 8; i++) {
+    A.out.disconnect(meter);
+    // the guns alone, without the ambience
+    document.getElementById('amb').click();
+    g.step(0.03);
+    await rest(2500);
+    A.out.connect(meter);
+    out.off = level();
+    A.out.disconnect(meter);
+    g.master.connect(meter);
+    let guns = 0;
+    for (const k of ['gun', 'flak', 'zap']) {
+      let top = 0;
+      g.snd[k](g.me);
+      for (let i = 0; i < 20; i++) {
+        await rest(30);
+        top = Math.max(top, level());
+      }
+      guns += top / 3;
+      await rest(900);
+    }
+    g.master.disconnect(meter);
+    document.getElementById('amb').click();
+    out.share = Math.sqrt(heard.reduce((a, v) => a + v * v, 0) / heard.length) / guns;
+
+    // a page that stalls: nothing piles up
+    const from = g.ac.currentTime;
+    for (let i = 0; i < 5; i++) {
       const end = performance.now() + 700;
       while (performance.now() < end);
-      await new Promise(r => setTimeout(r, 60));
+      g.step(0.03);
+      await rest(60);
     }
-    return ctx.currentTime - from;
+    out.ran = g.ac.currentTime - from;
+    g.step(0.03);
+    // every layer now playing waits for a moment still to come
+    out.ahead = Object.keys(A.next).every(k => !A.mix[k] || A.next[k] > g.ac.currentTime);
+    g.openBay();
+    g.step(0.03);
+    out.bay = A.phase;
+    g.closeBay();
+    return out;
   });
   check(
-    'music survives a stalling page',
-    beats > 1 && !stall.errors.length,
-    stall.errors[0] || `${beats.toFixed(1)} s of music`,
+    'the ambience follows the fight',
+    r.scout === 'scout: air metal ping reactor thud' &&
+      r.fight === 'fight: air chatter drone metal reactor thud war' &&
+      r.critical === 'fight critical: air dread drone metal reactor strain thud war' &&
+      r.after === r.scout &&
+      !r.unseen &&
+      r.seen === 'fight' &&
+      r.bay === 'bay',
+    JSON.stringify(r),
   );
+  check(
+    'the ambience stays under the guns, and can be turned off',
+    r.share > 0.1 && r.share < 0.35 && r.off < 0.001,
+    `${Math.round(r.share * 100)}% of the guns`,
+  );
+  check('the ambience survives a stalling page', r.ran > 1 && r.ahead && !errors.length, errors.join(' | '));
 };
 
 const fullGame = async () => {
@@ -1135,7 +1210,7 @@ const bare = async () => {
     for (let i = 0; i < 150; i++) g.step(0.03);
     return !g.phy && g.S.mode === 'play';
   });
-  check('still plays without physics or music', plain && !bare.errors.length, bare.errors.join(' | '));
+  check('still plays without physics', plain && !bare.errors.length, bare.errors.join(' | '));
 };
 
 const single = async () => {
@@ -1143,9 +1218,7 @@ const single = async () => {
   const single = await open({ url: (await build()).href, offline: true });
   await single.page.waitForFunction('__g.phy', null, { timeout: 60000 });
   await single.page.click('#go');
-  await single.page.waitForFunction("__g.music && __g.music.T0.state === 'started'", null, {
-    timeout: 30000,
-  });
+  await single.page.waitForFunction("__g.ambience && __g.ac.state === 'running'", null, { timeout: 30000 });
   const alone = await single.page.evaluate(async () => {
     const g = __g;
     await g.loadTape();
@@ -1336,10 +1409,13 @@ const combat = async () => {
     const tower = g.S.fort.parts.find(s => s.gun);
     g.kill(tower);
     out.gun = tower.gun.alive;
+    // several hits on one head are not several enemies
+    g.G1.heads = 16;
     const parts = g.S.fort.parts.length;
     for (const m of g.mechs) if (m !== g.me && m.alive) g.hurt(m, 'CT', 1e6);
     for (let i = 0; i < 120; i++) g.step(0.033);
     out.end = `${g.S.mode}: ${document.getElementById('et').textContent}`;
+    out.res = document.getElementById('res').textContent;
     document.getElementById('again').click();
     for (let i = 0; i < 5; i++) g.step(0.033);
     out.rebuilt =
@@ -1350,6 +1426,11 @@ const combat = async () => {
     'headshots hurt more and earn a skull',
     r.head > r.core * 1.4 && r.coreSkulls === 0 && r.headSkulls === 1,
     `core ${r.core}, head ${r.head}`,
+  );
+  check(
+    'the end screen counts hits to the head apart from enemies',
+    /destroyed in \d/.test(r.res) && r.res.includes('You hit them in the head 16 times.'),
+    r.res,
   );
   const odd = Object.entries(r.stand).filter(
     ([, [role, range, d]]) =>
@@ -1733,7 +1814,7 @@ const parts = {
   bayAndFights,
   light: later(['quokka', 'quoll', 'brolga']),
   heavy: later(['wombat', 'pelican', 'saltie']),
-  music,
+  ambience,
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

@@ -1025,7 +1025,7 @@ const workshop = (dt, t, { yaw, height, moving }) => {
   }
   if ((noise -= dt) < 0) {
     noise = between(5, 25);
-    shop.far(pick(['door', 'groan', 'air', 'door', 'groan', 'clank']));
+    shop.far(pick(['door', 'groan', 'air', 'pa', 'door', 'groan', 'air', 'clank', 'pa']));
   }
 };
 

@@ -5,7 +5,6 @@ import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
 import { free, mk, pose } from './mechs.js';
-import { music } from './music.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
 import { guess } from './contacts.js';
@@ -115,8 +114,7 @@ const startWave = () => {
     `<span lang="ja">${from.map(i => COMPASS[i][1]).join('と')}より敵襲</span>`,
     `Wave ${S.wave}: from the ${S.from.join(' and the ')}`,
   );
-  if (music && S.wave > 1) music.turn = true;
-  snd.gong();
+  snd.horn();
   say('ctl', S.wave <= WAVES.length ? w.call : 'More of them. Here we go again.', 2, 'wave', 1, 12);
   say(
     'ctl',
