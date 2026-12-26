@@ -1357,6 +1357,13 @@ h2 {
   top: 0;
   margin: -14px 0 0 -14px;
 }
+/* words over the world need a pale edge, whatever is behind them */
+#place,
+#note {
+  text-shadow:
+    0 0 4px #f5f5f4,
+    0 0 9px #f5f5f4;
+}
 #place {
   left: 50%;
   top: 21%;

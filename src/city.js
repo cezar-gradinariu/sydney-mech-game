@@ -3,12 +3,12 @@ import * as T from 'three';
 import { V, rnd, sm } from './core.js';
 import { MAP } from './maps.js';
 import { BA, BB, G, H, LANDS, hill, ll, park, sd, segD } from './geography.js';
-import { C, GREY, GRN, OCHRE, PINK, ink } from './ink.js';
-import { boxG, inst, mesh, solid, solids, surf } from './geometry.js';
+import { C, GRN, PINK, TINT, ink } from './ink.js';
+import { boxG, inst, mesh, paint, solid, solids, surf } from './geometry.js';
 
 /* ---------- land ---------- */
 if (MAP.city) {
-  const mLand = ink({ mode: 3, c: GREY, id: 0.3, ink: 0.12 });
+  const mLand = ink({ mode: 3, c: C(TINT.ground), id: 0.3, ink: 0.12 });
   for (const P of LANDS) {
     const s = new T.Shape(P.map(([x, z]) => new T.Vector2(x, -z)));
     const g = new T.ExtrudeGeometry(s, { depth: 6, bevelEnabled: false });
@@ -106,9 +106,26 @@ if (MAP.city) {
     Object.assign(solids.at(-1), { ref: houses.length - 1, h, kind: 'h' });
   }
 }
-const mTow = ink({ mode: 1, c: C('#4a4a4a'), id: 0.7, lo: 0.12, hi: 0.62, ink: 0.42, mist: 95 });
-const TW = inst(boxG, mTow, towers),
-  CR = inst(boxG, mTow, crowns);
+// concrete, sandstone, blue and green glass, and brick
+const TOWER = ['#8d8a86', '#b59668', '#4f7f9e', '#5d8f94', '#a0614a', '#6f7f93', '#c2b49c'].map(C),
+  towerCol = i => TOWER[(i * 3 + ((i / 5) | 0)) % TOWER.length],
+  ROOF = C('#b5583a'),
+  WALL = ['#efe6d4', '#e9d3ae', '#d9c3b0', '#c7d3d8', '#f2efe9', '#d8b59a'].map(C);
+const mTow = ink({ mode: 1, c: C('#ffffff'), id: 0.7, lo: 0.12, hi: 0.62, ink: 0.42, mist: 95 });
+const TW = inst(
+    boxG,
+    mTow,
+    towers,
+    towers.map((_, i) => towerCol(i)),
+  ),
+  crownOf = [];
+solids.forEach(s => s.cr != null && (crownOf[s.cr] = towerCol(s.ref)));
+const CR = inst(
+  boxG,
+  mTow,
+  crowns,
+  crowns.map((_, i) => crownOf[i] || TOWER[0]),
+);
 const hg = (() => {
   const s = new T.Shape(
     [
@@ -125,17 +142,17 @@ const hg = (() => {
   g.translate(0, 0, -0.5);
   return g;
 })();
+// walls keep the house's own colour, and the roof is tiles
+const PLAIN = C('#ffffff'),
+  homeG = paint(hg.clone(), (x, y) => (y > 1.01 || Math.abs(x) > 0.51 ? ROOF : PLAIN));
 const HS = inst(
-  hg,
-  ink({ c: C('#ffffff'), id: 0.65, lo: 0.28, hi: 0.75, ink: 0.3 }),
+  homeG,
+  ink({ c: C('#ffffff'), vc: 1, id: 0.65, lo: 0.4, hi: 0.85, ink: 0.3 }),
   houses,
-  houses.map(() => {
-    const r = rnd();
-    return r < 0.07 ? C('#e79ab1') : r < 0.17 ? C('#7d9a82') : r < 0.33 ? OCHRE : C('#777777');
-  }),
+  houses.map(() => WALL[(rnd() * WALL.length) | 0]),
 );
 const mStone = ink({ c: C('#7a7a7a'), id: 0.8, lo: 0.18, hi: 0.6, ink: 0.25 }),
-  mSand = ink({ c: OCHRE, id: 0.8, lo: 0.2, hi: 0.66, ink: 0.25 }),
+  mSand = ink({ c: C('#c79a5c'), id: 0.8, lo: 0.2, hi: 0.66, ink: 0.25 }),
   mInk = ink({ c: C('#262626'), id: 0.95, lo: 0.62, hi: 0.95, ink: 0.4 }),
   mGreen = ink({ c: GRN, id: 0.5, lo: 0.55, hi: 0.95, ink: 0.25 }),
   mWhite = ink({ c: C('#c9c9c9'), id: 0.4, lo: 0.05, hi: 0.6, ink: 0.14 }),
@@ -168,4 +185,24 @@ if (MAP.city) {
   }
 }
 
-export { CR, HS, TW, crowns, hg, houses, mDark, mGreen, mInk, mPink, mSand, mStone, mWhite, nearB, towers };
+export {
+  CR,
+  HS,
+  ROOF,
+  TOWER,
+  WALL,
+  towerCol,
+  TW,
+  crowns,
+  hg,
+  houses,
+  mDark,
+  mGreen,
+  mInk,
+  mPink,
+  mSand,
+  mStone,
+  mWhite,
+  nearB,
+  towers,
+};

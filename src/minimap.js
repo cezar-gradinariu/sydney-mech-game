@@ -1,5 +1,6 @@
 // The map in the corner: square, north up, with you in the middle and a compass round the edge.
-import { $, clamp } from './core.js';
+import { $, clamp, lerp } from './core.js';
+import { TINT } from './ink.js';
 import { RADAR } from './balance.js';
 import { S, aim, game } from './state.js';
 import { MAP } from './maps.js';
@@ -18,15 +19,22 @@ const HALF = MAP.edge * 1.2,
   K = N / (HALF * 2),
   X = x => (x - MID[0] + HALF) * K,
   Y = z => (z - MID[1] + HALF) * K;
+// the colours of the place, paler, so the marks on top stand out
+const dots = (c, k) => [1, 3, 5].map(i => lerp(parseInt(c.slice(i, i + 2), 16), 255, k)),
+  pale = (c, k) => `rgb(${dots(c, k).map(Math.round)})`;
 const land = document.createElement('canvas');
 land.width = land.height = N;
 {
   const c = land.getContext('2d');
-  c.fillStyle = '#e4ebf0';
+  c.fillStyle = pale(TINT.deep, 0.45);
   c.fillRect(0, 0, N, N);
   if (!MAP.city) {
     // land lit from the north-west, with water, mud and green washed in
-    const im = c.getImageData(0, 0, N, N);
+    const im = c.getImageData(0, 0, N, N),
+      WATER = dots(TINT.deep, 0.35),
+      SOFT = dots(TINT.mud, 0.3),
+      GRASS = dots(TINT.grass, 0.35),
+      BARE = dots(TINT.ground, 0.4);
     for (let j = 0; j < N; j++)
       for (let i = 0; i < N; i++) {
         const k = (j * N + i) * 4,
@@ -35,16 +43,14 @@ land.width = land.height = N;
           wet = sd(x, z) < 0,
           q = wet ? 0 : clamp((terrain(x + 12, z + 12) - terrain(x - 12, z - 12)) * 5, -70, 40),
           base = wet
-            ? [168, 190, 208]
+            ? WATER
             : MAP.snow && terrain(x, z) > MAP.snow
               ? [244, 244, 244]
               : mud(x, z) > 0.5
-                ? [176, 156, 128]
+                ? SOFT
                 : park(x, z) > 0.55
-                  ? [160, 184, 166]
-                  : MAP.id === 'outback'
-                    ? [226, 204, 160]
-                    : [205, 210, 204];
+                  ? GRASS
+                  : BARE;
         for (let n = 0; n < 3; n++) im.data[k + n] = clamp(base[n] + q, 0, 255);
       }
     c.putImageData(im, 0, 0);
@@ -61,15 +67,15 @@ land.width = land.height = N;
         c.fill();
       }
     };
-    wash(LANDS, '#cfcfcf');
-    wash(GREEN, '#8fae96');
+    wash(LANDS, pale(TINT.sand, 0.3));
+    wash(GREEN, pale(TINT.grass, 0.3));
     c.strokeStyle = '#222';
     c.lineWidth = 2;
     for (const p of LANDS) {
       path(p);
       c.stroke();
     }
-    c.fillStyle = '#9a9a9a';
+    c.fillStyle = '#8d8a86';
     for (const t of towers) {
       c.save();
       c.translate(X(t[0]), Y(t[2]));

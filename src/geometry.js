@@ -84,4 +84,4 @@ const paint = (g, f) => {
   return g;
 };
 
-export { beams, block, boxG, inst, mesh, solid, solids, surf };
+export { beams, block, boxG, inst, mesh, paint, solid, solids, surf };

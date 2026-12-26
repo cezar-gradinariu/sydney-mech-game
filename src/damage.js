@@ -5,7 +5,7 @@ import { $, R1, V, clamp } from './core.js';
 import { G1, S, foes, game, mechs, note, ours } from './state.js';
 import { HEAD, MOD, SEC, WATER, WAVES, WP } from './balance.js';
 import { scene } from './ink.js';
-import { boom, inWater } from './effects.js';
+import { STEEL, boom, fling, inWater } from './effects.js';
 import { snd } from './sound.js';
 import { NUM, hush, say } from './radio.js';
 import { squadLoss } from './squad.js';
@@ -123,6 +123,8 @@ const hurt = (m, sec, d, by, head) => {
       : [];
   const w = m.hs.find(h => h.sec === sec).w;
   boom(w, sec === 'CT' ? 3 : 1.8);
+  // scrap flies off, some of it burning, and stays where it lands
+  fling(w, sec === 'CT' ? 34 : 14, 17, 0.42 * m.K.sc, STEEL, 0.35);
   snd.boom(m.p, 1);
   if (sec === 'LA' || sec === 'RA') shed(m, sec);
   if (sec === 'LT') {

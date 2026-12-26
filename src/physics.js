@@ -6,7 +6,7 @@ import { MASONRY, RUBBLE } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
-import { houses, towers } from './city.js';
+import { ROOF, TOWER, WALL, houses, towerCol, towers } from './city.js';
 import { near, terrain } from './collision.js';
 import { chip, emit, smoke, splash } from './effects.js';
 import { hitSolid } from './demolition.js';
@@ -58,10 +58,13 @@ import { hurt } from './damage.js';
     G_CH = 0x0002ffff,
     G_ME = 0x00040002;
   // break a few blocks once, then stretch the pieces to fit whatever falls
-  const outM = ink({ mode: 1, c: C('#4a4a4a'), id: 0.7, lo: 0.2, hi: 0.66, ink: 0.42, flat: 1, local: 1 }),
-    inM = FL('#2a2a2a', 0.95, 0.4, 0.8, 0.45),
-    hoM = FL('#8f8f8f', 0.6, 0.3, 0.8, 0.3),
-    hoP = FL('#e79ab1', 0.6, 0.45, 0.9, 0.2);
+  const front = c => ink({ mode: 1, c, id: 0.7, lo: 0.2, hi: 0.66, ink: 0.42, flat: 1, local: 1 }),
+    outM = front(C('#8d8577')),
+    // the pieces of a tower match the tower
+    fronts = new Map(TOWER.map(c => [c, front(c)])),
+    inM = FL('#6b625a', 0.95, 0.4, 0.8, 0.45),
+    hoM = ink({ c: WALL[1], id: 0.6, lo: 0.3, hi: 0.8, ink: 0.3, flat: 1 }),
+    hoP = ink({ c: ROOF, id: 0.6, lo: 0.45, hi: 0.9, ink: 0.2, flat: 1 });
   const cut = (w, h, d, n, seed) => {
     const m = new PN.DestructibleMesh(new T.BoxGeometry(w, h, d), outM, inM);
     const f = m.fracture(
@@ -227,7 +230,7 @@ import { hurt } from './damage.js';
         rot,
         { x: dir.x * k + R1() * 3, y: -Math.random() * 5, z: dir.z * k + R1() * 3 },
         { x: ax.x * om + R1() * 0.2, y: R1() * 0.2, z: ax.z * om + R1() * 0.2 },
-        [outM, inM],
+        [s.box ? outM : fronts.get(towerCol(s.ref)), inM],
       );
     }
     return base;
@@ -236,9 +239,9 @@ import { hurt } from './damage.js';
     if (chunks.length > most() * 0.85 || Math.hypot(s.x - game.pos.x, s.z - game.pos.z) > 260) return;
     const e = houses[s.ref],
       tp = pick('house');
+    let i = 0;
     q0.setFromAxisAngle(up, e[6] || 0);
-    const rot = q0.clone(),
-      pk = s.ref % 7 === 0 ? hoP : hoM;
+    const rot = q0.clone();
     for (const q of tp.f) {
       const sx = e[3] / tp.w,
         sy = (e[4] * 1.3) / tp.h,
@@ -259,7 +262,7 @@ import { hurt } from './damage.js';
         rot,
         { x: (dx / l) * 11 + R1() * 4, y: 5 + Math.random() * 7, z: (dz / l) * 11 + R1() * 4 },
         { x: R1() * 2, y: R1() * 2, z: R1() * 2 },
-        [pk, inM],
+        [i++ % 5 < 2 ? hoP : hoM, inM],
       );
       if (c) c.small = true;
     }

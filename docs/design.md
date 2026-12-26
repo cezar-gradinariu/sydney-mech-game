@@ -53,7 +53,9 @@ The place reacts to the fight. Birds, traffic and people leave at the first shot
 
 ## Look
 
-Wash ink on paper: black, grey and white first. Colour is an accent, and each one has a job (see `CLAUDE.md`).
+Ink and watercolour on paper. Each place has the colours it would have on a clear late afternoon, and a few colours are kept for telling friend from enemy (see `CLAUDE.md`).
+
+Explosions are made of many small pieces, and the ground remembers them: craters, burnt earth, clods and scrap show where the fighting was.
 
 ## Never
 

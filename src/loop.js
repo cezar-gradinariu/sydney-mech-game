@@ -6,7 +6,23 @@ import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { lifeStep } from './life.js';
 import { cast, terrain } from './collision.js';
-import { blaze, blots, boom, emit, fire, oil, run, smoke, soot, spray, trail, wood } from './effects.js';
+import { craterStep } from './craters.js';
+import {
+  clods,
+  sparks,
+  blaze,
+  blots,
+  boom,
+  emit,
+  fire,
+  oil,
+  run,
+  smoke,
+  soot,
+  spray,
+  trail,
+  wood,
+} from './effects.js';
 import { fallStep } from './demolition.js';
 import { hum, snd } from './sound.js';
 import { pose } from './mechs.js';
@@ -117,7 +133,7 @@ function step(dt) {
       if (Math.random() < dt * 9)
         boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
     } else if (!m.alive && m !== game.me && Math.random() < dt * 2.5)
-      emit(smoke, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
+      emit(soot, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
     if (m.alive) {
       pose(m, dt);
       wear(m, dt);
@@ -273,6 +289,10 @@ function step(dt) {
   run(smoke, dt);
   run(trail, dt);
   run(blots, dt);
+  run(sparks, dt);
+  run(clods, dt);
+  craterStep(dt);
+  U.uBlast.value.w *= Math.exp(-dt * 7);
   run(spray, dt);
   run(soot, dt);
   run(oil, dt);

@@ -1067,6 +1067,11 @@ const LIFE = {
   ferryFlee: 24,
   sailFlee: 11,
 };
+/* ---------- explosions ---------- */
+// crater: metres across the bowl, halved, for a missile; bigger blasts dig wider, up to `widest`. craters: how many
+// stay, and for how many seconds each smokes. bits: how many pieces of earth and scrap can lie about, and for how
+// long. rough: share of the usual smoke and sparks on a device that is struggling
+const BLAST = { crater: 3.3, widest: 11, craters: 140, smoulder: 14, bits: 900, lie: 45, rough: 0.5 };
 /* ---------- wear ---------- */
 // share of armour left when a section starts to leak, smoke and burn, and the heat that makes a mech steam.
 // The rest is how much of each, a second, and how many stains there can be and how long they last
@@ -1158,6 +1163,7 @@ const AMBIENCE = {
 };
 
 export {
+  BLAST,
   TRAIL,
   BLIND,
   ACTUATOR,
