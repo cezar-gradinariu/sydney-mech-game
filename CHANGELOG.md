@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Git now ignores installed packages, test pictures and macOS folder files, and `npm run format` leaves the generated radio bank alone
+- GitHub checks the formatting and runs the tests on every pull request, and keeps the test pictures
 
 ## 1.0.0
 
