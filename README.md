@@ -41,6 +41,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Flares and anti-missile lasers                                           | `src/counter.js`                                                                                     |
 | Explosions, smoke, sparks and flying debris | `src/effects.js`, `BLAST` in `src/balance.js` |
 | Craters and burnt ground | `src/craters.js` |
+| Bridges and fuel tanks: shapes and places, and what happens to them | `SPAN`, `FUEL` and `PLACE` in `src/balance.js`, `src/works.js`, `src/hazards.js` |
 | The colours of each place | `TINT` in `src/ink.js` |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
 | The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The ground matters. Big craters throw up a ring of earth that stops shots at your legs, and that you can walk over
+- Fuel tanks, white with a pink band, stand about in every place. Shoot one and it blows up, sets off the ones beside it, and hurts everybody near, whichever side they are on
+- Timber bridges cross the rivers in the forest and the mountains. They carry 60 tonnes, creak when there is more, and drop. They can be shot down too, on top of somebody, and so can the deck of the Harbour Bridge
+- The map shows bridges and fuel
+- Fixed: outside the city, boulders and landmarks let shots and mechs straight through
 - Two giants to hunt, as missions of their own: the Thorny Devil, a fortress on six legs, and the Flying Fox, a gunship. Their hulls shrug off most shots until you have broken enough guns, legs or engines away, and every part you break changes how they fight and patches up your side a little. Each has a weak spot: the Devil's vents and the Fox's cockpit
 - The Devil's rail gun glows and draws a line to where it will hit before it fires, and it rears up before it stamps: jump, or keep away. The Fox drops bombs once it has lost a weapon, and falls out of the sky without its engines
 - Orders for the squad, on keys 1 to 5 or a button on touch screens: with me, hold here, attack my target, fall back, spread out. Green rings on the map show where they were told to stand

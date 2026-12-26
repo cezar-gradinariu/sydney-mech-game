@@ -8,6 +8,7 @@ import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
 import { hint } from './contacts.js';
 import { fortMap } from './fort.js';
+import { spans, tanks } from './works.js';
 import { mates } from './squad.js';
 
 /* ---------- the land, drawn once ---------- */
@@ -209,6 +210,33 @@ const paintMap = (seen, lost) => {
   const inner = C - BAND - 12,
     cx = x => C + clamp((x - px) * Z, -inner, inner),
     cy = z => C + clamp((z - pz) * Z, -inner, inner);
+  // bridges, with gaps where they are down, and fuel
+  mc.lineCap = 'butt';
+  for (const b of spans)
+    for (const [colour, more] of [
+      ['#222', 0],
+      ['#d8c8a8', 3],
+    ]) {
+      mc.strokeStyle = colour;
+      mc.lineWidth = Math.max(4, b.half * 2 * Z) - more;
+      mc.beginPath();
+      for (const k of b.secs) {
+        if (k.dead) continue;
+        mc.moveTo(at(b.at[0] + b.dir[0] * k.s0), to(b.at[1] + b.dir[1] * k.s0));
+        mc.lineTo(at(b.at[0] + b.dir[0] * k.s1), to(b.at[1] + b.dir[1] * k.s1));
+      }
+      mc.stroke();
+    }
+  mc.fillStyle = '#d9d4c8';
+  mc.strokeStyle = '#222';
+  mc.lineWidth = 2;
+  for (const t of tanks) {
+    if (t.s.dead || Math.abs(t.x - px) > RADAR.range || Math.abs(t.z - pz) > RADAR.range) continue;
+    mc.beginPath();
+    mc.arc(at(t.x), to(t.z), 5, 0, 7);
+    mc.fill();
+    mc.stroke();
+  }
   if (S.fort) fortMap(mc, at, to, cx, cy);
   if (lost && hint.t > 0) {
     mc.beginPath();

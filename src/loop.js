@@ -24,6 +24,7 @@ import {
   wood,
 } from './effects.js';
 import { fallStep } from './demolition.js';
+import { hazardStep } from './hazards.js';
 import { hum, snd } from './sound.js';
 import { pose } from './mechs.js';
 import { ambienceTick } from './ambience.js';
@@ -143,6 +144,7 @@ function step(dt) {
     }
   }
   fallStep(dt);
+  hazardStep(dt);
   game.physics?.step(dt);
   ambienceTick();
   radioTick(dt);
@@ -211,7 +213,7 @@ function step(dt) {
   }
   if (playing && !S.dead) {
     contactStep(dt);
-    orderStep();
+    orderStep(dt);
     const h = cast(cam.position, F, 900),
       q = struck(cam.position, F, h, game.me);
     AP.copy(cam.position).addScaledVector(F, Math.max(inC ? 14 : 34, q ? q.t : h.t));

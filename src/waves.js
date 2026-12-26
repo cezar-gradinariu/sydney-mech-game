@@ -15,6 +15,7 @@ import { clods } from './effects.js';
 import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
 import { clearFort } from './fort.js';
+import { rebuild } from './hazards.js';
 import { clearBoss } from './bosses.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
@@ -187,6 +188,7 @@ const reset = () => {
   skulls();
   clearFort();
   clearBoss();
+  rebuild();
   calm();
   game.me.alive = true;
   game.me.die = null;

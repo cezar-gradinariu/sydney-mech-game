@@ -108,6 +108,16 @@ const snd = {
     for (let i = 0; i < 4; i++) setTimeout(() => blast(3600, 900, 0.3, 0.3 * v, 1.4, 'bandpass'), i * 70);
   },
   ams: m => tone('sawtooth', 3200, 900, 0.09, 0.09 * vol(m.p)),
+  // timber or steel about to give
+  creak: p => {
+    const v = vol(p);
+    for (const [at, f] of [
+      [0, 190],
+      [0.35, 150],
+      [0.8, 230],
+    ])
+      tone('sawtooth', f, f * 0.62, 0.42, 0.13 * v, at);
+  },
   crack: p => {
     const v = vol(p);
     blast(3200, 500, 0.12, 0.6 * v, 2, 'bandpass');

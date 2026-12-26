@@ -85,7 +85,7 @@ const think = (m, dt) => {
   const spot = m.ally && post(m),
     apart = m.ally ? m.p.distanceTo(game.pos) : 0,
     told = m.ally ? order() : {};
-  if (told.target && S.order.tgt?.alive && S.order.tgt.track > 0) {
+  if (told.target && S.order.tgt?.alive) {
     // they are told where it is, wherever they are
     A.foe = S.order.tgt;
     A.mem = Math.max(A.mem, 1);

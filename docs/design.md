@@ -43,6 +43,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 
+The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides.
+
 ## The campaign
 
 Twelve missions, told in `docs/story.md`, and as good to play a second time with other choices.

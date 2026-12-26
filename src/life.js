@@ -203,7 +203,7 @@ const carStep = dt => {
       ry = Math.atan2(-(bx - ax) * c.way, -(bz - az) * c.way),
       x = lerp(ax, bx, f) + Math.cos(ry) * c.side,
       z = lerp(az, bz, f) - Math.sin(ry) * c.side,
-      y = c.over ? (deckAt(x, z) ?? H(x, z)) : H(x, z),
+      y = c.over ? (deckAt(x, z) ?? -300) : H(x, z),
       // lean with the road
       up = c.over ? 0 : Math.atan2(H(x - Math.sin(ry) * 2.5, z - Math.cos(ry) * 2.5) - y, 2.5);
     c.x = x;

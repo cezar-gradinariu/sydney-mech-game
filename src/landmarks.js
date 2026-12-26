@@ -2,13 +2,14 @@
 import * as T from 'three';
 import { V, lerp, rnd } from './core.js';
 import { MAP } from './maps.js';
-import { BD, BL, H, ll, onB, sd } from './geography.js';
+import { BD, BL, BS, H, ll, onB, sd } from './geography.js';
 import { C, FADE, GRN, HEAD, PINK, U, ink, scene } from './ink.js';
 import { beams, block, boxG, mesh, solid, solids, surf } from './geometry.js';
+import { SPAN } from './balance.js';
+import { span } from './works.js';
 import { hg, mDark, mGreen, mInk, mPink, mSand, mStone, mWhite } from './city.js';
 
 const shellMeshes = [],
-  DECK = [],
   boats = [],
   ferries = [];
 const wheel = new T.Group();
@@ -174,24 +175,30 @@ if (MAP.city) {
       }
     B.push([P(BL, -15, 9), P(BL, -15, 64), 2], [P(BL, 15, 9), P(BL, 15, 64), 2]);
     beams(ink({ c: C('#4d565e'), id: 0.95, lo: 0.6, hi: 0.96, ink: 0.45 }), B);
-    const deck = (s0, s1, y0, y1) => {
-      const a = P(s0, 0, y0),
-        b = P(s1, 0, y1);
-      beams(mDark, [[a, b, 46, 4]]);
-      DECK.push([s0, s1, y0, y1]);
-      const n = Math.ceil((s1 - s0) / 30);
-      for (let i = 0; i < n; i++) {
-        const u = (i + 0.5) / n,
-          m = a.clone().lerp(b, u);
-        solid(m.x, m.z, 46, a.distanceTo(b) / n, ry, m.y - 3, m.y + 2);
-        solids.at(-1).deck = 1;
-      }
-    };
-    deck(-60, BL + 60, 55, 55);
-    deck(-420, -60, 42, 55);
-    deck(-640, -420, H(...onB(-640, 0)) - 0.5, 42);
-    deck(BL + 60, BL + 380, 55, 50);
-    deck(BL + 380, BL + 600, 50, H(...onB(BL + 600, 0)) - 0.5);
+    // the part over the water is in sections that can be shot away. The approaches stay
+    const n0 = Math.round((BL + 60) / 56),
+      over = Array.from({ length: n0 }, (_, i) => [
+        -30 + ((BL + 60) * i) / n0,
+        -30 + ((BL + 60) * (i + 1)) / n0,
+        55,
+        55,
+        SPAN.steel,
+      ]);
+    span({
+      at: BS,
+      dir: BD,
+      wide: 46,
+      mat: mDark,
+      secs: [
+        [-640, -420, H(...onB(-640, 0)) - 0.5, 42],
+        [-420, -60, 42, 55],
+        [-60, -30, 55, 55],
+        ...over,
+        [BL + 30, BL + 60, 55, 55],
+        [BL + 60, BL + 380, 55, 50],
+        [BL + 380, BL + 600, 50, H(...onB(BL + 600, 0)) - 0.5],
+      ],
+    });
     for (const s of [-60, -120, -180, -240, -300, BL + 60, BL + 120, BL + 180, BL + 240])
       for (const o of [-14, 14]) {
         const [x, z] = onB(s, o);
@@ -431,4 +438,4 @@ if (MAP.city) {
   }
 }
 
-export { DECK, boats, ferries, shellMeshes, wheel };
+export { boats, ferries, shellMeshes, wheel };

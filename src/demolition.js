@@ -5,6 +5,7 @@ import { BUILDING } from './balance.js';
 import { CR, HS, TW, crowns, houses, towers } from './city.js';
 import { terrain } from './collision.js';
 import { breach } from './fort.js';
+import { igniteFuel, strike } from './hazards.js';
 import { O, blots, emit, smoke } from './effects.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
@@ -49,8 +50,14 @@ const kill = (s, dir) => {
     }
   }
 };
-const hitSolid = (s, d, dir) => {
+// `by` is who did it, if anybody
+const hitSolid = (s, d, dir, by) => {
   if (s?.ref == null || s.dead) return;
+  if (s.kind === 'b') return strike(s.sec, d, by);
+  if (s.kind === 'f') {
+    if ((s.hp -= d) <= 0) igniteFuel(s, by);
+    return;
+  }
   s.hp ??= s.kind === 'h' ? BUILDING.house : BUILDING.tower + s.h * BUILDING.perMetre;
   if ((s.hp -= d) <= 0) kill(s, dir && s.kind !== 'h' ? dir : undefined);
 };
