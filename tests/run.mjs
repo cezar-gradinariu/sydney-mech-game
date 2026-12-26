@@ -177,6 +177,28 @@ try {
   });
   check('towers break into chunks', tower > 10, `${tower} chunks`);
 
+  // win, then win again: the second game must end too
+  const wins = await page.evaluate(() => {
+    const g = __g;
+    const win = () => {
+      for (let i = 0; i < 3000 && g.S.mode === 'play' && g.S.wave < 6; i++) {
+        for (const m of g.mechs) if (m !== g.me && m.alive) g.hurt(m, 'CT', 1e6);
+        g.step(0.033);
+      }
+      return `${g.S.mode} at wave ${g.S.wave}: ${document.getElementById('et').textContent}`;
+    };
+    g.toHangar();
+    document.getElementById('go').click();
+    const first = win();
+    document.getElementById('again').click();
+    return [first, win()];
+  });
+  check(
+    'winning ends the game, every time',
+    wins.every(w => w === 'end at wave 5: The harbour holds'),
+    wins.join(' | '),
+  );
+
   // every line the game can ask for must be on the tape
   const missing = await page.evaluate(() => {
     const names = ['Magpie', 'Goanna', 'Cassowary'],
