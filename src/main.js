@@ -9,6 +9,8 @@ import { towers } from './city.js';
 import './landmarks.js';
 import './wild.js';
 import { MAP } from './maps.js';
+import { WANT, mySight, nextSight, setSight, settle, theirSight, turn, weather } from './weather.js';
+import { contactStep, hint, known } from './contacts.js';
 import { burning, fell, leaves, light, trees } from './trees.js';
 import { deckAt, ground } from './collision.js';
 import { boom } from './effects.js';
@@ -93,6 +95,17 @@ window.__g = {
   },
   towers,
   MAP,
+  WANT,
+  contactStep,
+  hint,
+  known,
+  mySight,
+  nextSight,
+  setSight,
+  settle,
+  theirSight,
+  turn,
+  weather,
   burning,
   fell,
   leaves,

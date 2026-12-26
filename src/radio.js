@@ -185,7 +185,7 @@ const radioTick = dt => {
   let n = null,
     nd = 300;
   for (const m of mechs)
-    if (m !== game.me && m.alive && m.ai.see) {
+    if (m !== game.me && m.alive && m.ai.see && m.track > 0) {
       const d = m.p.distanceTo(game.pos);
       if (d < nd) {
         nd = d;

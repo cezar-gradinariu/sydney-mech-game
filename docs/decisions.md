@@ -2,6 +2,10 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-26: a lost contact leaves a rough hint.** With nobody in sight for a while, the map shows a wide circle near the closest enemy, and enemies get an equally rough guess about you. Without it a game could stall with everyone wandering.
+
+**2026-12-26: night vision may turn the screen green.** It is the one place where colour floods the picture, because that is how everybody recognises it.
+
 **2026-12-26: choosing another place reloads the page.** The land, the collision grid and the physics are all built while the game loads. Rebuilding them in place would touch every file, and a reload takes about a second.
 
 **2026-12-26: the sun, its light and fire turned yellow, enemies stayed pink.** The request was for yellow instead of pink. Pink still marks enemies and warnings, because that is how you find them.

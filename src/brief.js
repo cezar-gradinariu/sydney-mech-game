@@ -1,6 +1,7 @@
-// The choices on the start screen: where to fight.
+// The choices on the start screen: where, and in what weather.
 import { $ } from './core.js';
-import { PLACE } from './balance.js';
+import { PLACE, WEATHER } from './balance.js';
+import { WANT, settle, turn } from './weather.js';
 import { MAP, goTo } from './maps.js';
 
 const fill = (id, list, now) => {
@@ -18,3 +19,24 @@ $('oplace').onchange = e => {
   $('go').textContent = 'Grinding the ink…';
   setTimeout(() => goTo(e.target.value), 30);
 };
+
+/* ---------- weather and time ---------- */
+const LISTS = {
+  weather: { ...Object.fromEntries(Object.entries(WEATHER).map(([k, w]) => [k, w.n])), random: 'Changing' },
+  time: { day: 'Day', night: 'Night', random: 'Either' },
+};
+try {
+  const d = JSON.parse(localStorage.getItem('sumi-mech-brief') || '{}');
+  for (const k in LISTS) if (LISTS[k][d[k]]) WANT[k] = d[k];
+} catch {}
+for (const k in LISTS) {
+  fill('o' + k, LISTS[k], WANT[k]);
+  $('o' + k).onchange = e => {
+    WANT[k] = e.target.value;
+    try {
+      localStorage.setItem('sumi-mech-brief', JSON.stringify(WANT));
+    } catch {}
+    turn(true);
+    settle();
+  };
+}

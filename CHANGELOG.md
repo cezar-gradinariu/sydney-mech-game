@@ -4,6 +4,9 @@
 
 - Choose where to fight: Sydney Harbour, a hilly gum forest, the outback, or the mountains
 - Tall trees have trunks that stop shells. They splinter, fall and catch fire, and fire spreads
+- Clear weather, rain or fog, by day or night, chosen at the start or left to change. Each limits how far everyone sees
+- Night vision and thermal sight, on N
+- Enemies behind hills and buildings drop out of sight. You track them for ten seconds, then lose them, and they lose you the same way. Gunfire gives you away
 - Mud and steep slopes slow you down. The desert makes cooling hard, and mountain air makes it easy. Water cools a little less than it did
 - Overheating now shuts a mech down for ten seconds
 - The sun and its light are yellow instead of pink, and fire is amber

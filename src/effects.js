@@ -3,9 +3,8 @@ import * as T from 'three';
 import { R1 } from './core.js';
 import { game } from './state.js';
 import { sd } from './geography.js';
-import { C, FLAME, OCHRE, ink, scene } from './ink.js';
+import { C, FLAME, OCHRE, PINK, ink, scene } from './ink.js';
 import { boxG } from './geometry.js';
-import { mPink } from './city.js';
 
 /* ---------- ink, smoke, sparks ---------- */
 const O = new T.Object3D();
@@ -30,7 +29,7 @@ const puffG = new T.IcosahedronGeometry(1, 1);
   }
   puffG.computeVertexNormals();
 }
-const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5, ink: 0.1 })),
+const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5, ink: 0.1, hot: 0.12 })),
   blots = pool(
     170,
     new T.IcosahedronGeometry(1, 0),
@@ -39,9 +38,9 @@ const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5
   soot = pool(150, puffG, ink({ c: C('#3b3b3b'), id: 0.3, lo: 0.35, hi: 0.8, ink: 0.3 })),
   oil = pool(90, new T.IcosahedronGeometry(1, 0), ink({ c: C('#141414'), lo: 0.9, hi: 1, ink: 0.4 })),
   spray = pool(240, puffG, ink({ c: C('#a9bccb'), id: 0.15, lo: 0.05, hi: 0.5, ink: 0.06 })),
-  fire = pool(90, puffG, ink({ c: FLAME, lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 })),
+  fire = pool(90, puffG, ink({ c: FLAME, lo: 0.65, hi: 0.95, ink: 0.05, soft: 1, hot: 1 })),
   // burning trees have flames of their own, so they never use up the ones for guns
-  blaze = pool(220, puffG, ink({ c: FLAME, lo: 0.6, hi: 0.95, ink: 0.1, soft: 1 })),
+  blaze = pool(220, puffG, ink({ c: FLAME, lo: 0.6, hi: 0.95, ink: 0.1, soft: 1, hot: 1 })),
   wood = pool(
     110,
     new T.BoxGeometry(0.35, 2.6, 0.3),
@@ -129,11 +128,15 @@ const splash = (x, z, k) => {
   for (let i = 0; i < 4 * k; i++)
     emit(smoke, x + R1() * k * 1.5, 0.4, z + R1() * k * 1.5, 4 * k, 6 + 3 * k, 0.34 * k, 0.8, 0.4, 20);
 };
-const pinkS = ink({ c: C('#d9487a'), lo: 0.9, hi: 1, ink: 0, soft: 1 }),
-  shotI = new T.InstancedMesh(boxG, ink({ c: C('#1a1a1a'), lo: 0.9, hi: 1, ink: 0.3, soft: 1 }), 90),
+const pinkS = ink({ c: C('#d9487a'), lo: 0.9, hi: 1, ink: 0, soft: 1, hot: 1 }),
+  shotI = new T.InstancedMesh(boxG, ink({ c: C('#1a1a1a'), lo: 0.9, hi: 1, ink: 0.3, soft: 1, hot: 1 }), 90),
   beamI = new T.InstancedMesh(boxG, pinkS, 16),
-  flareI = new T.InstancedMesh(puffG, ink({ c: FLAME, lo: 0.8, hi: 1, ink: 0, soft: 1 }), 64),
-  mslI = new T.InstancedMesh(new T.ConeGeometry(0.45, 2.6, 6).rotateX(-Math.PI / 2), mPink, 90);
+  flareI = new T.InstancedMesh(puffG, ink({ c: FLAME, lo: 0.8, hi: 1, ink: 0, soft: 1, hot: 1 }), 64),
+  mslI = new T.InstancedMesh(
+    new T.ConeGeometry(0.45, 2.6, 6).rotateX(-Math.PI / 2),
+    ink({ c: PINK, id: 0.55, lo: 0.6, hi: 0.95, ink: 0.12, hot: 1 }),
+    90,
+  );
 for (const I of [shotI, beamI, flareI, mslI]) {
   I.frustumCulled = false;
   scene.add(I);

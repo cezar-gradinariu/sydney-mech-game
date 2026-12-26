@@ -23,6 +23,8 @@ import { think } from './enemies.js';
 import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
 import { fireStep } from './trees.js';
+import { contactStep, known } from './contacts.js';
+import { weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
 import { MAP } from './maps.js';
 
@@ -44,6 +46,7 @@ const zoomStep = dt => {
 function step(dt) {
   game.time += dt;
   zoomStep(dt);
+  weatherStep(dt);
   if (S.mode === 'bay') {
     U.uT.value = game.time;
     bayStep(dt);
@@ -173,13 +176,14 @@ function step(dt) {
     cock.translateY(Math.sin(game.me.ph * 2) * 0.012 * clamp(Math.abs(game.me.v) / 8, 0, 1));
   }
   if (playing && !S.dead) {
+    contactStep(dt);
     const h = cast(cam.position, F, 900),
       q = struck(cam.position, F, h, game.me);
     AP.copy(cam.position).addScaledVector(F, Math.max(inC ? 14 : 34, q ? q.t : h.t));
     let b = null,
       ba = 0.2;
     for (const m of mechs) {
-      if (m === game.me || !m.alive) continue;
+      if (m === game.me || !known(m)) continue;
       tmp.copy(m.hs[0].w).sub(cam.position);
       const l = tmp.length(),
         a = tmp.divideScalar(l).angleTo(F);
@@ -257,7 +261,7 @@ function step(dt) {
   run(fire, dt);
   run(blaze, dt);
   run(wood, dt);
-  fireStep(dt, 0);
+  fireStep(dt, weather.rain);
   wildStep(game.time);
   for (const f of ferries) {
     const u = (f.o + (game.time * 9) / f.L) % 1;

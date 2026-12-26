@@ -21,6 +21,8 @@
       <p id="sum"></p>
       <div id="brief">
         <label>Place<select id="oplace"></select></label>
+        <label>Weather<select id="oweather"></select></label>
+        <label>Time<select id="otime"></select></label>
       </div>
       <p id="pdesc"></p>
       <p class="touch">Left thumb walks and turns, right thumb aims.</p>
@@ -96,6 +98,8 @@
       <dd>Jump jets</dd>
       <dt>Z or mouse wheel</dt>
       <dd>Zoom, with long-range weapons</dd>
+      <dt>N</dt>
+      <dd>Night vision, thermal, plain sight</dd>
       <dt>V</dt>
       <dd>Cockpit or outside view</dd>
       <dt>P or Esc</dt>
@@ -126,7 +130,7 @@
     <div id="hud" hidden>
       <div id="scope" class="hud"></div>
       <div id="hurt" class="hud"></div>
-      <div id="info" class="hud"><span id="wv"></span><small id="lf"></small></div>
+      <div id="info" class="hud"><span id="wv"></span><small id="lf"></small><small id="wx"></small></div>
       <canvas id="map" class="hud" width="400" height="316" aria-label="Map of the harbour"></canvas>
       <svg
         id="ret"
@@ -185,7 +189,7 @@
       </div>
       <div id="right" class="hud"></div>
       <div id="sys" class="hud">
-        <button id="view">View</button><button id="zoom">Zoom</button
+        <button id="view">View</button><button id="sight">Sight</button><button id="zoom">Zoom</button
         ><button id="snd" class="mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
         ><button id="rad" class="rad" aria-pressed="false">Radio off</button
         ><button id="mus" aria-pressed="true">Music</button><button id="hang" hidden>Hangar</button

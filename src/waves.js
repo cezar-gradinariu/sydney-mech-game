@@ -8,6 +8,8 @@ import { free, mk, pose } from './mechs.js';
 import { music } from './music.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
+import { guess } from './contacts.js';
+import { setSight, settle, turn } from './weather.js';
 import { stains } from './wear.js';
 import { bits } from './damage.js';
 import { beamsL, msl, shots } from './weapons.js';
@@ -82,6 +84,8 @@ const startWave = () => {
       gx: game.pos.x,
       gz: game.pos.z,
       see: false,
+      kx: game.pos.x,
+      kz: game.pos.z,
       st: 0,
       dodge: 0,
       lx: 0,
@@ -93,6 +97,8 @@ const startWave = () => {
     m.cd.cannon = PILOT.first.cannon;
     pose(m, 0);
   });
+  guess(mechs[1]);
+  if (S.wave > 1) turn();
   title(
     `<span lang="ja">${from.map(i => COMPASS[i][1]).join('と')}より敵襲</span>`,
     `Wave ${S.wave}: from the ${S.from.join(' and the ')}`,
@@ -150,6 +156,9 @@ const reset = () => {
     won: false,
     fin: 0,
   });
+  turn(true);
+  settle();
+  setSight('plain');
   Object.assign(G1, { kills: 0, felled: 0, crushed: 0 });
   game.me.alive = true;
   game.me.die = null;

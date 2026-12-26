@@ -5,6 +5,8 @@ import { CM, FLARE, WAVES, WP } from './balance.js';
 import { MAP } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { cam } from './ink.js';
+import { hint, known } from './contacts.js';
+import { words } from './weather.js';
 import { towers } from './city.js';
 import { dolls, paintDoll } from './damage.js';
 
@@ -117,15 +119,19 @@ const hud = dt => {
   } else $('tgt').hidden = true;
   let n = null,
     nd = 1e9;
-  for (const m of alive) {
+  const seen = alive.filter(known);
+  for (const m of seen) {
     const d = m.p.distanceTo(game.pos);
     if (d < nd) {
       nd = d;
       n = m;
     }
   }
-  if (n) {
-    tmp.copy(n.hs[0].w).project(cam);
+  if (n || (alive.length && hint.t > 0)) {
+    // with nobody in sight, point to where they were last heard
+    n ? tmp.copy(n.hs[0].w) : tmp.set(hint.x, game.pos.y + 8, hint.z);
+    tmp.project(cam);
+    $('pp').setAttribute('fill', n ? '#cf4d76' : '#8a8a8a');
     const bh = tmp.z > 1;
     let x = tmp.x * (bh ? -1 : 1),
       y = tmp.y * (bh ? -1 : 1);
@@ -148,16 +154,24 @@ const hud = dt => {
       ? `Wave ${S.wave}${S.wave <= WAVES.length ? ` of ${WAVES.length}` : ''}`
       : 'Drop complete';
     $('lf').textContent = alive.length
-      ? `${alive.length} hostile${alive.length > 1 ? 's' : ''}, nearest ${Math.round(nd)} m`
+      ? `${alive.length} hostile${alive.length > 1 ? 's' : ''}, ${n ? `nearest ${Math.round(nd)} m` : 'none in sight'}`
       : S.wave
         ? 'Area clear'
         : 'Contacts closing';
+    $('wx').textContent = words();
     paintDoll(dolls.me, game.me);
     if (t?.alive) {
       paintDoll(dolls.foe, t);
       $('tn').textContent = `${t.K.name}, ${Math.round(t.p.distanceTo(game.pos))} m`;
     }
-    $('cone').setAttribute('stroke', t?.alive && t.p.distanceTo(game.pos) < 60 ? '#cf4d76' : '#181818');
+    $('cone').setAttribute(
+      'stroke',
+      t?.alive && t.p.distanceTo(game.pos) < 60
+        ? '#cf4d76'
+        : document.body.classList.contains('dark')
+          ? '#f5f5f4'
+          : '#181818',
+    );
     for (const sl of game.me.K.slots) {
       const w = game.me.sl[sl];
       if (w === 'none') continue;
@@ -177,10 +191,17 @@ const hud = dt => {
     mc.drawImage(mapBase, 0, 0);
     const cx = v => clamp(X(v), 12, 388),
       cy = v => clamp(Y(v), 12, 304);
-    for (const m of alive) {
+    if (!n && alive.length && hint.t > 0) {
+      mc.beginPath();
+      mc.arc(cx(hint.x), cy(hint.z), Math.max(16, (hint.r / MP.w) * 400), 0, 7);
+      mc.fillStyle = '#cf4d7640';
+      mc.fill();
+    }
+    for (const m of seen) {
       mc.beginPath();
       mc.arc(cx(m.p.x), cy(m.p.z), 7, 0, 7);
-      mc.fillStyle = '#cf4d76';
+      // hollow once out of sight, until the track is lost
+      mc.fillStyle = m.seen ? '#cf4d76' : '#f0c3d1';
       mc.strokeStyle = '#fff';
       mc.lineWidth = 2.5;
       mc.fill();
