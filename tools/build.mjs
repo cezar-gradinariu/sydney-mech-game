@@ -67,7 +67,7 @@ const pack = {
 };
 
 export const build = async () => {
-  const { outputFiles } = await esbuild.build({
+  const { outputFiles, warnings } = await esbuild.build({
     entryPoints: [at('src/main.js')],
     bundle: true,
     write: false,
@@ -79,6 +79,8 @@ export const build = async () => {
     plugins: [pack],
     logLevel: 'warning',
   });
+  // a warning is nearly always a mistake, such as a setting named twice
+  if (warnings.length) throw new Error(`Not packed: ${warnings.map(w => w.text).join(', ')}`);
   const js = outputFiles[0].text;
   // either of these would end the script early, or hide its end
   if (/<\/script|<!--/i.test(js))

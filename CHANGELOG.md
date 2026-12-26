@@ -30,7 +30,7 @@
 - Tests now play a whole game: all five waves, winning, endless waves, losing and the radio calls along the way
 - Heat, enemy aim, repairs, building strength and the rest of the tuning numbers now live in `src/balance.js`, and the game ends after however many waves are listed there
 
-Fixed: blossom trees stood in the water beside the Opera House. The mech bay showed total armour slightly too high.
+Fixed: enemies that lost you never started searching again, because two settings shared a name. Blossom trees stood in the water beside the Opera House. The mech bay showed total armour slightly too high.
 
 ## 1.0.1
 
