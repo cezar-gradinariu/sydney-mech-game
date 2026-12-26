@@ -16,6 +16,27 @@ const libs = {
   'Tone.js': 'tone/build/Tone.js',
 };
 
+// an autopilot with perfect aim, added to every page
+const autopilot = () => {
+  window.pilot = (g, i) => {
+    const m = g.me;
+    const foe = g.mechs
+      .filter(x => x !== m && x.alive)
+      .sort((a, b) => a.p.distanceTo(m.p) - b.p.distanceTo(m.p))[0];
+    if (!foe) return void Object.keys(g.keys).forEach(k => (g.keys[k] = 0));
+    const h = foe.hs[0].w,
+      e = g.cam.position,
+      dx = h.x - e.x,
+      dz = h.z - e.z;
+    g.aim.y = Math.atan2(-dx, -dz);
+    g.aim.p = Math.atan2(h.y - e.y, Math.hypot(dx, dz));
+    const turn = Math.atan2(Math.sin(g.aim.y - m.yaw), Math.cos(g.aim.y - m.yaw));
+    const cool = m.heat < 70;
+    Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
+    Object.assign(g.keys, { KeyF: true, KeyE: cool, KeyQ: cool, Space: i % 260 < 50 && Math.abs(m.v) < 6 });
+  };
+};
+
 let failed = 0;
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
@@ -42,6 +63,7 @@ const open = async (options = {}) => {
   page.on('pageerror', e => errors.push(e.message));
   // stop the live loop: the tests step the game by hand
   await page.addInitScript(() => (window.__stop = true));
+  await page.addInitScript(autopilot);
   await page.route(
     u => u.hostname !== '127.0.0.1',
     r => {
@@ -122,26 +144,6 @@ try {
   });
   check('overweight mechs cannot launch', over);
 
-  // an autopilot with perfect aim fights in each machine
-  await page.evaluate(() => {
-    window.pilot = (g, i) => {
-      const m = g.me;
-      const foe = g.mechs
-        .filter(x => x !== m && x.alive)
-        .sort((a, b) => a.p.distanceTo(m.p) - b.p.distanceTo(m.p))[0];
-      if (!foe) return void Object.keys(g.keys).forEach(k => (g.keys[k] = 0));
-      const h = foe.hs[0].w,
-        e = g.cam.position,
-        dx = h.x - e.x,
-        dz = h.z - e.z;
-      g.aim.y = Math.atan2(-dx, -dz);
-      g.aim.p = Math.atan2(h.y - e.y, Math.hypot(dx, dz));
-      const turn = Math.atan2(Math.sin(g.aim.y - m.yaw), Math.cos(g.aim.y - m.yaw));
-      const cool = m.heat < 70;
-      Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
-      Object.assign(g.keys, { KeyF: true, KeyE: cool, KeyQ: cool, Space: i % 260 < 50 && Math.abs(m.v) < 6 });
-    };
-  });
   for (const kind of ['wagtail', 'currawong', 'bunyip']) {
     const r = await page.evaluate(k => {
       const g = __g;
@@ -199,7 +201,7 @@ try {
     wins.join(' | '),
   );
 
-  // every line the game can ask for must be on the tape
+  // every line the game can build from names, distances and counts must be on the tape
   const missing = await page.evaluate(() => {
     const names = ['Magpie', 'Goanna', 'Cassowary'],
       need = [];
@@ -225,6 +227,7 @@ try {
       ])
         need.push(`${n}'s doon. ${k}`);
     }
+    need.push('Radio check. Harbour Control here. Loud and clear, lad.', 'Ha! You dropped a building on it!');
     for (const n of ['Wagtail', 'Currawong', 'Bunyip'])
       need.push(
         `${n}, this is Harbour Control. Weapons free. Give them what for, lad.`,
@@ -259,6 +262,96 @@ try {
     beats > 1 && !stall.errors.length,
     stall.errors[0] || `${beats.toFixed(1)} s of music`,
   );
+
+  // a whole game with the radio on: five waves with real weapons, winning, endless waves, then losing
+  const full = await open();
+  await full.page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  const game = await full.page.evaluate(() => {
+    const g = __g,
+      heard = new Set(),
+      waves = {};
+    // note what Harbour Control is asked to say, without waiting for it to be spoken
+    g.VO.q.push = l => (l.who === 'ctl' && heard.add(l.text), 0);
+    const step = i => {
+      // patched up every step, so the run always reaches the end
+      if (g.me.alive) Object.assign(g.me.hp, g.me.max);
+      g.VO.cd = {};
+      if (i != null) pilot(g, i);
+      g.step(0.033);
+      const foes = g.mechs.filter(m => m !== g.me).map(m => m.K.name);
+      if (foes.length) waves[g.S.wave] ||= foes.sort().join(' ');
+    };
+    const end = () => document.getElementById('et').textContent;
+    document.getElementById('go').click();
+    g.setRadio(true);
+    for (let i = 0; i < 20000 && g.S.mode === 'play'; i++) step(i);
+    const won = `${g.S.mode} at wave ${g.S.wave}, ${g.G1.kills} kills: ${end()}`;
+
+    // endless waves, once around the harbour
+    document.getElementById('more').click();
+    for (let i = 0; i < 3000 && g.S.mode === 'play' && g.S.wave < 10; i++) {
+      for (const m of g.mechs) if (m !== g.me && m.alive) g.hurt(m, 'CT', 1e6);
+      step();
+    }
+    const endless = g.S.wave;
+    // stand still and let them launch until every missile warning has been heard
+    const warnings = () => [...heard].filter(t => /missiles/i.test(t) && !t.startsWith('Wave')).length;
+    for (let i = 0; i < 6000 && warnings() < 3; i++) {
+      for (const m of g.mechs) if (m !== g.me) m.cd.missile = Math.min(m.cd.missile, 0.5);
+      g.keys.KeyF = g.keys.KeyE = g.keys.KeyQ = g.keys.KeyW = 0;
+      step();
+    }
+    const towers = g.solids.filter(s => s.kind === 't' && !s.dead).slice(0, 4);
+    for (const s of towers) {
+      g.VO.cd = {};
+      g.kill(s);
+    }
+    g.hurt(g.me, 'CT', 1e6);
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(0.033);
+    return {
+      waves,
+      won,
+      endless,
+      warnings: warnings(),
+      lost: `${g.S.mode}: ${end()}`,
+      heard: [...heard],
+      missing: [...heard].filter(t => !g.BANK[t]),
+    };
+  });
+  check(
+    'all five waves can be fought and won',
+    game.won === 'end at wave 5, 14 kills: The harbour holds',
+    game.won,
+  );
+  const line = [
+    'Magpie Magpie',
+    'Goanna Magpie Magpie',
+    'Goanna Goanna Magpie',
+    'Cassowary Magpie Magpie',
+    'Cassowary Cassowary Goanna',
+  ];
+  check(
+    'each wave sends the right mechs',
+    line.every((w, i) => game.waves[i + 1] === w),
+    Object.values(game.waves).slice(0, 5).join(' | '),
+  );
+  check('endless waves follow', game.endless === 10, `wave ${game.endless}`);
+  check('losing ends the game', game.lost === 'end: Mech down', game.lost);
+  const said = t => game.heard.filter(h => t.test(h)).length;
+  const lines = {
+    'wave openings': [said(/^(Wave|Last wave|More of them)/), 10],
+    'missile warnings': [game.warnings, 3],
+    'tower remarks': [said(/daft beggar|Mind the city|yer wages|another view/), 4],
+    'win and loss': [said(/^The harbour holds|is doon\. I say again/), 2],
+  };
+  const short = Object.entries(lines).filter(([, [n, want]]) => n !== want);
+  check(
+    'every kind of radio call was heard',
+    !short.length,
+    short.map(([k, [n, want]]) => `${k}: ${n} of ${want}`).join(', ') || `${game.heard.length} lines`,
+  );
+  check('everything said is recorded', !game.missing.length, game.missing.slice(0, 3).join(' | '));
+  check('no errors in the full game', !full.errors.length, full.errors.join(' | '));
 
   // without the optional libraries the game must still play
   const bare = await open({ noLibs: true });

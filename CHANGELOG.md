@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Tests now play a whole game: all five waves, winning, endless waves, losing and the radio calls along the way
+
 ## 1.0.1
 
 - Git now ignores installed packages, test pictures and macOS folder files, and `npm run format` leaves the generated radio bank alone
