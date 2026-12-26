@@ -121,3 +121,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: Wren does one thing for each job, and never on the last night.** Otherwise the answer is always to buy everything.
 
 **2026-12-27: Priya arrives after the Thorny Devil, not before the Flying Fox.** Her prototypes need a few missions to be useful in. What she worked on for Voss still comes out before the Fox.
+
+**2026-12-27: repairs cost twice what they first did.** In autopilot games damage took about a tenth of a mission's pay, so nobody had to choose between mending and buying. Now a win still pays well, and a loss can leave you poorer. `npm run balance -- --mission c:raid` shows what is left after repairs, as `money`.
