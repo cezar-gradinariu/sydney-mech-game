@@ -1,0 +1,135 @@
+// Sound effects, all made in code.
+import { game } from './state.js';
+
+/* ---------- sound, all synthesised ---------- */
+let ac, master, nb, hum;
+const vol = p => {
+  const d = Math.hypot((p.x ?? p.p.x) - game.pos.x, (p.z ?? p.p.z) - game.pos.z);
+  return Math.exp(-d / 320);
+};
+const blast = (f0, f1, len, g, q = 0.7, ty = 'lowpass') => {
+  if (!ac || g < 0.01 || ac.state !== 'running') return;
+  const t = ac.currentTime,
+    s = ac.createBufferSource(),
+    f = ac.createBiquadFilter(),
+    a = ac.createGain();
+  s.buffer = nb;
+  f.type = ty;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(f1, t + len);
+  a.gain.setValueAtTime(g, t);
+  a.gain.exponentialRampToValueAtTime(0.001, t + len);
+  s.connect(f).connect(a).connect(master);
+  s.start(t, Math.random());
+  s.stop(t + len);
+};
+const tone = (ty, f0, f1, len, g, dl = 0) => {
+  if (!ac || g < 0.01 || ac.state !== 'running') return;
+  const t = ac.currentTime + dl,
+    o = ac.createOscillator(),
+    a = ac.createGain();
+  o.type = ty;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  a.gain.setValueAtTime(g, t);
+  a.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(a).connect(master);
+  o.start(t);
+  o.stop(t + len);
+};
+const snd = {
+  mg: m => {
+    const v = vol(m.p);
+    blast(3400, 500, 0.07, 0.34 * v);
+    tone('square', 170, 90, 0.04, 0.07 * v);
+  },
+  rail: m => {
+    const v = vol(m.p);
+    tone('sawtooth', 2600, 60, 0.5, 0.3 * v);
+    blast(5200, 60, 0.9, 1 * v);
+    tone('sine', 90, 22, 0.7, 1 * v);
+  },
+  flak: m => {
+    const v = vol(m.p);
+    blast(3800, 70, 0.75, 1.1 * v);
+    tone('sine', 105, 26, 0.5, 1 * v);
+    tone('square', 70, 30, 0.2, 0.2 * v);
+  },
+  swap: () => {
+    blast(2400, 1200, 0.05, 0.3, 2, 'bandpass');
+    setTimeout(() => {
+      blast(1500, 500, 0.09, 0.45, 2, 'bandpass');
+      tone('square', 180, 120, 0.05, 0.12);
+    }, 260);
+  },
+  gun: m => {
+    const v = vol(m.p);
+    blast(2600, 160, 0.22, 0.7 * v);
+    tone('sine', 120, 40, 0.16, 0.6 * v);
+  },
+  zap: m => {
+    const v = vol(m.p);
+    tone('sawtooth', 1500, 220, 0.34, 0.2 * v);
+    blast(4200, 900, 0.3, 0.2 * v, 3, 'bandpass');
+  },
+  whoosh: m => blast(500, 2600, 0.9, 0.45 * vol(m.p), 1.2, 'bandpass'),
+  pop: p => {
+    const v = vol(p);
+    blast(900, 90, 0.35, 0.4 * v);
+  },
+  boom: (p, k) => {
+    const v = vol(p);
+    blast(700, 40, 1.5 * k, 1 * v);
+    tone('sine', 80, 24, 0.9, 0.7 * v);
+  },
+  crunch: p => blast(1500, 120, 0.4, 0.5 * vol(p)),
+  clang: m => {
+    const v = m === game.me ? 0.4 : vol(m.p) * 0.5;
+    tone('square', m === game.me ? 210 : 640, 90, 0.14, 0.16 * v);
+    blast(3000, 700, 0.1, 0.35 * v);
+  },
+  step: (m, d) => {
+    const v = Math.exp(-d / 90) * (m === game.me ? 0.5 : 0.8);
+    tone('sine', 62, 28, 0.24, v);
+    blast(420, 90, 0.16, v * 0.5);
+  },
+  jet: m => blast(900, 300, 1.3, 0.5 * vol(m.p), 0.8, 'bandpass'),
+  alarm: () => {
+    for (let i = 0; i < 3; i++) tone('square', 620, 560, 0.2, 0.12, i * 0.32);
+  },
+  lock: () => tone('triangle', 990, 990, 0.09, 0.16),
+  gong: () => {
+    tone('sine', 196, 190, 2.2, 0.35);
+    tone('sine', 523, 515, 1.4, 0.12);
+  },
+};
+function sound() {
+  if (ac) {
+    ac.resume();
+    return;
+  }
+  try {
+    ac = new (window.AudioContext || webkitAudioContext)();
+    master = ac.createGain();
+    master.gain.value = game.muted ? 0 : 0.6;
+    const cp = ac.createDynamicsCompressor();
+    master.connect(cp).connect(ac.destination);
+    nb = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+    const d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const o = ac.createOscillator(),
+      f = ac.createBiquadFilter();
+    hum = ac.createGain();
+    o.type = 'sawtooth';
+    o.frequency.value = 43;
+    f.frequency.value = 130;
+    hum.gain.value = 0.1;
+    o.connect(f).connect(hum).connect(master);
+    o.start();
+  } catch {
+    ac = null;
+  }
+}
+
+export { ac, blast, hum, master, snd, sound };

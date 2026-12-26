@@ -1,0 +1,112 @@
+// Start here. Loads everything and boots the game.
+import { $ } from './core.js';
+import { G1, S, aim, btn, game, keys, mechs } from './state.js';
+import { KIND, WP } from './balance.js';
+import './geography.js';
+import { R, cam } from './ink.js';
+import { solids } from './geometry.js';
+import { towers } from './city.js';
+import './landmarks.js';
+import { deckAt, ground } from './collision.js';
+import './effects.js';
+import { falling, hitSolid, kill } from './demolition.js';
+import { ac } from './sound.js';
+import './weapon-models.js';
+import { pose } from './mechs.js';
+import { BANK } from './radio-bank.js';
+import { music } from './music.js';
+import { VO, loadTape, say, setRadio, tape } from './radio.js';
+import { hurt } from './damage.js';
+import { shots } from './weapons.js';
+import './movement.js';
+import { place, reset, startWave } from './waves.js';
+import './cockpit.js';
+import { setView } from './controls.js';
+import { HG, fits2, paintHangar, setMech, stage, toHangar } from './hangar.js';
+import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
+import './enemies.js';
+import './hud.js';
+import { step } from './loop.js';
+import { draw, loop } from './render.js';
+import './physics.js';
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ w: S.mode === 'play' ? Math.max(0, S.wave - 1) : 0 }));
+const boot = d => {
+  setMech();
+  reset();
+  S.keep = d?.w | 0;
+  stage();
+  step(0.016);
+  draw();
+  window.__ready = true;
+  paintHangar();
+  $('go').textContent = S.keep ? `Resume at wave ${S.keep + 1}` : 'Power up';
+  requestAnimationFrame(loop);
+};
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+// Handles for the tests in tests/run.mjs. Nothing in the game reads these.
+window.__g = {
+  fits2,
+  B,
+  openBay,
+  closeBay,
+  setX,
+  view2,
+  pickComp,
+  bay,
+  HG,
+  WP,
+  KIND,
+  setMech,
+  paintHangar,
+  toHangar,
+  stage,
+  get tape() {
+    return tape;
+  },
+  get ac() {
+    return ac;
+  },
+  get paused() {
+    return game.paused;
+  },
+  BANK,
+  loadTape,
+  VO,
+  say,
+  setRadio,
+  get phy() {
+    return game.physics;
+  },
+  get music() {
+    return music;
+  },
+  towers,
+  hitSolid,
+  falling,
+  shots,
+  S,
+  G1,
+  get me() {
+    return game.me;
+  },
+  mechs,
+  aim,
+  step,
+  draw,
+  keys,
+  btn,
+  cam,
+  R,
+  startWave,
+  place,
+  kill,
+  solids,
+  hurt,
+  ground,
+  deckAt,
+  setView,
+  pose,
+  reset,
+};

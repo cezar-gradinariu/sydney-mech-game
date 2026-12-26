@@ -1,0 +1,282 @@
+// Firing, heat, shells, beams and missiles.
+import { R1, V, lerp, sm } from './core.js';
+import { S, game, note } from './state.js';
+import { WP } from './balance.js';
+import { scene } from './ink.js';
+import { cast, terrain } from './collision.js';
+import { O, beamI, blots, boom, chip, emit, fire, mslI, shotI, smoke, splash } from './effects.js';
+import { hitSolid } from './demolition.js';
+import { snd } from './sound.js';
+import { say } from './radio.js';
+import { bits, hurt, vsMech } from './damage.js';
+
+const aim_y = d => Math.atan2(-d.x, -d.z);
+const shots = [],
+  beamsL = [],
+  msl = [];
+const tA = V(0, 0, 0),
+  tB = V(0, 0, 0),
+  tC2 = V(0, 0, 0);
+const can = (m, w, sl) =>
+  m.alive &&
+  !(m.off > 0) &&
+  m.cd[sl || w] <= 0 &&
+  m.hp[sl ? sl : w === 'missile' && !m.pod ? 'CT' : WP[w].arm] > 0;
+const muzzle = (m, w, o, sl) => {
+  if (sl) (m.pods[sl] || m.arms[sl]).mz.getWorldPosition(o);
+  else if (w === 'missile' && m.pod) m.pod.localToWorld(o.set(0, 0, -2));
+  else m.arms[m.arms[WP[w].arm] ? WP[w].arm : 'LA'].mz.getWorldPosition(o);
+  return o;
+};
+const heatUp = (m, h) => {
+  m.heat += h;
+  if (m.heat >= 100) {
+    m.off = 3.5;
+    m.heat = 96;
+    if (m === game.me) {
+      note('Overheated. Shutting down');
+      say('cpu', 'Overheat. Shutting down.', 3, 'shut', 4);
+      snd.alarm();
+    }
+  }
+};
+const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
+  if (!can(m, w, sl)) return false;
+  const D = WP[w],
+    o = muzzle(m, w, V(0, 0, 0), sl);
+  m.cd[sl || w] = D.cd * (m === game.me ? 1 : w === 'cannon' ? 1.6 : 1.5);
+  heatUp(m, D.heat * (m === game.me ? 1 : 0.45));
+  const d = aim.clone().sub(o).normalize();
+  d.x += R1() * spread;
+  d.y += R1() * spread * 0.6;
+  d.z += R1() * spread;
+  d.normalize();
+  if (D.rail) {
+    shots.push({ p: o, d, v: D.v, l: 1.6, m, dmg: D.dmg * k, rail: 1 });
+    for (let i = 0; i < 26; i++) {
+      const u = 3 + i * 7;
+      emit(
+        i % 3 ? smoke : fire,
+        o.x + d.x * u,
+        o.y + d.y * u,
+        o.z + d.z * u,
+        1.2,
+        0.6,
+        i % 3 ? 0.35 : 0.3,
+        i % 3 ? 0.9 : 0.2,
+        1.1,
+      );
+    }
+    for (let i = 0; i < 6; i++) emit(fire, o.x + d.x * 2, o.y + d.y * 2, o.z + d.z * 2, 6, 1, 0.8, 0.16, 5);
+    snd.rail(m);
+    if (m === game.me) {
+      game.shake = Math.max(game.shake, 0.9);
+      m.v -= 4;
+      aim.p = Math.min(0.9, aim.p + 0.018);
+    }
+  } else if (w === 'mg') {
+    shots.push({ p: o, d, v: D.v, l: 0.5, m, dmg: D.dmg * k, fa: D.fa, mg: 1 });
+    emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 1, 0, 0.5, 0.07, 3);
+    snd.mg(m);
+    if (m === game.me) game.shake = Math.max(game.shake, 0.035);
+  } else if (w === 'cannon') {
+    shots.push({ p: o, d, v: 430, l: 2.4, m, dmg: D.dmg * k });
+    emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 2, 0, 1.1, 0.12, 4);
+    emit(smoke, o.x, o.y, o.z, 2, 2, 0.7, 0.7, 1.6);
+    snd.gun(m);
+    if (m === game.me) game.shake = Math.max(game.shake, 0.1);
+  } else if (w === 'flak') {
+    for (let i = 0; i < 14; i++) {
+      const a = Math.random() * 6.283,
+        q = Math.sqrt(Math.random()) * 0.055,
+        rx = Math.cos(aim_y(d)),
+        rz = -Math.sin(aim_y(d)),
+        e = d.clone();
+      e.x += rx * Math.cos(a) * q;
+      e.z += rz * Math.cos(a) * q;
+      e.y += Math.sin(a) * q;
+      shots.push({
+        p: o.clone(),
+        d: e.normalize(),
+        v: 300 + Math.random() * 50,
+        l: 0.6,
+        m,
+        dmg: D.dmg * k,
+        fl: 1,
+      });
+    }
+    for (let i = 0; i < 9; i++) {
+      const u = 2 + i * 1.1;
+      emit(fire, o.x + d.x * u, o.y + d.y * u, o.z + d.z * u, 5, 1, 0.45 + i * 0.07, 0.13, 3);
+      if (i < 6) emit(smoke, o.x + d.x * u, o.y + d.y * u, o.z + d.z * u, 6, 3, 0.9, 1.1, 2.6);
+    }
+    for (let i = 0; i < 8; i++)
+      emit(blots, o.x + d.x * 3, o.y + d.y * 3, o.z + d.z * 3, 14, 5, 0.22, 0.6, 0, 26);
+    snd.flak(m);
+    if (m === game.me) {
+      game.shake = Math.max(game.shake, 0.75);
+      m.v -= 5;
+      aim.p = Math.min(0.9, aim.p + 0.022);
+    }
+  } else if (D.ty === 'laser') {
+    const h = cast(o, d, 900),
+      q = vsMech(o, d, h.t, m),
+      t = q ? q.t : h.t,
+      e = o.clone().addScaledVector(d, t);
+    beamsL.push({ a: o, b: e, l: 0.26, m, w: D.bw || 1 });
+    if (q) {
+      hurt(q.m, q.h.sec, D.dmg * k);
+      chip(e);
+      if (m === game.me) S.hit = 0.25;
+    } else if (h.hit) {
+      h.hit.water ? splash(e.x, e.z, 1.6) : chip(e);
+      hitSolid(h.hit.s, D.dmg * k, d);
+    }
+    game.physics?.shot(o, d, t, 16);
+    snd.zap(m);
+  } else {
+    const n = m === game.me ? D.cnt : 5;
+    for (let i = 0; i < n; i++)
+      msl.push({
+        w: i * 0.07,
+        o: o.clone(),
+        p: o.clone(),
+        d: d
+          .clone()
+          .add(V(R1() * 0.16, 0.28 + Math.random() * 0.22, R1() * 0.16))
+          .normalize(),
+        l: 7,
+        m,
+        tgt,
+        aim: aim.clone(),
+        dmg: D.dmg * k,
+        j: V(R1() * 3, R1() * 3, R1() * 3),
+        tr: 0,
+      });
+    snd.whoosh(m);
+  }
+  return true;
+};
+const flakFall = d => lerp(1, 0.12, sm(45, 130, d));
+const shotStep = dt => {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i],
+      len = s.v * dt,
+      h = cast(s.p, s.d, len);
+    const rb = game.physics?.shot(s.p, s.d, h.t, s.fl ? 9 : 7);
+    if (rb != null && rb < h.t) {
+      h.t = rb;
+      h.hit = { rubble: 1 };
+    }
+    const q = vsMech(s.p, s.d, h.t, s.m),
+      t = q ? q.t : h.t;
+    s.p.addScaledVector(s.d, t);
+    s.l -= dt;
+    s.r = (s.r || 0) + t;
+    const dm = s.fl ? s.dmg * flakFall(s.r) : s.fa ? s.dmg * lerp(1, 0.15, sm(s.fa[0], s.fa[1], s.r)) : s.dmg,
+      quiet = s.mg && Math.random() < 0.6;
+    let rm = s.l < 0;
+    if (q) {
+      if (s.fl && s.r < 70 && q.m !== game.me && q.m.alive) {
+        const k = 0.55 * flakFall(s.r) * (55 / q.m.K.t);
+        q.m.p.x += s.d.x * k;
+        q.m.p.z += s.d.z * k;
+        q.m.v *= 0.86;
+        for (const c in q.m.cd) q.m.cd[c] = Math.max(q.m.cd[c], 0.7);
+      }
+      hurt(q.m, q.h.sec, dm);
+      if (!quiet) chip(s.p);
+      if (s.rail) boom(s.p, 1.6);
+      if (s.m === game.me) S.hit = 0.2;
+      if ((!s.fl && !s.mg) || Math.random() < 0.2) snd.clang(q.m);
+      rm = true;
+    } else if (h.hit) {
+      h.hit.water ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.2) : quiet || chip(s.p);
+      if (s.rail) boom(s.p, 1.8);
+      hitSolid(h.hit.s, dm, s.d);
+      rm = true;
+    }
+    if (rm) shots.splice(i, 1);
+  }
+  for (let i = msl.length - 1; i >= 0; i--) {
+    const s = msl[i];
+    if ((s.w -= dt) > 0) continue;
+    s.l -= dt;
+    const live = s.tgt?.alive;
+    if (live) s.aim.copy(s.tgt.hs[0].w).add(s.j);
+    const to = tA.copy(s.aim).sub(s.p),
+      ds = to.length();
+    to.normalize();
+    const tr = 7 - s.l > 0.45 ? 1 - Math.exp(-dt * (ds < 60 ? 7 : 3.2)) : 0;
+    s.d.lerp(to, tr).normalize();
+    const len = (70 + Math.min(60, (7 - s.l) * 60)) * dt,
+      h = cast(s.p, s.d, len),
+      q = vsMech(s.p, s.d, h.t, s.m);
+    s.p.addScaledVector(s.d, q ? q.t : h.t);
+    if ((s.tr -= dt) < 0) {
+      s.tr = 0.035;
+      emit(smoke, s.p.x, s.p.y, s.p.z, 0.8, 0.5, 0.3, 0.75, 1.9);
+    }
+    if (q || h.hit || s.l < 0 || (!live && ds < 4)) {
+      if (q) {
+        hurt(q.m, q.h.sec, s.dmg);
+        if (s.m === game.me) S.hit = 0.2;
+      } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d);
+      boom(s.p, 1);
+      snd.pop(s.p);
+      if (s.p.y < 1) splash(s.p.x, s.p.z, 1.4);
+      msl.splice(i, 1);
+    }
+  }
+  const put = (I, L, f) => {
+    let n = 0;
+    for (const s of L)
+      if (n < I.instanceMatrix.count && f(s)) {
+        O.updateMatrix();
+        I.setMatrixAt(n++, O.matrix);
+      }
+    I.count = n;
+    I.instanceMatrix.needsUpdate = true;
+  };
+  put(shotI, shots, s => {
+    O.position.copy(s.p).addScaledVector(s.d, -3);
+    O.up.set(0, 1, 0);
+    O.lookAt(s.p);
+    const sw = s.rail ? 0.6 : s.fl ? 0.42 : s.mg ? 0.16 : 0.3;
+    O.scale.set(sw, sw, s.rail ? 16 : s.fl ? 2.6 : s.mg ? 4 : 7);
+    return 1;
+  });
+  put(mslI, msl, s => {
+    if (s.w > 0) return 0;
+    O.position.copy(s.p);
+    O.lookAt(tB.copy(s.p).sub(s.d));
+    O.scale.setScalar(1);
+    return 1;
+  });
+  for (let i = beamsL.length - 1; i >= 0; i--) if ((beamsL[i].l -= dt) < 0) beamsL.splice(i, 1);
+  put(beamI, beamsL, s => {
+    O.position.copy(s.a).lerp(s.b, 0.5);
+    O.lookAt(s.b);
+    const w = 0.75 * s.w * Math.min(1, s.l / 0.16);
+    O.scale.set(w, w, s.a.distanceTo(s.b));
+    return 1;
+  });
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const b = bits[i];
+    b.t -= dt;
+    if (b.t < 0) {
+      scene.remove(b.g);
+      bits.splice(i, 1);
+      continue;
+    }
+    const g = terrain(b.g.position.x, b.g.position.z) + 0.8;
+    if (b.g.position.y > g || b.v.y > 0) {
+      b.v.y -= 30 * dt;
+      b.g.position.addScaledVector(b.v, dt);
+      b.g.rotation.x += b.r.x * dt;
+      b.g.rotation.z += b.r.z * dt;
+    }
+  }
+};
+
+export { beamsL, can, fireW, msl, shotStep, shots, tA, tB, tC2 };

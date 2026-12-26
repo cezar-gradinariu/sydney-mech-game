@@ -1,0 +1,131 @@
+// Ground height, and what a shot hits first.
+import * as T from 'three';
+import { clamp, lerp } from './core.js';
+import { BD, BS, hill, sd } from './geography.js';
+import { solids } from './geometry.js';
+import { TREE } from './city.js';
+import { DECK, shellMeshes } from './landmarks.js';
+
+/* ---------- finding things in the world ---------- */
+const CELL = 60,
+  grid = new Map(),
+  ck = (i, j) => i * 4096 + j,
+  near = (x, z) => grid.get(ck(Math.floor(x / CELL) + 500, Math.floor(z / CELL) + 500)) || [];
+for (const s of solids) {
+  const r = Math.hypot(s.w, s.d) + 7;
+  for (let i = Math.floor((s.x - r) / CELL); i <= Math.floor((s.x + r) / CELL); i++)
+    for (let j = Math.floor((s.z - r) / CELL); j <= Math.floor((s.z + r) / CELL); j++) {
+      const k = ck(i + 500, j + 500);
+      grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s]);
+    }
+}
+const treeG = new Map();
+TREE.L.forEach((t, i) => {
+  const k = ck(Math.floor(t[0] / 20) + 900, Math.floor(t[2] / 20) + 900);
+  treeG.has(k) ? treeG.get(k).push(i) : treeG.set(k, [i]);
+});
+const deckAt = (x, z) => {
+  const dx = x - BS[0],
+    dz = z - BS[1],
+    s = dx * BD[0] + dz * BD[1],
+    o = -dx * BD[1] + dz * BD[0];
+  if (Math.abs(o) > 23) return null;
+  for (const [a, b, p, q] of DECK) if (s >= a && s <= b) return lerp(p, q, (s - a) / (b - a)) + 2;
+  return null;
+};
+const terrain = (x, z) => {
+  const d = sd(x, z);
+  return d > 0 ? 3 + hill(x, z) : -Math.min(8.2, -d * 0.25);
+};
+const ground = (x, z, y) => {
+  let g = terrain(x, z);
+  const k = deckAt(x, z);
+  if (k !== null && y > k - 7) g = Math.max(g, k);
+  for (const s of near(x, z)) {
+    if (s.dead || s.deck || s.kind === 'h' || s.y1 > y + 3.6 || s.y1 < g) continue;
+    const dx = x - s.x,
+      dz = z - s.z;
+    if (Math.abs(dx * s.c - dz * s.s) < s.w + 1 && Math.abs(dx * s.s + dz * s.c) < s.d + 1) g = s.y1;
+  }
+  return g;
+};
+let stamp = 0;
+const ray = new T.Raycaster();
+// first thing a shot meets: {t, s: solid, water, land}
+const cast = (o, d, max) => {
+  let t = max,
+    hit = null;
+  stamp++;
+  for (let a = 0; a <= t; a += 16) {
+    const x = o.x + d.x * a,
+      z = o.z + d.z * a;
+    for (const s of near(x, z)) {
+      if (s.st === stamp || s.dead || s.mv) continue;
+      s.st = stamp;
+      const px = o.x - s.x,
+        pz = o.z - s.z,
+        u = px * s.c - pz * s.s,
+        v = px * s.s + pz * s.c,
+        du = d.x * s.c - d.z * s.s,
+        dv = d.x * s.s + d.z * s.c;
+      let lo = 0,
+        hi = t;
+      for (const [p, q, a0, a1] of [
+        [u, du, -s.w, s.w],
+        [v, dv, -s.d, s.d],
+        [o.y, d.y, s.y0, s.y1],
+      ]) {
+        if (Math.abs(q) < 1e-6) {
+          if (p < a0 || p > a1) {
+            hi = -1;
+            break;
+          }
+        } else {
+          let m = (a0 - p) / q,
+            n = (a1 - p) / q;
+          if (m > n) [m, n] = [n, m];
+          lo = Math.max(lo, m);
+          hi = Math.min(hi, n);
+        }
+      }
+      if (lo <= hi && lo < t && lo > 0) {
+        t = lo;
+        hit = { s };
+      }
+    }
+    const y = o.y + d.y * a,
+      g = sd(x, z) > 0 ? 3 + hill(x, z) : 0;
+    if (y < g) {
+      let l = Math.max(0, a - 16),
+        h = a;
+      for (let i = 0; i < 5; i++) {
+        const m = (l + h) / 2,
+          X = o.x + d.x * m,
+          Z = o.z + d.z * m;
+        o.y + d.y * m < (sd(X, Z) > 0 ? 3 + hill(X, Z) : 0) ? (h = m) : (l = m);
+      }
+      if (h < t) {
+        t = h;
+        hit = sd(o.x + d.x * h, o.z + d.z * h) > 0 ? { land: 1 } : { water: 1 };
+      }
+      break;
+    }
+  }
+  if (o.y < 95 || d.y < 0) {
+    const b = -(o.x * d.x + o.z * d.z),
+      c = clamp(b, 0, t);
+    if (Math.hypot(o.x + d.x * c, o.z + d.z * c) < 125) {
+      ray.set(o, d);
+      ray.near = 0;
+      ray.far = t;
+      const h = ray.intersectObjects(shellMeshes, false)[0];
+      if (h) {
+        t = h.distance;
+        hit = { sail: 1 };
+      }
+    }
+  }
+  return { t, hit };
+};
+
+export { cast, ck, deckAt, ground, near, terrain, treeG };

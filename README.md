@@ -1,0 +1,67 @@
+# Sumi mech
+
+Mech combat around Sydney Harbour, drawn in Japanese wash ink. Built with three.js, with no build step: the files here are the game.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```
+npm install        # once
+npm start          # then open http://localhost:8080
+```
+
+Opening `index.html` straight from the folder won't work, because browsers don't load module files from disk. You also need to be online: three.js, the physics and the music load from jsDelivr.
+
+## Where things are
+
+| To change | Look in |
+|---|---|
+| Mech speed, armour, weight limits, weapon damage, waves | `src/balance.js` |
+| How mechs look | `src/mechs.js` |
+| How weapons look and come apart | `src/weapon-models.js` |
+| Firing, heat and missiles | `src/weapons.js` |
+| Enemy behaviour | `src/enemies.js` |
+| The mech bay | `src/bay.js`, `src/hangar.js` |
+| The harbour, bridge, Opera House, city | `src/geography.js`, `src/landmarks.js`, `src/city.js` |
+| The ink look | `src/ink.js` |
+| Breaking towers | `src/demolition.js`, `src/physics.js` |
+| Music, effects, radio | `src/music.js`, `src/sound.js`, `src/radio.js` |
+| Page layout and styles | `index.html`, `styles.css` |
+
+`src/main.js` starts everything. `src/state.js` holds what is happening right now.
+
+### Short names in balance.js
+
+Mechs: `t` tonnes, `sc` size, `hp` armour multiplier, `spd` metres a second, `turn` leg turning, `acc` how fast it gets going, `tors` torso turning, `jv` jump power, `burn` seconds of thrust, `re` jet recharge, `cool` cooling, `cap` weight limit, `slots` mounts, `def` standard weapons.
+
+Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles per launch, `sp` spread, `v` shell speed, `d` description.
+
+Mounts: `RA` right arm, `LA` left arm, `LT` left shoulder, `RT` right shoulder.
+
+## Test it
+
+```
+npx playwright install chromium     # once
+npm test
+```
+
+An autopilot plays all three mechs, opens the bay, knocks down a tower and checks the voice lines. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`.
+
+`npm run format` tidies the code.
+
+## Put it online
+
+On GitHub, open Settings, then Pages, choose **Deploy from a branch**, and pick `main` and `/ (root)`. Any other plain web host works too: upload `index.html`, `styles.css`, `src` and `assets`.
+
+## Make a change
+
+1. `git switch -c firing-range`
+2. Make the change with `npm start` running, and reload the page to see it.
+3. `npm run format` and `npm test`
+4. Add a line to `CHANGELOG.md`, commit, push, and open a pull request.
+5. Merge when the checks pass.
+
+To release: update the version in `package.json` and `CHANGELOG.md`, then `git tag v1.1.0` and `git push --tags`. Fixes raise the last number, new features the middle one.
+
+New radio lines: see `tools/voice/README.md`.

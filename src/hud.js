@@ -1,0 +1,175 @@
+// Map, armour, heat, target and weapon readouts.
+import { $, clamp, tmp, wrap } from './core.js';
+import { S, aim, game, mechs } from './state.js';
+import { WP } from './balance.js';
+import { BA, BB, GREEN, LANDS } from './geography.js';
+import { cam } from './ink.js';
+import { towers } from './city.js';
+import { dolls, paintDoll } from './damage.js';
+
+/* ---------- instruments ---------- */
+const MP = { x0: -1150, z0: -1000, w: 2300, h: 1817 };
+const mapBase = document.createElement('canvas');
+mapBase.width = 400;
+mapBase.height = 316;
+const X = x => ((x - MP.x0) / MP.w) * 400,
+  Y = z => ((z - MP.z0) / MP.h) * 316;
+{
+  const c = mapBase.getContext('2d');
+  c.beginPath();
+  c.ellipse(200, 158, 196, 154, 0, 0, 7);
+  c.fillStyle = '#f5f5f4e6';
+  c.fill();
+  c.clip();
+  const path = p => {
+    c.beginPath();
+    p.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
+    c.closePath();
+  };
+  for (const p of LANDS) {
+    path(p);
+    c.fillStyle = '#cfcfcf';
+    c.fill();
+  }
+  for (const p of GREEN) {
+    path(p);
+    c.fillStyle = '#8fae96';
+    c.fill();
+  }
+  for (const p of LANDS) {
+    path(p);
+    c.strokeStyle = '#222';
+    c.lineWidth = 2.5;
+    c.stroke();
+  }
+  c.fillStyle = '#9a9a9a';
+  for (const t of towers) c.fillRect(X(t[0]) - 2, Y(t[2]) - 2, 4.5, 4.5);
+  c.beginPath();
+  c.moveTo(X(BA[0]), Y(BA[1]));
+  c.lineTo(X(BB[0]), Y(BB[1]));
+  c.lineWidth = 6;
+  c.stroke();
+  c.fillStyle = '#fff';
+  c.lineWidth = 2;
+  for (const o of [-4, 5]) {
+    c.beginPath();
+    c.moveTo(X(0) + o, Y(-70));
+    c.lineTo(X(0) + o + 5, Y(50));
+    c.lineTo(X(0) + o - 5, Y(50));
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+}
+const mc = $('map').getContext('2d');
+const hud = dt => {
+  const alive = mechs.filter(m => m !== game.me && m.alive);
+  $('hurt').style.opacity = S.hurt;
+  $('hit').setAttribute('opacity', S.hit > 0 ? 1 : 0);
+  $('lock').setAttribute('stroke-dasharray', `${S.lock * 100} 200`);
+  const a = wrap(aim.y - game.me.yaw);
+  $('legs').setAttribute('transform', `rotate(${a * 57.3})`);
+  const t = S.tgt;
+  cam.updateMatrixWorld();
+  if (t?.alive) {
+    tmp.copy(t.p);
+    tmp.y += 17 * t.K.sc;
+    tmp.project(cam);
+    const v = tmp.z < 1;
+    $('tgt').hidden = !v;
+    if (v)
+      $('tgt').style.transform =
+        `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${clamp((-tmp.y * 0.5 + 0.5) * innerHeight - 84, 8, innerHeight * 0.6)}px)`;
+  } else $('tgt').hidden = true;
+  let n = null,
+    nd = 1e9;
+  for (const m of alive) {
+    const d = m.p.distanceTo(game.pos);
+    if (d < nd) {
+      nd = d;
+      n = m;
+    }
+  }
+  if (n) {
+    tmp.copy(n.hs[0].w).project(cam);
+    const bh = tmp.z > 1;
+    let x = tmp.x * (bh ? -1 : 1),
+      y = tmp.y * (bh ? -1 : 1);
+    const off = bh || Math.abs(x) > 0.95 || Math.abs(y) > 0.95;
+    $('ptr').style.display = off ? '' : 'none';
+    if (off) {
+      const l = Math.hypot(x, y) || 1;
+      x /= l;
+      y /= l;
+      const r = Math.min(innerWidth, innerHeight) * 0.27;
+      $('ptr').style.transform = `translate(${innerWidth / 2 + x * r}px,${innerHeight / 2 - y * r}px)`;
+      $('pp').setAttribute('transform', `rotate(${Math.atan2(x, y) * 57.3})`);
+    }
+  } else $('ptr').style.display = 'none';
+  $('heat').style.transform = `scaleX(${Math.min(1, game.me.heat / 100)})`;
+  $('fuel').style.transform = `scaleX(${game.me.fuel})`;
+  if ((game.hudTime -= dt) < 0) {
+    game.hudTime = 0.12;
+    $('wv').textContent = S.wave ? `Wave ${S.wave}${S.wave <= 5 ? ' of 5' : ''}` : 'Drop complete';
+    $('lf').textContent = alive.length
+      ? `${alive.length} hostile${alive.length > 1 ? 's' : ''}, nearest ${Math.round(nd)} m`
+      : S.wave
+        ? 'Area clear'
+        : 'Contacts closing';
+    paintDoll(dolls.me, game.me);
+    if (t?.alive) {
+      paintDoll(dolls.foe, t);
+      $('tn').textContent = `${t.K.name}, ${Math.round(t.p.distanceTo(game.pos))} m`;
+    }
+    $('cone').setAttribute('stroke', t?.alive && t.p.distanceTo(game.pos) < 60 ? '#cf4d76' : '#181818');
+    for (const sl of game.me.K.slots) {
+      const w = game.me.sl[sl];
+      if (w === 'none') continue;
+      const e = $('w-' + sl),
+        ok = game.me.hp[sl] > 0;
+      e.classList.toggle('off', !ok);
+      e.lastChild.firstChild.style.transform = `scaleX(${ok ? clamp(1 - game.me.cd[sl] / WP[w].cd, 0, 1) : 0})`;
+      const b = $({ RA: 'bC', LA: 'bL', LT: 'bM', RT: 'bM' }[sl]);
+      if (sl !== 'RT' || game.me.sl.LT === 'none') b.style.opacity = ok && game.me.cd[sl] <= 0 ? 1 : 0.45;
+    }
+    mc.clearRect(0, 0, 400, 316);
+    mc.drawImage(mapBase, 0, 0);
+    const cx = v => clamp(X(v), 12, 388),
+      cy = v => clamp(Y(v), 12, 304);
+    for (const m of alive) {
+      mc.beginPath();
+      mc.arc(cx(m.p.x), cy(m.p.z), 7, 0, 7);
+      mc.fillStyle = '#cf4d76';
+      mc.strokeStyle = '#fff';
+      mc.lineWidth = 2.5;
+      mc.fill();
+      mc.stroke();
+    }
+    mc.save();
+    mc.translate(cx(game.pos.x), cy(game.pos.z));
+    mc.save();
+    mc.rotate(-aim.y);
+    mc.beginPath();
+    mc.moveTo(0, 0);
+    mc.arc(0, 0, 46, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+    mc.closePath();
+    mc.fillStyle = '#4c765744';
+    mc.fill();
+    mc.restore();
+    mc.rotate(-game.me.yaw);
+    mc.beginPath();
+    mc.moveTo(0, -13);
+    mc.lineTo(9, 9);
+    mc.lineTo(0, 4);
+    mc.lineTo(-9, 9);
+    mc.closePath();
+    mc.fillStyle = '#111';
+    mc.strokeStyle = '#fff';
+    mc.lineWidth = 3;
+    mc.stroke();
+    mc.fill();
+    mc.restore();
+  }
+};
+
+export { hud };

@@ -1,0 +1,103 @@
+// Smoke, sparks, splashes and ink blots.
+import * as T from 'three';
+import { R1 } from './core.js';
+import { game } from './state.js';
+import { C, ink, scene } from './ink.js';
+import { boxG } from './geometry.js';
+import { mPink } from './city.js';
+
+/* ---------- ink, smoke, sparks ---------- */
+const O = new T.Object3D();
+O.rotation.order = 'YXZ';
+const pool = (n, g, m) => {
+  const I = new T.InstancedMesh(g, m, n);
+  I.frustumCulled = false;
+  I.k = 0;
+  I.p = Array.from({ length: n }, () => ({ l: 0 }));
+  scene.add(I);
+  return I;
+};
+const puffG = new T.IcosahedronGeometry(1, 1);
+{
+  const p = puffG.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      k = 1 + 0.16 * Math.sin(x * 6 + z * 4) * Math.cos(y * 5);
+    p.setXYZ(i, x * k, y * k, z * k);
+  }
+  puffG.computeVertexNormals();
+}
+const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5, ink: 0.1 })),
+  blots = pool(
+    170,
+    new T.IcosahedronGeometry(1, 0),
+    ink({ c: C('#1a1a1a'), id: 0.9, lo: 0.8, hi: 1, ink: 0.4, flat: 1 }),
+  ),
+  fire = pool(90, puffG, ink({ c: C('#e0628a'), lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 }));
+const emit = (I, x, y, z, v, up, s, l, gr = 0, g = 0) => {
+  Object.assign(I.p[I.k++ % I.p.length], {
+    x,
+    y,
+    z,
+    vx: R1() * v,
+    vy: R1() * v * 0.5 + up,
+    vz: R1() * v,
+    s: s * (0.6 + Math.random() * 0.8),
+    l: l * (0.7 + Math.random() * 0.6),
+    L: l,
+    gr,
+    g,
+    r: Math.random() * 6,
+  });
+};
+const run = (I, dt) => {
+  I.p.forEach((q, i) => {
+    if (q.l > 0) {
+      q.l -= dt;
+      q.vy -= q.g * dt;
+      const f = Math.exp(-dt * (q.g ? 0.2 : 1.6));
+      q.vx *= f;
+      q.vz *= f;
+      if (!q.g) q.vy *= f;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.z += q.vz * dt;
+      q.s += q.gr * dt;
+    }
+    O.position.set(q.x || 0, q.l > 0 ? q.y : -99, q.z || 0);
+    O.rotation.set(q.r || 0, (q.r || 0) + (q.g ? q.l * 3 : 0), 0);
+    O.scale.setScalar(q.l > 0 ? q.s * Math.min(1, (q.l / q.L) * 2.5) : 0);
+    O.updateMatrix();
+    I.setMatrixAt(i, O.matrix);
+  });
+  I.instanceMatrix.needsUpdate = true;
+};
+const boom = (p, k) => {
+  game.physics?.kick(p, 9 * k, 9 * k);
+  for (let i = 0; i < 5 * k; i++)
+    emit(fire, p.x + R1() * k, p.y + R1() * k, p.z + R1() * k, 9 * k, 3, 0.9 * k, 0.4, 3);
+  for (let i = 0; i < 7 * k; i++) emit(blots, p.x, p.y, p.z, 15 + k * 5, 10 + k * 3, 0.32 * k, 1.4, 0, 30);
+  for (let i = 0; i < 3 * k; i++)
+    emit(smoke, p.x + R1() * k, p.y, p.z + R1() * k, 4 * k, 4, 1.1 * k, 1.9, 1.4);
+};
+const chip = p => {
+  for (let i = 0; i < 4; i++) emit(blots, p.x, p.y, p.z, 9, 6, 0.22, 0.8, 0, 28);
+  emit(smoke, p.x, p.y, p.z, 2, 2, 0.8, 0.9, 1.5);
+  emit(fire, p.x, p.y, p.z, 3, 1, 0.7, 0.2, 2);
+};
+const splash = (x, z, k) => {
+  for (let i = 0; i < 4 * k; i++)
+    emit(smoke, x + R1() * k * 1.5, 0.4, z + R1() * k * 1.5, 4 * k, 6 + 3 * k, 0.34 * k, 0.8, 0.4, 20);
+};
+const pinkS = ink({ c: C('#d9487a'), lo: 0.9, hi: 1, ink: 0, soft: 1 }),
+  shotI = new T.InstancedMesh(boxG, ink({ c: C('#1a1a1a'), lo: 0.9, hi: 1, ink: 0.3, soft: 1 }), 90),
+  beamI = new T.InstancedMesh(boxG, pinkS, 16),
+  mslI = new T.InstancedMesh(new T.ConeGeometry(0.45, 2.6, 6).rotateX(-Math.PI / 2), mPink, 90);
+for (const I of [shotI, beamI, mslI]) {
+  I.frustumCulled = false;
+  scene.add(I);
+}
+
+export { O, beamI, blots, boom, chip, emit, fire, mslI, run, shotI, smoke, splash };

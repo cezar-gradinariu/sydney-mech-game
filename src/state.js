@@ -1,0 +1,54 @@
+// What is happening right now. Anything changed from more than one file lives in `game`.
+import { $ } from './core.js';
+import { mk } from './mechs.js';
+
+export const game = {
+  physics: null,
+  muted: false,
+  me: null,
+  pos: null,
+  shake: 0,
+  time: 0,
+  paused: false,
+  stick: null,
+  look: null,
+  noteTime: 0,
+  titleTime: 0,
+  hudTime: 0,
+  cameraReady: false,
+};
+/* ---------- buildings that fall ---------- */
+/* ---------- state ---------- */
+const S = {
+    mode: 'menu',
+    wave: 0,
+    next: 0,
+    time: 0,
+    hurt: 0,
+    hit: 0,
+    dead: 0,
+    lock: 0,
+    tgt: null,
+    cock: true,
+  },
+  G1 = { kills: 0, felled: 0, crushed: 0 };
+game.me = mk('currawong');
+game.pos = game.me.p;
+const mechs = [],
+  aim = { y: 0, p: 0 };
+mechs.push(game.me);
+const keys = {},
+  btn = {};
+const note = s => {
+  $('note').textContent = s;
+  $('note').style.opacity = 1;
+  game.noteTime = 1.7;
+};
+const title = (a, b) => {
+  $('place').innerHTML = `${a}<small>${b}</small>`;
+  $('place').style.opacity = 1;
+  game.titleTime = 3.4;
+};
+/* ---------- frame ---------- */
+
+export { G1, S, aim, btn, keys, mechs, note, title };

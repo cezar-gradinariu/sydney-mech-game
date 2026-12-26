@@ -1,0 +1,247 @@
+// Plays the game in a real browser, much faster than real time, and checks that nothing is broken.
+// Run with: npm test
+import fs from 'node:fs';
+import { chromium } from 'playwright';
+import { serve } from '../tools/serve.mjs';
+
+const root = new URL('../', import.meta.url);
+const shots = new URL('tests/shots/', root);
+fs.mkdirSync(shots, { recursive: true });
+
+// the same library versions the game loads, served from node_modules so tests need no network
+const libs = {
+  'three.module.min.js': 'three/build/three.module.min.js',
+  'rapier.mjs': '@dimforge/rapier3d-compat/rapier.mjs',
+  'three-pinata.es.js': '@dgreenheck/three-pinata/build/three-pinata.es.js',
+  'Tone.js': 'tone/build/Tone.js',
+};
+
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
+  if (!ok) failed++;
+};
+
+const server = await serve(0);
+const url = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  args: [
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+  ],
+});
+
+const open = async (options = {}) => {
+  const page = await (
+    await browser.newContext({ viewport: { width: 1200, height: 700 }, ...options.context })
+  ).newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  // stop the live loop: the tests step the game by hand
+  await page.addInitScript(() => (window.__stop = true));
+  await page.route(
+    u => u.hostname !== '127.0.0.1',
+    r => {
+      const lib = Object.keys(libs).find(k =>
+        r
+          .request()
+          .url()
+          .endsWith('/' + k),
+      );
+      if (!lib || (options.noLibs && lib !== 'three.module.min.js')) return r.abort();
+      const body = fs.readFileSync(new URL('node_modules/' + libs[lib], root));
+      return r.fulfill({
+        contentType: 'text/javascript',
+        headers: { 'access-control-allow-origin': '*' },
+        body,
+      });
+    },
+  );
+  await page.goto(url);
+  await page.waitForFunction('window.__ready', null, { timeout: 90000 });
+  return { page, errors };
+};
+
+try {
+  const { page, errors } = await open();
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  check('game starts, physics loads', true);
+  await page.screenshot({ path: new URL('start.png', shots).pathname });
+
+  // mech bay
+  await page.click('#fit');
+  await page.click('#xb');
+  await page.evaluate(() => {
+    for (let i = 0; i < 80; i++) __g.step(0.04);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('bay.png', shots).pathname });
+  const bay = await page.evaluate(() => {
+    const g = __g,
+      bad = [];
+    let n = 0;
+    const look = where => {
+      g.step(0.04);
+      for (const c of g.B.comps) {
+        g.B.sel = null;
+        g.pickComp(c.c);
+        n++;
+        if (!document.querySelector('#info2 p').textContent) bad.push(`${where}: ${c.c}`);
+      }
+    };
+    for (const k of ['wagtail', 'currawong', 'bunyip']) {
+      g.HG.kind = k;
+      g.HG.lo[k] = { ...g.KIND[k].def };
+      g.view2(false);
+      look(k);
+    }
+    for (const slot of ['RA', 'LT'])
+      for (const w of g.fits2(slot)) {
+        if (w === 'none') continue;
+        g.HG.lo.bunyip[slot] = w;
+        g.B.slot = slot;
+        g.view2(true);
+        look(w);
+      }
+    return { n, bad };
+  });
+  check('every mech and weapon part has a note', !bay.bad.length, bay.bad.join(', ') || `${bay.n} parts`);
+
+  const over = await page.evaluate(() => {
+    const g = __g;
+    g.HG.kind = 'wagtail';
+    g.HG.lo.wagtail = { RA: 'rail', LA: 'rail', LT: 'swarm' };
+    g.paintHangar();
+    const blocked = document.getElementById('bgo').disabled;
+    g.HG.lo.wagtail = { ...g.KIND.wagtail.def };
+    g.paintHangar();
+    return blocked && !document.getElementById('bgo').disabled;
+  });
+  check('overweight mechs cannot launch', over);
+
+  // an autopilot with perfect aim fights in each machine
+  await page.evaluate(() => {
+    window.pilot = (g, i) => {
+      const m = g.me;
+      const foe = g.mechs
+        .filter(x => x !== m && x.alive)
+        .sort((a, b) => a.p.distanceTo(m.p) - b.p.distanceTo(m.p))[0];
+      if (!foe) return void Object.keys(g.keys).forEach(k => (g.keys[k] = 0));
+      const h = foe.hs[0].w,
+        e = g.cam.position,
+        dx = h.x - e.x,
+        dz = h.z - e.z;
+      g.aim.y = Math.atan2(-dx, -dz);
+      g.aim.p = Math.atan2(h.y - e.y, Math.hypot(dx, dz));
+      const turn = Math.atan2(Math.sin(g.aim.y - m.yaw), Math.cos(g.aim.y - m.yaw));
+      const cool = m.heat < 70;
+      Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
+      Object.assign(g.keys, { KeyF: true, KeyE: cool, KeyQ: cool, Space: i % 260 < 50 && Math.abs(m.v) < 6 });
+    };
+  });
+  for (const kind of ['wagtail', 'currawong', 'bunyip']) {
+    const r = await page.evaluate(k => {
+      const g = __g;
+      g.toHangar();
+      g.HG.kind = k;
+      g.HG.lo[k] = { ...g.KIND[k].def };
+      g.setMech();
+      g.paintHangar();
+      document.getElementById('go').click();
+      let top = 0;
+      for (let i = 0; i < 6000 && g.S.mode === 'play' && g.G1.kills < 5; i++) {
+        pilot(g, i);
+        g.step(0.033);
+        top = Math.max(top, Math.abs(g.me.v) * 3.6);
+      }
+      return {
+        kills: g.G1.kills,
+        top: Math.round(top),
+        sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
+      };
+    }, kind);
+    check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h`);
+  }
+
+  const tower = await page.evaluate(() => {
+    const g = __g;
+    g.reset();
+    const s = g.solids.find(t => t.kind === 't' && !t.dead && t.h > 90);
+    g.kill(s);
+    const chunks = g.phy.chunks.length;
+    for (let i = 0; i < 200; i++) g.step(1 / 60);
+    return chunks;
+  });
+  check('towers break into chunks', tower > 10, `${tower} chunks`);
+
+  // every line the game can ask for must be on the tape
+  const missing = await page.evaluate(() => {
+    const names = ['Magpie', 'Goanna', 'Cassowary'],
+      need = [];
+    const far = [
+      'fifty',
+      'one hundred',
+      'one hundred and fifty',
+      'two hundred',
+      'two hundred and fifty',
+      'three hundred',
+    ];
+    for (const n of names) {
+      for (const d of far)
+        for (const w of ['behind you', 'on yer left', 'on yer right']) need.push(`${n}, ${d} metres, ${w}!`);
+      for (const k of [
+        'One left.',
+        'Two left.',
+        'Three left.',
+        'Four left.',
+        'Five left.',
+        "That's the lot. Patch yersel up.",
+        "That's the last of them!",
+      ])
+        need.push(`${n}'s doon. ${k}`);
+    }
+    for (const n of ['Wagtail', 'Currawong', 'Bunyip'])
+      need.push(
+        `${n}, this is Harbour Control. Weapons free. Give them what for, lad.`,
+        `${n} is doon. I say again, ${n} is doon.`,
+      );
+    return need.filter(t => !__g.BANK[t]);
+  });
+  check('Harbour Control has every line recorded', !missing.length, missing.slice(0, 3).join(' | '));
+  const tape = await page.evaluate(async () => (await fetch('assets/radio.mp3')).ok);
+  check('radio.mp3 is where the game looks', tape);
+  check('no errors on the page', !errors.length, errors.join(' | '));
+
+  // without the optional libraries the game must still play
+  const bare = await open({ noLibs: true });
+  await bare.page.click('#go');
+  const plain = await bare.page.evaluate(() => {
+    const g = __g;
+    g.kill(g.solids.find(t => t.kind === 't'));
+    for (let i = 0; i < 150; i++) g.step(0.03);
+    return !g.phy && g.S.mode === 'play';
+  });
+  check('still plays without physics or music', plain && !bare.errors.length, bare.errors.join(' | '));
+
+  const phone = await open({
+    context: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
+  });
+  await phone.page.click('#fit');
+  await phone.page.evaluate(() => {
+    for (let i = 0; i < 20; i++) __g.step(0.04);
+    __g.draw();
+  });
+  await phone.page.screenshot({ path: new URL('phone.png', shots).pathname });
+  const wide = await phone.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  check('fits a phone screen', wide <= 0 && !phone.errors.length);
+} catch (e) {
+  check('tests ran to the end', false, e.message);
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(failed ? `\n${failed} failed` : '\nAll good. Pictures are in tests/shots.');
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,283 @@
+// One step of the game: move, aim, fire, camera, waves.
+import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
+import { G1, S, aim, btn, game, keys, mechs, note } from './state.js';
+import { WP } from './balance.js';
+import { U, cam, sea, sky, waveH } from './ink.js';
+import { boats, ferries, wheel } from './landmarks.js';
+import { cast, terrain } from './collision.js';
+import { blots, boom, emit, fire, run, smoke } from './effects.js';
+import { fallStep } from './demolition.js';
+import { hum, snd } from './sound.js';
+import { pose } from './mechs.js';
+import { musicTick } from './music.js';
+import { radioTick, say } from './radio.js';
+import { vsMech } from './damage.js';
+import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
+import { move } from './movement.js';
+import { repair, startWave } from './waves.js';
+import { cock } from './cockpit.js';
+import { cur, drop, letGo } from './controls.js';
+import { bayStep } from './bay.js';
+import { think } from './enemies.js';
+import { hud } from './hud.js';
+
+const camP = V(0, 0, 0),
+  F = V(0, 0, 0),
+  AP = V(0, 0, 0);
+const hd = V(0, 0, 0);
+const aimDir = () =>
+  F.set(-Math.sin(aim.y) * Math.cos(aim.p), Math.sin(aim.p), -Math.cos(aim.y) * Math.cos(aim.p));
+function step(dt) {
+  game.time += dt;
+  if (S.mode === 'bay') {
+    U.uT.value = game.time;
+    bayStep(dt);
+    musicTick();
+    return;
+  }
+  const playing = S.mode === 'play';
+  if (playing && !S.dead) {
+    S.time += dt;
+    let th = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
+      tu = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    if (game.stick) {
+      th = th || -game.stick.dy;
+      tu = tu || game.stick.dx;
+    }
+    if (cur.on && !document.pointerLockElement) {
+      const e = v => (Math.abs(v) > 0.72 ? (Math.sign(v) * (Math.abs(v) - 0.72)) / 0.28 : 0);
+      aim.y -= e(cur.x) * 1.7 * dt;
+      aim.p = clamp(aim.p - e(cur.y) * 0.8 * dt, -0.75, 0.9);
+    }
+    aim.y += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 1.4 * dt;
+    aim.p = clamp(aim.p + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 0.8 * dt, -0.75, 0.9);
+    const off = game.me.off > 0;
+    const r = move(game.me, off ? 0 : th, off ? 0 : tu, !off && (keys.Space || btn.jump), dt);
+    aim.y += r.dy;
+    const tw = wrap(aim.y - game.me.yaw);
+    if (Math.abs(tw) > 2.2) aim.y = game.me.yaw + Math.sign(tw) * 2.2;
+    game.me.ty += clamp(
+      wrap(aim.y - game.me.ty),
+      -(game.me.K.tors || 4.5) * dt,
+      (game.me.K.tors || 4.5) * dt,
+    );
+    game.me.pitch = aim.p;
+  } else if (!playing) {
+    game.me.v = S.mode === 'menu' ? lerp(game.me.v, 0, 0.05) : 0;
+  }
+  for (const m of mechs) {
+    for (const k in m.cd) m.cd[k] -= dt;
+    if (m !== game.me && m.alive) {
+      if (playing) think(m, dt);
+    }
+    if (!m.alive && m.die != null && m.die < 3) {
+      m.die += dt;
+      const k = Math.min(1, m.die / 1.3);
+      m.root.rotation.x = m === game.me ? 0 : -1.35 * k * k;
+      m.hip.rotation.x = m === game.me ? 0 : 0.25 * k;
+      m.root.position.y = m.p.y = lerp(m.p.y, terrain(m.p.x, m.p.z) + 1.2 * k, 0.1);
+      if (m === game.me) m.land = 1;
+      if (Math.random() < dt * 9)
+        boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
+    } else if (!m.alive && m !== game.me && Math.random() < dt * 2.5)
+      emit(smoke, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
+    if (m.alive) {
+      pose(m, dt);
+      const low = m.hp.CT / m.max.CT;
+      if (low < 0.45 && !(m === game.me && S.cock) && Math.random() < dt * 7)
+        emit(smoke, m.hs[0].w.x, m.hs[0].w.y + 2, m.hs[0].w.z, 2, 6, 0.8, 1.5, 1.2);
+    }
+  }
+  fallStep(dt);
+  game.physics?.step(dt);
+  musicTick();
+  radioTick(dt);
+  // camera, then aim point, then triggers
+  aimDir();
+  const eye = game.me.torso.localToWorld(hd.set(0, 3.4, -1.9)),
+    inC = S.cock && playing && !S.dead;
+  if (playing) {
+    if (inC) {
+      camP.copy(eye);
+      if (!game.cameraReady) game.cameraReady = true;
+    } else {
+      const rx = Math.cos(aim.y),
+        rz = -Math.sin(aim.y);
+      tmp.copy(eye).addScaledVector(F, -25 * game.me.K.sc);
+      tmp.x += rx * 6 * game.me.K.sc;
+      tmp.z += rz * 6 * game.me.K.sc;
+      tmp.y += 5.5;
+      const o = tB.copy(eye).add(V(0, 3, 0)),
+        dir = tC2.copy(tmp).sub(o),
+        l = dir.length();
+      dir.normalize();
+      const h = cast(o, dir, l + 2);
+      if (h.hit) tmp.copy(o).addScaledVector(dir, Math.max(4, h.t - 2));
+      camP.lerp(tmp, game.cameraReady ? 1 - Math.exp(-dt * 14) : 1);
+      game.cameraReady = true;
+    }
+    cam.position.copy(camP);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(tmp.copy(camP).addScaledVector(F, 50));
+  } else {
+    const a = S.mode === 'menu' ? (mdev ? 0.72 : 0.72 + Math.sin(game.time * 0.12) * 0.3) : game.time * 0.09,
+      e = game.me.p,
+      z = 0.35 + 0.65 * game.me.K.sc,
+      wd = innerWidth > 800,
+      ds = (cam.aspect < 1 ? 36 : 27) * z;
+    cam.position.set(e.x + Math.sin(a) * ds, Math.max(3, e.y + 5.5), e.z + Math.cos(a) * ds);
+    cam.lookAt(
+      e.x + (wd ? -Math.cos(a) * 8.5 * z : 0),
+      e.y + (cam.aspect < 1 ? 0 : 8 * z),
+      e.z + (wd ? Math.sin(a) * 8.5 * z : 0),
+    );
+    camP.copy(cam.position);
+    game.cameraReady = false;
+  }
+  game.shake *= Math.exp(-dt * 5);
+  if (game.shake > 0.01 && !mdev) {
+    cam.position.x += R1() * game.shake * 0.5;
+    cam.position.y += R1() * game.shake * 0.6;
+    cam.rotateZ(R1() * game.shake * 0.012);
+    cam.rotateX(R1() * game.shake * 0.012);
+  }
+  cock.visible = inC;
+  game.me.torso.children.forEach(
+    o => (o.visible = !inC || o === game.me.arms.LA.g || o === game.me.arms.RA.g),
+  );
+  game.me.hip.children.forEach(o => {
+    if (o !== game.me.torso) o.visible = !inC;
+  });
+  game.me.disc.visible = game.me.disc.visible && !inC;
+  if (inC) {
+    cock.position.copy(cam.position);
+    cock.quaternion.copy(cam.quaternion);
+    cock.scale.set((cam.aspect / 1.75) * (cam.aspect < 1 ? 1.25 : 1), 1, 1);
+    cock.translateY(Math.sin(game.me.ph * 2) * 0.012 * clamp(Math.abs(game.me.v) / 8, 0, 1));
+  }
+  if (playing && !S.dead) {
+    const h = cast(cam.position, F, 900),
+      q = vsMech(cam.position, F, h.t, game.me);
+    AP.copy(cam.position).addScaledVector(F, Math.max(inC ? 14 : 34, q ? q.t : h.t));
+    let b = null,
+      ba = 0.2;
+    for (const m of mechs) {
+      if (m === game.me || !m.alive) continue;
+      tmp.copy(m.hs[0].w).sub(cam.position);
+      const l = tmp.length(),
+        a = tmp.divideScalar(l).angleTo(F);
+      if (a < ba && l < 750) {
+        ba = a;
+        b = m;
+      }
+    }
+    if (b !== S.tgt) {
+      S.tgt = b;
+      S.lock = 0;
+    }
+    if (b && ba < 0.13) {
+      const o = S.lock;
+      if ((S.losT = (S.losT || 0) - dt) < 0) {
+        S.losT = 0.2;
+        tmp.copy(b.hs[0].w).sub(cam.position);
+        const l = tmp.length();
+        S.los = cast(cam.position, tmp.normalize(), l - 3).t >= l - 3.1;
+      }
+      S.lock = clamp(S.lock + (S.los ? dt / 0.9 : -dt), 0, 1);
+      if (o < 1 && S.lock >= 1) snd.lock();
+    } else S.lock = Math.max(0, S.lock - dt * 1.5);
+    if (Math.abs(wrap(aim.y - game.me.ty)) < 0.4) {
+      const trig = { RA: btn.cannon || keys.KeyF, LA: btn.laser || keys.KeyE, LT: btn.missile || keys.KeyQ };
+      trig.RT = trig.LT;
+      let wait = false,
+        shot = false;
+      for (const sl of game.me.K.slots) {
+        const w = game.me.sl[sl],
+          D = WP[w];
+        if (w === 'none' || !trig[sl] || !can(game.me, w, sl)) continue;
+        if (D.ty === 'missile' && S.lock < 1) {
+          wait = true;
+          continue;
+        }
+        fireW(game.me, w, AP, S.tgt, 1, D.sp || 0, sl);
+        shot = true;
+      }
+      if (wait && !shot && game.noteTime <= 0) note('Hold the ring on a target to lock');
+    }
+    // waves
+    const left = mechs.filter(m => m !== game.me && m.alive).length;
+    if (!left) {
+      if (S.next <= 0) {
+        if (S.wave === 5 && !S.won) {
+          S.won = true;
+          S.fin = 2.6;
+        } else if (S.wave)
+          ((S.next = 4.5),
+            repair(0.4),
+            setTimeout(() => S.mode === 'play' && note('Field repairs done'), 1500));
+      } else if (!S.fin && (S.next -= dt) <= 0) {
+        S.next = 0;
+        startWave();
+      }
+    }
+    if (S.fin && (S.fin -= dt) <= 0) {
+      S.fin = 0;
+      finish(true);
+    }
+  }
+  if (S.dead && playing && (S.dead -= dt) <= 0.05) {
+    S.dead = 0;
+    finish(false);
+  }
+  shotStep(dt);
+  run(smoke, dt);
+  run(blots, dt);
+  run(fire, dt);
+  for (const f of ferries) {
+    const u = (f.o + (game.time * 9) / f.L) % 1;
+    f.c.getPointAt(u, tmp);
+    f.g.position.set(tmp.x, waveH(tmp.x, tmp.z, game.time) * 0.3, tmp.z);
+    f.c.getTangentAt(u, tmp);
+    f.g.rotation.y = Math.atan2(-tmp.x, -tmp.z);
+  }
+  for (const b of boats) {
+    const a = b.a + game.time * 0.02,
+      x = b.x + Math.cos(a) * 45,
+      z = b.z + Math.sin(a) * 45;
+    b.g.position.set(x, waveH(x, z, game.time) * 0.6, z);
+    b.g.rotation.set(0, -a + Math.PI, 0.16 + Math.sin(game.time + b.a) * 0.05);
+  }
+  wheel.w.rotation.z = game.time * 0.12;
+  sea.position.set(cam.position.x, 0, cam.position.z);
+  sky.position.copy(cam.position);
+  U.uT.value = game.time;
+  U.uGull.value.set(game.pos.x, 0, game.pos.z);
+  if (game.noteTime > 0 && (game.noteTime -= dt) <= 0) $('note').style.opacity = 0;
+  if (game.titleTime > 0 && (game.titleTime -= dt) <= 0) $('place').style.opacity = 0;
+  S.hurt *= Math.exp(-dt * 2.2);
+  S.hit -= dt;
+  if (hum) hum.gain.value = game.me.off > 0 ? 0.01 : 0.09 + Math.abs(game.me.v) * 0.004;
+  if (playing) hud(dt);
+}
+const finish = w => {
+  S.mode = 'end';
+  if (w) say('ctl', "The harbour holds. Cracking work, lad. First pint's on me.", 3, 'win', 1);
+  game.noteTime = 0;
+  $('note').style.opacity = 0;
+  drop();
+  letGo();
+  $('hud').hidden = true;
+  $('end').hidden = false;
+  $('more').hidden = !w;
+  $('et').textContent = w ? 'The harbour holds' : 'Mech down';
+  let bw = 0;
+  try {
+    bw = +localStorage.getItem('sumi-mech-best') || 0;
+    if (G1.kills > bw) localStorage.setItem('sumi-mech-best', G1.kills);
+  } catch {}
+  $('res').textContent =
+    `${G1.kills} ${G1.kills === 1 ? 'mech' : 'mechs'} destroyed in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}, reaching wave ${S.wave}. The city lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
+  $('again').focus({ preventScroll: true });
+};
+
+export { step };

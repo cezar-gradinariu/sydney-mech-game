@@ -1,0 +1,21 @@
+{
+  "name": "sumi-mech",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mech combat around Sydney Harbour, drawn in Japanese wash ink with three.js",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tests/run.mjs",
+    "format": "prettier --write src tests tools index.html styles.css"
+  },
+  "prettier": { "printWidth": 110, "singleQuote": true, "arrowParens": "avoid" },
+  "devDependencies": {
+    "@dgreenheck/three-pinata": "2.0.1",
+    "@dimforge/rapier3d-compat": "0.19.3",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "three": "0.160.0",
+    "tone": "15.1.22"
+  }
+}

@@ -1,0 +1,140 @@
+// Damage to buildings, and how they come down.
+import { R1 } from './core.js';
+import { G1, S, game, note } from './state.js';
+import { CR, HS, TW, crowns, houses, towers } from './city.js';
+import { terrain } from './collision.js';
+import { O, blots, emit, smoke } from './effects.js';
+import { snd } from './sound.js';
+import { say } from './radio.js';
+
+const falling = [];
+const kill = (s, dir) => {
+  if (s.dead) return;
+  s.dead = true;
+  const f = { s, t: 0, a: R1() * 0.12, b: R1() * 0.12 };
+  falling.push(f);
+  if (game.physics) {
+    game.physics.drop(s);
+    if (s.kind === 'h') game.physics.home(s, dir || game.pos);
+    else {
+      game.physics.shatter(s, dir);
+      f.phys = true;
+    }
+  }
+  if (s.kind === 'h') {
+    G1.crushed++;
+    snd.crunch(s);
+    for (let i = 0; i < 4; i++) emit(smoke, s.x + R1() * 6, s.y1 - 3, s.z + R1() * 6, 5, 2, 2, 1.4, 1.6);
+    for (let i = 0; i < 6; i++) emit(blots, s.x + R1() * 5, s.y1 - 2, s.z + R1() * 5, 11, 7, 0.22, 1, 0, 28);
+  } else {
+    G1.felled++;
+    snd.boom(s, 1.5);
+    if (S.mode === 'play') {
+      note('A tower comes down');
+      say(
+        'ctl',
+        [
+          'That was a tower, you daft beggar.',
+          'Mind the city, lad.',
+          "That's coming oot of yer wages.",
+          'Well, there goes another view.',
+        ][G1.felled % 4],
+        1,
+        'tower',
+        40,
+      );
+    }
+  }
+};
+const hitSolid = (s, d, dir) => {
+  if (s?.ref == null || s.dead) return;
+  s.hp ??= s.kind === 'h' ? 10 : 70 + s.h * 0.45;
+  if ((s.hp -= d) <= 0) kill(s, dir && s.kind !== 'h' ? dir : undefined);
+};
+const setI = (I, i, e, y, sy, rx, rz) => {
+  O.position.set(e[0], y, e[2]);
+  O.rotation.set(rx, e[6] || 0, rz);
+  O.scale.set(e[3], sy, e[5]);
+  O.updateMatrix();
+  I.setMatrixAt(i, O.matrix);
+  I.instanceMatrix.needsUpdate = true;
+};
+const fallStep = dt => {
+  for (let i = falling.length - 1; i >= 0; i--) {
+    const f = falling[i],
+      s = f.s;
+    f.t += dt;
+    if (s.kind === 'h') {
+      const k = Math.min(1, f.t * 4),
+        e = houses[s.ref];
+      setI(HS, s.ref, e, e[1], e[4] * (1 - 0.86 * k), f.a * k, f.b * k);
+      if (k >= 1) falling.splice(i, 1);
+    } else if (f.phys) {
+      const e = towers[s.ref],
+        b = e[1] - e[4] / 2;
+      if (!f.set) {
+        f.set = 1;
+        f.g = terrain(s.x, s.z);
+        O.position.set(e[0], f.g + 0.7, e[2]);
+        O.rotation.set(0, e[6] || 0, 0);
+        O.scale.set(e[3], 3.4, e[5]);
+        O.updateMatrix();
+        TW.setMatrixAt(s.ref, O.matrix);
+        TW.instanceMatrix.needsUpdate = true;
+        if (s.cr != null) setI(CR, s.cr, crowns[s.cr], -300, 1, 0, 0);
+      }
+      if (Math.random() < dt * 55 * (1 - f.t / 2.6)) {
+        emit(
+          smoke,
+          s.x + R1() * s.w * 1.5,
+          f.g + 2 + Math.random() * (6 + (1 - f.t / 2.6) * s.h * 0.5),
+          s.z + R1() * s.d * 1.5,
+          10,
+          3,
+          4.4,
+          2.6,
+          3.2,
+        );
+        emit(
+          blots,
+          s.x + R1() * s.w,
+          f.g + Math.random() * s.h * 0.6,
+          s.z + R1() * s.d,
+          13,
+          6,
+          0.9,
+          1.4,
+          0,
+          26,
+        );
+      }
+      if (f.t > 2.6) {
+        Object.assign(s, { dead: false, kind: 'r', ref: null, y0: f.g - 3, y1: f.g + 2.4 });
+        falling.splice(i, 1);
+      }
+    } else {
+      const k = Math.min(1, f.t / 3.2),
+        q = k * k,
+        e = towers[s.ref];
+      setI(TW, s.ref, e, e[1] - q * (s.h - 7), e[4], f.a * q, f.b * q);
+      if (s.cr != null) {
+        const c = crowns[s.cr];
+        setI(CR, s.cr, c, c[1] - q * (s.h + 14), c[4], 0, 0);
+      }
+      if (k < 1 && Math.random() < dt * 45) {
+        const b = e[1] - e[4] / 2 + 4;
+        emit(smoke, s.x + R1() * s.w * 1.3, b + Math.random() * 8, s.z + R1() * s.d * 1.3, 9, 4, 5, 2.6, 3);
+        emit(blots, s.x + R1() * s.w, b + 20 * Math.random(), s.z + R1() * s.d, 12, 8, 1.1, 1.4, 0, 26);
+        game.shake = Math.max(
+          game.shake,
+          0.5 * Math.exp(-Math.hypot(game.pos.x - s.x, game.pos.z - s.z) / 250),
+        );
+      }
+      if (k >= 1) {
+        falling.splice(i, 1);
+      }
+    }
+  }
+};
+
+export { fallStep, falling, hitSolid, kill, setI };

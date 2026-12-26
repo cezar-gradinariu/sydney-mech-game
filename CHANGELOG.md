@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0
+
+First version in this repository.
+
+- Three mechs (Wagtail, Currawong, Bunyip) with weapons fitted by weight
+- Mech bay with a turntable, exploded view, component notes and weapon stats
+- Eight weapons, heat, armour by section, jump jets
+- Five waves around the Opera House, Circular Quay, the bridge, the city and the Botanic Garden, then endless waves
+- Towers and houses that break apart, and can fall on enemies
+- Music that follows the fight, and Harbour Control on the radio
+- Keyboard, mouse and touch controls
+
+Fixed: the music could throw an error when its clock slipped, such as after a pause.
