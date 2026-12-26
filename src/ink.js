@@ -3,6 +3,7 @@ import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
 import { G, sd } from './geography.js';
 import { MAP } from './maps.js';
+import { BLIND } from './balance.js';
 
 /* ---------- ink renderer ---------- */
 const R = new T.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' });
@@ -59,6 +60,8 @@ const U = {
   uMurk: { value: 0 },
   uFar: { value: 2500 },
   uDark: { value: 230 },
+  // shut down by heat: 1 is blind
+  uBlind: { value: 0 },
   uSnow: { value: MAP.snow || 1e4 },
   // the mech bay: 1 while you're in it, and where a welder's arc is, and how bright
   uHold: { value: 0 },
@@ -102,14 +105,19 @@ const ink = (o = {}) => {
       ...(o.flat ? { FLAT: 1 } : {}),
       ...(o.hold ? { HOLD: 1 } : {}),
       ...(o.leafy ? { LEAFY: 1 } : {}),
+      // smoke you can see through: thin at the edge, and thinner and greyer the bigger the puff has grown
+      ...(o.wisp ? { WISP: 1 } : {}),
     },
-    vertexShader: `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;uniform vec3 uCol;
+    vertexShader: `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform vec3 uCol;
  void main(){vec4 p=vec4(position,1.);vec3 n=normal;vC=uCol;
  #ifdef USE_COLOR
  vC=color;
  #endif
  #ifdef USE_INSTANCING
  p=instanceMatrix*p;mat3 im=mat3(instanceMatrix);n=im*(n/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2])));
+ #endif
+ #ifdef WISP
+ vS=length(instanceMatrix[0].xyz);
  #endif
  #ifdef USE_INSTANCING_COLOR
  vC*=instanceColor;
@@ -118,7 +126,7 @@ const ink = (o = {}) => {
     fragmentShader:
       HEAD +
       FADE +
-      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;uniform float uId,uLo,uHi,uInk,uMist,uHot;uniform vec4 uArc;uniform vec3 uLamp,uHaze;uniform float uDim;
+      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot;uniform vec4 uArc;uniform vec3 uLamp,uHaze;uniform float uDim;
  float stroke(float x,float w){float f=fwidth(x);float a=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+f*1.2+.01,a))*(1.-smoothstep(.25,.6,f));}
  void main(){
  #ifdef FLAT
@@ -133,8 +141,15 @@ const ink = (o = {}) => {
  if(rim+(tu-.5)*1.7*near>.9)discard;
  N=normalize(N+(tu-.5)*1.1*near*vec3(.6,1.,.5));
  #endif
+ #ifdef WISP
+ float old=smoothstep(.2,1.5,vS),face=abs(dot(N,(cameraPosition-vW)/d));
+ if(face*mix(1.5,.62,old)+(ns(vW.xz*1.6+vW.y*vec2(1.3,.8))-.5)*.8<.12+h2(floor(gl_FragCoord.xy))*.75)discard;
+ #endif
  float l=dot(N,uSun)*.42+N.y*.22+.5;float sh=1.-smoothstep(.28,.82,l+(n-.5)*.42);
  float dn=mix(uLo,uHi,sh);vec3 c=vC;
+ #ifdef WISP
+ c=mix(c,vec3(.6,.55,.42),old*.5);
+ #endif
  #ifdef LEAFY
  dn+=(smoothstep(.45,.62,tu)-.5)*.3*near;
  #endif
@@ -342,10 +357,12 @@ const post = new T.Mesh(
       uDark: U.uDark,
       uFar: U.uFar,
       uHold: U.uHold,
+      uBlind: U.uBlind,
+      uSmear: { value: new T.Vector2(BLIND.blur, BLIND.left) },
     },
     vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:
-      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold;uniform vec3 cI,cP;` +
+      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold,uBlind;uniform vec2 uSmear;uniform vec3 cI,cP;` +
       NOISE +
       `
  float iz(vec2 p){float z=texture2D(tD,p).x;return mix(1./.6,1./9000.,z);}
@@ -388,6 +405,17 @@ const post = new T.Mesh(
     col=mix(col,mix(n,col,glow*(1.-far*.4)),uNight);
    }
   }
+ }
+ if(uBlind>.003){ // shut down: the picture smears, shimmers and glows like hot iron
+  vec2 up=vec2(0,-uT*.35),hs=vec2(u.x*asp,u.y);
+  vec2 wv=(vec2(ns(hs*vec2(9.,5.)+up*3.),ns(hs*vec2(9.,5.)+up*3.+40.))-.5)*.09*uBlind;
+  float turn=h2(floor(s)+floor(uT*20.))*6.283;vec3 sm=vec3(0);
+  for(int i=0;i<20;i++){float f=float(i)+.5,an=f*2.39996+turn,r=sqrt(f/20.)*uSmear.x*uBlind;sm+=texture2D(tC,clamp(u+wv+vec2(cos(an)/asp,sin(an))*r,.002,.998)).rgb;}
+  float l=dot(sm/20.,vec3(.333)),fl=ns(hs*vec2(3.5,2.)+up*2.)*.6+ns(hs*vec2(8.,4.)+up*4.+7.)*.4;
+  float t=clamp(.42+(l-.5)*uSmear.y+(fl-.5)*.75+smoothstep(.25,.75,rim)*.3,0.,1.);
+  vec3 ht=mix(vec3(.24,.10,.03),vec3(.886,.52,.16),smoothstep(.1,.6,t));ht=mix(ht,vec3(.98,.86,.56),smoothstep(.6,1.,t));
+  ht+=(h2(floor(s/1.5)+floor(uT*20.)*5.)-.5)*.2;ht*=.93+.07*sin(s.y*1.6);
+  col=mix(col,ht,smoothstep(0.,.75,uBlind));
  }
  gl_FragColor=vec4(col,1.);}`,
   }),

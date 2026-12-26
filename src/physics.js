@@ -1,7 +1,7 @@
 // Rapier and three-pinata: breaking towers and tumbling wreckage. Optional; loads after the game starts.
 import * as T from 'three';
 import { CDN, R1, V, clamp, tmp } from './core.js';
-import { game, mechs, note } from './state.js';
+import { game, mechs, note, ours } from './state.js';
 import { MASONRY, RUBBLE } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene } from './ink.js';
@@ -165,7 +165,13 @@ import { hurt } from './damage.js';
         .setLinearDamping(0.04)
         .setAngularDamping(0.25),
     );
-    world.createCollider(cd.setFriction(0.75).setRestitution(0.08).setCollisionGroups(G_CH), b);
+    try {
+      world.createCollider(cd.setFriction(0.75).setRestitution(0.08).setCollisionGroups(G_CH), b);
+    } catch {
+      // now and then a sliver is too thin to be a solid, and Rapier only says so here
+      world.removeRigidBody(b);
+      return null;
+    }
     const o = new T.Mesh(q.g, mats);
     o.scale.set(sx, sy, sz);
     o.position.copy(pos);
@@ -408,8 +414,8 @@ import { hurt } from './damage.js';
             );
             chip(tmp.set(t.x, t.y, t.z));
             m.v *= 0.4;
-            if (m !== game.me) say('ctl', 'Ha! You dropped a building on it!', 2, 'drop', 30);
-            if (m === game.me || m.alive)
+            if (!ours(m)) say('ctl', 'Ha! You dropped a building on it!', 2, 'drop', 30);
+            if (m === game.me || (!m.ally && m.alive))
               note(m === game.me ? 'Falling masonry' : 'Masonry hit: ' + m.K.name);
           }
         }

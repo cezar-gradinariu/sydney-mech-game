@@ -19,6 +19,7 @@
         Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.
       </p>
       <p id="sum"></p>
+      <p id="sqsum"></p>
       <div id="brief">
         <label>Place<select id="oplace"></select></label>
         <label>Mission<select id="omission"></select></label>
@@ -29,12 +30,29 @@
       <p class="touch">Left thumb walks and turns, right thumb aims.</p>
       <div id="row">
         <button class="go" id="go" disabled>Grinding the ink…</button
-        ><button class="go alt" id="fit">Fit your mech</button>
+        ><button class="go alt" id="fit">Fit your mech</button
+        ><button class="go alt" id="sqd">Pick a squad</button>
       </div>
       <div id="row2">
         <button id="kb" class="desk ln kbd" aria-expanded="false">Controls (H)</button
         ><button id="mut2" class="ln mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
         ><button id="rad2" class="rad" aria-pressed="false"><i></i>Radio voices</button>
+      </div>
+    </div>
+    <div id="squad" hidden>
+      <h2>Your squad</h2>
+      <p>Up to four pilots drop with you. The more you bring, the more the enemy sends.</p>
+      <div id="sqn" role="group" aria-label="How many come with you"></div>
+      <div id="sqr"></div>
+      <p id="sqi" role="status"></p>
+      <p id="sqa" role="status"></p>
+      <div id="sqt">
+        <div class="bar"><i></i></div>
+        <span></span>
+      </div>
+      <div id="sqg">
+        <button class="go" id="go2">Power up</button><button class="go alt" id="sqs">Suggest a squad</button
+        ><button class="ln" id="sqb">Back</button>
       </div>
     </div>
     <svg id="icons" aria-hidden="true">
@@ -82,6 +100,40 @@
         <path
           d="M12 12h24l3 15H9zM17 7h14v5H17zM16 4h4v4h-4zM28 4h4v4h-4zM0 9h10v11H0zM38 9h10v11H38zM0 21h9v14H0zM39 21h9v14h-9zM19 16h10v14H19zM13 28h22v7H13zM10 36h12v8l1 9H6v-5l4-4zM26 36h12v8l4 4v5H25l1-9z"
         />
+      </symbol>
+      <!-- the enemy, for the map only -->
+      <symbol id="i-magpie" viewBox="0 0 48 56">
+        <path
+          d="M18 22h12l2 10H16zM20 17h8v5h-8zM22 12l2-5 2 5v5h-4zM10 24h5v10h-5zM33 24h5v10h-5zM20 33h8v4h-8zM18 37h5l-2 8 2 4v3h-7v-3l2-4zM25 37h5v8l2 4v3h-7v-3l2-4z"
+        />
+      </symbol>
+      <symbol id="i-dingo" viewBox="0 0 48 56">
+        <path
+          d="M16 22h16l1 9H15zM16 12l6 10h-6zM32 12l-6 10h6zM9 25h5v8H9zM34 25h5v8h-5zM19 32h10v4H19zM17 36h6l-2 8 2 5v3h-7v-3l1-5zM25 36h6l1 8 1 5v3h-7v-3l2-5z"
+        />
+      </symbol>
+      <symbol id="i-goanna" viewBox="0 0 48 56">
+        <path
+          d="M10 20h28l3 9H7zM12 11h15v8H12zM1 22h5v9H1zM42 22h5v9h-5zM17 30h14v5H17zM13 35h8l-2 9 2 5v3h-9v-3l2-5zM27 35h8l-1 9 2 5v3h-9v-3l2-5z"
+        />
+      </symbol>
+      <symbol id="i-kookaburra" viewBox="0 0 48 56">
+        <path
+          d="M15 16h18l1 14H14zM11 10h26v5H11zM5 18h7v7H5zM36 18h7v7h-7zM37 26h5v17h-5zM6 26h5v8H6zM18 31h12v4H18zM16 36h6l-1 9 1 5v3h-8v-3l2-5zM26 36h6l1 9 1 5v3h-8v-3l1-5z"
+        />
+      </symbol>
+      <symbol id="i-echidna" viewBox="0 0 48 56">
+        <path
+          d="M10 20h28l2 14H8zM11 19l2-10 4 10zM18 19l2-13 3 13zM25 19l3-13 2 13zM31 19l4-10 2 10zM1 21h6v13H1zM41 21h6v13h-6zM15 35h18v4H15zM12 40h9v7l1 6H10v-3l2-3zM27 40h9v7l2 3v3H26l1-6z"
+        />
+      </symbol>
+      <symbol id="i-cassowary" viewBox="0 0 48 56">
+        <path
+          d="M14 15h20l3 14H11zM19 15l2-13h5l3 13zM3 13h9v10H3zM36 13h9v10h-9zM4 24h7v11H4zM37 24h7v11h-7zM17 30h14v5H17zM13 36h9l-1 9 1 8H10v-4l3-4zM26 36h9v9l3 4v4H26l1-8z"
+        />
+      </symbol>
+      <symbol id="i-turret" viewBox="0 0 48 56">
+        <path d="M12 27h24v11H12zM17 19h14v7H17zM21 4h6v15h-6zM7 40h34v9H7z" />
       </symbol>
     </svg>
     <section id="bay" aria-label="Mech bay" hidden>
@@ -205,6 +257,8 @@
     <div id="end" hidden>
       <h2 id="et"></h2>
       <p id="res"></p>
+      <table id="tally" hidden></table>
+      <p id="cost"></p>
       <button class="go" id="again">Fight again</button
       ><button id="chg" class="ln" style="align-self: flex-start">Change mech or weapons</button>
       <p id="cred2" style="order: 9; font-size: 13px; color: var(--grey); margin: 14px 0 0">
@@ -217,9 +271,14 @@
     <div id="hud" hidden>
       <div id="scope" class="hud"></div>
       <div id="hurt" class="hud"></div>
-      <div id="info" class="hud"><span id="wv"></span><small id="lf"></small><small id="wx"></small></div>
-      <div id="skulls" class="hud" role="img" aria-label="No headshots"></div>
-      <canvas id="map" class="hud" width="400" height="316" aria-label="Map of the harbour"></canvas>
+      <div id="info" class="hud">
+        <span id="wv"></span><small id="lf"></small><small id="wx"></small>
+        <div id="mates"></div>
+        <div id="skulls" role="img" aria-label="No headshots"></div>
+      </div>
+      <div id="tags" class="hud"></div>
+      <canvas id="map" class="hud" width="440" height="440" aria-label="Map around you, north up"></canvas>
+      <span id="hdg" class="hud"></span>
       <svg
         id="ret"
         class="hud"

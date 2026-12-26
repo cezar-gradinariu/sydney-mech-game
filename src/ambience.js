@@ -2,8 +2,7 @@
 import { $ } from './core.js';
 import { AMBIENCE } from './balance.js';
 import { MAP } from './maps.js';
-import { S, game, mechs } from './state.js';
-import { known } from './contacts.js';
+import { S, foes, game } from './state.js';
 import { VO } from './radio.js';
 import {
   ac,
@@ -170,7 +169,7 @@ const phaseNow = () => {
   if (S.mode === 'bay') return 'bay';
   if (S.mode !== 'play' || S.dead) return 'rest';
   // only enemies you know of, or the sound would give away the hidden ones
-  if (S.hurt > 0.3 || mechs.some(m => m !== game.me && known(m) && m.p.distanceTo(game.pos) < AMBIENCE.near))
+  if (S.hurt > 0.3 || foes().some(m => m.track > 0 && m.p.distanceTo(game.pos) < AMBIENCE.near))
     ambience.hot = game.time;
   return game.time - ambience.hot < AMBIENCE.linger ? 'fight' : 'scout';
 };

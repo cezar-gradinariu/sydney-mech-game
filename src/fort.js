@@ -3,7 +3,7 @@ import * as T from 'three';
 import { V } from './core.js';
 import { MAP } from './maps.js';
 import { FORT, SEC } from './balance.js';
-import { S, game, mechs, note, title } from './state.js';
+import { S, foes, game, mechs, note, ours, title } from './state.js';
 import { C, GRN, PINK, U, ink, scene } from './ink.js';
 import { boxG, solids, surf } from './geometry.js';
 import { enter, leave, terrain } from './collision.js';
@@ -14,6 +14,7 @@ import { mkTurret, pose } from './mechs.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { send, wakeUp } from './waves.js';
+import { muster } from './squad.js';
 import { guess } from './contacts.js';
 
 const mWall = ink({ mode: 1, local: 1, c: C('#8d8577'), id: 0.8, lo: 0.3, hi: 0.78, ink: 0.35 }),
@@ -125,9 +126,11 @@ const startFort = () => {
   FORT.yard.forEach((t, i) => gun(t, ...at(i ? 34 : -34, 6)));
   // a blockhouse behind the flag
   F.parts.push(box(...at(0, 40), 40, 10, 16, P.hp));
-  FORT.guard.forEach((k, i) => {
-    const [x, z] = at(i % 2 ? 38 : -38, i < 2 ? -H - 45 : 24),
-      m = send(k[(Math.random() * k.length) | 0], x, z);
+  // a bigger squad finds more of them at home
+  const home = muster(FORT.guard.map(k => k[(Math.random() * k.length) | 0]));
+  home.f.forEach((k, i) => {
+    const [x, z] = at(i % 2 ? 38 : -38, i % 4 < 2 ? -H - 45 : 24),
+      m = send(k, x, z, home.armour);
     m.ai.home = [m.p.x, m.p.z];
     [m.ai.kx, m.ai.kz] = m.ai.home;
   });
@@ -218,7 +221,7 @@ const fortStep = dt => {
       F.flag.position.set(0, 2.5, 2.6);
       F.flag.scale.setScalar(0.62 / game.me.K.sc);
       for (const m of mechs)
-        if (m.ai) {
+        if (m.ai && !m.ally) {
           // everybody knows, and nobody goes home
           m.ai.home = null;
           m.ai.lost = 99;
@@ -229,17 +232,19 @@ const fortStep = dt => {
     }
   } else if (F.state === 'carried' && near(LZ, FORT.reach.zone)) return win('won');
   if (S.won) return;
-  if (!mechs.some(m => m !== game.me && m.alive)) return win('cleared');
+  if (!foes().length) return win('cleared');
   // patched up at the landing zone, as long as nobody is looking
-  if (near(LZ, FORT.reach.zone) && !mechs.some(m => m.ai?.see && m.alive)) {
+  if (near(LZ, FORT.reach.zone) && !foes().some(m => m.ai?.see)) {
     let hurtNow = false;
-    for (const s of SEC) {
-      const { hp, max } = game.me;
-      // what is gone stays gone
-      if (hp[s] <= 0 || hp[s] >= max[s]) continue;
-      hp[s] = Math.min(max[s], hp[s] + max[s] * FORT.patch * dt);
-      hurtNow = true;
-    }
+    for (const m of mechs)
+      if (ours(m) && m.alive && Math.hypot(m.p.x - LZ[0], m.p.z - LZ[1]) < FORT.reach.zone * 3)
+        for (const s of SEC) {
+          const { hp, max } = m;
+          // what is gone stays gone
+          if (hp[s] <= 0 || hp[s] >= max[s]) continue;
+          hp[s] = Math.min(max[s], hp[s] + max[s] * FORT.patch * dt);
+          hurtNow ||= m === game.me;
+        }
     if (hurtNow && game.noteTime <= 0) note('Repairing');
   }
 };
@@ -255,7 +260,8 @@ const fortWords = alive => {
     `${guns} ${guns === 1 ? 'turret' : 'turrets'} and ${legs} ${legs === 1 ? 'mech' : 'mechs'} left`,
   ];
 };
-const fortMap = (mc, X, Y) => {
+// X, Y: true places on the map. cx, cy: the same, kept inside it
+const fortMap = (mc, X, Y, cx, cy) => {
   const F = S.fort,
     H = FORT.half;
   mc.lineWidth = 3;
@@ -274,15 +280,15 @@ const fortMap = (mc, X, Y) => {
   mc.stroke();
   if (F.state === 'home') {
     mc.fillStyle = '#cf4d76';
-    const x = X(F.at[0]),
-      y = Y(F.at[1]);
+    const x = cx(F.at[0]),
+      y = cy(F.at[1]);
     mc.fillRect(x - 1, y - 12, 2.5, 14);
     mc.fillRect(x, y - 12, 9, 6);
   }
   mc.strokeStyle = '#4c7657';
   mc.lineWidth = 4;
   mc.beginPath();
-  mc.arc(X(LZ[0]), Y(LZ[1]), 10, 0, 7);
+  mc.arc(cx(LZ[0]), cy(LZ[1]), 10, 0, 7);
   mc.stroke();
 };
 

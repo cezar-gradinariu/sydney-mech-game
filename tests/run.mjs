@@ -21,7 +21,7 @@ const autopilot = () => {
   window.pilot = (g, i) => {
     const m = g.me;
     const foe = g.mechs
-      .filter(x => x !== m && x.alive)
+      .filter(x => x !== m && !x.ally && x.alive)
       .sort((a, b) => a.p.distanceTo(m.p) - b.p.distanceTo(m.p))[0];
     if (!foe) return void Object.keys(g.keys).forEach(k => (g.keys[k] = 0));
     const h = foe.hs[0].w,
@@ -34,7 +34,7 @@ const autopilot = () => {
     const cool = m.heat < 70;
     // nothing hit for a while means something is in the way, so walk round it for a bit
     const left = g.mechs.reduce(
-      (n, x) => (x === m ? n : n + Object.values(x.hp).reduce((a, b) => a + b, 0)),
+      (n, x) => (x === m || x.ally ? n : n + Object.values(x.hp).reduce((a, b) => a + b, 0)),
       0,
     );
     if (left !== pilot.left) Object.assign(pilot, { left, since: i });
@@ -971,7 +971,8 @@ const bayAndFights = async () => {
     for (const d of 'north,north-east,east,south-east,south,south-west,west,north-west'.split(','))
       need.push(`They're coming from the ${d}.`);
     need.push("They've split up. Watch yer back, lad.");
-    need.push(...__g.WAVES.flat().map(w => w.call));
+    need.push(...__g.WAVES.flat().map(w => w.call), ...__g.CROWD);
+    need.push('One of yours is doon.', "That's the last of yer squad. You're on yer own, lad.");
     need.push(
       'Fortress ahead. Flatten it, or pinch their flag and bring it home.',
       "You've got the flag! Back to the landing zone!",
@@ -1106,6 +1107,179 @@ const ambience = async () => {
     `${Math.round(r.share * 100)}% of the guns`,
   );
   check('the ambience survives a stalling page', r.ran > 1 && r.ahead && !errors.length, errors.join(' | '));
+};
+
+// choosing a squad, fighting beside it, and an enemy that grows to match
+const squad = async () => {
+  const { page, errors } = await open();
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.click('#sqd');
+  await page.click('#sqs');
+  await page.evaluate(() => __g.draw());
+  await page.screenshot({ path: new URL('squad.png', shots).pathname });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      out = {},
+      run = n => {
+        for (let i = 0; i < n; i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          g.step(0.033);
+        }
+      },
+      foes = () => g.mechs.filter(m => m !== g.me && !m.ally),
+      own = JSON.stringify(g.HG);
+    // every idea, at every size, can be built, and none of it touches your own fits
+    out.sizes = [];
+    for (let i = 0; i < 4; i++) {
+      for (const b of $('sqn').children) {
+        b.click();
+        out.sizes.push(g.mates.length);
+        if (g.mates.some(q => Object.values(q.m.sl).every(w => w === 'none'))) out.empty = true;
+      }
+      $('sqs').click();
+    }
+    out.kept = own === JSON.stringify(g.HG) && !out.empty;
+    out.advice = $('sqa').textContent.length > 20 && /strength ×\d/.test($('sqt').textContent);
+    // alone nothing changes, and every squadmate brings more of them
+    const tons = q => q.f.reduce((a, k) => a + g.KIND[k].t, 0) * q.armour,
+      line = ['cassowary', 'cassowary', 'goanna'];
+    out.alone = g.muster(line, 1).f.join() === line.join() && g.muster(line, 1).armour === 1;
+    out.tons = [
+      [],
+      ['quokka'],
+      ['wombat'],
+      ['wombat', 'saltie'],
+      ['wombat', 'saltie', 'bunyip', 'pelican'],
+    ].map(k => Math.round(tons(g.muster(line, g.strength(k)))));
+
+    g.SQ.n = 4;
+    $('go2').click();
+    out.dropped = g.mates.length;
+    // with nobody about they come along
+    g.S.next = 1e9;
+    g.keys.KeyW = 1;
+    run(500);
+    g.keys.KeyW = 0;
+    run(300);
+    out.apart = Math.max(...g.mates.map(q => Math.round(q.m.p.distanceTo(g.me.p))));
+    // your shots go past a friend, and theirs past you
+    const a = g.mates[0].m,
+      hp = m => Object.values(m.hp).reduce((x, y) => x + y, 0),
+      before = hp(a) + hp(g.me);
+    for (const [by, at] of [
+      [g.me, a],
+      [a, g.me],
+    ])
+      for (const s in by.sl) if (by.sl[s] !== 'none') g.fireW(by, by.sl[s], at.hs[0].w.clone(), at, 1, 0, s);
+    for (let i = 0; i < 60; i++) g.shotStep(0.03);
+    out.friendly = before - hp(a) - hp(g.me);
+
+    // they fight, are fought, and get the credit
+    g.S.next = 0.01;
+    const seen = new Set();
+    out.first = 0;
+    for (let i = 0; i < 9000 && g.G1.squad < 2; i++) {
+      run(1);
+      out.first ||= foes().length;
+      for (const m of foes()) if (m.alive && m.ai.see) seen.add(m.ai.foe === g.me ? 'you' : 'squad');
+    }
+    out.credit = g.G1.squad;
+    out.shotAt = [...seen].sort().join(' ');
+    // the map: square, a heading that turns with you, and a different outline for every mech there is
+    const map = $('map');
+    out.square = map.clientWidth === map.clientHeight && map.width === map.height;
+    out.heading = [0, -Math.PI / 2, Math.PI].map(y => {
+      g.aim.y = g.me.yaw = g.me.ty = y;
+      for (let i = 0; i < 6; i++) g.step(0.03);
+      return $('hdg').textContent.split(' ')[0];
+    });
+    const outlines = [...Object.keys(g.KIND), 'turret'].map(k =>
+      document.querySelector(`#i-${k} path`)?.getAttribute('d'),
+    );
+    out.outlines = outlines.every(Boolean) && new Set(outlines).size === outlines.length;
+    // lose two, and the next wave is smaller than it would have been
+    const full = g.strength();
+    g.hurt(g.mates[0].m, 'CT', 1e6);
+    g.hurt(g.mates[1].m, 'CT', 1e6);
+    out.weaker = g.strength() < full;
+    out.kills = g.G1.kills;
+    // the wave ends only when the enemy is gone, not the squad
+    const wave = g.S.wave;
+    for (const m of foes()) if (m.alive) g.hurt(m, 'CT', 1e6);
+    for (let i = 0; i < 600 && g.S.wave === wave; i++) run(1);
+    out.next = g.S.wave === wave + 1 && g.mates.filter(q => q.m.alive).length === 2;
+    run(30);
+    out.panel = [
+      document.querySelectorAll('#mates small').length,
+      document.querySelectorAll('#mates .lost').length,
+    ];
+    // each row says how many that pilot got, and together they make the squad's share
+    out.got = [...document.querySelectorAll('#mates .got')].map(e => e.textContent);
+    out.shared = out.got.reduce((a, t) => a + parseInt(t), 0) === g.G1.squad;
+    g.hurt(g.me, 'CT', 1e6);
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(0.033);
+    out.end = $('res').textContent;
+    out.tally = [...document.querySelectorAll('#tally tr')].map(e => [...e.cells].map(c => c.textContent));
+
+    // everybody is back for the next game, here against the fortress
+    g.WANT.mission = 'fort';
+    $('again').click();
+    run(10);
+    out.fort = [g.mates.filter(q => q.m.alive).length, foes().filter(m => !m.K.fixed).length];
+    for (const m of foes()) g.hurt(m, 'CT', 1e6);
+    run(120);
+    out.taken = $('et').textContent;
+    g.toHangar();
+    g.SQ.n = 0;
+    g.WANT.mission = 'waves';
+    $('go').click();
+    out.solo = g.mechs.length;
+    return out;
+  });
+  // the pilots' kills add up to the total, in the table and in the sentence above it
+  const adds = (said, rows) => {
+    const n = rows.slice(1).map(t => +t[1]),
+      all = n.pop();
+    return all > 0 && n.length === 5 && n.reduce((a, k) => a + k) === all && parseInt(said) === all;
+  };
+  check(
+    'a squad can be put together, up to four and you',
+    [...new Set(r.sizes)].join() === '0,1,2,3,4' && r.kept && r.advice && r.dropped === 4 && r.solo === 1,
+    JSON.stringify(r),
+  );
+  check(
+    'the enemy grows with the squad, and not without one',
+    r.alone && r.tons.every((t, i) => !i || t > r.tons[i - 1]) && r.first > 3 && r.weaker && r.fort[1] > 4,
+    r.tons.join(', ') + ' t',
+  );
+  check(
+    'the squad keeps up, fights, and is fought',
+    r.apart < 160 &&
+      r.friendly === 0 &&
+      r.credit >= 2 &&
+      r.shotAt.includes('squad') &&
+      r.next &&
+      r.fort[0] === 4,
+    `${r.apart} m apart, aimed at: ${r.shotAt}`,
+  );
+  check(
+    'losses show on the panel and at the end',
+    r.panel.join() === '4,2' &&
+      r.tally.filter(t => t[2] === 'lost').length === 2 &&
+      adds(r.end, r.tally) &&
+      r.got.length === 4 &&
+      r.shared &&
+      r.taken === 'Fortress taken',
+    `${r.end} ${r.tally.map(t => t.join(' ')).join(', ')}`,
+  );
+  check(
+    'the map is square, with a compass and an outline for each mech',
+    r.square && r.outlines && r.heading.join() === 'N,E,S',
+    r.heading.join(' '),
+  );
+  check('no errors with a squad', !errors.length, errors.join(' | '));
 };
 
 const fullGame = async () => {
@@ -1372,26 +1546,59 @@ const combat = async () => {
       g.me.cd.LA = 0;
       g.fireW(g.me, 'laser', at(m).clone(), m, 1, 0, 'LA');
       out[name] = Math.round(was - total(m));
-      out[name + 'Skulls'] = document.querySelectorAll('#skulls svg').length;
+      const drawn = () => document.querySelectorAll('#skulls svg').length;
+      out[name + 'Skulls'] = [drawn()];
+      // and again when one more hit is the end of it
+      m.hp.CT = 1;
+      g.me.cd.LA = 0;
+      g.fireW(g.me, 'laser', at(m).clone(), m, 1, 0, 'LA');
+      out[name + 'Skulls'].push(drawn(), g.G1.heads, g.G1.kills);
     }
-    // how far each load-out usually stands, starting too close and starting too far
+    // the fastest each gets, in metres a second, on two legs, one and none
+    out.limp = ['magpie', 'dingo', 'cassowary', 'you'].map(kind =>
+      [[], ['LL'], ['LL', 'RL']].map(gone => {
+        const m = foe(kind === 'you' ? 'dingo' : kind, 0, 330),
+          who = kind === 'you' ? g.me : m;
+        g.me.p.set(200, g.ground(200, 180, 60), 180);
+        let best = 0;
+        for (let i = 0; i < 300; i++) {
+          for (const q of [m, g.me]) Object.assign(q.hp, q.max);
+          for (const s of gone) who.hp[s] = 0;
+          g.keys.KeyW = kind === 'you' ? 1 : 0;
+          g.step(1 / 30);
+          // by then they have slowed down
+          if (i > 150) best = Math.max(best, Math.abs(who.v));
+        }
+        g.keys.KeyW = 0;
+        return +best.toFixed(1);
+      }),
+    );
+    // how far each load-out usually stands. A rock between you makes them come closer to look for you, which can fill
+    // a whole run, so one that looks odd gets two more and the middle one counts
     out.stand = {};
+    out.odd = [];
+    const right = ([role, range, d]) =>
+      role === 'standoff' ? d > range * 0.55 && d < range * 1.35 : d < Math.max(150, range * 1.3);
     for (const kind of ['magpie', 'dingo', 'goanna', 'kookaburra', 'echidna', 'cassowary'])
       g.KIND[kind].fits.forEach((f, i) => {
-        const m = foe(kind, i, 260);
-        const far = [];
-        for (let k = 0; k < 900; k++) {
-          Object.assign(g.me.hp, g.me.max);
-          g.me.v = 0;
-          g.me.p.set(200, g.ground(200, 180, 60), 180);
-          g.step(1 / 20);
-          if (k > 450 && m.ai.see) far.push(Math.hypot(m.p.x - 200, m.p.z - 180));
-        }
-        out.stand[`${kind} ${f.n}`] = [
-          f.role,
-          f.range,
-          Math.round(far.sort((a, b) => a - b)[far.length >> 1]),
-        ];
+        const run = () => {
+          const m = foe(kind, i, 260);
+          const far = [];
+          for (let k = 0; k < 900; k++) {
+            Object.assign(g.me.hp, g.me.max);
+            g.me.v = 0;
+            g.me.p.set(200, g.ground(200, 180, 60), 180);
+            g.step(1 / 20);
+            if (k > 450 && m.ai.see) far.push(Math.hypot(m.p.x - 200, m.p.z - 180));
+          }
+          // never in sight counts as far too close
+          return Math.round(far.sort((a, b) => a - b)[far.length >> 1] ?? 0);
+        };
+        let d = run();
+        if (!right([f.role, f.range, d])) d = [d, run(), run()].sort((a, b) => a - b)[1];
+        const got = [f.role, f.range, d];
+        out.stand[`${kind} ${f.n}`] = got;
+        if (!right(got)) out.odd.push([`${kind} ${f.n}`, ...got]);
       });
     // walls
     g.toHangar();
@@ -1409,11 +1616,10 @@ const combat = async () => {
     const tower = g.S.fort.parts.find(s => s.gun);
     g.kill(tower);
     out.gun = tower.gun.alive;
-    // several hits on one head are not several enemies
-    g.G1.heads = 16;
     const parts = g.S.fort.parts.length;
-    for (const m of g.mechs) if (m !== g.me && m.alive) g.hurt(m, 'CT', 1e6);
+    for (const m of g.mechs) if (m !== g.me && m.alive) g.hurt(m, 'CT', 1e6, g.me, g.G1.heads < 2);
     for (let i = 0; i < 120; i++) g.step(0.033);
+    out.all = g.G1.kills;
     out.end = `${g.S.mode}: ${document.getElementById('et').textContent}`;
     out.res = document.getElementById('res').textContent;
     document.getElementById('again').click();
@@ -1423,23 +1629,24 @@ const combat = async () => {
     return out;
   });
   check(
-    'headshots hurt more and earn a skull',
-    r.head > r.core * 1.4 && r.coreSkulls === 0 && r.headSkulls === 1,
-    `core ${r.core}, head ${r.head}`,
+    'headshots hurt more, and earn a skull when they kill',
+    r.head > r.core * 1.4 && r.coreSkulls.join() === '0,0,0,1' && r.headSkulls.join() === '0,1,1,1',
+    `core ${r.core} (${r.coreSkulls}), head ${r.head} (${r.headSkulls})`,
   );
   check(
-    'the end screen counts hits to the head apart from enemies',
-    /destroyed in \d/.test(r.res) && r.res.includes('You hit them in the head 16 times.'),
+    'the end screen counts headshots among the kills',
+    r.res.startsWith(`${r.all} enemies destroyed in `) && r.res.includes(' 2 by headshot.'),
     r.res,
   );
-  const odd = Object.entries(r.stand).filter(
-    ([, [role, range, d]]) =>
-      !(role === 'standoff' ? d > range * 0.55 && d < range * 1.35 : d < Math.max(150, range * 1.3)),
+  check(
+    'on one leg everybody limps, on none they crawl',
+    r.limp.every(([two, one, none]) => two > 9 && one > 0.5 && one <= 4.6 && none <= 1.6),
+    JSON.stringify(r.limp),
   );
   check(
     'enemies keep the distance their weapons want',
-    !odd.length,
-    JSON.stringify(odd.length ? odd : r.stand),
+    !r.odd.length,
+    JSON.stringify(r.odd.length ? r.odd : r.stand),
   );
   check(
     'the fortress is hard, breakable, and rebuilt for the next game',
@@ -1519,6 +1726,73 @@ const sight = async () => {
       r.fogHeat > r.fog &&
       r.them[0] < r.them[1],
     JSON.stringify(r),
+  );
+  // shut down by heat: a target in plain view and locked is gone, and comes back with the power
+  const heat = await page.evaluate(() => {
+    const g = __g,
+      $ = id => document.getElementById(id),
+      out = [];
+    g.reset();
+    g.S.mode = 'play';
+    g.setSight('plain');
+    g.startWave();
+    g.mechs.length = 2;
+    const m = g.mechs[1];
+    const look = n => {
+      for (let i = 0; i < n; i++) {
+        Object.assign(g.me.hp, g.me.max);
+        g.me.p.set(330, g.ground(330, -150, 60), -150);
+        m.p.set(330, g.ground(330, -300, 60), -300);
+        g.me.yaw = g.me.ty = g.aim.y = 0;
+        g.aim.p = 0;
+        g.step(0.033);
+      }
+      out.push({
+        known: g.known(m),
+        lock: g.S.lock >= 1,
+        target: g.S.tgt === m,
+        blind: +g.blind().toFixed(1),
+        ring: getComputedStyle($('ret')).visibility,
+        map: $('hdg').textContent,
+      });
+    };
+    look(120);
+    g.me.off = 5;
+    look(60);
+    return out;
+  });
+  await page.screenshot({ path: new URL('shutdown.png', shots).pathname });
+  heat.push(
+    await page.evaluate(() => {
+      const g = __g;
+      for (let i = 0; i < 260; i++) {
+        Object.assign(g.me.hp, g.me.max);
+        g.step(0.033);
+      }
+      return {
+        off: g.me.off,
+        blind: g.blind(),
+        ring: getComputedStyle(document.getElementById('ret')).visibility,
+      };
+    }),
+  );
+  check(
+    'shut down by heat, you see nothing and lose your lock, until the power is back',
+    heat[0].known &&
+      heat[0].lock &&
+      heat[0].target &&
+      heat[0].blind === 0 &&
+      heat[0].ring === 'visible' &&
+      !heat[1].known &&
+      !heat[1].lock &&
+      !heat[1].target &&
+      heat[1].blind === 1 &&
+      heat[1].ring === 'hidden' &&
+      heat[1].map === 'No signal' &&
+      heat[2].off === 0 &&
+      heat[2].blind === 0 &&
+      heat[2].ring === 'visible',
+    JSON.stringify(heat),
   );
   check(
     'behind cover, contacts are tracked and then lost, both ways',
@@ -1815,6 +2089,7 @@ const parts = {
   light: later(['quokka', 'quoll', 'brolga']),
   heavy: later(['wombat', 'pelican', 'saltie']),
   ambience,
+  squad,
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

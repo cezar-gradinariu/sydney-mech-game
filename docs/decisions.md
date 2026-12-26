@@ -55,3 +55,17 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-26: the later mechs are described, not coded.** `src/chassis.js` lists the shapes of the six added after the first three, and `leg` in `KIND` makes legs longer or shorter. The first three stay in `src/mechs.js` with the enemies.
 
 **2026-12-26: ambience instead of music.** Taiko, koto and flute suited the ink but not the machines. The layers for each phase are in `AMBIENCE`, set by measuring them against the guns. It only reacts to enemies you know of, or to being hit, because a change of sound would otherwise give away a mech hidden in the leaves. It needs no library, so Tone.js is gone.
+
+**2026-12-26: the enemy is matched to the squad by weight.** `SQUAD.worth` says what a squadmate adds. It was set by playing whole games with a clumsy autopilot: a squad of any size should win about as often as you do alone. Only those still standing count, so losing one doesn't snowball. Those lost stay lost until the next game.
+
+**2026-12-26: no friendly fire.** Squadmates move around in front of you and can't be told to get out of the way, so a stray shot would feel unfair. Shots pass through friends, on both sides.
+
+**2026-12-26: a grown wave has its own radio call.** The usual calls count the enemy by name, which would be wrong. The calls for grown waves are in `CROWD`, and mention no numbers.
+
+**2026-12-26: the map follows you.** It used to show the whole harbour, where a squad 40 metres away was one blot. Now it reaches 280 metres (`RADAR`), north stays up, and anything further off is pinned to the edge in its direction.
+
+**2026-12-26: only a killing headshot is counted.** Every hit on a cockpit used to count, so 14 kills could come with 17 headshots, which looked like a mistake however it was worded. Other hits to the head still do more damage and still say "Headshot".
+
+**2026-12-26: a heat shutdown blinds you.** It used to stop only your legs and guns, so you could keep a lock and wait it out. Squadmates still fight and share what they see, but you get none of it until the power is back. The panels for your armour, heat and squad stay readable, so you know what is happening to you.
+
+**2026-12-26: a limp has a top speed.** One bad leg used to halve your speed, which left the quickest enemies at 60 km/h. A share alone would still favour light mechs, so there is a limit in metres a second as well (`lame` and `crippled` in `WALK`). Jump jets still work on one leg.

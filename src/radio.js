@@ -1,6 +1,6 @@
 // Harbour Control and the cockpit computer: who speaks, when, and in what voice.
 import { $, clamp, wrap } from './core.js';
-import { S, aim, game, mechs, note } from './state.js';
+import { S, aim, foes, game, note } from './state.js';
 import { ac, blast, master } from './sound.js';
 import { BANK } from './radio-bank.js';
 
@@ -180,8 +180,8 @@ const radioTick = dt => {
   if (game.me.hp.CT < game.me.max.CT * 0.35) say('cpu', 'Core armour failing. Find cover.', 3, 'core', 45);
   let n = null,
     nd = 300;
-  for (const m of mechs)
-    if (m !== game.me && m.alive && m.ai.see && m.track > 0 && !m.K.fixed) {
+  for (const m of foes())
+    if (m.ai.see && m.track > 0 && !m.K.fixed) {
       const d = m.p.distanceTo(game.pos);
       if (d < nd) {
         nd = d;

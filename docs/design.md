@@ -22,6 +22,15 @@ Yours come in three classes, three to each. No two should win the same way.
 
 Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away and back off when crowded. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear.
 
+## The squad
+
+You can fight alone or bring up to four others, each in any of your mechs.
+
+- You are still the one who matters: if you go down, it's over.
+- A squad should be as hard as playing alone, only bigger. Whoever you bring, the enemy matches.
+- Squadmates are useful, not brilliant. They aim like the enemy does.
+- What the squad is made of should matter: somebody close, somebody far, and nobody left behind.
+
 ## Missions
 
 - **Waves:** hold out against attacks from changing directions.
@@ -32,6 +41,7 @@ The place reacts to the fight. Birds, traffic and people leave at the first shot
 ## Trade-offs
 
 - Every fit has a cost. Weight and slots are shared by the engine, armour, weapons and extras, and spare weight makes you faster.
+- Overheating is the worst mistake you can make: you stand still, unarmed and blind, until the power is back.
 - Speed costs heat. A bigger engine leaves less room for the sinks it needs, and standing still is the cheapest way to cool.
 - Every part must change what happens in a fight, by enough to notice. If one doesn't, the mech without it is too good.
 - No plating is best at everything: the strong is heavy or bulky, and the light is weak or bulky.

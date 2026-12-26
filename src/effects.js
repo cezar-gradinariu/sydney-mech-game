@@ -3,7 +3,7 @@ import * as T from 'three';
 import { R1 } from './core.js';
 import { game } from './state.js';
 import { sd } from './geography.js';
-import { C, FLAME, OCHRE, PINK, ink, scene } from './ink.js';
+import { C, FLAME, OCHRE, PINK, SUN, ink, scene } from './ink.js';
 import { boxG } from './geometry.js';
 
 /* ---------- ink, smoke, sparks ---------- */
@@ -30,6 +30,8 @@ const puffG = new T.IcosahedronGeometry(1, 1);
   puffG.computeVertexNormals();
 }
 const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5, ink: 0.1, hot: 0.12 })),
+  // what missiles leave behind them
+  trail = pool(1200, puffG, ink({ c: SUN, lo: 0.55, hi: 1, ink: 0.12, soft: 1, wisp: 1, hot: 0.2 })),
   blots = pool(
     170,
     new T.IcosahedronGeometry(1, 0),
@@ -143,6 +145,7 @@ for (const I of [shotI, beamI, flareI, mslI]) {
 }
 
 export {
+  trail,
   O,
   beamI,
   blaze,

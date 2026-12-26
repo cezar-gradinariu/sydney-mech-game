@@ -1,0 +1,340 @@
+// Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
+import { $, cap, clamp, tmp } from './core.js';
+import { FORT, KIND, ROLE, SQUAD, WAVES, WP } from './balance.js';
+import { G1, S, game, mechs, note } from './state.js';
+import { cam, scene } from './ink.js';
+import { boxG } from './geometry.js';
+import { free, mk, pose } from './mechs.js';
+import { terrain } from './collision.js';
+import { HG, inside, lively, quick, standard, unfit } from './hangar.js';
+import { copy, fitRole, paste } from './layouts.js';
+import { place, wakeUp } from './waves.js';
+import { WANT } from './weather.js';
+import { say } from './radio.js';
+
+// how many come along, and what each of the four pilots drives: mech, and layout. A layout is a number in ROLE, `std`
+// for the standard fit, or `own` for the one you made in the bay
+const SQ = { n: 0, list: SQUAD.ideas[0].mates.map(([k, f]) => ({ k, f })) };
+try {
+  const d = JSON.parse(localStorage.getItem('sumi-mech-squad') || 'null');
+  if (d) {
+    if (Number.isInteger(d.n)) SQ.n = clamp(d.n, 0, SQUAD.most);
+    SQ.list.forEach((q, i) => {
+      const { k, f } = d.list?.[i] || {};
+      if (KIND[k]?.mine) q.k = k;
+      if (ROLE[f] || f === 'std' || f === 'own') q.f = f;
+    });
+  }
+} catch {}
+const chosen = () => SQ.list.slice(0, SQ.n);
+
+/* ---------- mechs with a layout ---------- */
+// the bay's workings, borrowed for a moment. What you have fitted yourself is put back
+const fitted = ({ k, f }, use) => {
+  const was = copy(k);
+  if (ROLE[f]) fitRole(k, ROLE[f]);
+  else if (f === 'std' || unfit(k)) standard(k);
+  try {
+    return use(k);
+  } finally {
+    paste(k, was);
+  }
+};
+// the distance a pilot wants with these weapons, and how they will fight. The short-ranged ones weigh most
+const manner = sl => {
+  let t = 0,
+    u = 0;
+  for (const s of ['RA', 'LA', 'LT', 'RT']) {
+    const w = sl[s];
+    if (!SQUAD.likes[w]) continue;
+    t += WP[w].t;
+    u += WP[w].t / SQUAD.likes[w];
+  }
+  const range = u ? t / u : 100;
+  return {
+    range,
+    role: range < SQUAD.manner[0] ? 'brawl' : range > SQUAD.manner[1] ? 'standoff' : 'skirmish',
+  };
+};
+const speed = k => Math.round(KIND[k].spd * quick(k) * lively(k).spd * 3.6);
+const about = q =>
+  fitted(q, k => ({
+    ...manner(HG.lo[k]),
+    speed: speed(k),
+    arms: KIND[k].slots.map(s => HG.lo[k][s]).filter(w => w !== 'none'),
+  }));
+
+/* ---------- on the field ---------- */
+// everybody who dropped with you, standing or not
+const mates = [];
+const dismiss = () => {
+  for (const { m } of mates) {
+    if (!m.gone) free(m);
+    m.root.traverse(n => n.geometry && n.geometry !== boxG && n.geometry.dispose());
+    for (const a of Object.values(m.arms)) if (a.off) scene.remove(a.g);
+    const i = mechs.indexOf(m);
+    if (i > 0) mechs.splice(i, 1);
+  }
+  mates.length = 0;
+};
+const build = (q, i) =>
+  fitted(q, k => {
+    const m = mk(k, { ...HG.lo[k] }, false, { ...HG.ar[k] }, structuredClone(inside(k)));
+    Object.assign(m, {
+      ally: i + 1,
+      pilot: SQUAD.pilots[i],
+      kills: 0,
+      bonus: quick(k),
+      act: lively(k),
+      fit: { n: '', ...manner(m.sl) },
+    });
+    mechs.push(m);
+    mates.push({ m, name: SQUAD.pilots[i] });
+    return m;
+  });
+// beside you, for a fight
+const deploy = () => {
+  dismiss();
+  chosen().forEach((q, i) => {
+    const m = build(q, i),
+      a = game.me.yaw,
+      [x, z] = SQUAD.spots[i];
+    place(
+      m,
+      game.pos.x + x * Math.cos(a) + z * Math.sin(a),
+      game.pos.z - x * Math.sin(a) + z * Math.cos(a),
+      16,
+    );
+    m.yaw = m.ty = a;
+    wakeUp(m);
+    pose(m, 0);
+  });
+};
+// behind you, for the picture on the start screen
+const lineUp = () => {
+  dismiss();
+  chosen().forEach((q, i) => {
+    const m = build(q, i),
+      [x, z] = SQUAD.pose[i],
+      X = game.pos.x + x,
+      Z = game.pos.z + z;
+    m.p.set(X, Math.max(terrain(X, Z), game.pos.y - 3), Z);
+    m.g = m.p.y;
+    m.yaw = m.ty = game.me.yaw + (i % 2 ? 0.2 : -0.2);
+    pose(m, 0);
+  });
+};
+const squadLoss = m => {
+  const left = mates.some(q => q.m.alive);
+  note(`${m.pilot} is down`);
+  say(
+    'ctl',
+    left ? 'One of yours is doon.' : "That's the last of yer squad. You're on yer own, lad.",
+    3,
+    'mate',
+    1,
+  );
+};
+
+/* ---------- how strong the enemy is ---------- */
+// you alone are 1. Only those still standing count, so losing one makes the next wave smaller
+const strength = (kinds = mates.filter(q => q.m.alive).map(q => q.m.kind)) =>
+  kinds.reduce((a, k) => a + SQUAD.worth * (KIND[k].t / 55) ** SQUAD.heavy, 1);
+// a line of enemies made to match: more of the same sort, then thicker armour for what is left over
+const muster = (line, k = strength()) => {
+  const tons = l => l.reduce((a, q) => a + KIND[q].t, 0),
+    f = [...line];
+  let more = tons(line) * (k - 1);
+  for (let i = 0; f.length < SQUAD.foes; i++) {
+    const next = line[i % line.length],
+      kin = SQUAD.like.find(l => l.includes(next)),
+      pick = kin[(Math.random() * kin.length) | 0];
+    if (more < KIND[pick].t * 0.6) break;
+    f.push(pick);
+    more -= KIND[pick].t;
+  }
+  return { f, armour: clamp(1 + Math.max(0, more) / tons(f), 1, SQUAD.armour) };
+};
+
+/* ---------- in the fight ---------- */
+const bars = [];
+const squadHud = slow => {
+  if (bars.length !== mates.length || bars.some((b, i) => b.m !== mates[i].m)) {
+    bars.length = 0;
+    $('mates').innerHTML = $('tags').innerHTML = '';
+    for (const { m, name } of mates) {
+      const row = document.createElement('small'),
+        tag = document.createElement('span');
+      row.innerHTML = `<span class="who">${name}</span><span class="bar"><i></i></span><span class="got"></span>`;
+      tag.textContent = name;
+      $('mates').append(row);
+      $('tags').append(tag);
+      bars.push({ m, row, tag });
+    }
+  }
+  for (const { m, row, tag } of bars) {
+    tmp.copy(m.p);
+    tmp.y += 17 * m.K.sc;
+    tmp.project(cam);
+    const on = m.alive && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 1;
+    tag.hidden = !on;
+    if (on)
+      tag.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-100%)`;
+    if (!slow) continue;
+    // what's left of the core, or of everything if that is less
+    const all =
+        Object.values(m.hp).reduce((a, b) => a + b, 0) / Object.values(m.max).reduce((a, b) => a + b, 0),
+      k = m.alive ? Math.min(all, m.hp.CT / m.max.CT) : 0;
+    row.classList.toggle('lost', !m.alive);
+    row.classList.toggle('low', k < 0.35);
+    row.querySelector('i').style.transform = `scaleX(${k})`;
+    row.querySelector('.got').textContent = `${m.kills} ${m.kills === 1 ? 'kill' : 'kills'}`;
+  }
+};
+const names = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]);
+// for the end screen: who destroyed how many, adding up to the total, and who is missing
+const squadTally = () => {
+  const row = (name, kills, more = '') =>
+      `<tr><th scope="row">${name}</th><td>${kills}</td><td>${more}</td></tr>`,
+    { heads, kills, squad } = G1;
+  $('tally').hidden = !mates.length;
+  $('tally').innerHTML =
+    '<tr><th scope="col">Pilot</th><th scope="col">Kills</th><td></td></tr>' +
+    row('You', kills, heads ? `${heads} by headshot` : '') +
+    mates.map(({ m, name }) => row(name, m.kills, m.alive ? '' : 'lost')).join('') +
+    row('Total', kills + squad);
+};
+
+/* ---------- the squad screen ---------- */
+const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
+  DOES = { brawl: 'goes in close', skirmish: 'circles', standoff: 'keeps its distance' };
+$('sqr').innerHTML = SQUAD.pilots
+  .map(
+    (p, i) => `<div class="mate" data-i="${i}">
+      <svg aria-hidden="true"></svg><b>${p}</b>
+      <select data-of="k" aria-label="${p}’s mech">${MINE.map(k => `<option value="${k}">${KIND[k].name}, ${KIND[k].t} t</option>`).join('')}</select>
+      <select data-of="f" aria-label="${p}’s layout">${ROLE.map((r, n) => `<option value="${n}">${r.n}</option>`).join('')}<option value="std">Standard fit</option><option value="own">Your fit from the bay</option></select>
+      <small></small>
+    </div>`,
+  )
+  .join('');
+$('sqn').innerHTML = Array.from(
+  { length: SQUAD.most + 1 },
+  (_, i) => `<button data-n="${i}">${i ? `+${i}` : 'Just me'}</button>`,
+).join('');
+// weapons by name, and how many of each
+const tally = l =>
+  [...new Set(l)]
+    .map(
+      w =>
+        WP[w].n.toLowerCase() +
+        (l.filter(q => q === w).length > 1 ? ` ×${l.filter(q => q === w).length}` : ''),
+    )
+    .join(', ');
+const advice = () => {
+  const me = { ...manner(HG.lo[HG.kind]), speed: HG.eng[HG.kind] === 'none' ? 0 : speed(HG.kind) },
+    team = chosen().map((q, i) => ({ ...about(q), ...q, name: SQUAD.pilots[i] })),
+    has = r => [me, ...team].some(q => q.role === r),
+    slow = team.filter(q => q.speed < me.speed * 0.6).sort((a, b) => a.speed - b.speed)[0],
+    say = [];
+  if (!team.length) return 'Alone, you meet the usual waves.';
+  if (!has('brawl')) say.push('Nobody goes in close, so nothing stops them reaching you.');
+  if (!has('standoff')) say.push('Nobody reaches far, so their snipers get the first shots.');
+  if (slow)
+    say.push(
+      `${slow.name}’s ${KIND[slow.k].name} does ${slow.speed} km/h to your ${me.speed}, and will fall behind.`,
+    );
+  return (
+    say.slice(0, 2).join(' ') ||
+    'A good spread: somebody in close, somebody far back, and nobody left behind.'
+  );
+};
+const threat = () => {
+  const k = strength(chosen().map(q => q.k));
+  if (k === 1) return [k, ''];
+  // picks vary a little, so this is an average
+  const count = line => {
+    let n = 0;
+    for (let i = 0; i < 20; i++) n += muster(line, k).f.length;
+    return Math.round(n / 20);
+  };
+  const long = l => Math.round(l.reduce((a, w) => a + count(w.f), 0) / l.length);
+  return [
+    k,
+    WANT.mission === 'fort'
+      ? `about ${count(FORT.guard.map(g => g[0]))} mechs guarding the fortress`
+      : `about ${long(WAVES[0])} mechs in the first wave and ${long(WAVES.at(-1))} in the last`,
+  ];
+};
+const paintSquad = () => {
+  const team = chosen();
+  $('sqsum').textContent = team.length
+    ? `With ${names(team.map((q, i) => `${SQUAD.pilots[i]} (${KIND[q.k].name})`))}`
+    : '';
+  $('sqd').textContent = team.length ? `Squad of ${team.length + 1}` : 'Pick a squad';
+  if ($('squad').hidden) return;
+  $('go2').disabled = !window.__ready;
+  for (const b of $('sqn').children) b.setAttribute('aria-pressed', +b.dataset.n === SQ.n);
+  for (const e of $('sqr').children) {
+    const q = SQ.list[e.dataset.i];
+    e.hidden = +e.dataset.i >= SQ.n;
+    if (e.hidden) continue;
+    const a = about(q);
+    e.querySelector('svg').innerHTML = `<use href="#i-${q.k}"/>`;
+    e.querySelector('[data-of=k]').value = q.k;
+    e.querySelector('[data-of=f]').value = q.f;
+    e.querySelector('small').textContent = `${cap(tally(a.arms))}. ${a.speed} km/h, ${DOES[a.role]}.`;
+  }
+  $('sqa').textContent = advice();
+  const [k, words] = threat();
+  $('sqt').querySelector('i').style.transform = `scaleX(${clamp(k / 4, 0, 1)})`;
+  $('sqt').querySelector('span').textContent =
+    k > 1 ? `Enemy strength ×${k.toFixed(1)}: ${words}.` : 'Enemy strength ×1.';
+};
+const change = () => {
+  try {
+    localStorage.setItem('sumi-mech-squad', JSON.stringify(SQ));
+  } catch {}
+  $('sqi').textContent = '';
+  lineUp();
+  paintSquad();
+};
+for (const b of $('sqn').children)
+  b.onclick = () => {
+    SQ.n = +b.dataset.n;
+    change();
+  };
+for (const e of $('sqr').querySelectorAll('select'))
+  e.onchange = () => {
+    const v = e.value;
+    SQ.list[e.closest('.mate').dataset.i][e.dataset.of] = ROLE[v] ? +v : v;
+    change();
+  };
+// goes round the ideas. Those who do what you don't come first, so a small squad gets them
+let turn = -1;
+$('sqs').onclick = () => {
+  turn = (turn + 1) % SQUAD.ideas.length;
+  const I = SQUAD.ideas[turn],
+    { role } = manner(HG.lo[HG.kind]),
+    l = I.mates.map(([k, f]) => ({ k, f }));
+  l.sort((a, b) => (about(a).role === role) - (about(b).role === role));
+  SQ.list = l;
+  SQ.n ||= SQUAD.most;
+  change();
+  $('sqi').textContent = `${I.n}: ${I.d}`;
+};
+const show = v => {
+  $('squad').hidden = !v;
+  $('start').hidden = v;
+  $('kana').hidden = $('cred').hidden = v;
+  paintSquad();
+  $(v ? 'sqs' : 'sqd').focus({ preventScroll: true });
+};
+$('sqd').onclick = () => show(true);
+$('sqb').onclick = () => show(false);
+$('go2').onclick = () => $('go').onclick();
+addEventListener('keydown', e => {
+  if (e.code === 'Escape' && !$('squad').hidden) show(false);
+});
+
+export { SQ, deploy, lineUp, mates, muster, paintSquad, squadHud, squadLoss, squadTally, strength };

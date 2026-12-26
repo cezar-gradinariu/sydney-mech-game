@@ -1,10 +1,24 @@
 // Firing, heat, shells, beams and missiles.
-import { R1, V, lerp, sm } from './core.js';
-import { S, game, note } from './state.js';
-import { HEAT, HOMING, PILOT, WATER, WP, MOD } from './balance.js';
+import { R1, V, clamp, lerp, sm } from './core.js';
+import { S, game, note, ours } from './state.js';
+import { HEAT, HOMING, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { scene } from './ink.js';
 import { cast, terrain } from './collision.js';
-import { O, beamI, blots, boom, chip, emit, fire, flareI, mslI, shotI, smoke, splash } from './effects.js';
+import {
+  O,
+  beamI,
+  blots,
+  boom,
+  chip,
+  emit,
+  fire,
+  flareI,
+  mslI,
+  shotI,
+  smoke,
+  splash,
+  trail,
+} from './effects.js';
 import { hitSolid } from './demolition.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
@@ -46,8 +60,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (!can(m, w, sl)) return false;
   const D = WP[w],
     o = muzzle(m, w, V(0, 0, 0), sl);
-  m.cd[sl || w] = D.cd * (m === game.me ? (m.mod[sl]?.loader ? MOD.loader.cd : 1) : PILOT.reload[w]);
-  if (m === game.me) heard();
+  m.cd[sl || w] = D.cd * (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) * (m === game.me ? 1 : PILOT.reload[w]);
+  if (ours(m)) heard(m);
   startle(m.p);
   heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat));
   const d = aim.clone().sub(o).normalize();
@@ -131,7 +145,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       e = o.clone().addScaledVector(d, t);
     beamsL.push({ a: o, b: e, l: 0.26, m, w: D.bw || 1 });
     if (q) {
-      hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m));
+      hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m), m, q.h.head);
       q.wet ? splash(e.x, e.z, 1.6) : chip(e);
       if (m === game.me) S.hit = 0.25;
     } else if (h.hit) {
@@ -194,14 +208,14 @@ const shotStep = dt => {
       quiet = s.mg && Math.random() < 0.6;
     let rm = s.l < 0;
     if (q) {
-      if (s.fl && s.r < 70 && q.m !== game.me && q.m.alive && !q.m.K.fixed) {
+      if (s.fl && s.r < 70 && !ours(q.m) && q.m.alive && !q.m.K.fixed) {
         const k = WP.flak.push * flakFall(s.r) * (55 / q.m.K.t);
         q.m.p.x += s.d.x * k;
         q.m.p.z += s.d.z * k;
         q.m.v *= 0.86;
         for (const c in q.m.cd) q.m.cd[c] = Math.max(q.m.cd[c], 0.7);
       }
-      hurt(q.m, q.h.sec, dm * (q.wet ? WATER.shell : 1) * inHead(q, s.m));
+      hurt(q.m, q.h.sec, dm * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
       if (!quiet) q.wet ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.4) : chip(s.p);
       if (s.rail) {
         boom(s.p, 1.6);
@@ -246,14 +260,16 @@ const shotStep = dt => {
       trunk = inWay(s.p, s.d, h.t);
     if (trunk) Object.assign(h, { t: trunk.t, hit: { tree: trunk.tree } });
     const q = struck(s.p, s.d, h, s.m);
-    s.p.addScaledVector(s.d, q ? q.t : h.t);
-    if ((s.tr -= dt) < 0) {
-      s.tr = 0.035;
-      emit(smoke, s.p.x, s.p.y, s.p.z, 0.8, 0.5, 0.3, 0.75, 1.9);
+    const gone = q ? q.t : h.t;
+    // by distance, so a slow computer doesn't leave gaps
+    for (s.tr -= gone; s.tr < 0; s.tr += TRAIL.gap) {
+      const at = tB.copy(s.p).addScaledVector(s.d, clamp(gone + s.tr, 0, gone));
+      emit(trail, at.x, at.y, at.z, 1.2, 0.8, TRAIL.size, TRAIL.life, TRAIL.swell);
     }
+    s.p.addScaledVector(s.d, gone);
     if (q || h.hit || s.l < 0 || (!live && ds < 4)) {
       if (q) {
-        hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m));
+        hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
         if (s.m === game.me) S.hit = 0.2;
       } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d);
       boom(s.p, 1);

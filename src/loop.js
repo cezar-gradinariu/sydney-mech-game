@@ -1,12 +1,12 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
-import { G1, S, aim, btn, game, keys, mechs, note } from './state.js';
+import { G1, S, aim, btn, foes, game, keys, mechs, note, ours } from './state.js';
 import { AIM, AMBIENCE, GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { lifeStep } from './life.js';
 import { cast, terrain } from './collision.js';
-import { blaze, blots, boom, emit, fire, oil, run, smoke, soot, spray, wood } from './effects.js';
+import { blaze, blots, boom, emit, fire, oil, run, smoke, soot, spray, trail, wood } from './effects.js';
 import { fallStep } from './demolition.js';
 import { hum, snd } from './sound.js';
 import { pose } from './mechs.js';
@@ -25,6 +25,7 @@ import { think } from './enemies.js';
 import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
 import { fireStep, veil } from './trees.js';
+import { mates, squadTally } from './squad.js';
 import { contactStep, known } from './contacts.js';
 import { fortStep } from './fort.js';
 import { WANT, weather, weatherStep } from './weather.js';
@@ -197,7 +198,7 @@ function step(dt) {
     let b = null,
       ba = 0.2;
     for (const m of mechs) {
-      if (m === game.me || !known(m)) continue;
+      if (ours(m) || !known(m)) continue;
       tmp.copy(m.hs[0].w).sub(cam.position);
       const l = tmp.length(),
         a = tmp.divideScalar(l).angleTo(F);
@@ -243,7 +244,7 @@ function step(dt) {
     }
     if (WANT.mission === 'fort') fortStep(dt);
     // waves
-    const left = mechs.filter(m => m !== game.me && m.alive).length;
+    const left = foes().length;
     if (WANT.mission !== 'fort' && !left) {
       if (S.next <= 0) {
         if (S.wave === WAVES.length && !S.won) {
@@ -270,6 +271,7 @@ function step(dt) {
   counterStep(dt);
   shotStep(dt);
   run(smoke, dt);
+  run(trail, dt);
   run(blots, dt);
   run(spray, dt);
   run(soot, dt);
@@ -296,6 +298,8 @@ function step(dt) {
 }
 const finish = w => {
   S.mode = 'end';
+  // nobody walks on the spot
+  for (const m of mechs) m.v = m.turning = 0;
   const fort = WANT.mission === 'fort';
   if (w)
     say(
@@ -328,8 +332,19 @@ const finish = w => {
     bw = +localStorage.getItem('sumi-mech-best') || 0;
     if (G1.kills > bw) localStorage.setItem('sumi-mech-best', G1.kills);
   } catch {}
+  const { crushed, felled, heads, kills, squad } = G1,
+    clock = `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}`,
+    some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   $('res').textContent =
-    `${G1.kills} ${G1.kills === 1 ? 'enemy' : 'enemies'} destroyed in ${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}${fort ? '' : `, reaching wave ${S.wave}`}. ${G1.heads ? `You hit them in the head ${G1.heads === 1 ? 'once' : `${G1.heads} times`}. ` : ''}${MAP.city ? 'The city' : 'The locals'} lost ${G1.felled} ${G1.felled === 1 ? 'tower' : 'towers'} and ${G1.crushed} ${G1.crushed === 1 ? 'house' : 'houses'}. ${G1.kills > bw ? 'Your best yet.' : 'Your best is ' + bw + '.'}`;
+    `${some(kills + squad, 'enemy', 'enemies')} destroyed in ${clock}${fort ? '' : `, reaching wave ${S.wave}`}.` +
+    // with a squad, the table says it
+    (heads && !mates.length ? ` ${heads} by headshot.` : '');
+  squadTally();
+  $('cost').textContent =
+    `${MAP.city ? 'The city' : 'The locals'} lost ${some(felled, 'tower', 'towers')} and ${some(crushed, 'house', 'houses')}. ` +
+    (kills > bw
+      ? `${some(kills, 'kill', 'kills')}: your best yet.`
+      : `Your own best is ${some(bw, 'kill', 'kills')}.`);
   $('again').focus({ preventScroll: true });
 };
 

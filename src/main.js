@@ -1,11 +1,11 @@
 // Start here. Loads everything and boots the game.
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { ENGINE, KIND, PLATING, ROLE, WAVES, WP } from './balance.js';
+import { CROWD, ENGINE, KIND, PLATING, ROLE, WAVES, WP } from './balance.js';
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { sd, terrain } from './geography.js';
-import { R, cam } from './ink.js';
+import { R, U, cam } from './ink.js';
 import { solids } from './geometry.js';
 import { towers } from './city.js';
 import './wild.js';
@@ -49,6 +49,7 @@ import {
 import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
+import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
 import './hud.js';
 import { stains } from './wear.js';
 import './brief.js';
@@ -73,6 +74,13 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  SQ,
+  deploy,
+  lineUp,
+  mates,
+  muster,
+  paintSquad,
+  strength,
   fits2,
   B,
   openBay,
@@ -90,6 +98,7 @@ window.__g = {
   used,
   WP,
   WAVES,
+  CROWD,
   ENGINE,
   KIND,
   PLATING,
@@ -141,6 +150,7 @@ window.__g = {
   walkers,
   WANT,
   contactStep,
+  blind: () => U.uBlind.value,
   hint,
   known,
   mySight,
