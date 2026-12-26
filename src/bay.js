@@ -2,14 +2,26 @@
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, tmp } from './core.js';
 import { S } from './state.js';
-import { CM, KIND, PLATE, RNG, SEC, USUAL, WP } from './balance.js';
+import { ACTUATOR, CM, KIND, PLATE, RNG, SEC, USUAL, WP } from './balance.js';
 import { C, cam, ink, scene, sky } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
 import { FL, mats, mk, pose, tg } from './mechs.js';
 import { hush } from './radio.js';
 import { drop, letGo } from './controls.js';
-import { HG, SLOT, fits2, inMount, paintHangar, plate, plating, saveH, setMech, toHangar } from './hangar.js';
+import {
+  HG,
+  SLOT,
+  fits2,
+  inMount,
+  motor,
+  paintHangar,
+  plate,
+  plating,
+  saveH,
+  setMech,
+  toHangar,
+} from './hangar.js';
 
 /* ---------- mech bay: turntable, exploded view, component notes, weapon rack ---------- */
 const bay = new T.Scene(),
@@ -363,7 +375,7 @@ const paintInfo = () => {
     if (SEC.includes(s)) h = `${Math.round(plate(HG.kind, s))} armour`;
     if (c === 'jets') h = `${nf(K.burn)} s of thrust, ${nf(1 / (K.re || USUAL.re))} s to refill`;
     if (c === 'gyro' || c === 'hips')
-      h = `Torso turns ${Math.round((K.tors || USUAL.tors) * 57.3)}° a second`;
+      h = `Torso turns ${Math.round((K.tors || USUAL.tors) * (1 + HG.ac[HG.kind].turn * ACTUATOR.turn) * 57.3)}° a second`;
   }
   e.innerHTML = '';
   const H = document.createElement('h3');
@@ -421,16 +433,55 @@ const paintArmour = () => {
       });
     };
 };
+// the same rows for actuators: the name, the part of the machine to show, and what a step does
+const MOTOR = {
+  spd: ['Speed', 'LL'],
+  acc: ['Pick-up', 'hips'],
+  turn: ['Agility', 'gyro'],
+};
+const paintMotors = () => {
+  const k = HG.kind;
+  $('rack').innerHTML =
+    Object.entries(MOTOR)
+      .map(([a, [n]]) => {
+        const v = HG.ac[k][a],
+          low = n.toLowerCase(),
+          pips = Array.from({ length: ACTUATOR.max + 1 }, (_, i) => `<u class="${i <= v ? 'on' : ''}"></u>`);
+        return `<div class="ar" data-s="${a}"><span>${n}</span><em>+${Math.round(v * ACTUATOR[a] * 100)}%</em><button data-d="-1" aria-label="Less ${low}" ${v <= 0 ? 'disabled' : ''}>−</button><div aria-hidden="true">${pips.join('')}</div><button data-d="1" aria-label="More ${low}" ${v >= ACTUATOR.max ? 'disabled' : ''}>+</button><small>${tonnes(motor(k, a))}</small></div>`;
+      })
+      .join('') +
+    '<p class="arn">Stronger motors in the legs and hips. Pick-up is how fast you get going. Agility turns the legs and the torso faster. Heavier mechs need heavier motors.</p>';
+  for (const b of $('rack').querySelectorAll('button'))
+    b.onclick = () => {
+      const a = b.parentNode.dataset.s,
+        d = +b.dataset.d;
+      HG.ac[k][a] = clamp(HG.ac[k][a] + d, 0, ACTUATOR.max);
+      saveH();
+      setMech();
+      paintHangar();
+      B.sel = MOTOR[a][1];
+      B.dirty = true;
+      paintInfo();
+      const same = $('rack').querySelector(`[data-s=${a}] [data-d="${d}"]`);
+      (same.disabled ? $('rack').querySelector(`[data-s=${a}] button:enabled`) : same).focus({
+        preventScroll: true,
+      });
+    };
+};
+// armour and actuators have no single part to look at
+const noPart = s => s === 'AR' || s === 'AC';
 const paintRack = () => {
   const k = HG.kind,
     lo = HG.lo[k],
     K = KIND[k];
-  if (![...K.slots, 'CM', 'AR'].includes(B.slot)) B.slot = 'RA';
-  const change = SEC.reduce((a, s) => a + plating(k, s), 0);
+  if (![...K.slots, 'CM', 'AR', 'AC'].includes(B.slot)) B.slot = 'RA';
+  const change = SEC.reduce((a, s) => a + plating(k, s), 0),
+    motors = Object.keys(MOTOR).reduce((n, a) => n + motor(k, a), 0);
   $('slots').innerHTML = [
     ...K.slots.map(s => [s, SLOT[s], WP[lo[s]].n]),
     ['CM', SLOT.CM, inMount(k, 'CM').n],
     ['AR', 'Armour', SEC.some(s => HG.ar[k][s]) ? tonnes(change) : 'Standard'],
+    ['AC', 'Actuators', motors ? tonnes(motors) : 'Standard'],
   ]
     .map(
       ([s, n, w]) => `<button data-sl="${s}" aria-pressed="${s === B.slot}">${n}<small>${w}</small></button>`,
@@ -439,12 +490,11 @@ const paintRack = () => {
   for (const b of $('slots').children)
     b.onclick = () => {
       B.slot = b.dataset.sl;
-      // there is no single part to look at for armour
-      if (B.slot === 'AR' && B.solo) view2(false);
+      if (noPart(B.slot) && B.solo) view2(false);
       else if (B.solo) buildBay();
       else {
         B.sel = 'w' + B.slot;
-        if (B.slot === 'AR' || !inMount(k, B.slot).t) B.sel = null;
+        if (noPart(B.slot) || !inMount(k, B.slot).t) B.sel = null;
         B.dirty = true;
         paintInfo();
       }
@@ -452,6 +502,7 @@ const paintRack = () => {
       seek();
     };
   if (B.slot === 'AR') return paintArmour();
+  if (B.slot === 'AC') return paintMotors();
   $('rack').innerHTML = fits2(B.slot)
     .map(w => {
       const D = (B.slot === 'CM' ? CM : WP)[w],
@@ -490,7 +541,7 @@ const seek = () => {
   if (e) r.scrollTop = e.offsetTop - r.offsetTop - r.clientHeight / 2 + e.offsetHeight / 2;
 };
 const view2 = s => {
-  if (s && B.slot === 'AR') {
+  if (s && noPart(B.slot)) {
     B.slot = 'RA';
     paintRack();
   }

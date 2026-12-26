@@ -7,6 +7,12 @@ import { C, GREY, SAND, ink, scene } from './ink.js';
 import { beams, block, boxG, mesh, solid } from './geometry.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
+// boulders match the ground they came from: rusty sandstone, mossy river stone, or bare granite
+const ROCK = {
+  outback: ['#bd6433', '#c5773f', '#a95628'],
+  forest: ['#7f7a5f', '#6c7558', '#8d7c60'],
+  mountains: ['#8b8b8b', '#77797a', '#9b968e'],
+}[MAP.id]?.map(C);
 let sails = null;
 if (!MAP.city) {
   const dry = MAP.id === 'outback';
@@ -54,7 +60,7 @@ if (!MAP.city) {
     }
     const I = new T.InstancedMesh(
         g,
-        ink({ c: dry ? C('#b07a48') : C('#858585'), id: 0.75, lo: 0.3, hi: 0.8, ink: 0.35, flat: 1 }),
+        ink({ c: C('#ffffff'), id: 0.75, lo: 0.3, hi: 0.8, ink: 0.35, flat: 1 }),
         list.length,
       ),
       o = new T.Object3D();
@@ -64,6 +70,7 @@ if (!MAP.city) {
       o.scale.set(e[3], e[4], e[5]);
       o.updateMatrix();
       I.setMatrixAt(i, o.matrix);
+      I.setColorAt(i, ROCK[i % ROCK.length]);
     });
     I.frustumCulled = false;
     scene.add(I);

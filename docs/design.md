@@ -23,8 +23,9 @@ The place reacts to the fight. Birds, traffic and people leave at the first shot
 
 ## Trade-offs
 
-- Every fit has a cost. Weight is shared by weapons, armour and countermeasures, and spare weight makes you faster.
+- Every fit has a cost. Weight is shared by weapons, armour, actuators and countermeasures, and spare weight makes you faster.
 - Strong weapons are hot, slow or short-ranged. None is best everywhere.
+- Long shots take patience: zoomed aim wanders, and enemies dodge once they notice you aiming.
 - Every threat has an answer the player can see: cover, distance, water, countermeasures.
 - Nobody sees through hills, buildings, fog or the dark. Each sight helps in one condition and costs you in another.
 - Water cools you and softens direct hits, but slows you down and makes explosions worse.

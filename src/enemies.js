@@ -1,6 +1,6 @@
 // How enemy pilots think.
 import { R1, clamp, wrap } from './core.js';
-import { S, game, mechs, note } from './state.js';
+import { S, aim, game, mechs, note } from './state.js';
 import { FORT, PILOT, WP } from './balance.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
@@ -9,6 +9,28 @@ import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 
 /* ---------- enemy pilots ---------- */
+// under your sights or under fire, they reverse, swerve or leap to spoil your aim
+const dodge = (m, dt) => {
+  const A = m.ai,
+    E = PILOT.evade,
+    hp = Object.values(m.hp).reduce((a, b) => a + b, 0),
+    hurt = hp < (A.hp ?? hp);
+  A.hp = hp;
+  A.back = (A.back || 0) - dt;
+  A.ev = (A.ev || 0) - dt;
+  const dx = m.p.x - game.pos.x,
+    dz = m.p.z - game.pos.z,
+    on = A.see && Math.abs(wrap(Math.atan2(-dx, -dz) - aim.y)) * Math.hypot(dx, dz) < E.aim;
+  A.on = on ? (A.on || 0) + dt : 0;
+  if (A.ev > 0 || !(hurt || A.on > E.notice)) return;
+  A.ev = E.every * (0.6 + Math.random() * 0.8);
+  if (Math.random() < E.jump && m.fuel > 0.5) A.jump = 0.6;
+  else if (Math.random() < 0.5) A.back = E.time;
+  else {
+    A.dodge = E.time;
+    A.dy = m.yaw + (Math.random() < 0.5 ? 1 : -1);
+  }
+};
 const think = (m, dt) => {
   const A = m.ai,
     fixed = m.K.fixed,
@@ -72,6 +94,7 @@ const think = (m, dt) => {
     }
   }
   if (!fixed) {
+    dodge(m, dt);
     let gy = Math.atan2(-(A.gx - m.p.x), -(A.gz - m.p.z)),
       gd = Math.hypot(A.gx - m.p.x, A.gz - m.p.z);
     if ((A.dodge -= dt) > 0) gy = A.dy;
@@ -79,7 +102,7 @@ const think = (m, dt) => {
     A.jump = (A.jump || 0) - dt;
     move(
       m,
-      gd < 14 && A.dodge <= 0 ? 0 : Math.abs(er) < 1.1 ? 1 : 0.25,
+      A.back > 0 ? -1 : gd < 14 && A.dodge <= 0 ? 0 : Math.abs(er) < 1.1 ? 1 : 0.25,
       clamp(-er * 2, -1, 1),
       A.jump > 0,
       dt,

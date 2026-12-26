@@ -51,11 +51,11 @@ Mechs: `t` tonnes, `sc` size, `hp` armour multiplier, `spd` metres a second, `tu
 
 Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles or flak pellets per shot, `sp` spread, `v` shell speed, `fa` where damage starts and stops fading and what share is left, `cone` flak spread, `push` flak shove, `zoom` how far the sight zooms, `d` description.
 
-Enemies: `KIND` holds each one and its `fits`, one of which is picked at random. A fit names its weapons by mount, the `range` it wants, and its `role`: `brawl`, `skirmish`, `standoff` or `fixed`. `HEAD` is what a hit on the cockpit does.
+Enemies: `KIND` holds each one and its `fits`, one of which is picked at random. A fit names its weapons by mount, the `range` it wants, and its `role`: `brawl`, `skirmish`, `standoff` or `fixed`. `PILOT.nimble` and `PILOT.evade` set how lively enemies are and how they dodge, and `SWAY` how much your zoomed aim wanders. `HEAD` is what a hit on the cockpit does.
 
 Waves: each has several line-ups to pick from. `f` mechs, `call` the opening radio line, which needs recording (see `tools/voice/README.md`). `ATTACK` sets where they come from.
 
-Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
+Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, leg and hip motors in `ACTUATOR`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 
 Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback` or `#mountains` to the address to open one directly. `TREES` is how trees break and burn.
 

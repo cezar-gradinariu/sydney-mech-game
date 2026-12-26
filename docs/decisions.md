@@ -2,6 +2,10 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-26: the aim holds still for people who ask for less motion.** The zoom wander moves the whole view, which is what that setting is meant to stop. They get slightly easier aiming in return.
+
+**2026-12-26: actuators weigh a share of the mech.** With fixed weights, the Bunyip could have afforded everything and the Wagtail nothing.
+
 **2026-12-26: bystanders can't be hurt.** People, cars and kangaroos run from the first shot and vanish once they are well away. Shots and feet pass through them. The game is about mechs, and nobody asked for casualties.
 
 **2026-12-26: turrets do half a gun's usual damage.** At full strength, several firing together ended a frontal attack in seconds. The fortress is still the harder mission, above all in a light mech.

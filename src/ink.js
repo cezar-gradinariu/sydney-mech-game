@@ -86,6 +86,7 @@ const ink = (o = {}) => {
       ...(o.soft ? { SOFT: 1 } : {}),
       ...(o.local ? { LOCAL: 1 } : {}),
       ...(o.flat ? { FLAT: 1 } : {}),
+      ...(o.leafy ? { LEAFY: 1 } : {}),
     },
     vertexShader: `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;uniform vec3 uCol;
  void main(){vec4 p=vec4(position,1.);vec3 n=normal;vC=uCol;
@@ -111,8 +112,17 @@ const ink = (o = {}) => {
  vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
  #endif
  float d=distance(cameraPosition,vW);float n=fb(vW.xz*.045+vW.y*vec2(.05,.03));
+ #ifdef LEAFY
+ // tufts: ragged at the edge, dabbed inside. Far away they would only shimmer
+ float near=1.-smoothstep(120.,420.,d),tu=ns(vW.xz*1.15+vW.y*vec2(.9,.6))*.6+ns(vW.zy*2.3+vW.x*.8)*.4,rim=1.-abs(dot(N,(cameraPosition-vW)/d));
+ if(rim+(tu-.5)*1.7*near>.9)discard;
+ N=normalize(N+(tu-.5)*1.1*near*vec3(.6,1.,.5));
+ #endif
  float l=dot(N,uSun)*.42+N.y*.22+.5;float sh=1.-smoothstep(.28,.82,l+(n-.5)*.42);
  float dn=mix(uLo,uHi,sh);vec3 c=vC;
+ #ifdef LEAFY
+ dn+=(smoothstep(.45,.62,tu)-.5)*.3*near;
+ #endif
  #if MODE==1
   #ifdef LOCAL
   vec3 aw=vO,an=abs(vM);float s=an.y>.6?0.:1.,u=an.x>an.z?aw.z:aw.x;float hy=aw.y;
