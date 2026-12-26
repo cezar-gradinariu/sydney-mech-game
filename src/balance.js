@@ -301,10 +301,34 @@ const PILOT = {
   // aim error: always, for your speed, while you jump, and for distance
   miss: { base: 0.018, speed: 0.0006, air: 0.014, dist: 0.00003, missile: 0.05 },
 };
+/* ---------- wear ---------- */
+// share of armour left when a section starts to leak, smoke and burn, and the heat that makes a mech steam.
+// The rest is how much of each, a second, and how many stains there can be and how long they last
+const WEAR = {
+  oil: 0.75,
+  smoke: 0.5,
+  fire: 0.22,
+  steam: 70,
+  drips: 9,
+  puffs: 13,
+  flames: 5,
+  steamPuffs: 9,
+  stain: 0.5,
+  stains: 160,
+  life: 28,
+};
 /* ---------- buildings ---------- */
 const BUILDING = { house: 10, tower: 70, perMetre: 0.45 };
+// how many pieces a tall tower, a shorter one and a house break into. `rough` is for slower devices, and for
+// when a lot is already falling. `most` is the limit on pieces in play
+const RUBBLE = {
+  fine: { tall: 84, mid: 46, house: 15 },
+  rough: { tall: 34, mid: 18, house: 6 },
+  most: { fine: 380, rough: 120 },
+};
 // falling masonry: damage for size and speed, its limits, and the share that hurts you
-const MASONRY = { dmg: 0.12, min: 4, max: 30, mine: 0.3, tower: 0.035 };
+// `fine` is each small piece's share, measured so that a whole fall does the same as one in rough pieces
+const MASONRY = { dmg: 0.12, min: 4, max: 30, mine: 0.3, tower: 0.035, fine: 0.75 };
 // range and per-shot figures come from the same numbers the game fires with
 const RNG = {
   mg: [130, '130 m'],
@@ -336,11 +360,13 @@ export {
   PLATE,
   REPAIR,
   RNG,
+  RUBBLE,
   SEC,
   START,
   USUAL,
   WALK,
   WATER,
   WAVES,
+  WEAR,
   WP,
 };

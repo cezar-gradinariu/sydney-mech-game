@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Damaged mechs leak oil, then smoke, then burn, each from the part that was hit. Oil stains the ground and floats on the water, and overheated mechs steam
+- Towers and houses break into about two and a half times as many pieces. Phones, and computers that are struggling, keep the bigger ones
 - Flares (C) and anti-missile lasers, on a mount of their own, for you and for enemies
 - Choose how much armour each of the seven sections carries, traded against weight
 - Water no longer makes a mech nearly immune. It softens direct hits, but an explosion in it hurts everyone wading nearby and throws up a column of spray. Enemies can see you in it too

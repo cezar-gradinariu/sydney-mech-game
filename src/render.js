@@ -38,6 +38,7 @@ function loop(t) {
   draw();
   if (raw < 250) {
     ema = ema * 0.95 + raw * 0.05;
+    game.smooth = ema < 22;
     if (--cool < 0) {
       if (ema > 27 && q > 0.6) {
         q = Math.max(0.6, q * 0.82);

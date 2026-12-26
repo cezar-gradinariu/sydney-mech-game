@@ -36,6 +36,8 @@ const smoke = pool(260, puffG, ink({ c: C('#8c8c8c'), id: 0.2, lo: 0.04, hi: 0.5
     new T.IcosahedronGeometry(1, 0),
     ink({ c: C('#1a1a1a'), id: 0.9, lo: 0.8, hi: 1, ink: 0.4, flat: 1 }),
   ),
+  soot = pool(150, puffG, ink({ c: C('#3b3b3b'), id: 0.3, lo: 0.35, hi: 0.8, ink: 0.3 })),
+  oil = pool(90, new T.IcosahedronGeometry(1, 0), ink({ c: C('#141414'), lo: 0.9, hi: 1, ink: 0.4 })),
   spray = pool(240, puffG, ink({ c: C('#a9bccb'), id: 0.15, lo: 0.05, hi: 0.5, ink: 0.06 })),
   fire = pool(90, puffG, ink({ c: FLAME, lo: 0.65, hi: 0.95, ink: 0.05, soft: 1 }));
 // returns the particle, for the few places that steer one
@@ -142,9 +144,11 @@ export {
   geyser,
   inWater,
   mslI,
+  oil,
   run,
   shotI,
   smoke,
+  soot,
   splash,
   spray,
 };

@@ -440,16 +440,58 @@ const bayAndFights = async () => {
     check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h`);
   }
 
+  // finer pieces when there is time to spare, bigger ones when frames are slow
+  await page.waitForFunction('Object.values(__g.phy.cuts).every(c => c.fine)', null, { timeout: 60000 });
   const tower = await page.evaluate(() => {
     const g = __g;
-    g.reset();
-    const s = g.solids.find(t => t.kind === 't' && !t.dead && t.h > 90);
-    g.kill(s);
-    const chunks = g.phy.chunks.length;
-    for (let i = 0; i < 200; i++) g.step(1 / 60);
-    return chunks;
+    return [false, true].map(smooth => {
+      g.reset();
+      g.smooth = smooth;
+      g.kill(g.solids.find(t => t.kind === 't' && !t.dead && t.h > 90));
+      const chunks = g.phy.chunks.length;
+      for (let i = 0; i < 200; i++) g.step(1 / 60);
+      return chunks;
+    });
   });
-  check('towers break into chunks', tower > 10, `${tower} chunks`);
+  check(
+    'towers break into chunks, and finer ones on a fast computer',
+    tower[0] > 10 && tower[1] >= tower[0] * 2,
+    `${tower[0]} and ${tower[1]} chunks`,
+  );
+
+  // a healthy mech is clean, a battered one leaves oil on the ground and the water
+  const wear = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    for (const [name, x, z, k] of [
+      ['healthy', 100, 500, 1],
+      ['land', 100, 500, 0.4],
+      ['water', 330, -150, 0.4],
+    ]) {
+      g.reset();
+      g.S.next = 99;
+      g.mechs.length = 1;
+      for (let i = 0; i < 200; i++) {
+        g.me.p.set(x, g.ground(x, z, 0), z);
+        for (const s in g.me.hp) g.me.hp[s] = g.me.max[s] * k;
+        g.step(0.033);
+      }
+      out[name] = g.stains.length;
+      out[name + ' slicks'] = g.stains.filter(s => s.wet).length;
+    }
+    g.reset();
+    out.after = g.stains.length;
+    return out;
+  });
+  check(
+    'damaged mechs leak oil, healthy ones do not',
+    wear.healthy === 0 &&
+      wear.land > 3 &&
+      wear['land slicks'] === 0 &&
+      wear['water slicks'] > 3 &&
+      wear.after === 0,
+    JSON.stringify(wear),
+  );
 
   // win, then win again: the second game must end too
   const wins = await page.evaluate(() => {

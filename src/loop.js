@@ -5,7 +5,7 @@ import { GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky, waveH } from './ink.js';
 import { boats, ferries, wheel } from './landmarks.js';
 import { cast, terrain } from './collision.js';
-import { blots, boom, emit, fire, run, smoke, spray } from './effects.js';
+import { blots, boom, emit, fire, oil, run, smoke, soot, spray } from './effects.js';
 import { fallStep } from './demolition.js';
 import { hum, snd } from './sound.js';
 import { pose } from './mechs.js';
@@ -21,6 +21,7 @@ import { cur, drop, letGo, maxZoom } from './controls.js';
 import { bayStep } from './bay.js';
 import { think } from './enemies.js';
 import { hud } from './hud.js';
+import { stainStep, wear } from './wear.js';
 
 const camP = V(0, 0, 0),
   F = V(0, 0, 0),
@@ -98,9 +99,7 @@ function step(dt) {
       emit(smoke, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
     if (m.alive) {
       pose(m, dt);
-      const low = m.hp.CT / m.max.CT;
-      if (low < 0.45 && !(m === game.me && S.cock) && Math.random() < dt * 7)
-        emit(smoke, m.hs[0].w.x, m.hs[0].w.y + 2, m.hs[0].w.z, 2, 6, 0.8, 1.5, 1.2);
+      wear(m, dt);
     }
   }
   fallStep(dt);
@@ -249,6 +248,9 @@ function step(dt) {
   run(smoke, dt);
   run(blots, dt);
   run(spray, dt);
+  run(soot, dt);
+  run(oil, dt);
+  stainStep(dt);
   run(fire, dt);
   for (const f of ferries) {
     const u = (f.o + (game.time * 9) / f.L) % 1;
