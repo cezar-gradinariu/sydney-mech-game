@@ -284,10 +284,10 @@ const bayAndFights = async () => {
   });
   check(
     'actuators add speed and agility for their weight',
-    motors.tonnes === 3.3 &&
+    motors.tonnes === 2.5 &&
       motors.saved === '111' &&
-      motors.speed > 1.15 &&
-      motors.turn > 1.1 &&
+      motors.speed > 1.4 &&
+      motors.turn > 1.2 &&
       motors.reset === '000',
     JSON.stringify(motors),
   );

@@ -439,7 +439,7 @@ const ARMOUR = { CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
 const PLATE = { step: 0.2, max: 2, perTonne: 40 };
 // leg and hip motors, up to `max` steps of each. t: share of the mech's own weight a step adds. The rest is what a
 // step adds to top speed, to how fast it gets going, and to turning (legs and torso)
-const ACTUATOR = { max: 2, t: 0.02, spd: 0.08, acc: 0.3, turn: 0.18 };
+const ACTUATOR = { max: 2, t: 0.015, spd: 0.18, acc: 0.6, turn: 0.3 };
 // used when a mech doesn't set its own
 const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24 };
 // `climb` is speed lost for each metre gained per metre walked, down to `steep`. `tree` is what pushing one over costs

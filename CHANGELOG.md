@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Trees have branches and ragged, fuller leaves, in the harbour's parks and streets too, where they now have trunks
-- Actuators in the mech bay: more speed, quicker pick-up and more agility, for extra weight
+- Actuators in the mech bay: up to 36% more speed, twice the pick-up and 60% more agility, for extra weight
 - Enemies move a little faster, and reverse, swerve or leap when they are hit or held in your sights
 - Zoomed in, your aim wanders a little, more when you walk or jump
 - Boulders take the colour of their country: rusty in the outback, mossy in the forest, grey in the mountains

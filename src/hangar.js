@@ -134,10 +134,10 @@ const paintHangar = () => {
     b.setAttribute('aria-pressed', b.dataset.mech === k);
   $('mdesc').textContent = K.desc;
   $('stats').innerHTML = [
-    ['Top speed', `${Math.round(top * 3.6)} km/h`, top / 46],
-    ['Acceleration', acc > 2.4 ? 'Brisk' : acc > 1.5 ? 'Fair' : 'Slow', acc / 5.1],
+    ['Top speed', `${Math.round(top * 3.6)} km/h`, top / 55],
+    ['Acceleration', acc > 2.4 ? 'Brisk' : acc > 1.5 ? 'Fair' : 'Slow', acc / 7.1],
     ['Armour', Math.round(armour), armour / 1330],
-    ['Turning', turn > 1.5 ? 'Quick' : turn > 1 ? 'Steady' : 'Ponderous', turn / 2.6],
+    ['Turning', turn > 1.5 ? 'Quick' : turn > 1 ? 'Steady' : 'Ponderous', turn / 3.1],
     ['Jump jets', K.jv > 1.1 ? 'Strong' : K.jv < 0.95 ? 'Short hops' : 'Fair', (K.burn * K.jv) / 3.5],
   ]
     .map(
