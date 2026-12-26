@@ -5,6 +5,7 @@ import { GAP, REPAIR, WP } from './balance.js';
 import { cam } from './ink.js';
 import { ac, master, sound } from './sound.js';
 import { music, startMusic } from './music.js';
+import { dropFlares } from './counter.js';
 import { VO, hush, say } from './radio.js';
 import { repair, reset } from './waves.js';
 
@@ -91,6 +92,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   keys[e.code] = 1;
   if (e.code === 'KeyV') setView();
+  if (e.code === 'KeyC' && !game.paused) dropFlares(game.me);
   if (e.code === 'KeyZ') setZoom(game.zoom >= maxZoom() && game.zoom > 1 ? 1 : game.zoom + 1);
   if (e.code === 'KeyP') setPause(!game.paused);
 });
@@ -189,6 +191,10 @@ for (const [b, k] of [
   for (const n of ['pointerup', 'pointercancel', 'pointerleave'])
     $(b).addEventListener(n, () => (btn[k] = 0));
 }
+$('bF').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  dropFlares(game.me);
+});
 $('go').onclick = () => {
   $('go').blur();
   const w = S.keep | 0;

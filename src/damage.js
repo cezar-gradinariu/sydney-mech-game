@@ -2,9 +2,9 @@
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
 import { G1, S, game, mechs, note } from './state.js';
-import { SEC, WAVES, WP } from './balance.js';
+import { SEC, WATER, WAVES, WP } from './balance.js';
 import { scene } from './ink.js';
-import { boom } from './effects.js';
+import { boom, inWater } from './effects.js';
 import { snd } from './sound.js';
 import { NUM, hush, say } from './radio.js';
 
@@ -179,4 +179,24 @@ const vsMech = (o, d, len, owner) => {
   return b && { t, ...b };
 };
 
-export { bits, dolls, hurt, paintDoll, vsMech };
+// what a shot meets, given what `cast` found. Water stops nothing at once: a shot carries on under it for
+// a while, so a mech standing in the harbour can still be hit, only more softly
+const struck = (o, d, h, owner) => {
+  const q = vsMech(o, d, h.hit?.water ? h.t + WATER.reach : h.t, owner);
+  if (q) q.wet = o.y + d.y * q.t < 0;
+  return q;
+};
+// water carries a blast much better than air does
+const waterBlast = (p, dmg, owner) => {
+  if (!inWater(p)) return;
+  snd.deep(p);
+  for (const m of mechs) {
+    if (!m.alive || (owner === game.me) === (m === game.me) || m.p.y > WATER.depth) continue;
+    const d = Math.hypot(m.p.x - p.x, m.p.z - p.z);
+    if (d > WATER.blast) continue;
+    hurt(m, ['LL', 'RL', 'LL', 'RL', 'CT'][(Math.random() * 5) | 0], dmg * (1 - d / WATER.blast));
+    if (owner === game.me) S.hit = 0.2;
+  }
+};
+
+export { bits, dolls, hurt, paintDoll, struck, vsMech, waterBlast };

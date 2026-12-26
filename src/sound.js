@@ -98,6 +98,17 @@ const snd = {
   alarm: () => {
     for (let i = 0; i < 3; i++) tone('square', 620, 560, 0.2, 0.12, i * 0.32);
   },
+  flare: m => {
+    const v = vol(m.p);
+    for (let i = 0; i < 4; i++) setTimeout(() => blast(3600, 900, 0.3, 0.3 * v, 1.4, 'bandpass'), i * 70);
+  },
+  ams: m => tone('sawtooth', 3200, 900, 0.09, 0.09 * vol(m.p)),
+  // a blast heard through water: dull and long
+  deep: p => {
+    const v = vol(p);
+    blast(260, 35, 1.1, 0.8 * v);
+    tone('sine', 58, 20, 0.8, 0.6 * v);
+  },
   lock: () => tone('triangle', 990, 990, 0.09, 0.16),
   gong: () => {
     tone('sine', 196, 190, 2.2, 0.35);

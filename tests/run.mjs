@@ -33,7 +33,20 @@ const autopilot = () => {
     g.aim.p = Math.atan2(h.y - e.y, Math.hypot(dx, dz));
     const turn = Math.atan2(Math.sin(g.aim.y - m.yaw), Math.cos(g.aim.y - m.yaw));
     const cool = m.heat < 70;
-    Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
+    // nothing hit for a while means something is in the way, so walk round it for a bit
+    const left = g.mechs.reduce(
+      (n, x) => (x === m ? n : n + Object.values(x.hp).reduce((a, b) => a + b, 0)),
+      0,
+    );
+    if (left !== pilot.left) Object.assign(pilot, { left, since: i });
+    if (i < pilot.since) pilot.since = i;
+    const idle = i - pilot.since,
+      round = idle % 700 > 200;
+    if (round) {
+      const way = ((idle / 700) | 0) % 2 ? 1.3 : -1.3,
+        off = Math.atan2(Math.sin(g.aim.y + way - m.yaw), Math.cos(g.aim.y + way - m.yaw));
+      Object.assign(g.keys, { KeyA: off > 0.2, KeyD: off < -0.2, KeyW: true });
+    } else Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
     Object.assign(g.keys, { KeyF: true, KeyE: cool, KeyQ: cool, Space: i % 260 < 50 && Math.abs(m.v) < 6 });
   };
 };
@@ -130,6 +143,17 @@ const bayAndFights = async () => {
         g.view2(true);
         look(w);
       }
+    g.HG.kind = 'currawong';
+    for (const w of g.fits2('CM')) {
+      if (w === 'none') continue;
+      g.HG.lo.currawong.CM = w;
+      g.B.slot = 'CM';
+      g.view2(true);
+      look(w);
+      g.view2(false);
+      look(w);
+    }
+    g.HG.lo.currawong = { ...g.KIND.currawong.def };
     return { n, bad };
   });
   check('every mech and weapon part has a note', !bay.bad.length, bay.bad.join(', ') || `${bay.n} parts`);
@@ -225,6 +249,169 @@ const bayAndFights = async () => {
   });
   check('overweight mechs cannot launch', over);
 
+  // armour steps change weight and armour together, and are saved
+  await page.evaluate(() => {
+    __g.HG.kind = 'currawong';
+    __g.setMech();
+    __g.openBay();
+    document.querySelector('[data-sl=AR]').click();
+  });
+  const read = () =>
+    page.evaluate(() => {
+      const g = __g;
+      return {
+        core: g.me.max.CT,
+        leg: g.me.max.LL,
+        load: parseFloat(document.getElementById('wn').textContent),
+        saved: JSON.parse(localStorage.getItem('sumi-mech-hangar') || '{}').ar?.[g.HG.kind],
+      };
+    });
+  const step = (sec, d) =>
+    page.evaluate(([s, d]) => document.querySelector(`[data-s=${s}] [data-d="${d}"]`).click(), [sec, d]);
+  const before = await read();
+  await step('CT', 1);
+  await step('CT', 1);
+  await step('LL', -1);
+  const after = await read();
+  await page.click('#std');
+  const again = await read();
+  check(
+    'armour can be moved between sections',
+    Math.abs(after.core / before.core - 1.4) < 0.01 &&
+      Math.abs(after.leg / before.leg - 0.8) < 0.01 &&
+      after.load > before.load &&
+      after.saved.CT === 2 &&
+      after.saved.LL === -1 &&
+      again.core === before.core &&
+      again.load === before.load,
+    `core ${before.core | 0} to ${after.core | 0}, ${before.load} to ${after.load} t`,
+  );
+
+  await page.evaluate(() => __g.closeBay());
+
+  // the same shots at a mech on land and one standing in the harbour
+  const wading = await page.evaluate(() => {
+    const g = __g,
+      total = m => Object.values(m.hp).reduce((a, b) => a + b, 0),
+      out = {};
+    g.toHangar();
+    document.getElementById('go').click();
+    const lay = (kind, x, z) => {
+      g.reset();
+      g.startWave();
+      g.mechs.length = 2;
+      const m = g.mechs[1];
+      m.cm = 'none';
+      m.p.set(x, g.ground(x, z, 0), z);
+      g.pose(m, 0);
+      g.me.p.set(x + 90, g.ground(x + 90, z, 0), z);
+      g.me.yaw = g.me.ty = Math.PI / 2;
+      g.pose(g.me, 0);
+      return m;
+    };
+    const fire = (from, to, w, sl, n) => {
+      const was = total(to);
+      for (let i = 0; i < n; i++) {
+        for (const c in from.cd) from.cd[c] = 0;
+        from.heat = 0;
+        g.fireW(from, w, to.hs[0].w.clone(), to, 1, 0, sl);
+        for (let k = 0; k < (w === 'missile' ? 120 : 20); k++) g.shotStep(0.02);
+      }
+      return Math.round(was - total(to));
+    };
+    // open water off the Opera House, and the Gardens
+    for (const [name, x, z] of [
+      ['land', 100, 500],
+      ['water', 330, -150],
+    ]) {
+      const depth = Math.round(g.ground(x, z, 0));
+      const m = lay('magpie', x, z);
+      out[name] = {
+        depth,
+        cannon: fire(g.me, m, 'cannon', 'RA', 2),
+        laser: fire(g.me, m, 'laser', 'LA', 1),
+        missile: fire(g.me, lay('magpie', x, z), 'missile', 'LT', 1),
+        back: fire(lay('magpie', x, z), g.me, 'laser', undefined, 1),
+      };
+    }
+    // a missile that misses, but lands in the water close by
+    const m = lay('magpie', 330, -150),
+      was = total(m),
+      near = m.p.clone();
+    near.x += 10;
+    near.y = 0;
+    g.waterBlast(near, 10, g.me);
+    out.near = +(was - total(m)).toFixed(1);
+    g.reset();
+    return out;
+  });
+  const { land, water } = wading;
+  check(
+    'water softens hits but never stops them',
+    land.depth > 0 &&
+      water.depth < -7 &&
+      ['cannon', 'laser'].every(k => water[k] > 0 && water[k] < land[k]) &&
+      water.back > 0 &&
+      water.missile > 0,
+    JSON.stringify(wading),
+  );
+  check('explosions in water reach mechs nearby', wading.near > 1, `${wading.near} damage`);
+
+  // thirty volleys at a mech with each kind of countermeasure, both ways round
+  const guard = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    for (const side of ['them', 'me'])
+      for (const cm of ['none', 'flare', 'ams', 'both']) {
+        let hit = 0,
+          downed = 0;
+        for (let n = 0; n < 30; n++) {
+          g.reset();
+          g.startWave();
+          g.mechs.length = 2;
+          const foe = g.mechs[1],
+            [from, to] = side === 'me' ? [foe, g.me] : [g.me, foe];
+          foe.p.set(100, g.ground(100, 400, 0), 400);
+          g.me.p.set(100, g.ground(100, 600, 0), 600);
+          for (const c in from.cd) from.cd[c] = 0;
+          g.pose(foe, 0);
+          g.pose(g.me, 0);
+          to.cm = cm;
+          for (const s in to.hp) to.hp[s] = to.max[s] = 1e5;
+          to.cd.fl = to.cd.ams = 0;
+          g.fireW(from, 'missile', to.hs[0].w.clone(), to, 1, 0, side === 'me' ? undefined : 'LT');
+          const all = g.msl.length;
+          for (let i = 0; i < 260; i++) {
+            for (const c in to.cd) to.cd[c] -= 0.03;
+            if (side === 'me' && i === 40 && cm !== 'none' && cm !== 'ams') g.dropFlares(g.me);
+            g.counterStep(0.03);
+            downed += g.msl.filter(m => m.shot).length;
+            g.shotStep(0.03);
+          }
+          hit += Object.entries(to.hp).reduce((a, [, v]) => a + 1e5 - v, 0) / all;
+        }
+        out[`${side} ${cm} downed`] = +(downed / 30).toFixed(1);
+        out[`${side} ${cm}`] = +(hit / 30).toFixed(1);
+      }
+    g.reset();
+    return out;
+  });
+  check(
+    'flares and lasers stop missiles, for both sides',
+    ['them', 'me'].every(
+      s =>
+        guard[`${s} none`] > 1 &&
+        guard[`${s} flare`] < guard[`${s} none`] * 0.75 &&
+        guard[`${s} none downed`] === 0 &&
+        guard[`${s} ams downed`] > 1 &&
+        guard[`${s} both`] < guard[`${s} none`] * 0.6,
+    ),
+    'damage a missile: ' +
+      Object.entries(guard)
+        .map(e => e.join(' '))
+        .join(', '),
+  );
+
   for (const kind of ['wagtail', 'currawong', 'bunyip']) {
     const r = await page.evaluate(k => {
       const g = __g;
@@ -235,7 +422,7 @@ const bayAndFights = async () => {
       g.paintHangar();
       document.getElementById('go').click();
       let top = 0;
-      for (let i = 0; i < 6000 && g.S.mode === 'play' && g.G1.kills < 5; i++) {
+      for (let i = 0; i < 20000 && g.S.mode === 'play' && g.G1.kills < 5; i++) {
         pilot(g, i);
         g.step(0.033);
         top = Math.max(top, Math.abs(g.me.v) * 3.6);
@@ -386,7 +573,7 @@ const fullGame = async () => {
     const end = () => document.getElementById('et').textContent;
     document.getElementById('go').click();
     g.setRadio(true);
-    for (let i = 0; i < 20000 && g.S.mode === 'play'; i++) step(i);
+    for (let i = 0; i < 50000 && g.S.mode === 'play'; i++) step(i);
     const won = `${g.S.mode} at wave ${g.S.wave}, ${g.G1.kills} kills: ${end()}`;
 
     // endless waves, once around the harbour

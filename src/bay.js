@@ -2,14 +2,14 @@
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, tmp } from './core.js';
 import { S } from './state.js';
-import { ARMOUR, KIND, RNG, USUAL, WP } from './balance.js';
+import { CM, KIND, PLATE, RNG, SEC, USUAL, WP } from './balance.js';
 import { C, cam, ink, scene, sky } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
-import { GP, gunOn, rackOn } from './weapon-models.js';
+import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
 import { FL, mats, mk, pose, tg } from './mechs.js';
 import { hush } from './radio.js';
 import { drop, letGo } from './controls.js';
-import { HG, SLOT, fits2, paintHangar, saveH, setMech, toHangar } from './hangar.js';
+import { HG, SLOT, fits2, inMount, paintHangar, plate, plating, saveH, setMech, toHangar } from './hangar.js';
 
 /* ---------- mech bay: turntable, exploded view, component notes, weapon rack ---------- */
 const bay = new T.Scene(),
@@ -117,6 +117,13 @@ const NOTE = {
   'Turret housing': 'Light armour for a shoulder gun.',
   Knuckle: 'No weapon here. You can’t punch, sadly.',
   Fingers: 'For pointing.',
+  'Flare rack': 'Throws all its flares at once, then takes twelve seconds to reload.',
+  Flares: 'They burn hotter than you do, and missiles chase heat.',
+  'Turret base': 'Swings round faster than you can follow.',
+  'Tracking head': 'Watches for anything small, quick and heading your way.',
+  'Beam barrel': 'Too weak to scratch a mech. Plenty for a missile.',
+  'Beam lens': 'Nearly three shots a second, when it has something to shoot at.',
+  Radar: 'Sees missiles about 150 metres out.',
 };
 const spec = w => {
   const D = WP[w],
@@ -216,6 +223,8 @@ const dress = m => {
     TAG(m.pods[q].g, 'w' + q);
     EX(m.pods[q].g, 0, 4.4, 0);
   }
+  TAG(m.cmg, 'wCM');
+  EX(m.cmg, 0, 3.4, 4.6);
   // what the armour hides
   const I = (p, g, mt, x, y, z, c) => TAG(mesh(g, mt, [x, y, z], 0, null, p), c),
     f = mats.frame;
@@ -270,7 +279,7 @@ const junk = o => {
   }
 };
 const nameOf = c =>
-  B.solo ? c : c[0] === 'w' && SLOT[c.slice(1)] ? WP[HG.lo[HG.kind][c.slice(1)]].n : FACT[c][0];
+  B.solo ? c : c[0] === 'w' && SLOT[c.slice(1)] ? inMount(HG.kind, c.slice(1)).n : FACT[c][0];
 const buildBay = () => {
   const k = HG.kind,
     lo = HG.lo[k];
@@ -287,8 +296,9 @@ const buildBay = () => {
       a = k === 'wagtail' ? mats.mineL : k === 'bunyip' ? mats.mineD : mats.mine;
     g.add(q);
     const sh = B.slot[1] === 'T';
-    if (!sh) GP(q, tg(1.6, 1.5, 3.3, 0.85, 0.9), mats.mineL, 0, 0, -0.9, 'Forearm mount', [0, 0, 2.4]);
-    (sh ? rackOn : gunOn)(q, w, a, mats.mineL, true);
+    if (B.slot === 'CM') counterOn(q, w || 'none', a, true);
+    else if (!sh) GP(q, tg(1.6, 1.5, 3.3, 0.85, 0.9), mats.mineL, 0, 0, -0.9, 'Forearm mount', [0, 0, 2.4]);
+    if (B.slot !== 'CM') (sh ? rackOn : gunOn)(q, w, a, mats.mineL, true);
     bay.add(g);
     bake(g);
     g.updateMatrixWorld(true);
@@ -300,7 +310,7 @@ const buildBay = () => {
     g.position.y = 16;
     B.root = g;
   } else {
-    const m = mk(k, lo, true);
+    const m = mk(k, lo, true, HG.ar[k]);
     scene.remove(m.root, m.disc);
     bay.add(m.root, m.disc);
     m.p.set(0, 0, 0);
@@ -320,7 +330,7 @@ const buildBay = () => {
 };
 const pickComp = c => {
   B.sel = B.sel === c ? null : c;
-  if (B.sel && !B.solo && /^w[LR]/.test(B.sel)) {
+  if (B.sel && !B.solo && /^w[LRC]/.test(B.sel)) {
     B.slot = B.sel.slice(1);
     paintRack();
     seek();
@@ -336,7 +346,7 @@ const paintInfo = () => {
     n = '',
     d = '';
   if (!c) {
-    n = B.solo ? WP[HG.lo[HG.kind][B.slot]].n : K.name;
+    n = B.solo ? inMount(HG.kind, B.slot).n : K.name;
     d = B.solo
       ? 'Pull it apart, then pick a part to see what it does.'
       : 'Drag to turn it. Explode it, then pick a part to see what it does.';
@@ -344,13 +354,13 @@ const paintInfo = () => {
     n = c;
     d = c === 'Forearm mount' ? 'Bolts the weapon to the arm.' : NOTE[c] || '';
   } else if (c[0] === 'w' && SLOT[c.slice(1)]) {
-    const w = HG.lo[HG.kind][c.slice(1)];
-    n = WP[w].n;
-    d = `${SLOT[c.slice(1)]}. ${WP[w].d}`;
+    const w = inMount(HG.kind, c.slice(1));
+    n = w.n;
+    d = `${SLOT[c.slice(1)]}. ${w.d}`;
   } else {
     [n, d] = FACT[c];
-    const base = ARMOUR[['core', 'cockpit', 'reactor'].includes(c) ? 'CT' : c];
-    if (base) h = `${Math.round(base * K.hp)} armour`;
+    const s = ['core', 'cockpit', 'reactor'].includes(c) ? 'CT' : c;
+    if (SEC.includes(s)) h = `${Math.round(plate(HG.kind, s))} armour`;
     if (c === 'jets') h = `${nf(K.burn)} s of thrust, ${nf(1 / (K.re || USUAL.re))} s to refill`;
     if (c === 'gyro' || c === 'hips')
       h = `Torso turns ${Math.round((K.tors || USUAL.tors) * 57.3)}° a second`;
@@ -368,34 +378,86 @@ const paintInfo = () => {
   p.textContent = d;
   e.append(p);
 };
+const tonnes = v => `${v < -0.04 ? '−' : v > 0.04 ? '+' : ''}${Math.abs(+v.toFixed(1))} t`;
+// one row for each section, with thinner and thicker either side of its armour
+const AREA = {
+  CT: 'Core',
+  LT: 'Left torso',
+  RT: 'Right torso',
+  LA: 'Left arm',
+  RA: 'Right arm',
+  LL: 'Left leg',
+  RL: 'Right leg',
+};
+const paintArmour = () => {
+  const k = HG.kind;
+  $('rack').innerHTML =
+    SEC.map(s => {
+      const v = HG.ar[k][s],
+        pips = Array.from(
+          { length: PLATE.max * 2 + 1 },
+          (_, i) => `<u class="${i <= v + PLATE.max ? 'on' : ''}"></u>`,
+        );
+      return `<div class="ar" data-s="${s}"><span>${AREA[s]}</span><em>${Math.round(plate(k, s))}</em><button data-d="-1" aria-label="Thinner ${AREA[s].toLowerCase()} armour" ${v <= -PLATE.max ? 'disabled' : ''}>−</button><div aria-hidden="true">${pips.join('')}</div><button data-d="1" aria-label="Thicker ${AREA[s].toLowerCase()} armour" ${v >= PLATE.max ? 'disabled' : ''}>+</button><small>${tonnes(plating(k, s))}</small></div>`;
+    }).join('') +
+    '<p class="arn">Thinner armour saves weight for weapons or speed. Thicker armour costs it.</p>';
+  for (const b of $('rack').querySelectorAll('button'))
+    b.onclick = () => {
+      const s = b.parentNode.dataset.s,
+        d = +b.dataset.d,
+        top = $('rack').scrollTop;
+      HG.ar[k][s] = clamp(HG.ar[k][s] + d, -PLATE.max, PLATE.max);
+      saveH();
+      setMech();
+      paintHangar();
+      // show which part of the machine this is
+      B.sel = s === 'CT' ? 'core' : s;
+      B.dirty = true;
+      paintInfo();
+      $('rack').scrollTop = top;
+      const same = $('rack').querySelector(`[data-s=${s}] [data-d="${d}"]`);
+      (same.disabled ? $('rack').querySelector(`[data-s=${s}] button:enabled`) : same).focus({
+        preventScroll: true,
+      });
+    };
+};
 const paintRack = () => {
   const k = HG.kind,
     lo = HG.lo[k],
     K = KIND[k];
-  if (!K.slots.includes(B.slot)) B.slot = 'RA';
-  $('slots').innerHTML = K.slots
+  if (![...K.slots, 'CM', 'AR'].includes(B.slot)) B.slot = 'RA';
+  const change = SEC.reduce((a, s) => a + plating(k, s), 0);
+  $('slots').innerHTML = [
+    ...K.slots.map(s => [s, SLOT[s], WP[lo[s]].n]),
+    ['CM', SLOT.CM, inMount(k, 'CM').n],
+    ['AR', 'Armour', SEC.some(s => HG.ar[k][s]) ? tonnes(change) : 'Standard'],
+  ]
     .map(
-      s =>
-        `<button data-sl="${s}" aria-pressed="${s === B.slot}">${SLOT[s]}<small>${WP[lo[s]].n}</small></button>`,
+      ([s, n, w]) => `<button data-sl="${s}" aria-pressed="${s === B.slot}">${n}<small>${w}</small></button>`,
     )
     .join('');
   for (const b of $('slots').children)
     b.onclick = () => {
       B.slot = b.dataset.sl;
-      if (B.solo) buildBay();
+      // there is no single part to look at for armour
+      if (B.slot === 'AR' && B.solo) view2(false);
+      else if (B.solo) buildBay();
       else {
         B.sel = 'w' + B.slot;
-        if (lo[B.slot] === 'none') B.sel = null;
+        if (B.slot === 'AR' || !inMount(k, B.slot).t) B.sel = null;
         B.dirty = true;
         paintInfo();
       }
       paintRack();
       seek();
     };
+  if (B.slot === 'AR') return paintArmour();
   $('rack').innerHTML = fits2(B.slot)
     .map(w => {
-      const D = WP[w],
-        on = lo[B.slot] === w;
+      const D = (B.slot === 'CM' ? CM : WP)[w],
+        on = (lo[B.slot] || 'none') === w;
+      if (B.slot === 'CM')
+        return `<button data-w="${w}" aria-pressed="${on}"><span>${D.n}</span><em>${D.t} t</em><p>${D.d}</p></button>`;
       if (w === 'none')
         return `<button data-w="none" aria-pressed="${on}"><span>Empty</span><em>0 t</em></button>`;
       const s = spec(w),
@@ -428,6 +490,10 @@ const seek = () => {
   if (e) r.scrollTop = e.offsetTop - r.offsetTop - r.clientHeight / 2 + e.offsetHeight / 2;
 };
 const view2 = s => {
+  if (s && B.slot === 'AR') {
+    B.slot = 'RA';
+    paintRack();
+  }
   B.solo = s;
   $('vm').setAttribute('aria-pressed', !s);
   $('vw').setAttribute('aria-pressed', s);

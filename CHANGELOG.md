@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Flares (C) and anti-missile lasers, on a mount of their own, for you and for enemies
+- Choose how much armour each of the seven sections carries, traded against weight
+- Water no longer makes a mech nearly immune. It softens direct hits, but an explosion in it hurts everyone wading nearby and throws up a column of spray. Enemies can see you in it too
 - Waves come from a random direction each time, and later ones can split and come from two. Harbour Control has new lines to match
 - Five pieces of music, picked at random and changing as the fight goes on
 - Mute button on every screen, and an M key that works anywhere. The game remembers your choice

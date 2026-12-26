@@ -1,7 +1,7 @@
 // Chosen mech and weapons, the weight limit, and saving them.
 import { $, cap, clamp } from './core.js';
 import { S, aim, game, mechs } from './state.js';
-import { ARMOUR, KIND, SEC, WP } from './balance.js';
+import { ARMOUR, CM, KIND, PLATE, SEC, WP } from './balance.js';
 import { scene } from './ink.js';
 import { boxG } from './geometry.js';
 import { terrain } from './collision.js';
@@ -13,25 +13,52 @@ import { buildBay, openBay, paintRack } from './bay.js';
 
 /* ---------- hangar: three machines, each with its own mounts and weight limit ---------- */
 const MINE = ['wagtail', 'currawong', 'bunyip'],
-  SLOT = { RA: 'Right arm', LA: 'Left arm', LT: 'Left shoulder', RT: 'Right shoulder' },
+  SLOT = {
+    RA: 'Right arm',
+    LA: 'Left arm',
+    LT: 'Left shoulder',
+    RT: 'Right shoulder',
+    CM: 'Countermeasures',
+  },
   SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q' };
 const FIT = {
     arm: ['none', 'mg', 'llaser', 'laser', 'cannon', 'flak', 'rail'],
     sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm'],
   },
-  fits2 = sl => (sl[1] === 'A' ? FIT.arm : FIT.sh);
-const HG = { kind: 'currawong', lo: {} };
-for (const k of MINE) HG.lo[k] = { ...KIND[k].def };
+  fits2 = sl => (sl === 'CM' ? Object.keys(CM) : sl[1] === 'A' ? FIT.arm : FIT.sh);
+// lo: what's in each mount. ar: armour steps up or down for each section
+const HG = { kind: 'currawong', lo: {}, ar: {} };
+const even = () => Object.fromEntries(SEC.map(s => [s, 0]));
+for (const k of MINE) {
+  HG.lo[k] = { ...KIND[k].def };
+  HG.ar[k] = even();
+}
+const inMount = (k, sl) => (sl === 'CM' ? CM : WP)[HG.lo[k][sl] || 'none'],
+  plate = (k, s) => ARMOUR[s] * KIND[k].hp * (1 + HG.ar[k][s] * PLATE.step),
+  // tonnes of armour added or taken off
+  plating = (k, s) => (plate(k, s) - ARMOUR[s] * KIND[k].hp) / PLATE.perTonne;
+// tonnes, to one decimal place
+const load = k =>
+  +[...[...KIND[k].slots, 'CM'].map(s => inMount(k, s).t), ...SEC.map(s => plating(k, s))]
+    .reduce((a, t) => a + t, 0)
+    .toFixed(1);
 try {
   const d = JSON.parse(localStorage.getItem('sumi-mech-hangar') || 'null');
   if (d) {
     if (MINE.includes(d.kind)) HG.kind = d.kind;
-    for (const k of MINE)
-      for (const sl of KIND[k].slots) if (fits2(sl).includes(d.lo?.[k]?.[sl])) HG.lo[k][sl] = d.lo[k][sl];
+    for (const k of MINE) {
+      for (const sl of [...KIND[k].slots, 'CM'])
+        if (fits2(sl).includes(d.lo?.[k]?.[sl])) HG.lo[k][sl] = d.lo[k][sl];
+      for (const s of SEC) {
+        const v = d.ar?.[k]?.[s];
+        if (Number.isInteger(v) && Math.abs(v) <= PLATE.max) HG.ar[k][s] = v;
+      }
+      // a fit saved before countermeasures existed may have no weight to spare for them
+      if (d.lo?.[k] && !d.lo[k].CM && load(k) > KIND[k].cap) HG.lo[k].CM = 'none';
+    }
   } else if (localStorage.getItem('sumi-mech-gun') === 'flak') HG.lo.currawong.RA = 'flak';
 } catch {}
-const load = k => KIND[k].slots.reduce((a, s) => a + WP[HG.lo[k][s]].t, 0),
-  spare = k => KIND[k].cap - load(k),
+const spare = k => KIND[k].cap - load(k),
   quick = k => 1 + 0.15 * clamp(spare(k) / KIND[k].cap, 0, 1);
 const setMech = () => {
   const o = game.me,
@@ -45,7 +72,7 @@ const setMech = () => {
   o.gone = true;
   o.root.traverse(n => n.geometry && n.geometry !== boxG && n.geometry.dispose());
   for (const a of Object.values(o.arms)) if (a.off) scene.remove(a.g);
-  game.me = mk(k, HG.lo[k]);
+  game.me = mk(k, HG.lo[k], false, HG.ar[k]);
   game.pos = game.me.p;
   mechs[0] = game.me;
   game.pos.set(keep[0], keep[1], keep[2]);
@@ -59,6 +86,11 @@ const setMech = () => {
         `<div class="w" id="w-${s}"><span>${WP[game.me.sl[s]].n}</span><b>${SKEY[s]}</b><div class="bar"><i></i></div></div>`,
     )
     .join('');
+  const cm = CM[game.me.cm];
+  if (cm.t)
+    $('right').innerHTML +=
+      `<div class="w" id="w-CM"><span>${cm.n}</span><b>${cm.flares ? 'C' : 'Automatic'}</b><div class="bar"><i></i></div></div>`;
+  $('bF').hidden = !cm.flares;
   const lab = (b, ss) => {
     const w = ss.filter(s => on.includes(s));
     $(b).hidden = !w.length;
@@ -78,13 +110,14 @@ const paintHangar = () => {
     w = load(k),
     over = w - K.cap,
     none = K.slots.every(s => HG.lo[k][s] === 'none'),
-    names = K.slots.filter(s => HG.lo[k][s] !== 'none').map(s => WP[HG.lo[k][s]].n.toLowerCase());
+    names = [...K.slots, 'CM'].filter(s => inMount(k, s).t).map(s => inMount(k, s).n.toLowerCase()),
+    armour = SEC.reduce((a, s) => a + plate(k, s), 0);
   for (const b of document.querySelectorAll('[data-mech]'))
     b.setAttribute('aria-pressed', b.dataset.mech === k);
   $('mdesc').textContent = K.desc;
   $('stats').innerHTML = [
     ['Top speed', `${Math.round(K.spd * 3.6 * quick(k))} km/h`, (K.spd * quick(k)) / 41],
-    ['Armour', Math.round(SEC.reduce((a, s) => a + ARMOUR[s], 0) * K.hp), K.hp / 1.75],
+    ['Armour', Math.round(armour), armour / 1330],
     ['Turning', K.turn > 1.5 ? 'Quick' : K.turn > 1 ? 'Steady' : 'Ponderous', K.turn / 1.9],
     ['Jump jets', K.jv > 1.1 ? 'Strong' : K.jv < 0.95 ? 'Short hops' : 'Fair', (K.burn * K.jv) / 3.5],
   ]
@@ -97,7 +130,7 @@ const paintHangar = () => {
   $('wt').querySelector('i').style.transform = `scaleX(${Math.min(1, w / K.cap)})`;
   const msg =
     over > 0
-      ? `${w} of ${K.cap} t. Take ${over} t off to launch`
+      ? `${w} of ${K.cap} t. Take ${+over.toFixed(1)} t off to launch`
       : none
         ? 'No weapons fitted'
         : `${w} of ${K.cap} t${over < 0 && quick(k) > 1.005 ? `. Spare weight adds ${Math.round((quick(k) - 1) * 100)}% speed` : ''}`;
@@ -147,6 +180,7 @@ for (const b of document.querySelectorAll('[data-mech]'))
   };
 $('std').onclick = () => {
   HG.lo[HG.kind] = { ...KIND[HG.kind].def };
+  HG.ar[HG.kind] = even();
   saveH();
   setMech();
   paintHangar();
@@ -157,4 +191,4 @@ $('hang').onclick = $('chg').onclick = () => {
   openBay();
 };
 
-export { HG, SLOT, fits2, paintHangar, saveH, setMech, stage, toHangar };
+export { HG, SLOT, fits2, inMount, paintHangar, plate, plating, saveH, setMech, stage, toHangar };

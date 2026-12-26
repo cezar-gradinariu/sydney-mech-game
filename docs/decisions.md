@@ -2,6 +2,10 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-26: water protects from guns, not from missiles.** Direct hits are softened, but a blast carries through water and reaches everyone wading within 26 metres. A volley does about as much harm there as on land, so standing in it is a choice, not a trick.
+
+**2026-12-26: every mech starts with flares.** Enemy missiles were the one threat with no answer except a building. One tonne of flares fits every standard loadout.
+
 **2026-12-26: waves no longer belong to a place.** Each used to have a landmark, such as "at the Opera House". With random directions that would often be untrue, so the radio now gives a compass direction, which the map can confirm.
 
 **2026-12-26: three more colours and a blue sea.** Ochre, persimmon and jacaranda violet join pink and green, and the water is faintly blue. The harbour looked flat with two accents. Each colour has one job, so it doesn't turn into a painting.

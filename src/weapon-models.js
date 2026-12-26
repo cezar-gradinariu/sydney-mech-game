@@ -163,4 +163,33 @@ const rackOn = (g, w, a, b, bay) => {
   return gunOn(q, w, a, b, bay) * 0.82 + 0.9;
 };
 
-export { GP, gunOn, rackOn };
+// the countermeasure mount: a rack of flares, a small laser turret, or one of each
+const counterOn = (g, kind, a, bay) => {
+  const f = mats.frame,
+    G = (...r) => GP(g, ...r),
+    both = kind === 'both';
+  if (kind === 'flare' || both) {
+    const x = both ? -0.75 : 0;
+    G(tg(1.5, 0.9, 1.3, 0.9, 0.9), a, x, 0, 0, 'Flare rack', [both ? -1.6 : 0, 0, 1.4]);
+    for (let i = 0; i < 6; i++) {
+      const u = x + ((i % 3) - 1) * 0.42,
+        w = i > 2 ? 0.28 : -0.28;
+      G(new T.CylinderGeometry(0.15, 0.15, 0.4, 8), mats.flare, u, 0.5, w, 'Flares', [
+        both ? -1.6 : 0,
+        2.2,
+        1.4 + w,
+      ]);
+    }
+  }
+  if (kind === 'ams' || both) {
+    const x = both ? 0.75 : 0,
+      o = both ? 1.6 : 0;
+    G(new T.CylinderGeometry(0.5, 0.65, 0.6, 10), f, x, -0.1, 0, 'Turret base', [o, -0.4, 1.6]);
+    G(new T.SphereGeometry(0.52, 10, 8), a, x, 0.55, 0, 'Tracking head', [o, 1.4, 1.6]);
+    G(cyl(0.13, 1.3), f, x, 0.62, -0.85, 'Beam barrel', [o, 1.4, -0.6]);
+    G(cyl(0.19, 0.2), mats.pink, x, 0.62, -1.5, 'Beam lens', [o, 1.4, -2]);
+    if (bay) G(tg(0.6, 0.4, 0.6), mats.mineG, x, 0.1, 0.75, 'Radar', [o, 0.6, 3.4]);
+  }
+};
+
+export { counterOn, GP, gunOn, rackOn };

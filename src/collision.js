@@ -51,10 +51,14 @@ const ground = (x, z, y) => {
 };
 let stamp = 0;
 const ray = new T.Raycaster();
-// first thing a shot meets: {t, s: solid, water, land}
-const cast = (o, d, max) => {
+// first thing a shot meets: {t, s: solid, water, land}. `deep` ignores the surface and looks down to the bed
+const BED = -8.5;
+const cast = (o, d, max, deep = false) => {
   let t = max,
-    hit = null;
+    hit = null,
+    // starting under water, the surface doesn't count until the shot has left it
+    under = deep || (o.y < 0 && sd(o.x, o.z) <= 0);
+  const low = (x, z) => (sd(x, z) > 0 ? 3 + hill(x, z) : under ? BED : 0);
   stamp++;
   for (let a = 0; a <= t; a += 16) {
     const x = o.x + d.x * a,
@@ -94,7 +98,8 @@ const cast = (o, d, max) => {
       }
     }
     const y = o.y + d.y * a,
-      g = sd(x, z) > 0 ? 3 + hill(x, z) : 0;
+      g = low(x, z);
+    if (y > 0 && !deep) under = false;
     if (y < g) {
       let l = Math.max(0, a - 16),
         h = a;
@@ -102,7 +107,7 @@ const cast = (o, d, max) => {
         const m = (l + h) / 2,
           X = o.x + d.x * m,
           Z = o.z + d.z * m;
-        o.y + d.y * m < (sd(X, Z) > 0 ? 3 + hill(X, Z) : 0) ? (h = m) : (l = m);
+        o.y + d.y * m < low(X, Z) ? (h = m) : (l = m);
       }
       if (h < t) {
         t = h;

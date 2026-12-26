@@ -1,14 +1,15 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, lerp, sm } from './core.js';
 import { S, game, note } from './state.js';
-import { HEAT, HOMING, PILOT, WP } from './balance.js';
+import { HEAT, HOMING, PILOT, WATER, WP } from './balance.js';
 import { scene } from './ink.js';
 import { cast, terrain } from './collision.js';
-import { O, beamI, blots, boom, chip, emit, fire, mslI, shotI, smoke, splash } from './effects.js';
+import { O, beamI, blots, boom, chip, emit, fire, flareI, mslI, shotI, smoke, splash } from './effects.js';
 import { hitSolid } from './demolition.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
-import { bits, hurt, vsMech } from './damage.js';
+import { flares } from './counter.js';
+import { bits, hurt, struck, waterBlast } from './damage.js';
 
 const aim_y = d => Math.atan2(-d.x, -d.z);
 const shots = [],
@@ -120,13 +121,13 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
     }
   } else if (D.ty === 'laser') {
     const h = cast(o, d, 900),
-      q = vsMech(o, d, h.t, m),
+      q = struck(o, d, h, m),
       t = q ? q.t : h.t,
       e = o.clone().addScaledVector(d, t);
     beamsL.push({ a: o, b: e, l: 0.26, m, w: D.bw || 1 });
     if (q) {
-      hurt(q.m, q.h.sec, D.dmg * k);
-      chip(e);
+      hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1));
+      q.wet ? splash(e.x, e.z, 1.6) : chip(e);
       if (m === game.me) S.hit = 0.25;
     } else if (h.hit) {
       h.hit.water ? splash(e.x, e.z, 1.6) : chip(e);
@@ -148,6 +149,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
         l: HOMING.life,
         m,
         tgt,
+        at: tgt,
         aim: aim.clone(),
         dmg: D.dmg * k,
         j: V(R1() * 3, R1() * 3, R1() * 3),
@@ -170,7 +172,7 @@ const shotStep = dt => {
       h.t = rb;
       h.hit = { rubble: 1 };
     }
-    const q = vsMech(s.p, s.d, h.t, s.m),
+    const q = struck(s.p, s.d, h, s.m),
       t = q ? q.t : h.t;
     s.p.addScaledVector(s.d, t);
     s.l -= dt;
@@ -186,15 +188,21 @@ const shotStep = dt => {
         q.m.v *= 0.86;
         for (const c in q.m.cd) q.m.cd[c] = Math.max(q.m.cd[c], 0.7);
       }
-      hurt(q.m, q.h.sec, dm);
-      if (!quiet) chip(s.p);
-      if (s.rail) boom(s.p, 1.6);
+      hurt(q.m, q.h.sec, dm * (q.wet ? WATER.shell : 1));
+      if (!quiet) q.wet ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.4) : chip(s.p);
+      if (s.rail) {
+        boom(s.p, 1.6);
+        waterBlast(s.p, dm * WATER.rail, s.m);
+      }
       if (s.m === game.me) S.hit = 0.2;
       if ((!s.fl && !s.mg) || Math.random() < 0.2) snd.clang(q.m);
       rm = true;
     } else if (h.hit) {
       h.hit.water ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.2) : quiet || chip(s.p);
-      if (s.rail) boom(s.p, 1.8);
+      if (s.rail) {
+        boom(s.p, 1.8);
+        waterBlast(s.p, dm * WATER.rail, s.m);
+      }
       hitSolid(h.hit.s, dm, s.d);
       rm = true;
     }
@@ -204,7 +212,14 @@ const shotStep = dt => {
     const s = msl[i];
     if ((s.w -= dt) > 0) continue;
     s.l -= dt;
+    if (s.shot) {
+      boom(s.p, 0.6);
+      snd.pop(s.p);
+      msl.splice(i, 1);
+      continue;
+    }
     const live = s.tgt?.alive;
+    if (s.lure?.l > 0) s.aim.copy(s.lure.p);
     if (live) s.aim.copy(s.tgt.hs[0].w).add(s.j);
     const to = tA.copy(s.aim).sub(s.p),
       ds = to.length();
@@ -213,7 +228,7 @@ const shotStep = dt => {
     s.d.lerp(to, tr).normalize();
     const len = (HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,
       h = cast(s.p, s.d, len),
-      q = vsMech(s.p, s.d, h.t, s.m);
+      q = struck(s.p, s.d, h, s.m);
     s.p.addScaledVector(s.d, q ? q.t : h.t);
     if ((s.tr -= dt) < 0) {
       s.tr = 0.035;
@@ -221,12 +236,12 @@ const shotStep = dt => {
     }
     if (q || h.hit || s.l < 0 || (!live && ds < 4)) {
       if (q) {
-        hurt(q.m, q.h.sec, s.dmg);
+        hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1));
         if (s.m === game.me) S.hit = 0.2;
       } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d);
       boom(s.p, 1);
       snd.pop(s.p);
-      if (s.p.y < 1) splash(s.p.x, s.p.z, 1.4);
+      waterBlast(s.p, s.dmg * WATER.missile, s.m);
       msl.splice(i, 1);
     }
   }
@@ -246,6 +261,12 @@ const shotStep = dt => {
     O.lookAt(s.p);
     const sw = s.rail ? 0.6 : s.fl ? 0.42 : s.mg ? 0.16 : 0.3;
     O.scale.set(sw, sw, s.rail ? 16 : s.fl ? 2.6 : s.mg ? 4 : 7);
+    return 1;
+  });
+  put(flareI, flares, f => {
+    O.position.copy(f.p);
+    O.rotation.set(0, 0, 0);
+    O.scale.setScalar((0.4 + Math.random() * 0.3) * Math.min(1, f.l * 2));
     return 1;
   });
   put(mslI, msl, s => {
@@ -281,4 +302,4 @@ const shotStep = dt => {
   }
 };
 
-export { beamsL, can, fireW, msl, shotStep, shots, tA, tB, tC2 };
+export { beamsL, can, fireW, heatUp, msl, shotStep, shots, tA, tB, tC2 };
