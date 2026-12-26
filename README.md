@@ -30,7 +30,7 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 | The harbour, bridge, Opera House, city | `src/geography.js`, `src/landmarks.js`, `src/city.js` |
 | The ink look | `src/ink.js` |
 | Breaking towers | `src/demolition.js`, `src/physics.js` |
-| Music, effects, radio | `src/music.js`, `src/sound.js`, `src/radio.js` |
+| Music, effects, radio | `src/score.js` (the pieces), `src/music.js`, `src/sound.js`, `src/radio.js` |
 | Page layout and styles | `index.html`, `styles.css` |
 | Packing it all into one file | `tools/build.mjs` |
 
@@ -40,9 +40,9 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 
 Mechs: `t` tonnes, `sc` size, `hp` armour multiplier, `spd` metres a second, `turn` leg turning, `acc` how fast it gets going, `tors` torso turning, `jv` jump power, `burn` seconds of thrust, `re` jet recharge, `cool` cooling, `cap` weight limit, `slots` mounts, `def` standard weapons.
 
-Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles or flak pellets per shot, `sp` spread, `v` shell speed, `fa` where damage starts and stops fading and what share is left, `cone` flak spread, `push` flak shove, `d` description.
+Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles or flak pellets per shot, `sp` spread, `v` shell speed, `fa` where damage starts and stops fading and what share is left, `cone` flak spread, `push` flak shove, `zoom` how far the sight zooms, `d` description.
 
-Waves: `at` and `ja` place name in English and Japanese, `f` mechs, `s` where they start, `call` and `where` radio lines, which need recording (see `tools/voice/README.md`).
+Waves: `f` mechs, `call` the opening radio line, which needs recording (see `tools/voice/README.md`). `ATTACK` sets where they come from.
 
 Mounts: `RA` right arm, `LA` left arm, `LT` left shoulder, `RT` right shoulder.
 
@@ -53,7 +53,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all three mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`.
+An autopilot plays all three mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm run format` tidies the code.
 

@@ -25,7 +25,8 @@
         ><button class="go alt" id="fit">Fit your mech</button>
       </div>
       <div id="row2">
-        <button id="kb" class="desk ln" aria-expanded="false">Controls</button
+        <button id="kb" class="desk ln kbd" aria-expanded="false">Controls (H)</button
+        ><button id="mut2" class="ln mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
         ><button id="rad2" class="rad" aria-pressed="false"><i></i>Radio voices</button>
       </div>
     </div>
@@ -35,7 +36,10 @@
         <div id="bl">
           <div id="bh">
             <h2>Mech bay</h2>
-            <button id="bback" class="ln">Back</button>
+            <span
+              ><button class="ln mute" aria-pressed="false">Mute</button
+              ><button id="bback" class="ln">Back</button></span
+            >
           </div>
           <div id="mechs" role="group" aria-label="Choose a mech">
             <button data-mech="wagtail">Wagtail<small>Light, 30 t</small></button
@@ -84,10 +88,18 @@
       <dd>Shoulder weapons</dd>
       <dt>Space</dt>
       <dd>Jump jets</dd>
+      <dt>Z or mouse wheel</dt>
+      <dd>Zoom, with long-range weapons</dd>
       <dt>V</dt>
       <dd>Cockpit or outside view</dd>
-      <dt>P</dt>
+      <dt>P or Esc</dt>
       <dd>Pause</dd>
+      <dt>M</dt>
+      <dd>Mute everything</dd>
+      <dt>H</dt>
+      <dd>Show or hide this list</dd>
+      <dt>X</dt>
+      <dd>Explode the mech, in the bay</dd>
     </dl>
     <div id="kana" class="hud" lang="ja" aria-hidden="true">墨の機兵</div>
     <p id="cred" class="hud">
@@ -106,6 +118,7 @@
       </button>
     </div>
     <div id="hud" hidden>
+      <div id="scope" class="hud"></div>
       <div id="hurt" class="hud"></div>
       <div id="info" class="hud"><span id="wv"></span><small id="lf"></small></div>
       <canvas id="map" class="hud" width="400" height="316" aria-label="Map of the harbour"></canvas>
@@ -166,11 +179,13 @@
       </div>
       <div id="right" class="hud"></div>
       <div id="sys" class="hud">
-        <button id="view">View</button><button id="snd" aria-pressed="true">Sound</button
+        <button id="view">View</button><button id="zoom">Zoom</button
+        ><button id="snd" class="mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
         ><button id="rad" class="rad" aria-pressed="false">Radio off</button
         ><button id="mus" aria-pressed="true">Music</button><button id="hang" hidden>Hangar</button
-        ><button id="pause">Pause</button>
+        ><button id="pause">Pause</button><button class="desk kbd" aria-expanded="false">Controls (H)</button>
       </div>
+      <div id="zm" class="hud"></div>
       <div id="pad" class="touch">
         <button id="bC">Cannon</button><button id="bL">Laser</button><button id="bM">Missiles</button
         ><button id="bJ">Jump</button>

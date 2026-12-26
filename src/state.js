@@ -16,6 +16,7 @@ export const game = {
   titleTime: 0,
   hudTime: 0,
   cameraReady: false,
+  zoom: 1,
 };
 /* ---------- buildings that fall ---------- */
 /* ---------- state ---------- */
@@ -30,6 +31,7 @@ const S = {
     lock: 0,
     tgt: null,
     won: false,
+    from: [],
     fin: 0,
     cock: true,
   },

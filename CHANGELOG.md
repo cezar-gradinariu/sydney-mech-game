@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Waves come from a random direction each time, and later ones can split and come from two. Harbour Control has new lines to match
+- Five pieces of music, picked at random and changing as the fight goes on
+- Mute button on every screen, and an M key that works anywhere. The game remembers your choice
+- H shows the controls at any time, without pausing
+- Zoom with Z or the mouse wheel: 2× for long-range weapons, 3× for the rail cannon
 - The harbour is washed in very faint blue, sandstone and tiles in ochre, fire in persimmon, and some of the blossom is jacaranda violet
 - `npm run build` packs the whole game into `sumi-mech.html`, which opens with a double-click and needs no server or network
 - Tests now play a whole game: all five waves, winning, endless waves, losing and the radio calls along the way

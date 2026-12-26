@@ -2,6 +2,7 @@
 import { $, CDN, clamp } from './core.js';
 import { S, game, mechs } from './state.js';
 import { VO } from './radio.js';
+import { BARS, PIECES } from './score.js';
 
 /* ---------- Tone.js plays the score: taiko, koto and shakuhachi that follow the fight ---------- */
 let music = null,
@@ -88,21 +89,14 @@ const startMusic = async () => {
     d.connect(out);
     d.connect(sd2);
   }
-  const SC = ['D3', 'Eb3', 'G3', 'A3', 'Bb3', 'D4', 'Eb4', 'G4', 'A4', 'Bb4', 'D5', 'Eb5', 'G5'],
-    LOUD = { X: 1, x: 0.55, o: 0.3 };
-  const PAT = [
-      ['X...............', '................'],
-      ['X.....x.X...x...', 'X..x..x.X...x.xx'],
-      ['X.xxX.x.X.xxX.xX', 'X.x.X.xxXxX.XxXx'],
-    ],
-    MIDP = ['', '....o..x....o.xo', 'x.xo.xx.xo.xx.xo'],
-    SH = ['', 's...s...s...s.s.', 's.sss.sss.sss.ss'];
+  const LOUD = { X: 1, x: 0.55, o: 0.3 };
   let i = 0,
     lv = 0,
     kp = 5,
-    sp = 8;
+    sp = 8,
+    piece = PIECES[(Math.random() * PIECES.length) | 0];
   const T0 = N.getTransport();
-  T0.bpm.value = 78;
+  T0.bpm.value = piece.bpm[0];
   let lastT = 0;
   T0.scheduleRepeat(t => {
     // after a pause the clock can hand back a moment that has already been played
@@ -110,31 +104,42 @@ const startMusic = async () => {
     // after a stall several late beats arrive at once, and all of them would sound at the same instant
     if (t < N.getContext().currentTime + 0.01) return;
     lastT = t;
-    const k = i % 16,
-      bar = (i / 16) | 0;
+    // pieces only change on the first beat of a bar
+    if (i % piece.steps === 0 && (music.turn || i >= BARS * piece.steps)) {
+      const others = PIECES.filter(p => p !== piece);
+      piece = others[(Math.random() * others.length) | 0];
+      music.turn = false;
+      i = 0;
+      T0.bpm.rampTo(piece.bpm[lv], 1.5, t);
+    }
+    const P = piece,
+      SC = P.scale,
+      k = i % P.steps,
+      bar = (i / P.steps) | 0;
     if (k === 0) {
       const was = lv;
       lv = music.want;
-      if (lv !== was) T0.bpm.rampTo([78, 98, 116][lv], 1.5, t);
-      if (bar % 4 === 0) dr.triggerAttackRelease(lv === 2 ? ['D2', 'Eb3'] : ['D2', 'A2'], '3m', t, 0.7);
+      if (lv !== was) T0.bpm.rampTo(P.bpm[lv], 1.5, t);
+      if (bar % 4 === 0) dr.triggerAttackRelease(lv === 2 ? P.tense : P.drone, '3m', t, 0.7);
     }
-    const p = PAT[lv][bar % 4 === 3 ? 1 : 0][k],
+    const p = P.drums[lv][bar % 4 === 3 ? 1 : 0][k],
       h = (o = 0) => 1 + (Math.random() - 0.5) * 0.12 + o;
     if (LOUD[p]) big.triggerAttackRelease(p === 'X' ? 'D1' : 'F1', '8n', t, Math.min(1, LOUD[p] * h()));
-    const m = MIDP[lv][k];
+    const m = P.mid[lv][k];
     if (LOUD[m])
       mid.triggerAttackRelease(m === 'x' ? 'A1' : 'D2', '16n', t + 0.004, Math.min(1, LOUD[m] * h()));
-    if (SH[lv][k] === 's') shime.triggerAttackRelease('32n', t, k % 4 ? 0.45 : 0.9);
+    if (P.shime[lv][k] === 's') shime.triggerAttackRelease('32n', t, k % 4 ? 0.45 : 0.9);
     if (lv && k % 8 === 6) rim.triggerAttackRelease('A5', '32n', t, 0.6);
-    if (k % 2 === 0 && Math.random() < [0.16, 0.34, 0.42][lv]) {
+    // a set tune where the piece has one, dropped for a bar now and then so it can breathe
+    const tune = P.arp && bar % 4 !== 2 && P.arp[lv][k];
+    if (tune && tune !== '.')
+      koto.triggerAttackRelease(SC[tune.charCodeAt(0) - 97], '8n', t, 0.4 + Math.random() * 0.25);
+    else if (k % 2 === 0 && Math.random() < P.koto[lv]) {
       kp = clamp(kp + ((Math.random() * 5) | 0) - 2, 2, 12);
       koto.triggerAttackRelease(SC[kp], '8n', t, 0.35 + Math.random() * 0.45);
       if (Math.random() < 0.18) koto.triggerAttackRelease(SC[Math.max(0, kp - 5)], '4n', t + 0.03, 0.4);
     }
-    if (
-      ((k === 0 && bar % 2 === 0) || (k === 10 && bar % 4 === 1)) &&
-      Math.random() < [0.95, 0.55, 0.4][lv]
-    ) {
+    if (((k === 0 && bar % 2 === 0) || (k === 10 && bar % 4 === 1)) && Math.random() < P.flute[lv]) {
       sp = clamp(sp + ((Math.random() * 5) | 0) - 2, 5, 11);
       const L = k ? '4n' : lv ? '2n' : '1m';
       shak.triggerAttackRelease(SC[sp], L, t, 0.6);
@@ -148,6 +153,9 @@ const startMusic = async () => {
     T0,
     N,
     level: () => lv,
+    piece: () => piece.name,
+    // asks for another piece at the next bar
+    turn: false,
     wake() {
       N.getContext().resume();
       T0.start();

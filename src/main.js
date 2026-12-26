@@ -21,7 +21,7 @@ import { shots } from './weapons.js';
 import './movement.js';
 import { place, reset, startWave } from './waves.js';
 import './cockpit.js';
-import { setView } from './controls.js';
+import { setMute, setView, setZoom } from './controls.js';
 import { HG, fits2, paintHangar, setMech, stage, toHangar } from './hangar.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
@@ -109,6 +109,14 @@ window.__g = {
   ground,
   deckAt,
   setView,
+  setZoom,
+  setMute,
+  get zoom() {
+    return game.zoom;
+  },
+  get muted() {
+    return game.muted;
+  },
   pose,
   reset,
 };

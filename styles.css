@@ -947,3 +947,52 @@ h2 {
     height: 103px;
   }
 }
+
+#scope {
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    circle at center,
+    #18181800 min(38vh, 38vw),
+    #18181866 min(41vh, 41vw),
+    #181818a8 70%
+  );
+}
+#zm {
+  left: 50%;
+  top: 50%;
+  margin: 26px 0 0 44px;
+  font-size: 20px;
+  color: var(--pink);
+}
+#bh > * {
+  white-space: nowrap;
+}
+#bay #bh h2 {
+  font-size: 27px;
+}
+#bh .ln {
+  margin-left: 14px;
+}
+.mute[aria-pressed='true'] {
+  color: var(--pink);
+}
+/* the middle buttons wrap rather than slide under the panels on either side */
+@media (hover: hover) and (pointer: fine) {
+  #sys {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100vw - 580px);
+    font-size: 15px;
+    gap: 0;
+  }
+  #sys button {
+    padding: 0 8px;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (max-width: 760px) {
+  #sys {
+    max-width: calc(100vw - 460px);
+  }
+}
