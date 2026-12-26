@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
 - Git now ignores installed packages, test pictures and macOS folder files, and `npm run format` leaves the generated radio bank alone
 - GitHub checks the formatting and runs the tests on every pull request, and keeps the test pictures
+
+Fixed: after winning once, playing again never reached the win screen. The music could throw an error when the browser stalled.
 
 ## 1.0.0
 

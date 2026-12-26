@@ -177,6 +177,28 @@ try {
   });
   check('towers break into chunks', tower > 10, `${tower} chunks`);
 
+  // win, then win again: the second game must end too
+  const wins = await page.evaluate(() => {
+    const g = __g;
+    const win = () => {
+      for (let i = 0; i < 3000 && g.S.mode === 'play' && g.S.wave < 6; i++) {
+        for (const m of g.mechs) if (m !== g.me && m.alive) g.hurt(m, 'CT', 1e6);
+        g.step(0.033);
+      }
+      return `${g.S.mode} at wave ${g.S.wave}: ${document.getElementById('et').textContent}`;
+    };
+    g.toHangar();
+    document.getElementById('go').click();
+    const first = win();
+    document.getElementById('again').click();
+    return [first, win()];
+  });
+  check(
+    'winning ends the game, every time',
+    wins.every(w => w === 'end at wave 5: The harbour holds'),
+    wins.join(' | '),
+  );
+
   // every line the game can ask for must be on the tape
   const missing = await page.evaluate(() => {
     const names = ['Magpie', 'Goanna', 'Cassowary'],
@@ -214,6 +236,29 @@ try {
   const tape = await page.evaluate(async () => (await fetch('assets/radio.mp3')).ok);
   check('radio.mp3 is where the game looks', tape);
   check('no errors on the page', !errors.length, errors.join(' | '));
+
+  // a busy page makes beats arrive late and in a bunch, which must not upset the music
+  const stall = await open();
+  await stall.page.click('#go');
+  await stall.page.waitForFunction("__g.music && __g.music.T0.state === 'started'", null, { timeout: 30000 });
+  // the busiest score: calm music has too few beats to collide
+  await stall.page.evaluate(() => (__g.music.want = 2));
+  await stall.page.waitForFunction('__g.music.level() === 2', null, { timeout: 30000 });
+  const beats = await stall.page.evaluate(async () => {
+    const ctx = __g.music.N.getContext(),
+      from = ctx.currentTime;
+    for (let i = 0; i < 8; i++) {
+      const end = performance.now() + 700;
+      while (performance.now() < end);
+      await new Promise(r => setTimeout(r, 60));
+    }
+    return ctx.currentTime - from;
+  });
+  check(
+    'music survives a stalling page',
+    beats > 1 && !stall.errors.length,
+    stall.errors[0] || `${beats.toFixed(1)} s of music`,
+  );
 
   // without the optional libraries the game must still play
   const bare = await open({ noLibs: true });

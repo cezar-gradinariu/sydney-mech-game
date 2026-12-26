@@ -110,7 +110,7 @@ const reset = () => {
   mechs.length = 1;
   shots.length = msl.length = beamsL.length = 0;
   game.physics?.clear();
-  Object.assign(S, { wave: 0, next: 1.6, time: 0, hurt: 0, dead: 0, lock: 0, tgt: null });
+  Object.assign(S, { wave: 0, next: 1.6, time: 0, hurt: 0, dead: 0, lock: 0, tgt: null, won: false, fin: 0 });
   Object.assign(G1, { kills: 0, felled: 0, crushed: 0 });
   game.me.alive = true;
   game.me.die = null;

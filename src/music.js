@@ -107,6 +107,8 @@ const startMusic = async () => {
   T0.scheduleRepeat(t => {
     // after a pause the clock can hand back a moment that has already been played
     if (t < lastT + 0.02) return;
+    // after a stall several late beats arrive at once, and all of them would sound at the same instant
+    if (t < N.getContext().currentTime + 0.01) return;
     lastT = t;
     const k = i % 16,
       bar = (i / 16) | 0;

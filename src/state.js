@@ -29,6 +29,8 @@ const S = {
     dead: 0,
     lock: 0,
     tgt: null,
+    won: false,
+    fin: 0,
     cock: true,
   },
   G1 = { kills: 0, felled: 0, crushed: 0 };
