@@ -33,7 +33,20 @@ const autopilot = () => {
     g.aim.p = Math.atan2(h.y - e.y, Math.hypot(dx, dz));
     const turn = Math.atan2(Math.sin(g.aim.y - m.yaw), Math.cos(g.aim.y - m.yaw));
     const cool = m.heat < 70;
-    Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
+    // nothing hit for a while means something is in the way, so walk round it for a bit
+    const left = g.mechs.reduce(
+      (n, x) => (x === m ? n : n + Object.values(x.hp).reduce((a, b) => a + b, 0)),
+      0,
+    );
+    if (left !== pilot.left) Object.assign(pilot, { left, since: i });
+    if (i < pilot.since) pilot.since = i;
+    const idle = i - pilot.since,
+      round = idle > 200 && idle % 400 < 200;
+    if (round) {
+      const way = ((idle / 400) | 0) % 2 ? 1.3 : -1.3,
+        off = Math.atan2(Math.sin(g.aim.y + way - m.yaw), Math.cos(g.aim.y + way - m.yaw));
+      Object.assign(g.keys, { KeyA: off > 0.2, KeyD: off < -0.2, KeyW: true });
+    } else Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
     Object.assign(g.keys, { KeyF: true, KeyE: cool, KeyQ: cool, Space: i % 260 < 50 && Math.abs(m.v) < 6 });
   };
 };
