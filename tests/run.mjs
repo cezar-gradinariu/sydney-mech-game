@@ -41,9 +41,9 @@ const autopilot = () => {
     if (left !== pilot.left) Object.assign(pilot, { left, since: i });
     if (i < pilot.since) pilot.since = i;
     const idle = i - pilot.since,
-      round = idle > 200 && idle % 400 < 200;
+      round = idle % 700 > 200;
     if (round) {
-      const way = ((idle / 400) | 0) % 2 ? 1.3 : -1.3,
+      const way = ((idle / 700) | 0) % 2 ? 1.3 : -1.3,
         off = Math.atan2(Math.sin(g.aim.y + way - m.yaw), Math.cos(g.aim.y + way - m.yaw));
       Object.assign(g.keys, { KeyA: off > 0.2, KeyD: off < -0.2, KeyW: true });
     } else Object.assign(g.keys, { KeyA: turn > 0.3, KeyD: turn < -0.3, KeyW: foe.p.distanceTo(m.p) > 110 });
