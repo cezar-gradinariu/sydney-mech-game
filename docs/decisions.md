@@ -33,3 +33,23 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-26: three more colours and a blue sea.** Ochre, persimmon and jacaranda violet join pink and green, and the water is faintly blue. The harbour looked flat with two accents. Each colour has one job, so it doesn't turn into a painting.
 
 **2026-12-26: a single HTML file is the normal way to play.** It needs no server and is easy to send to a friend. `npm start` stays for development.
+
+**2026-12-26: the mech bay is one fixed room.** It never changes size and the camera stays put, so that mechs can be compared. The turntable turns the mech instead of moving the camera, which would otherwise pass through walls. The cards can't shrink as much as a Wagtail does and still be read, so a small mech's sections stand further apart to stay behind them.
+
+**2026-12-26: the mech bay is dark.** It is the one place that isn't on white paper. Pale, bright walls looked like a tin shed, while a hold that fades into shadow feels huge and makes the mech stand out. Its sounds are rare, distant and never the same twice running, because a busy workshop soon became tiring.
+
+**2026-12-26: a mech's limit is its own weight.** It used to be a separate allowance for weapons and extras. Now that engines and plating can be changed, everything counts: chassis, engine, armour, weapons. The bare chassis weights were set so that the standard fits weigh and play almost as they did before.
+
+**2026-12-26: only your mech has a head, an engine and slots.** Enemies keep their simpler rules, and a headshot on one still goes to its core. Giving them armoured heads would have made headshots worse, and nobody would see the rest.
+
+**2026-12-26: plating changes the chassis armour, and isn't armour itself.** Every chassis comes with armour that isn't shown as a part and takes no slots. Special plating multiplies its strength and weight, so it is listed with the tonnes it adds or saves, and it can always be taken out.
+
+**2026-12-26: same colour means it can be swapped.** Dropping a part on one of its own group replaces it, and dropping it anywhere else on the section adds it. Shock padding is the exception: it shares the armour colour but never replaces plating, which covers the whole mech.
+
+**2026-12-26: you start with handicaps, so that extras are worth fitting.** In clear weather optics used to change nothing, because enemies arrived inside your normal sight, and the aim wandered too little for a computer to matter. Now plain sight falls short of where some enemies arrive, leaves hide mechs, shots stray and locks are slow. `npm test -- extras` fires, looks and jumps with and without each extra, and fails if one makes no difference.
+
+**2026-12-26: small mechs stand taller among the cards than they are.** Each card now has a list in it, so the Wagtail's can't shrink much. Hide the load-out to see the mechs at their true sizes.
+
+**2026-12-26: removing all armour leaves some.** Every section keeps the three fifths its chassis is made of, because a section with none would count as lost.
+
+**2026-12-26: the later mechs are described, not coded.** `src/chassis.js` lists the shapes of the six added after the first three, and `leg` in `KIND` makes legs longer or shorter. The first three stay in `src/mechs.js` with the enemies.

@@ -22,6 +22,10 @@ const C = h => new T.Color(h),
   SUN = C('#e6b440'),
   SAND = C('#d9ac58'),
   VIOLET = C('#8f7cb8'),
+  // the workshop: rust, warning red and a welder's arc
+  RUST = C('#a4532b'),
+  SIGNAL = C('#c2392b'),
+  ARC = C('#a9d6ff'),
   WHITE = C('#fdfdfd');
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
@@ -47,6 +51,7 @@ const U = {
   cG: { value: GRN },
   cB: { value: BLUE },
   cM: { value: C('#7d6443') },
+  cR: { value: RUST },
   // seeing: see weather.js. uView is 0 plain, 1 night vision, 2 thermal
   uNight: { value: 0 },
   uView: { value: 0 },
@@ -55,16 +60,25 @@ const U = {
   uFar: { value: 2500 },
   uDark: { value: 230 },
   uSnow: { value: MAP.snow || 1e4 },
+  // the mech bay: 1 while you're in it, and where a welder's arc is, and how bright
+  uHold: { value: 0 },
+  // its light: how far up it is, the colour of the lamps, and of the haze
+  uDim: { value: 1 },
+  uLamp: { value: C('#ffffff') },
+  uHaze: { value: C('#5c6169') },
+  uArc: { value: new T.Vector4(0, 5, 0, 0) },
 };
 const NOISE = `
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
-  `uniform float uT;uniform float uSnow,uMurk,uFar,uView;uniform vec3 uSun,uGull,cP,cI,cK,cG,cB,cM;uniform sampler2D uLand;uniform vec4 uG;
+  `uniform float uT;uniform float uSnow,uMurk,uFar,uView;uniform vec3 uSun,uGull,cP,cI,cK,cG,cB,cM,cR;uniform sampler2D uLand;uniform vec4 uG;
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
 const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,cP,min(f,.985));}`;
-// mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground
+// mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
+// 8 hazard stripes, 9 deck
+// hold: it stands in the dark of the mech bay, lit only near the lamps
 const ink = (o = {}) => {
   const m = new T.ShaderMaterial({
     side: o.two ? T.DoubleSide : T.FrontSide,
@@ -86,6 +100,7 @@ const ink = (o = {}) => {
       ...(o.soft ? { SOFT: 1 } : {}),
       ...(o.local ? { LOCAL: 1 } : {}),
       ...(o.flat ? { FLAT: 1 } : {}),
+      ...(o.hold ? { HOLD: 1 } : {}),
       ...(o.leafy ? { LEAFY: 1 } : {}),
     },
     vertexShader: `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;uniform vec3 uCol;
@@ -103,7 +118,7 @@ const ink = (o = {}) => {
     fragmentShader:
       HEAD +
       FADE +
-      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;uniform float uId,uLo,uHi,uInk,uMist,uHot;
+      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;uniform float uId,uLo,uHi,uInk,uMist,uHot;uniform vec4 uArc;uniform vec3 uLamp,uHaze;uniform float uDim;
  float stroke(float x,float w){float f=fwidth(x);float a=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+f*1.2+.01,a))*(1.-smoothstep(.25,.6,f));}
  void main(){
  #ifdef FLAT
@@ -151,6 +166,29 @@ const ink = (o = {}) => {
   float sn=smoothstep(uSnow-14.,uSnow+16.,vW.y+(n-.5)*46.)*(1.-st*.85);dn=mix(dn,.03,sn);
  #elif MODE==4
   dn=.72+.2*n;dn-=stroke(vU.x*22.,.12)*.42;dn-=stroke(vU.y*9.,.08)*.2;
+ #elif MODE==7||MODE==8
+  // LOCAL patterns belong to the thing, the rest to the room
+  #ifdef LOCAL
+  vec3 aw=vO,an=abs(vM);
+  #else
+  vec3 aw=vW,an=abs(N);
+  #endif
+  float u=an.x>an.z?aw.z:aw.x,hy=an.y>.6?aw.z:aw.y;
+  #if MODE==8
+  if(fract((u+hy)/1.5)<.5){c=cI;dn=.9;}
+  #else
+  // staggered plates, each its own shade, with rivets along the seams and a little rust below them
+  vec2 q=vec2(u/5.+.5,hy/3.4+.5);q.x+=.5*mod(floor(q.y),2.);vec2 id=floor(q),f=fract(q);
+  vec2 e=min(f,1.-f)*vec2(5.,3.4);float px=max(fwidth(u),fwidth(hy)),se=min(e.x,e.y);
+  dn+=(h2(id+3.)-.5)*.26+(1.-smoothstep(.03,.07+px,se))*.5/(1.+px*5.);
+  vec2 rv=e.x<e.y?vec2(e.x-.28,(fract(hy/.6)-.5)*.6):vec2((fract(u/.6)-.5)*.6,e.y-.28);
+  dn+=(1.-smoothstep(.05,.08+px,length(rv)))*.4*(1.-smoothstep(.05,.14,px));
+  float ru=smoothstep(.5,.8,ns(vec2(u*.9,hy*.16))*.6+fb(vec2(u,hy)*.23)*.5);c=mix(c,cR,ru*.55);dn+=ru*.16;
+  #endif
+ #elif MODE==9
+  dn+=(stroke(vW.x/6.,.012)+stroke(vW.z/6.,.012))*.4+(n-.5)*.3;
+  float oi=smoothstep(.62,.72,fb(vW.xz*.31));dn+=oi*.35;c=mix(c,cI,oi*.6);
+  c=mix(c,cR,smoothstep(.55,.8,fb(vW.xz*.13+40.))*.25);
  #elif MODE==5
   float a=vU.x;float e=ns(vec2(vU.y*26.,a*5.))*.65+ns(vec2(vU.y*60.,a*16.))*.35;if(e<.12+a*a*.5)discard;dn=.95;
  #endif
@@ -158,7 +196,21 @@ const ink = (o = {}) => {
  dn=clamp(dn+(n-.5)*.12,0.,1.);
  c=mix(cP,c,dn);c=mix(c,cI,sh*uInk*(.6+n*.7)*(uMist>0.?mix(.4,1.,smoothstep(2.,uMist,vW.y)):1.));
  if(uView>1.5){float k=1.-exp(-pow(d/uFar,1.7));c=uHot>0.&&d>3.6?mix(vec3(.62,.34,.1),vec3(1.,.95,.72),clamp(uHot*(.45+.7*l),0.,1.)):mix(vec3(.1+.26*dot(c,vec3(.333))),vec3(.24),k);}
+
+ #ifdef HOLD
+ else{
+  // a pool of light on the turntable, a small one under each lamp down the hold, and haze that hides the end
+  float hz=1.-exp(-max(0.,vW.z-14.)/60.),up=1.-smoothstep(9.,34.,vW.y);
+  float li=exp(-dot(vW.xz,vW.xz)/520.)*(.3+.7*up)*.85;
+  vec2 lp=vec2(abs(vW.x)-17.,mod(vW.z-33.,18.)-9.);
+  li+=smoothstep(26.,36.,vW.z)*exp(-dot(lp,lp)/60.)*(.25+.75*up)*.8*(1.-hz*.4);
+  vec3 dark=mix(vec3(.045,.05,.06),uHaze,hz*(.62+.38*up));
+  c=mix(dark,c*uLamp,clamp(li+.075*(1.-hz),0.,1.))*(.12+.88*uDim);
+  vec3 av=vW-uArc.xyz;c+=vec3(.66,.84,1.)*uArc.w*exp(-dot(av,av)/170.)*.3;
+ }
+ #else
  else c=fade(c,d,vW.y);
+ #endif
  gl_FragColor=vec4(c,clamp(uId*.6+.2+.16*dot(N,vec3(.55,.35,.75)),0.02,.96));
  #ifdef SOFT
  gl_FragColor.a=1.;
@@ -289,10 +341,11 @@ const post = new T.Mesh(
       uRain: U.uRain,
       uDark: U.uDark,
       uFar: U.uFar,
+      uHold: U.uHold,
     },
     vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:
-      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar;uniform vec3 cI,cP;` +
+      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold;uniform vec3 cI,cP;` +
       NOISE +
       `
  float iz(vec2 p){float z=texture2D(tD,p).x;return mix(1./.6,1./9000.,z);}
@@ -327,10 +380,10 @@ const post = new T.Mesh(
    float l=dot(col,vec3(.3,.5,.2));l=mix(.42+l*.62,l*(1.-far*.55),uNight);l=mix(l,l+.25,rn*.6);
    l+=(h2(floor(s/1.5)+floor(uT*24.)*7.)-.5)*.13;col=vec3(.26,.8,.4)*l+vec3(.5,.35,.45)*smoothstep(.75,1.15,l);col*=1.-smoothstep(.4,.62,rim)*.85;
   }else{
-   col=mix(col,cI,rn*(1.-uNight)*.5);col=mix(col,cP,vg*.65*(1.-uNight));
+   col=mix(col,cI,rn*(1.-uNight)*.5);col=mix(col,mix(cP,cI,uHold),vg*.65*(1.-uNight));
    if(uNight>.01){ // the dark. Fire, tracers and the moon keep their light, and lamps help close by
     float hi=max(col.r,max(col.g,col.b)),lo=min(col.r,min(col.g,col.b)),glow=smoothstep(.34,.56,hi-lo);
-    vec3 n=col*vec3(.27,.31,.41);n+=col*vec3(.3,.29,.25)*exp(-dist/75.)*smoothstep(.6,.05,length(q*vec2(asp*.62,1.)))*step(5.,dist);
+    vec3 n=col*vec3(.27,.31,.41);n+=col*vec3(.3,.29,.25)*exp(-dist/60.)*smoothstep(.6,.05,length(q*vec2(asp*.62,1.)))*step(5.,dist);
     n=mix(n,vec3(.1,.115,.155),far*.93);n=mix(n,vec3(.5,.55,.62),rn*.55);n*=1.-vg*.5;
     col=mix(col,mix(n,col,glow*(1.-far*.4)),uNight);
    }
@@ -345,6 +398,9 @@ pS.add(post);
 const pC = new T.Camera();
 
 export {
+  ARC,
+  RUST,
+  SIGNAL,
   C,
   FADE,
   FLAME,

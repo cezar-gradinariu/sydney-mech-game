@@ -346,6 +346,42 @@ const inWay = (o, d, len) => {
   }
   return hit && { t, tree: hit };
 };
+// metres of leaves between two points, counted no further than `most`
+const veil = (a, b, most) => {
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    dz = b.z - a.z,
+    len = Math.hypot(dx, dy, dz),
+    flat = Math.hypot(dx, dz) || 1e-6;
+  let sum = 0;
+  stamp++;
+  for (let n = 0; n <= Math.ceil(len / CELL); n++) {
+    const u = Math.min(1, (n * CELL) / len);
+    for (let c = 0; c < 9; c++)
+      for (const q of near(a.x + dx * u + ((c % 3) - 1) * CELL, a.z + dz * u + (((c / 3) | 0) - 1) * CELL)) {
+        if (q.down || q.bare || q.st === stamp) continue;
+        q.st = stamp;
+        if (Math.abs((q.x - a.x) * dz - (q.z - a.z) * dx) / flat > 16) continue;
+        // the length of the line inside each ball
+        for (const e of q.parts) {
+          const px = (a.x - e[0]) / e[3],
+            py = (a.y - e[1]) / e[4],
+            pz = (a.z - e[2]) / e[5],
+            vx = dx / e[3],
+            vy = dy / e[4],
+            vz = dz / e[5],
+            A = vx * vx + vy * vy + vz * vz,
+            B = px * vx + py * vy + pz * vz,
+            D = B * B - A * (px * px + py * py + pz * pz - 1);
+          if (D <= 0) continue;
+          const r = Math.sqrt(D);
+          sum += Math.max(0, Math.min(1, (r - B) / A) - Math.max(0, (-r - B) / A)) * len;
+          if (sum >= most) return most;
+        }
+      }
+  }
+  return sum;
+};
 // `how` is laser, shell, missile or rail
 const hitTree = (t, dmg, dir, how) => {
   if (!t.h || t.down) return;
@@ -424,4 +460,5 @@ export {
   light,
   near as treesNear,
   trees,
+  veil,
 };

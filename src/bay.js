@@ -1,27 +1,34 @@
 // The mech bay: turntable, exploded view, labels and weapon cards.
 import * as T from 'three';
-import { $, V, clamp, lerp, mdev, tmp } from './core.js';
-import { S } from './state.js';
-import { ACTUATOR, CM, KIND, PLATE, RNG, SEC, USUAL, WP } from './balance.js';
-import { C, cam, ink, scene, sky } from './ink.js';
+import { $, V, clamp, lerp, mdev, sm, tmp } from './core.js';
+import { S, game } from './state.js';
+import { ACTUATOR, ENGINE, KIND, SEC, USUAL } from './balance.js';
+import { C, cam, ink, scene } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
-import { FL, mats, mk, pose, tg } from './mechs.js';
+import { FL, mats, mk, paint, pose, tg } from './mechs.js';
 import { hush } from './radio.js';
+import { roomTone, shop, sound } from './sound.js';
+import { hall, workshop } from './workshop.js';
 import { drop, letGo } from './controls.js';
+import { HG, MINE, SLOT, inMount, inside, paintHangar, plate, toHangar } from './hangar.js';
 import {
-  HG,
-  SLOT,
-  fits2,
-  inMount,
-  motor,
-  paintHangar,
-  plate,
-  plating,
-  saveH,
-  setMech,
-  toHangar,
-} from './hangar.js';
+  H,
+  about,
+  bars,
+  figure,
+  HALL,
+  fitKey,
+  spot,
+  paintFit,
+  partName,
+  noClick,
+  placeCards,
+  put,
+  release,
+  resting,
+  secOf,
+} from './fitting.js';
 
 /* ---------- mech bay: turntable, exploded view, component notes, weapon rack ---------- */
 const bay = new T.Scene(),
@@ -34,45 +41,33 @@ const bay = new T.Scene(),
     drag: null,
     spin: true,
     slot: 'RA',
+    // the component under a dragged part, and the one sliding into place
+    hot: null,
+    snap: null,
     solo: false,
+    bare: false,
     sel: null,
     m: null,
     gun: null,
     comps: [],
     dirty: true,
+    slide: null,
+    axis: V(0, 0, 0),
     cy: 7,
     pts: new Map(),
     last: 0,
   };
-{
-  const sk = new T.Mesh(sky.geometry, sky.material);
-  sk.frustumCulled = false;
-  sk.renderOrder = -1;
-  bay.add(sk);
-  B.sky = sk;
-  const fl = mesh(
-    new T.CircleGeometry(900, 48).rotateX(-Math.PI / 2),
-    ink({ c: C('#9a9a9a'), lo: 0.05, hi: 0.1, ink: 0, id: 0.02 }),
-    [0, -0.05, 0],
-    0,
-    null,
-    bay,
-  );
-  const ring = surf(90, 5, (i, j) => {
-    const a = i * 5.9 + 0.4,
-      w = 1.5 * Math.sin(Math.pow(1 - i, 0.8) * 2.9) + 0.35,
-      r = 1 + (j - 0.5) * w * 0.1;
-    return V(Math.cos(a) * r, 0, Math.sin(a) * r);
-  });
-  B.ring = mesh(ring, ink({ mode: 5, c: C('#b9b9b9'), ink: 0, two: 1, soft: 1 }), [0, 0.06, 0], 0, null, bay);
-}
+bay.add(hall);
 const lit = FL('#e8799c', 0.98, 0.75, 1, 0.12);
 const FACT = {
   // component -> [name, note]
-  cockpit: ['Cockpit', 'You sit here, behind armoured glass. It shares the core’s armour.'],
+  cockpit: [
+    'Head',
+    'You sit here, behind armoured glass. Sights, scanners and aiming computers go here, and are lost with it.',
+  ],
   seat: ['Pilot’s seat', 'Four-point harness, one worried pilot.'],
-  reactor: ['Reactor', 'Powers everything. If the core armour goes, so does this, and the fight is over.'],
-  core: ['Core armour', 'The plating around the reactor. When it reaches zero you’re out.'],
+  reactor: ['Engine', 'Powers everything. If the core armour goes, so does this, and the fight is over.'],
+  core: ['Core armour', 'The plating around the engine. When it reaches zero you’re out.'],
   LT: ['Left torso', 'Holds the left shoulder mount. Lose it and the left arm goes too.'],
   RT: ['Right torso', 'Anchors the right arm. Lose it and that arm goes too.'],
   LA: ['Left arm', 'Carries your right-click weapon. It can be shot clean off.'],
@@ -86,6 +81,15 @@ const FACT = {
   fins: ['Fins', 'Shed heat, and look fast.'],
   stacks: ['Exhaust stacks', 'Extra cooling. The Bunyip loses heat a third faster than the others.'],
   aerial: ['Radio aerial', 'Harbour Control’s line to you.'],
+  ears: ['Ears', 'Aerials in disguise. They don’t hear a thing.'],
+  snout: ['Nose', 'Always first round the corner.'],
+  spots: ['Spots', 'Hand painted, by someone with time to spare.'],
+  bill: ['Bill', 'All show. Nothing in it but wind.'],
+  crest: ['Brow', 'Keeps the sun and the splinters off the glass.'],
+  blade: ['Dozer blade', 'For looking unstoppable. The doors of the bay know all about it.'],
+  rump: ['Rump armour', 'Solid plate. The real animal squashes its enemies with this.'],
+  scutes: ['Back scales', 'Rows of steel plates, because a smooth crocodile frightens nobody.'],
+  jaw: ['Jaws', 'They don’t open. Nobody has ever come close enough to check.'],
   grille: ['Jaw armour', 'Slab plating, a grille and two tusks. Mostly for effect.'],
 };
 const NOTE = {
@@ -137,11 +141,6 @@ const NOTE = {
   'Beam lens': 'Nearly three shots a second, when it has something to shoot at.',
   Radar: 'Sees missiles about 150 metres out.',
 };
-const spec = w => {
-  const D = WP[w],
-    hit = D.dmg * (D.cnt || 1);
-  return { hit, dps: hit / D.cd, hps: D.heat / D.cd, cd: D.cd, heat: D.heat, rng: RNG[w] };
-};
 const nf = v => (v < 10 ? String(+v.toFixed(v < 2 ? 2 : 1)) : String(Math.round(v)));
 const EX = (o, x, y, z) => {
     if (!o) return;
@@ -159,6 +158,8 @@ const dress = m => {
   for (const o of m.hip.children)
     if (o.isMesh) {
       TAG(o, 'hips');
+      // it stays put, but its place has to be known
+      EX(o, 0, 0, 0);
     }
   EX(m.torso, 0, 1.7, 0);
   for (const l of m.legs) {
@@ -178,6 +179,10 @@ const dress = m => {
   EX(roof, 0, 5.6, -3);
   TAG(aer, 'aerial');
   EX(aer, 0, 5.6, 1.6);
+  TAG(m.headg, 'cockpit');
+  EX(m.headg, 0, 6.6, -3.4);
+  TAG(m.backg, 'core');
+  EX(m.backg, 0, 2, 5);
   if (k === 'wagtail') {
     xs.slice(0, 3).forEach((o, i) => {
       TAG(o, 'tail');
@@ -255,6 +260,14 @@ const dress = m => {
       'reactor',
     );
   }
+  // the engine is as big as the one that's fitted
+  const big = 0.55 + 0.11 * m.engine.slots;
+  for (const o of T1.children)
+    if (o.userData.comp === 'reactor') {
+      o.visible = m.engine.power > 0;
+      o.scale.setScalar(big);
+      o.position.set(o.position.x * big, 1.7 + (o.position.y - 1.7) * big, 0.2 + (o.position.z - 0.2) * big);
+    }
   const sz = glass.position.z + 0.35;
   for (const [g, y, z] of [
     [tg(0.62, 0.16, 0.6), 2.45, 0],
@@ -283,7 +296,64 @@ const spread = (root, t, solo) =>
   root.traverse(o => {
     const u = o.userData;
     if (u.ex) o.position.copy(u.bp).addScaledVector(u.ex, t * (u.part && !solo ? 0.42 : 1));
+    if (u.fx) o.position.addScaledVector(u.fx, 1 - t);
   });
+// in one piece, the limbs and shoulders stand a little apart, so that each is behind its own card
+// `room` is how tall the cards make it
+const open = (m, room) => {
+  m.root.position.x = m.root.rotation.y = 0;
+  m.root.traverse(o => {
+    const u = o.userData;
+    if (u.bp) o.position.copy(u.bp);
+    delete u.fx;
+  });
+  // on its own, a mech stands as it was built
+  if (room < 0) {
+    m.root.updateMatrixWorld(true);
+    B.tall = B.own = new T.Box3().setFromObject(m.root).max.y;
+    B.room = room;
+    return;
+  }
+  const boxOf = (g, s) => {
+      const b = new T.Box3();
+      m.root.updateMatrixWorld(true);
+      g.traverse(o => o.isMesh && compOf(o) === s && b.union(new T.Box3().setFromObject(o)));
+      return b;
+    },
+    foot = boxOf(m.root, 'LL').min.y,
+    // a little taller than it is, to make room between the sections
+    own = (boxOf(m.root, 'core').max.y - foot) * 1.1,
+    tall = room || own,
+    apart = (g, s, side, up) => {
+      const c = boxOf(g, s === 'CT' ? 'core' : s).getCenter(V(0, 0, 0)),
+        [x, y] = spot(s);
+      g.userData.fx = V(side ? x * tall - c.x : 0, up ? foot + y * tall - c.y : 0, 0).divideScalar(m.K.sc);
+      g.position.add(g.userData.fx);
+    };
+  // the torso first, because the shoulders and arms ride on it
+  apart(m.torso, 'CT', false, true);
+  // the head is several things on the torso, lifted together
+  const lift = foot + spot('HD')[1] * tall - boxOf(m.torso, 'cockpit').getCenter(V(0, 0, 0)).y;
+  for (const o of m.torso.children)
+    if (['cockpit', 'seat', 'aerial'].includes(o.userData.comp)) {
+      o.userData.fx = V(0, lift / m.K.sc, 0);
+      o.position.add(o.userData.fx);
+    }
+  // and the hips, if they'd stick out from under their card
+  const drop = foot + spot('HP')[1] * tall - boxOf(m.hip, 'hips').getCenter(V(0, 0, 0)).y,
+    far = Math.sign(drop) * Math.max(0, Math.abs(drop) - tall * 0.04);
+  for (const o of m.hip.children)
+    if (o.userData.comp === 'hips') {
+      o.userData.fx = V(0, far / m.K.sc, 0);
+      o.position.add(o.userData.fx);
+    }
+  for (const q of ['LA', 'RA']) apart(m.arms[q].g, q, true, true);
+  for (const l of m.legs) apart(l.h, l.key, true, false);
+  apart(m.side[-1], 'LT', true, true);
+  apart(m.side[1], 'RT', true, true);
+  B.tall = own;
+  B.room = tall;
+};
 const junk = o => {
   if (o) {
     bay.remove(o);
@@ -295,7 +365,17 @@ const nameOf = c =>
 const buildBay = () => {
   const k = HG.kind,
     lo = HG.lo[k];
-  junk(B.root);
+  if (B.slot !== 'CM' && !KIND[k].slots.includes(B.slot)) B.slot = 'RA';
+  B.snap = null;
+  // changing mech: the old one rides out along the rails as the new one rides in
+  if (B.slide?.fresh && B.m && !B.solo) {
+    B.slide.old = B.root;
+    B.slide.fresh = false;
+  } else {
+    if (B.slide) junk(B.slide.old);
+    B.slide = null;
+    junk(B.root);
+  }
   if (B.m) {
     bay.remove(B.m.disc);
     B.m = null;
@@ -305,7 +385,7 @@ const buildBay = () => {
     const w = lo[B.slot],
       g = new T.Group(),
       q = new T.Group(),
-      a = k === 'wagtail' ? mats.mineL : k === 'bunyip' ? mats.mineD : mats.mine;
+      a = paint(k);
     g.add(q);
     const sh = B.slot[1] === 'T';
     if (B.slot === 'CM') counterOn(q, w || 'none', a, true);
@@ -322,21 +402,21 @@ const buildBay = () => {
     g.position.y = 16;
     B.root = g;
   } else {
-    const m = mk(k, lo, true, HG.ar[k]);
+    const m = mk(k, lo, true, HG.ar[k], inside(k));
     scene.remove(m.root, m.disc);
     bay.add(m.root, m.disc);
     m.p.set(0, 0, 0);
     m.g = 0;
     m.yaw = m.ty = 0;
     pose(m, 0);
-    m.disc.position.y = 0.1;
+    m.disc.position.y = 0.2;
     dress(m);
     bake(m.root);
+    open(m, B.bare ? -1 : B.room > 0 && k === B.kind ? B.room : 0);
+    B.kind = k;
     B.m = m;
     B.root = m.root;
   }
-  B.ring.visible = !B.solo;
-  B.ring.scale.set(B.solo ? 7 : 8.5 * KIND[k].sc, 1, B.solo ? 7 : 8.5 * KIND[k].sc);
   B.dirty = true;
   paintInfo();
 };
@@ -344,24 +424,27 @@ const pickComp = c => {
   B.sel = B.sel === c ? null : c;
   if (B.sel && !B.solo && /^w[LRC]/.test(B.sel)) {
     B.slot = B.sel.slice(1);
-    paintRack();
-    seek();
   }
   B.dirty = true;
+  paintFit();
   paintInfo();
 };
-const paintInfo = () => {
+// what's selected, or a part from the bin or a card
+const paintInfo = it => {
   const c = B.sel,
     K = KIND[HG.kind],
     e = $('info2');
   let h = '',
     n = '',
     d = '';
-  if (!c) {
+  if (it) {
+    n = partName(it);
+    d = about(it);
+  } else if (!c) {
     n = B.solo ? inMount(HG.kind, B.slot).n : K.name;
     d = B.solo
       ? 'Pull it apart, then pick a part to see what it does.'
-      : 'Drag to turn it. Explode it, then pick a part to see what it does.';
+      : 'Drag the mech to turn it. Explode it to see what’s inside.';
   } else if (B.solo) {
     n = c;
     d = c === 'Forearm mount' ? 'Bolts the weapon to the arm.' : NOTE[c] || '';
@@ -371,8 +454,9 @@ const paintInfo = () => {
     d = `${SLOT[c.slice(1)]}. ${w.d}`;
   } else {
     [n, d] = FACT[c];
-    const s = ['core', 'cockpit', 'reactor'].includes(c) ? 'CT' : c;
+    const s = c === 'cockpit' ? 'HD' : c === 'core' ? 'CT' : c;
     if (SEC.includes(s)) h = `${Math.round(plate(HG.kind, s))} armour`;
+    if (c === 'reactor') [n, h] = [ENGINE[HG.eng[HG.kind]].n, `${ENGINE[HG.eng[HG.kind]].power} power`];
     if (c === 'jets') h = `${nf(K.burn)} s of thrust, ${nf(1 / (K.re || USUAL.re))} s to refill`;
     if (c === 'gyro' || c === 'hips')
       h = `Torso turns ${Math.round((K.tors || USUAL.tors) * (1 + HG.ac[HG.kind].turn * ACTUATOR.turn) * 57.3)}° a second`;
@@ -389,195 +473,80 @@ const paintInfo = () => {
   const p = document.createElement('p');
   p.textContent = d;
   e.append(p);
-};
-const tonnes = v => `${v < -0.04 ? '−' : v > 0.04 ? '+' : ''}${Math.abs(+v.toFixed(1))} t`;
-// one row for each section, with thinner and thicker either side of its armour
-const AREA = {
-  CT: 'Core',
-  LT: 'Left torso',
-  RT: 'Right torso',
-  LA: 'Left arm',
-  RA: 'Right arm',
-  LL: 'Left leg',
-  RL: 'Right leg',
-};
-const paintArmour = () => {
-  const k = HG.kind;
-  $('rack').innerHTML =
-    SEC.map(s => {
-      const v = HG.ar[k][s],
-        pips = Array.from(
-          { length: PLATE.max * 2 + 1 },
-          (_, i) => `<u class="${i <= v + PLATE.max ? 'on' : ''}"></u>`,
-        );
-      return `<div class="ar" data-s="${s}"><span>${AREA[s]}</span><em>${Math.round(plate(k, s))}</em><button data-d="-1" aria-label="Thinner ${AREA[s].toLowerCase()} armour" ${v <= -PLATE.max ? 'disabled' : ''}>−</button><div aria-hidden="true">${pips.join('')}</div><button data-d="1" aria-label="Thicker ${AREA[s].toLowerCase()} armour" ${v >= PLATE.max ? 'disabled' : ''}>+</button><small>${tonnes(plating(k, s))}</small></div>`;
-    }).join('') +
-    '<p class="arn">Thinner armour saves weight for weapons or speed. Thicker armour costs it.</p>';
-  for (const b of $('rack').querySelectorAll('button'))
-    b.onclick = () => {
-      const s = b.parentNode.dataset.s,
-        d = +b.dataset.d,
-        top = $('rack').scrollTop;
-      HG.ar[k][s] = clamp(HG.ar[k][s] + d, -PLATE.max, PLATE.max);
-      saveH();
-      setMech();
-      paintHangar();
-      // show which part of the machine this is
-      B.sel = s === 'CT' ? 'core' : s;
-      B.dirty = true;
-      paintInfo();
-      $('rack').scrollTop = top;
-      const same = $('rack').querySelector(`[data-s=${s}] [data-d="${d}"]`);
-      (same.disabled ? $('rack').querySelector(`[data-s=${s}] button:enabled`) : same).focus({
-        preventScroll: true,
-      });
-    };
-};
-// the same rows for actuators: the name, the part of the machine to show, and what a step does
-const MOTOR = {
-  spd: ['Speed', 'LL'],
-  acc: ['Pick-up', 'hips'],
-  turn: ['Agility', 'gyro'],
-};
-const paintMotors = () => {
-  const k = HG.kind;
-  $('rack').innerHTML =
-    Object.entries(MOTOR)
-      .map(([a, [n]]) => {
-        const v = HG.ac[k][a],
-          low = n.toLowerCase(),
-          pips = Array.from({ length: ACTUATOR.max + 1 }, (_, i) => `<u class="${i <= v ? 'on' : ''}"></u>`);
-        return `<div class="ar" data-s="${a}"><span>${n}</span><em>+${Math.round(v * ACTUATOR[a] * 100)}%</em><button data-d="-1" aria-label="Less ${low}" ${v <= 0 ? 'disabled' : ''}>−</button><div aria-hidden="true">${pips.join('')}</div><button data-d="1" aria-label="More ${low}" ${v >= ACTUATOR.max ? 'disabled' : ''}>+</button><small>${tonnes(motor(k, a))}</small></div>`;
-      })
-      .join('') +
-    '<p class="arn">Stronger motors in the legs and hips. Pick-up is how fast you get going. Agility turns the legs and the torso faster. Heavier mechs need heavier motors.</p>';
-  for (const b of $('rack').querySelectorAll('button'))
-    b.onclick = () => {
-      const a = b.parentNode.dataset.s,
-        d = +b.dataset.d;
-      HG.ac[k][a] = clamp(HG.ac[k][a] + d, 0, ACTUATOR.max);
-      saveH();
-      setMech();
-      paintHangar();
-      B.sel = MOTOR[a][1];
-      B.dirty = true;
-      paintInfo();
-      const same = $('rack').querySelector(`[data-s=${a}] [data-d="${d}"]`);
-      (same.disabled ? $('rack').querySelector(`[data-s=${a}] button:enabled`) : same).focus({
-        preventScroll: true,
-      });
-    };
-};
-// armour and actuators have no single part to look at
-const noPart = s => s === 'AR' || s === 'AC';
-const paintRack = () => {
-  const k = HG.kind,
-    lo = HG.lo[k],
-    K = KIND[k];
-  if (![...K.slots, 'CM', 'AR', 'AC'].includes(B.slot)) B.slot = 'RA';
-  const change = SEC.reduce((a, s) => a + plating(k, s), 0),
-    motors = Object.keys(MOTOR).reduce((n, a) => n + motor(k, a), 0);
-  $('slots').innerHTML = [
-    ...K.slots.map(s => [s, SLOT[s], WP[lo[s]].n]),
-    ['CM', SLOT.CM, inMount(k, 'CM').n],
-    ['AR', 'Armour', SEC.some(s => HG.ar[k][s]) ? tonnes(change) : 'Standard'],
-    ['AC', 'Actuators', motors ? tonnes(motors) : 'Standard'],
-  ]
-    .map(
-      ([s, n, w]) => `<button data-sl="${s}" aria-pressed="${s === B.slot}">${n}<small>${w}</small></button>`,
-    )
-    .join('');
-  for (const b of $('slots').children)
-    b.onclick = () => {
-      B.slot = b.dataset.sl;
-      if (noPart(B.slot) && B.solo) view2(false);
-      else if (B.solo) buildBay();
-      else {
-        B.sel = 'w' + B.slot;
-        if (noPart(B.slot) || !inMount(k, B.slot).t) B.sel = null;
-        B.dirty = true;
-        paintInfo();
-      }
-      paintRack();
-      seek();
-    };
-  if (B.slot === 'AR') return paintArmour();
-  if (B.slot === 'AC') return paintMotors();
-  $('rack').innerHTML = fits2(B.slot)
-    .map(w => {
-      const D = (B.slot === 'CM' ? CM : WP)[w],
-        on = (lo[B.slot] || 'none') === w;
-      if (B.slot === 'CM')
-        return `<button data-w="${w}" aria-pressed="${on}"><span>${D.n}</span><em>${D.t} t</em><p>${D.d}</p></button>`;
-      if (w === 'none')
-        return `<button data-w="none" aria-pressed="${on}"><span>Empty</span><em>0 t</em></button>`;
-      const s = spec(w),
-        bar = (n, v, f, p) =>
-          `<i>${n}<b>${v}</b><u><s class="${p ? 'p' : ''}" style="transform:scaleX(${clamp(f, 0.03, 1)})"></s></u></i>`;
-      return `<button data-w="${w}" aria-pressed="${on}"><span>${D.n}</span><em>${D.t} t</em><div>${bar('Damage a shot', nf(s.hit), s.hit / 120)}${bar('Damage a second', nf(s.dps), s.dps / 68)}${bar('Range', s.rng[1], s.rng[0] / 1500)}${bar('Reload', nf(s.cd) + ' s', s.cd / 8)}${bar('Heat a shot', nf(s.heat), s.heat / 24, 1)}${bar('Heat a second', nf(s.hps), s.hps / 8, 1)}</div></button>`;
-    })
-    .join('');
-  for (const b of $('rack').children)
-    b.onclick = () => {
-      const top = $('rack').scrollTop,
-        w = b.dataset.w;
-      HG.lo[k][B.slot] = w;
-      saveH();
-      setMech();
-      paintHangar();
-      buildBay();
-      if (!B.solo && w !== 'none') {
-        B.sel = 'w' + B.slot;
-        B.dirty = true;
-        paintInfo();
-      }
-      $('rack').scrollTop = top;
-      $('rack').querySelector(`[data-w=${w}]`).focus({ preventScroll: true });
-    };
-};
-const seek = () => {
-  const r = $('rack'),
-    e = r.querySelector('[aria-pressed=true]');
-  if (e) r.scrollTop = e.offsetTop - r.offsetTop - r.clientHeight / 2 + e.offsetHeight / 2;
+  if (it) e.insertAdjacentHTML('beforeend', bars(it));
 };
 const view2 = s => {
-  if (s && noPart(B.slot)) {
-    B.slot = 'RA';
-    paintRack();
-  }
   B.solo = s;
+  bare(false);
   $('vm').setAttribute('aria-pressed', !s);
   $('vw').setAttribute('aria-pressed', s);
   buildBay();
 };
+// the mech by itself: no cards, no panels
+const bare = v => {
+  if (v === B.bare) return;
+  B.bare = v;
+  B.yaw = 0;
+  B.dirty = true;
+  $('bay').classList.toggle('bare', v);
+  $('vb').textContent = v ? 'Show load-out' : 'Hide load-out';
+  $('vb').setAttribute('aria-pressed', v);
+  if (v) {
+    release();
+    B.spin = !mdev;
+    B.pitch = 0.04;
+    if (B.solo) view2(false);
+  }
+};
 const setX = v => {
   B.want = clamp(v, 0, 1);
+  if (B.want > 0.5 && H.it) {
+    release();
+    resting();
+  }
   $('xs').value = B.want * 100;
   $('xb').textContent = B.want > 0.5 ? 'Put it together' : 'Explode';
 };
+// the next mech along, or the one before
+const swapMech = d => {
+  if (B.slide) return;
+  const to = MINE[(MINE.indexOf(HG.kind) + d + MINE.length) % MINE.length];
+  document.querySelector(`[data-mech=${to}]`).click();
+};
 const openBay = () => {
   S.mode = 'bay';
+  sound();
+  roomTone(true);
   hush();
   letGo();
   drop();
   for (const i of ['start', 'end', 'hud', 'kana', 'cred', 'keys']) $(i).hidden = true;
   $('bay').hidden = false;
+  bare(false);
   B.t = 0;
   B.sel = null;
   B.zoom = 1;
-  B.yaw = 0.75;
-  B.pitch = 0.1;
+  B.yaw = 0;
+  B.pitch = 0.04;
+  // it stands still while the cards are out, and turns when it's exploded or a weapon is on show
   B.spin = !mdev;
+  B.hot = null;
+  B.flip = false;
+  release();
+  resting();
   setX(0);
   B.solo = false;
   $('vm').setAttribute('aria-pressed', true);
   $('vw').setAttribute('aria-pressed', false);
   paintHangar();
   buildBay();
-  seek();
   $('bback').focus({ preventScroll: true });
 };
 const closeBay = () => {
+  roomTone(false);
+  if (B.slide) junk(B.slide.old);
+  B.slide = null;
+  release();
   $('bay').hidden = true;
   cam.clearViewOffset();
   junk(B.root);
@@ -591,14 +560,21 @@ const closeBay = () => {
 const relabel = () => {
   B.dirty = false;
   spread(B.root, B.t, B.solo);
+  if (B.snap)
+    B.root.traverse(o => {
+      const u = o.userData;
+      if (u.ex && u.comp === B.snap.c) o.position.addScaledVector(u.ex, B.snap.t ** 2 * 0.6);
+    });
   if (B.m) B.m.root.position.y = 0;
+  // measured facing front, then turned with the turntable each frame
+  B.root.position.x = B.root.rotation.y = 0;
   B.root.updateMatrixWorld(true);
   const map = new Map();
   B.root.traverse(o => {
     if (!o.isMesh) return;
     const c = B.solo ? o.userData.part : compOf(o);
     o.userData.cp = c;
-    o.material = c && c === B.sel ? lit : o.userData.mat;
+    o.material = c && (c === B.sel || c === B.hot) ? lit : o.userData.mat;
     if (!c) return;
     const b = new T.Box3().setFromObject(o);
     map.has(c) ? map.get(c).union(b) : map.set(c, b);
@@ -621,49 +597,85 @@ const relabel = () => {
     L.append(b);
     q.b = b;
     q.l = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    if (q.c === B.sel) q.l.setAttribute('class', 'on');
+    if (q.c === B.sel || q.c === B.hot) q.l.setAttribute('class', 'on');
     $('leads').append(q.l);
   }
 };
 const bayStep = dt => {
-  if (B.spin && !B.drag) B.yaw += dt * 0.22;
+  const fit = !B.solo && B.want <= 0.5;
+  if (B.spin && !B.drag && (!fit || B.bare)) B.yaw += dt * 0.22;
+  if (B.snap) {
+    B.snap.t -= dt * (mdev ? 99 : 3);
+    if (B.snap.t <= 0) B.snap = null;
+    B.dirty = true;
+  }
   const d = B.want - B.t;
   if (Math.abs(d) > 0.002) {
     B.t += d * (mdev ? 1 : 1 - Math.exp(-dt * 6));
     if (Math.abs(B.want - B.t) < 0.004) B.t = B.want;
     B.dirty = true;
   }
-  if (B.dirty) relabel();
+  if (B.slide) {
+    B.slide.t += dt / (mdev ? 0.01 : 1.25);
+    if (B.slide.t >= 1) {
+      junk(B.slide.old);
+      B.slide = null;
+    }
+  }
   const w = innerWidth,
     h = innerHeight,
-    nar = w < 900,
+    nar = w < 1024,
     r = $('stage').getBoundingClientRect(),
+    full = figure(r).h,
     tn = Math.tan(cam.fov * 0.00873),
     th = ((tn * r.width) / h) * (B.t > 0.3 ? (B.solo ? 0.64 : nar ? 0.86 : 0.8) : 0.92),
-    tv = ((tn * r.height) / h) * 0.92,
-    D = (Math.max(B.ry / tv, (B.rx * 0.86) / th) + B.rx * 0.35) * B.zoom;
+    tv = ((tn * r.height) / h) * 0.92;
+  // the sections stand as far apart as the cards over them
+  if (fit && B.m) {
+    const room = B.bare ? -1 : (figure(r, (B.room < 0 ? B.own : B.tall) / HALL).h / full) * HALL;
+    if (Math.abs(room - B.room) > 0.05) {
+      open(B.m, room);
+      B.dirty = true;
+    }
+  }
+  if (B.dirty) relabel();
+  B.root.rotation.y = B.yaw;
+  if (B.slide) {
+    // slow to start and slow to stop, like anything that weighs ninety tonnes
+    const k = sm(0, 1, B.slide.t);
+    B.root.position.x = B.slide.dir * -46 * (1 - k);
+    if (B.slide.old) B.slide.old.position.x = B.slide.dir * 46 * k;
+  }
+  if (B.m) B.m.disc.position.x = B.root.position.x;
+  B.root.updateMatrixWorld(true);
+  workshop(dt, game.time, {
+    yaw: B.yaw,
+    height: B.solo ? 10 : B.room < 0 ? B.tall : B.room,
+    moving: !!B.slide || !fit,
+  });
+  // the same view of the room for every mech, so that you can compare them
+  const D =
+    (fit ? (HALL * h) / (2 * tn * full * 0.96) + 3 : Math.max(B.ry / tv, (B.rx * 0.86) / th) + B.rx * 0.35) *
+    B.zoom;
   B.cx ??= V(0, 0, 0);
-  B.cx.lerp(B.cxz, 1 - Math.exp(-dt * 8));
-  B.cs = lerp(B.cs ?? B.cy, B.cy, 1 - Math.exp(-dt * 8));
+  B.cx.lerp(fit ? B.axis : B.cxz, 1 - Math.exp(-dt * 8));
+  const cy = fit ? HALL / 2 : B.cy;
+  B.cs = lerp(B.cs ?? cy, cy, 1 - Math.exp(-dt * 8));
   B.ds = lerp(B.ds ?? D, D, 1 - Math.exp(-dt * 8));
-  cam.position.set(
-    B.cx.x + Math.sin(B.yaw) * Math.cos(B.pitch) * B.ds,
-    Math.max(0.8, B.cs + Math.sin(B.pitch) * B.ds),
-    B.cx.z - Math.cos(B.yaw) * Math.cos(B.pitch) * B.ds,
-  );
+  // the turntable turns the mech, and the camera only climbs
+  cam.position.set(B.cx.x, Math.max(0.8, B.cs + Math.sin(B.pitch) * B.ds), B.cx.z - Math.cos(B.pitch) * B.ds);
   cam.up.set(0, 1, 0);
   cam.lookAt(B.cx.x, B.cs, B.cx.z);
   cam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h);
   cam.updateMatrixWorld();
-  B.sky.position.copy(cam.position);
-  // labels
-  const show = B.t > 0.3,
+  // labels, or the cards while it's in one piece
+  const show = B.t > 0.3 && !fit,
     cols = [[], []];
   for (const q of B.comps) {
-    const v = tmp.copy(q.p).project(cam);
+    const v = tmp.copy(q.p).applyAxisAngle(cam.up, B.yaw).project(cam);
     q.x = (v.x * 0.5 + 0.5) * w;
     q.y = (-v.y * 0.5 + 0.5) * h;
-    const on = show || q.c === B.sel;
+    const on = show || (B.solo && q.c === B.sel);
     q.b.hidden = !on;
     q.l.style.display = on ? '' : 'none';
     if (on) cols[q.x > r.left + r.width / 2 ? 1 : 0].push(q);
@@ -697,11 +709,19 @@ const bayStep = dt => {
       q.l.setAttribute('d', `M${lx} ${q.ly}L${lerp(lx, q.x, 0.35)} ${q.ly}L${q.x} ${q.y}`);
     }
   });
+  placeCards(r, fit && !B.bare);
 };
 /* turning, zooming, tapping */
 const bcv = $('c'),
   bray = new T.Raycaster(),
   np = new T.Vector2();
+// the mech can be turned by its cards too, anywhere that isn't a part
+$('cards').addEventListener('pointerdown', e => {
+  const card = e.target.closest('.sec');
+  if (!card || e.target.closest('.it')) return;
+  B.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  B.drag = { m: 0, card };
+});
 bcv.addEventListener('pointerdown', e => {
   if (S.mode !== 'bay') return;
   B.pts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -711,7 +731,7 @@ bcv.addEventListener('pointerdown', e => {
     bcv.setPointerCapture(e.pointerId);
   } catch {}
 });
-bcv.addEventListener('pointermove', e => {
+addEventListener('pointermove', e => {
   if (S.mode !== 'bay' || !B.pts.has(e.pointerId)) return;
   const o = B.pts.get(e.pointerId);
   if (B.pts.size === 2) {
@@ -729,14 +749,17 @@ bcv.addEventListener('pointermove', e => {
   B.pts.set(e.pointerId, [e.clientX, e.clientY]);
   B.drag.m += Math.abs(dx) + Math.abs(dy);
   B.yaw += dx * 0.009;
-  B.pitch = clamp(B.pitch + dy * 0.006, -0.25, 1.35);
+  B.pitch = clamp(B.pitch + dy * 0.006, -0.2, 0.75);
 });
 for (const n of ['pointerup', 'pointercancel'])
   addEventListener(n, e => {
     if (!B.pts.delete(e.pointerId) || S.mode !== 'bay') return;
     const d = B.drag;
     if (!B.pts.size) B.drag = null;
-    if (n === 'pointerup' && d && d.m < 7) {
+    if (d?.card) {
+      // a short press is a click on the card
+      if (d.m >= 7) noClick();
+    } else if (n === 'pointerup' && d && d.m < 7) {
       const w = innerWidth,
         h = innerHeight;
       np.set((e.clientX / w) * 2 - 1, 1 - (e.clientY / h) * 2);
@@ -744,30 +767,35 @@ for (const n of ['pointerup', 'pointercancel'])
       bray.setFromCamera(np, cam);
       const hit = bray.intersectObject(B.root, true)[0];
       const c = hit && hit.object.userData.cp;
-      if (c) pickComp(c);
+      if (H.it) c && put(secOf(c));
+      else if (c) pickComp(c);
       else if (B.sel) pickComp(B.sel);
     }
   });
-bcv.addEventListener(
-  'wheel',
-  e => {
-    if (S.mode !== 'bay') return;
-    e.preventDefault();
-    B.zoom = clamp(B.zoom * Math.exp(e.deltaY * 0.0011), 0.35, 1.7);
-  },
-  { passive: false },
-);
+for (const n of ['c', 'cards'])
+  $(n).addEventListener(
+    'wheel',
+    e => {
+      if (S.mode !== 'bay') return;
+      e.preventDefault();
+      B.zoom = clamp(B.zoom * Math.exp(e.deltaY * 0.0011), 0.35, 1.7);
+    },
+    { passive: false },
+  );
 addEventListener('keydown', e => {
-  if (S.mode !== 'bay' || e.target.tagName === 'INPUT') return;
+  if (S.mode !== 'bay' || e.target.tagName === 'INPUT' || fitKey(e)) return;
   const k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[
     e.code
   ];
-  if (k && !e.target.closest?.('#rack,#bl')) {
+  if (k && !e.target.closest?.('#bin,#bl')) {
     e.preventDefault();
     B.spin = false;
     B.yaw += k[0];
-    B.pitch = clamp(B.pitch + k[1], -0.25, 1.35);
+    B.pitch = clamp(B.pitch + k[1], -0.2, 0.75);
   }
+  if (e.code === 'KeyA') swapMech(-1);
+  if (e.code === 'KeyD') swapMech(1);
+  if (e.code === 'KeyV') $('vb').click();
   if (e.code === 'KeyX') setX(B.want > 0.5 ? 0 : 1);
   if (e.code === 'Escape') closeBay();
 });
@@ -775,6 +803,9 @@ $('xs').oninput = () => setX($('xs').value / 100);
 $('xb').onclick = () => setX(B.want > 0.5 ? 0 : 1);
 $('vm').onclick = () => view2(false);
 $('vw').onclick = () => view2(true);
+$('vb').onclick = () => bare(!B.bare);
+$('prevm').onclick = () => swapMech(-1);
+$('nextm').onclick = () => swapMech(1);
 $('fit').onclick = openBay;
 $('bback').onclick = closeBay;
 $('bgo').onclick = () => {
@@ -782,4 +813,4 @@ $('bgo').onclick = () => {
   $('go').click();
 };
 
-export { B, bay, bayStep, buildBay, closeBay, openBay, paintRack, pickComp, setX, view2 };
+export { B, bay, bayStep, buildBay, closeBay, openBay, paintInfo, pickComp, setX, view2 };

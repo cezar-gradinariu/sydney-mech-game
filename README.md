@@ -19,29 +19,32 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 
 ## Where things are
 
-| To change                                                                | Look in                                                                     |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Mech speed, armour, weight limits, weapon damage, heat, enemy aim, waves | `src/balance.js`                                                            |
-| How mechs look                                                           | `src/mechs.js`                                                              |
-| How weapons look and come apart                                          | `src/weapon-models.js`                                                      |
-| Firing, heat and missiles                                                | `src/weapons.js`                                                            |
-| Flares and anti-missile lasers                                           | `src/counter.js`                                                            |
-| Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                               |
-| Enemy behaviour                                                          | `src/enemies.js`                                                            |
-| The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                      |
-| Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                   |
-| The mech bay                                                             | `src/bay.js`, `src/hangar.js`                                               |
-| The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                       |
-| The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                   |
-| Trees: planting, falling, burning                                        | `src/trees.js`                                                              |
-| Weather, night, night vision and thermal sight                           | `src/weather.js`                                                            |
-| Who can see whom                                                         | `src/contacts.js`                                                           |
-| The start screen's choices                                               | `src/brief.js`                                                              |
-| The ink look                                                             | `src/ink.js`                                                                |
-| Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                       |
-| Music, effects, radio                                                    | `src/score.js` (the pieces), `src/music.js`, `src/sound.js`, `src/radio.js` |
-| Page layout and styles                                                   | `index.html`, `styles.css`                                                  |
-| Packing it all into one file                                             | `tools/build.mjs`                                                           |
+| To change                                                                | Look in                                                                                              |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Mech speed, armour, weight limits, weapon damage, heat, enemy aim, waves | `src/balance.js`                                                                                     |
+| How mechs look                                                           | `src/mechs.js`                                                                                       |
+| How weapons look and come apart                                          | `src/weapon-models.js`                                                                               |
+| Firing, heat and missiles                                                | `src/weapons.js`                                                                                     |
+| Flares and anti-missile lasers                                           | `src/counter.js`                                                                                     |
+| Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
+| Enemy behaviour                                                          | `src/enemies.js`                                                                                     |
+| The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                                               |
+| Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
+| The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
+| Shapes of the six later mechs                                            | `src/chassis.js`                                                                                     |
+| Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |
+| Engines, plating, heat sinks and other parts                             | `ENGINE`, `PLATING` and `MOD` in `src/balance.js`, `src/kit.js`                                      |
+| The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                                                |
+| The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
+| Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
+| Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
+| Who can see whom                                                         | `src/contacts.js`                                                                                    |
+| The start screen's choices                                               | `src/brief.js`                                                                                       |
+| The ink look                                                             | `src/ink.js`                                                                                         |
+| Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
+| Music, effects, radio                                                    | `src/score.js` (the pieces), `src/music.js`, `src/sound.js`, `src/radio.js`                          |
+| Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |
+| Packing it all into one file                                             | `tools/build.mjs`                                                                                    |
 
 `src/main.js` starts everything. `src/state.js` holds what is happening right now.
 
@@ -70,7 +73,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all three mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
+An autopilot plays all nine mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm run format` tidies the code.
 

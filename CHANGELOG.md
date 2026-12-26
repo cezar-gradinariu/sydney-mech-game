@@ -2,10 +2,26 @@
 
 ## Unreleased
 
+- Six more mechs, for nine in three classes: the Quokka (20 t), Quoll (40 t), Brolga (48 t), Wombat (65 t), Pelican (75 t) and Saltie (100 t). Each has its own shape, mounts and way of fighting, and Harbour Control knows them all by name
+- A new mech bay: a card lies over each section of the mech, together making the shape of its body, and weapons, actuators and countermeasures are dragged on, off and between them. Tapping works too, and so does the keyboard. Armour has plus and minus buttons
+- The bay is the hold of a huge transport ship, running back into the dark past other mechs asleep in their cradles. It has gantries, stairs, a crane, chains, a forklift, welding robots and a crew, under a low engine drone with now and then a sound from far off. It stays the same size, so a Bunyip fills it and a Wagtail doesn't
+- Every section of a mech has slots, and there is more to put in them: heat sinks, shock padding, quick loaders, jump boosters and a steady gyro
+- Six engines. Big ones are faster and livelier, but take more of the core, weigh more and run hot, so they need heat sinks. A mech's weight now counts everything in it: chassis, engine, armour, weapons and extras
+- Four kinds of special plating over the armour a chassis comes with, from foamed alloy (0.6 times the armour, a third of the weight) to laminate (1.5 times). It is fitted in the core, takes a slot or two in every section, and has no weight of its own: it makes the whole armour lighter or heavier. Take it out to go back to the chassis armour
+- Every section draws its slots as boxes, with each part as tall as the slots it takes and a figure or two for what it gives. Parts have their own drawings, and each group has its own colour. Rest on a part for half a second to read all about it
+- Drop a part on another of the same colour to replace it
+- Small buttons on the shoulders change the whole load-out: one goes round four ready-made layouts and then back to your own, one spreads spare weight over the armour, or takes armour off a mech that is too heavy, one takes all the armour off, and one takes everything out so you can build from scratch. Rest on one to read what it does
+- A mech with no engine can't be taken into a fight
+- The head is a section of its own, with armour, and room for long optics, an aiming computer or a ground scanner. Lose the head and you lose them
+- The list of parts is sorted into seven drawers. Pick a section of the mech to see only what fits it
+- "Hide load-out" (V) puts everything away and leaves the mech turning by itself
+- Four different bays: the ship's hold, a bunker under a mountain, a floating dock at night and the company's racks. Every time you change mech, the lights go down and come up in another one
+- Arrows (A and D) bring in the next mech along the rails
 - Trees have branches and ragged, fuller leaves, in the harbour's parks and streets too, where they now have trunks
 - Actuators in the mech bay: up to 36% more speed, twice the pick-up and 60% more agility, for extra weight
 - Enemies move a little faster, and reverse, swerve or leap when they are hit or held in your sights
-- Zoomed in, your aim wanders a little, more when you walk or jump
+- Your shots stray a little, more when you run or jump, and zoomed in the view wanders too. The brackets round the sight open to show how much. An aiming computer steadies you standing, a gyro on the move
+- Leaves hide mechs, both ways. You see less far than before, lose track of enemies sooner, and missiles take longer to lock. Long optics, a ground scanner and an aiming computer each win some of that back
 - Boulders take the colour of their country: rusty in the outback, mossy in the forest, grey in the mountains
 - Far fewer kangaroos and birds
 - Birds circle, cars drive, people walk and kangaroos graze until the first shot. Then the birds squawk and fly off, everyone else runs, and boats and ferries make for the far end of the harbour. Nobody comes back until the next game

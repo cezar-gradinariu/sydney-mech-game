@@ -1,7 +1,7 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note } from './state.js';
-import { GAP, LOCK, REPAIR, SWAY, USUAL, WAVES, WP } from './balance.js';
+import { AIM, GAP, LOCK, REPAIR, USUAL, WAVES, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { lifeStep } from './life.js';
@@ -16,6 +16,7 @@ import { counterStep } from './counter.js';
 import { struck } from './damage.js';
 import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
+import { leafy, lockTime, stray } from './kit.js';
 import { repair, startWave } from './waves.js';
 import { cock } from './cockpit.js';
 import { cur, drop, letGo, maxZoom } from './controls.js';
@@ -23,7 +24,7 @@ import { bayStep } from './bay.js';
 import { think } from './enemies.js';
 import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
-import { fireStep } from './trees.js';
+import { fireStep, veil } from './trees.js';
 import { contactStep, known } from './contacts.js';
 import { fortStep } from './fort.js';
 import { WANT, weather, weatherStep } from './weather.js';
@@ -35,13 +36,16 @@ const camP = V(0, 0, 0),
   AP = V(0, 0, 0);
 const hd = V(0, 0, 0);
 const aimDir = () => {
-  // zoomed in, the aim wanders a little, more on the move. Not for those who ask for less motion
+  // shots stray, more on the move. Zoomed in, it is mostly the view that wanders. Not for those who ask for less
+  // motion: their shots go on straying
   const m = game.me,
     z = mdev || S.mode !== 'play' ? 0 : clamp(cam.zoom - 1, 0, 1),
-    a = z * (m.air ? SWAY.air : lerp(SWAY.still, SWAY.walk, clamp(Math.abs(m.v) / m.K.spd, 0, 1))),
+    off = stray(m, Math.abs(m.v) / m.K.spd, m.air),
+    a = z * AIM.sway * off,
     t = game.time,
     y = aim.y + a * (Math.sin(t * 2.3) * 0.6 + Math.sin(t * 5.1 + 1) * 0.4),
     p = aim.p + a * (Math.sin(t * 2.9 + 2) * 0.55 + Math.sin(t * 6.3) * 0.35);
+  game.stray = off * lerp(1, AIM.zoomed, z);
   F.set(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
 };
 // only while fighting: the bay, the menu and the end screen always use the plain view
@@ -212,9 +216,11 @@ function step(dt) {
         S.losT = 0.2;
         tmp.copy(b.hs[0].w).sub(cam.position);
         const l = tmp.length();
-        S.los = cast(cam.position, tmp.normalize(), l - 3, true).t >= l - 3.1;
+        S.los =
+          cast(cam.position, tmp.normalize(), l - 3, true).t >= l - 3.1 &&
+          veil(cam.position, b.hs[0].w, leafy(game.me)) < leafy(game.me);
       }
-      S.lock = clamp(S.lock + (S.los ? dt / LOCK.time : -dt), 0, 1);
+      S.lock = clamp(S.lock + (S.los ? dt / lockTime(game.me) : -dt), 0, 1);
       if (o < 1 && S.lock >= 1) snd.lock();
     } else S.lock = Math.max(0, S.lock - dt * LOCK.fade);
     if (Math.abs(wrap(aim.y - game.me.ty)) < 0.4) {
@@ -230,7 +236,7 @@ function step(dt) {
           wait = true;
           continue;
         }
-        fireW(game.me, w, AP, S.tgt, 1, D.sp || 0, sl);
+        fireW(game.me, w, AP, S.tgt, 1, D.ty === 'missile' ? 0 : (D.sp || 0) + game.stray, sl);
         shot = true;
       }
       if (wait && !shot && game.noteTime <= 0) note('Hold the ring on a target to lock');

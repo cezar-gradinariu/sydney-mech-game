@@ -12,6 +12,8 @@ A three.js mech game set in Sydney Harbour and three wilder places. Plain JavaSc
   - amber: fire, explosions and flares
   - jacaranda violet: some of the blossom
   - very faint blue: water only
+  - in the mech bay only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
+  - on the bay's cards and parts only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
 - Don't add another colour without asking. The palette is at the top of `src/ink.js`.
 - Everything should read as Japanese wash ink. New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.

@@ -26,6 +26,12 @@ TAKES = 9  # tries per line; the clearest one is kept
 SAY = {
     "wagtail": "w ˈ æ ɡ t e ɪ l",
     "bunyip": "b ˈ ʌ n j ɪ p",
+    "quokka": "k w ˈ ɔ k ə",
+    "quoll": "k w ˈ ɔ l",
+    "brolga": "b ɹ ˈ ɔ l ɡ ə",
+    "wombat": "w ˈ ɔ m b æ t",
+    "pelican": "p ˈ ɛ l ɪ k ə n",
+    "saltie": "s ˈ ɔ l t i",
     "heid": "h ˈ i ː d",
     "doon": "d ˈ u ː n",
     "yersel": "j ɚ s ˈ ɛ l",
@@ -57,7 +63,7 @@ SAY = {
 SAME = {"heid": "head", "yer": "your", "yersel": "yourself", "cannae": "cannot", "oot": "out", "aboot": "about", "metres": "meters", "harbour": "harbor", "quay": "key"}
 NUMBERS = {"50": "fifty", "100": "one hundred", "150": "one hundred and fifty", "200": "two hundred", "250": "two hundred and fifty", "300": "three hundred", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five"}
 # Names and Scots words the listener never spells the same way twice
-IGNORE = {"doon", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "currawong", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "echidna", "echidnas", "wagtail", "bunyip", "lad", "and", "a"}
+IGNORE = {"doon", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "currawong", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "echidna", "echidnas", "wagtail", "bunyip", "quokka", "quoll", "brolga", "wombat", "pelican", "saltie", "lad", "and", "a"}
 
 RADIO = "highpass=f=210,tremolo=f=36:d=0.18,equalizer=f=1900:t=q:w=1:g=5,lowpass=f=3800,acompressor=threshold=-26dB:ratio=6:attack=3:release=90:makeup=5,volume=5dB,asoftclip=type=tanh:threshold=.62:oversample=4,lowpass=f=4300,loudnorm=I=-15:TP=-1.5"
 

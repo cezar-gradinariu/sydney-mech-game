@@ -8,9 +8,17 @@ A slow, heavy walking machine around Sydney Harbour, drawn in ink, where positio
 
 ## Mechs
 
-- **Wagtail** survives by moving. It loses any straight trade of fire.
-- **Currawong** is the all-rounder, and the one a new player starts with.
-- **Bunyip** wins by standing in the right place. It can't get out of trouble quickly.
+Yours come in three classes, three to each. No two should win the same way.
+
+- **Quokka** (20 t) has two small guns and is gone before they answer.
+- **Wagtail** (30 t) survives by moving. It loses any straight trade of fire.
+- **Quoll** (40 t) bites from close by with four small mounts, then slips away.
+- **Brolga** (48 t) stands tall, sees far and snipes. It loses a brawl.
+- **Currawong** (55 t) is the all-rounder, and the one a new player starts with.
+- **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
+- **Pelican** (75 t) fires racks of missiles from behind a hill.
+- **Bunyip** (90 t) wins by standing in the right place. It can't get out of trouble quickly.
+- **Saltie** (100 t) carries the most of everything and is the slowest.
 
 Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away and back off when crowded. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear.
 
@@ -23,7 +31,10 @@ The place reacts to the fight. Birds, traffic and people leave at the first shot
 
 ## Trade-offs
 
-- Every fit has a cost. Weight is shared by weapons, armour, actuators and countermeasures, and spare weight makes you faster.
+- Every fit has a cost. Weight and slots are shared by the engine, armour, weapons and extras, and spare weight makes you faster.
+- Speed costs heat. A bigger engine leaves less room for the sinks it needs, and standing still is the cheapest way to cool.
+- Every part must change what happens in a fight, by enough to notice. If one doesn't, the mech without it is too good.
+- No plating is best at everything: the strong is heavy or bulky, and the light is weak or bulky.
 - Strong weapons are hot, slow or short-ranged. None is best everywhere.
 - Long shots take patience: zoomed aim wanders, and enemies dodge once they notice you aiming.
 - Every threat has an answer the player can see: cover, distance, water, countermeasures.
