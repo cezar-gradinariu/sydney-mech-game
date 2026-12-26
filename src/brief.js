@@ -21,14 +21,23 @@ $('oplace').onchange = e => {
 /* ---------- mission, weather and time ---------- */
 const brief = () => {
   $('msg').textContent =
-    WANT.mission === 'fort'
-      ? 'Break into the fortress and destroy every defender, or step on their flag and carry it back to your landing zone.'
-      : MAP.city
-        ? 'Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.'
-        : 'Five waves of hostile mechs are closing in. You’re what stands in the way.';
+    WANT.mission === 'devil'
+      ? 'A fortress on six legs is coming for you. Its hull shrugs off most shots until you have broken its guns and legs away.'
+      : WANT.mission === 'fox'
+        ? 'A gunship is hunting you. Shoot out its weapons to change how it attacks, and its engines to bring it down.'
+        : WANT.mission === 'fort'
+          ? 'Break into the fortress and destroy every defender, or step on their flag and carry it back to your landing zone.'
+          : MAP.city
+            ? 'Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.'
+            : 'Five waves of hostile mechs are closing in. You’re what stands in the way.';
 };
 const LISTS = {
-  mission: { waves: 'Hold off five waves', fort: 'Take the fortress' },
+  mission: {
+    waves: 'Hold off five waves',
+    fort: 'Take the fortress',
+    devil: 'Hunt the Thorny Devil',
+    fox: 'Hunt the Flying Fox',
+  },
   weather: { ...Object.fromEntries(Object.entries(WEATHER).map(([k, w]) => [k, w.n])), random: 'Changing' },
   time: { day: 'Day', night: 'Night', random: 'Either' },
 };

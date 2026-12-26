@@ -48,7 +48,8 @@ const contactStep = dt => {
     if (look)
       m.seen =
         !dark &&
-        (clearTo(game.me, m, mySight()) || (feel > 0 && m.p.distanceTo(game.pos) < MOD.scanner.range));
+        (clearTo(game.me, m, mySight() * (m.boss ? 1.4 : 1)) ||
+          (feel > 0 && m.p.distanceTo(game.pos) < MOD.scanner.range));
     const was = m.track > 0;
     // what the squad sees, you know about too
     if (m.seen || mechs.some(o => o.ally && o.alive && o.ai.see && o.ai.foe === m))

@@ -7,6 +7,7 @@ import { CM, FLARE, WAVES, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
 import { words } from './weather.js';
+import { bossHud, bossWords } from './bosses.js';
 import { fortGoal, fortWords } from './fort.js';
 import { dolls, paintDoll } from './damage.js';
 
@@ -72,7 +73,9 @@ const hud = dt => {
   $('fuel').style.transform = `scaleX(${game.me.fuel})`;
   if ((game.hudTime -= dt) < 0) {
     game.hudTime = 0.12;
+    bossHud();
     if (S.fort) [$('wv').textContent, $('lf').textContent] = fortWords(alive);
+    else if (S.boss) [$('wv').textContent, $('lf').textContent] = bossWords(alive.length);
     else {
       $('wv').textContent = S.wave
         ? `Wave ${S.wave}${S.wave <= WAVES.length ? ` of ${WAVES.length}` : ''}`
@@ -87,9 +90,12 @@ const hud = dt => {
     $('wx').textContent = words();
     paintDoll(dolls.me, game.me);
     if (t?.alive) {
-      paintDoll(dolls.foe, t);
-      $('tn').textContent =
-        `${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${Math.round(t.p.distanceTo(game.pos))} m`;
+      // a giant has a panel of its own, with its distance on the left
+      $('td').style.display = t.boss ? 'none' : '';
+      if (!t.boss) paintDoll(dolls.foe, t);
+      $('tn').textContent = t.boss
+        ? ''
+        : `${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${Math.round(t.p.distanceTo(game.pos))} m`;
     }
     $('cone').setAttribute(
       'stroke',

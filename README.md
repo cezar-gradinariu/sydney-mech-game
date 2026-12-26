@@ -46,6 +46,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
 | Enemy and squadmate behaviour                                            | `src/enemies.js`                                                                                     |
 | Your squad: choosing it, and how the enemy grows                         | `SQUAD` and `CROWD` in `src/balance.js`, `src/squad.js`                                              |
+| Orders for the squad | `ORDER` in `src/balance.js`, `src/orders.js` |
+| The giants: numbers, shapes, how they fight | `BOSS` in `src/balance.js`, `src/giants.js`, `src/bosses.js` |
 | The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                                               |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
@@ -62,6 +64,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
 | Ambience, effects, radio                                                  | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                          |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |
+| Checking the balance | `tools/balance.mjs` |
 | Packing it all into one file                                             | `tools/build.mjs`                                                                                    |
 
 `src/main.js` starts everything. `src/state.js` holds what is happening right now.
@@ -94,6 +97,16 @@ npm test
 An autopilot plays all nine mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm run format` tidies the code.
+
+### Check the balance
+
+`npm run balance` plays whole games with a clumsy autopilot and says how often it wins. A person plays better, so only compare one run with another. For example, both giants' numbers were set with lines like this:
+
+```
+npm run balance -- --mission devil --squad 0,2,4 --place sydney
+```
+
+All the options are at the top of `tools/balance.mjs`. `--set` tries out a number without changing the file.
 
 ## Put it online
 

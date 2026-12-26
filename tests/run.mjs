@@ -1021,6 +1021,11 @@ const bayAndFights = async () => {
       "That's a turret gone.",
       "The wall's doon. In you go.",
       "Fortress is ours. Cracking work, lad. First pint's on me.",
+      "It's doon! Finish it while it cannae move!",
+      'Its hull is bare! Hit it with everything!',
+      "Would you look at that. The big yin's doon!",
+      'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.',
+      'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
       "That's all of them. Cracking work, lad. First pint's on me.",
     );
     for (const n of __g.MINE.map(k => __g.KIND[k].name))
@@ -2105,6 +2110,271 @@ const extras = async () => {
   );
 };
 
+// each order changes what the squad does, and an attack ends with its target
+const orders = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      out = {},
+      st = s => {
+        for (let i = 0; i < s * 30; i++) {
+          // nobody dies here
+          for (const m of g.mechs) Object.assign(m.hp, m.max);
+          g.me.heat = 0;
+          g.step(1 / 30);
+        }
+      };
+    for (const what of ['hold', 'attack', 'back', 'spread']) {
+      g.SQ.n = 4;
+      g.toHangar();
+      $('go').click();
+      g.S.next = 1e9;
+      st(1);
+      const { y } = g.aim;
+      for (const [k, x, z] of [
+        ['echidna', 0, -330],
+        ['magpie', 120, -300],
+        ['magpie', -120, -300],
+      ])
+        g.send(k, g.me.p.x + Math.cos(y) * x + Math.sin(y) * z, g.me.p.z - Math.sin(y) * x + Math.cos(y) * z);
+      const foes = g.mechs.filter(m => m !== g.me && !m.ally),
+        squad = g.mechs.filter(m => m.ally),
+        o = (out[what] = { first: g.S.order.what });
+      if (what === 'attack') {
+        g.S.tgt = null;
+        o.blank = [g.give('attack'), $('note').textContent];
+      }
+      st(2);
+      const h = foes[1].hs[0].w,
+        e = g.cam.position;
+      g.aim.y = Math.atan2(-(h.x - e.x), -(h.z - e.z));
+      g.aim.p = 0;
+      st(0.3);
+      const was = squad.map(m => m.p.clone());
+      dispatchEvent(
+        new KeyboardEvent('keydown', { code: `Digit${{ hold: 2, attack: 3, back: 4, spread: 5 }[what]}` }),
+      );
+      o.order = g.S.order.what;
+      o.lit = document.querySelector('#ordl [aria-pressed=true]').textContent;
+      st(12);
+      const t = g.S.order.tgt;
+      o.far = squad.map(m => Math.round(m.p.distanceTo(g.me.p)));
+      o.moved = squad.map((m, i) => Math.round(m.p.distanceTo(was[i])));
+      o.foes = squad.map(m => foes.indexOf(m.ai.foe));
+      o.tgt = foes.indexOf(t);
+      if (what === 'attack') {
+        g.hurt(t, 'CT', 1e6, g.me);
+        g.step(0.03);
+        o.after = g.S.order.what;
+      }
+    }
+    // with the power out nobody hears you
+    g.me.off = 3;
+    out.off = g.give('hold');
+    g.me.off = 0;
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('orders.png', shots).pathname });
+  const { hold, attack, back, spread } = r;
+  check(
+    'the squad follows orders',
+    [hold, attack, back, spread].every(o => o.first === 'with') &&
+      hold.order === 'hold' &&
+      /Hold/.test(hold.lit) &&
+      Math.max(...hold.moved) < 75 &&
+      !attack.blank[0] &&
+      /Aim at/.test(attack.blank[1]) &&
+      attack.tgt >= 0 &&
+      attack.foes.filter(f => f === attack.tgt).length >= 3 &&
+      attack.after === 'with' &&
+      Math.max(...back.far) < 90 &&
+      new Set(spread.foes).size === 3 &&
+      !r.off &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// a giant: it attacks, comes apart piece by piece, dies, and leaves nothing behind
+const giant = (kind, place) => async () => {
+  const { page, errors } = await open({ url: `${url}#${place}` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  const start = () => {
+    const g = __g;
+    window.st = (s, keep = true) => {
+      for (let i = 0; i < s * 30; i++) {
+        if (keep) Object.assign(g.me.hp, g.me.max);
+        g.step(1 / 30);
+      }
+    };
+    window.near = r => {
+      const { p } = g.S.boss.m,
+        a = Math.atan2(p.x - g.me.p.x, p.z - g.me.p.z);
+      g.me.p.x = p.x - Math.sin(a) * r;
+      g.me.p.z = p.z - Math.cos(a) * r;
+      g.me.p.y = Math.max(0, g.terrain(g.me.p.x, g.me.p.z));
+    };
+    window.look = () => {
+      const h = g.S.boss.m.hs[0].w,
+        e = g.cam.position;
+      g.aim.y = Math.atan2(-(h.x - e.x), -(h.z - e.z));
+      g.aim.p = Math.atan2(h.y - e.y, Math.hypot(h.x - e.x, h.z - e.z));
+    };
+    window.go = () => {
+      g.toHangar();
+      document.getElementById('go').click();
+      st(0.5);
+    };
+    // the size of the scene, to see that nothing is left in it
+    window.size = () => g.me.root.parent.children.length;
+  };
+  await page.evaluate(start);
+  const r = await page.evaluate(kind => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      out = {};
+    g.WANT.mission = kind;
+    go();
+    const { m } = g.S.boss,
+      hull = () => m.hp.CT;
+    out.name = m.K.name;
+    out.with = g.mechs.length - 2;
+    for (const q of g.mechs) if (q !== g.me && q !== m) g.hurt(q, 'CT', 1e6);
+    // plates stop most of a shot, but not on the weak spot
+    const hit = head => {
+      const was = hull();
+      g.hurt(m, 'CT', 10, g.me, head);
+      return +(was - hull()).toFixed(1);
+    };
+    out.plate = [hit(false), hit(true)];
+    // it goes for you
+    near(130);
+    let worst = 0;
+    for (let i = 0; i < 40 * 30; i++) {
+      g.step(1 / 30);
+      worst += Object.keys(g.me.hp).reduce((n, s) => n + g.me.max[s] - g.me.hp[s], 0);
+      Object.assign(g.me.hp, g.me.max);
+      g.me.heat = 0;
+    }
+    out.hurt = Math.round(worst);
+    near(120);
+    for (let i = 0; i < 60; i++) {
+      look();
+      st(1 / 30);
+    }
+    g.draw();
+    return out;
+  }, kind);
+  await page.screenshot({ path: new URL(`giant-${kind}.png`, shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(kind => {
+      const g = __g,
+        out = {},
+        { m } = g.S.boss,
+        order = kind === 'devil' ? ['GUN', 'RACK', 'GL', 'L1', 'L2', 'L3'] : ['GUN', 'PL', 'EL', 'ER'];
+      out.bare = [];
+      out.speed = [];
+      for (const s of order) {
+        g.hurt(m, s, 1e6, g.me);
+        out.bare.push(+g.bare(m).toFixed(2));
+        st(4);
+        out.speed.push(+Math.abs(m.v).toFixed(1));
+        // without its nose gun the gunship flies right over you and drops bombs
+        if (kind === 'fox' && s === 'GUN')
+          for (let i = 0; i < 1800 && !out.bombed; i++) {
+            st(1 / 30);
+            out.bombed = m.cd.bomb > 0;
+          }
+      }
+      st(6);
+      out.down = !!m.down;
+      out.high = Math.round(m.p.y - Math.max(0, g.terrain(m.p.x, m.p.z)));
+      out.gone = document.querySelectorAll('#bossp .gone').length;
+      near(120);
+      for (let i = 0; i < 60; i++) {
+        look();
+        st(1 / 30);
+      }
+      g.draw();
+      return out;
+    }, kind),
+  );
+  await page.screenshot({ path: new URL(`giant-${kind}-down.png`, shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(() => {
+      const g = __g,
+        out = {},
+        { m } = g.S.boss;
+      g.hurt(m, 'CT', 1e6, g.me, true);
+      st(3.1);
+      look();
+      g.step(0.03);
+      g.draw();
+      return out;
+    }),
+  );
+  await page.screenshot({ path: new URL(`giant-${kind}-end.png`, shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(() => {
+      const g = __g,
+        out = {};
+      st(8);
+      out.end = [g.S.mode, document.getElementById('et').textContent, g.S.won];
+      // again, and then the waves: no giant, no scraps
+      go();
+      out.again = [g.lost(g.S.boss.m), g.mechs.filter(m => m.boss).length];
+      const n = size();
+      go();
+      out.grows = size() - n;
+      g.WANT.mission = 'waves';
+      go();
+      out.waves = [!!g.S.boss, g.mechs.some(m => m.boss), document.getElementById('boss').hidden];
+      return out;
+    }),
+  );
+  check(
+    `${kind}: comes apart, and dies`,
+    r.with > 0 &&
+      r.plate[0] < 4 &&
+      Math.abs(r.plate[1] - 10) < 0.2 &&
+      r.hurt > 20 &&
+      r.bare.at(-1) === 1 &&
+      r.bare.every((b, i, a) => !i || b >= a[i - 1]) &&
+      (kind !== 'fox' || r.bombed) &&
+      r.down &&
+      r.high < 20 &&
+      r.gone >= (kind === 'devil' ? 3 : 4) &&
+      r.end.join() === `end,${r.name} down,true` &&
+      r.again.join() === '0,1' &&
+      Math.abs(r.grows) < 12 &&
+      r.waves.join() === 'false,false,true' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  // the whole hunt, by the autopilot. It has perfect aim but no idea of parts, so its armour is kept up
+  const hunt = await page.evaluate(kind => {
+    const g = __g;
+    g.WANT.mission = kind;
+    go();
+    let i = 0;
+    for (; i < 24000 && g.S.mode === 'play'; i++) {
+      pilot(g, i);
+      Object.assign(g.me.hp, g.me.max);
+      g.step(0.033);
+    }
+    const res = [g.S.won, Math.round(i * 0.033)];
+    g.toHangar();
+    g.WANT.mission = 'waves';
+    return res;
+  }, kind);
+  check(`${kind}: can be hunted down`, hunt[0] && !errors.length, errors[0] || `${hunt[1]} s`);
+};
+
 // birds, traffic and passers-by clear out at the first shot, and come back with a new game
 const life = place => async () => {
   const { page, errors } = await open({ url: `${url}#${place}` });
@@ -2171,6 +2441,44 @@ const phone = async () => {
   await phone.page.screenshot({ path: new URL('phone.png', shots).pathname });
   const wide = await phone.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check('fits a phone screen', wide <= 0 && !phone.errors.length);
+  // the busiest the screen gets: a giant, a squad and the list of orders
+  const over = await phone.page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i);
+    g.closeBay();
+    g.toHangar();
+    g.SQ.n = 4;
+    g.WANT.mission = 'devil';
+    $('go').click();
+    for (let i = 0; i < 40; i++) g.step(0.04);
+    $('ordn').click();
+    g.draw();
+    const box = [...document.querySelectorAll('#info, #boss, #map, #left, #hud button')].filter(
+        e => e.offsetWidth,
+      ),
+      bad = [];
+    const rect = e => e.getBoundingClientRect();
+    for (const a of box) {
+      const p = rect($('boss')),
+        q = rect(a);
+      if (
+        a.id !== 'boss' &&
+        !a.closest('#orders') &&
+        p.left < q.right &&
+        q.left < p.right &&
+        p.top < q.bottom &&
+        q.top < p.bottom
+      )
+        bad.push(a.id || a.textContent);
+    }
+    return [box.length, bad];
+  });
+  await phone.page.screenshot({ path: new URL('phone-giant.png', shots).pathname });
+  check(
+    'a giant’s panel has its own place on a phone',
+    over[0] > 4 && !over[1].length && !phone.errors.length,
+    phone.errors[0] || JSON.stringify(over),
+  );
 };
 
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
@@ -2180,6 +2488,9 @@ const parts = {
   heavy: later(['wombat', 'pelican', 'saltie']),
   ambience,
   squad,
+  orders,
+  devil: giant('devil', 'sydney'),
+  fox: giant('fox', 'outback'),
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

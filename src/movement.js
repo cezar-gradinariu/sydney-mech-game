@@ -90,7 +90,8 @@ const move = (m, th, turn, jump, dt) => {
     }
   }
   for (const o of mechs)
-    if (o !== m && o.alive) {
+    // nobody pushes a giant
+    if (o !== m && o.alive && !m.boss) {
       const dx = m.p.x - o.p.x,
         dz = m.p.z - o.p.z,
         d = Math.hypot(dx, dz),

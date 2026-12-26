@@ -8,6 +8,7 @@
     "start": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "test": "node tests/run.mjs",
+    "balance": "node tools/balance.mjs",
     "format": "prettier --write src tests tools index.html styles.css",
     "format:check": "prettier --check src tests tools index.html styles.css"
   },

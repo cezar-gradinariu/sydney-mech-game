@@ -213,6 +213,11 @@ const BANK = {
   "Last wave. Everything they've got. This is it, lads.": [511.223, 2.957],
   "One of yours is doon.": [514.399, 1.116],
   "That's the last of yer squad. You're on yer own, lad.": [515.736, 2.434],
+  "It's doon! Finish it while it cannae move!": [518.39, 2.299],
+  "Its hull is bare! Hit it with everything!": [520.909, 1.909],
+  "Would you look at that. The big yin's doon!": [523.037, 1.989],
+  "Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.": [525.246, 4.678],
+  "Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.": [530.144, 3.631],
 };
 
 export { BANK };

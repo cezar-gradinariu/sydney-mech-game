@@ -30,11 +30,16 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - A squad should be as hard as playing alone, only bigger. Whoever you bring, the enemy matches.
 - Squadmates are useful, not brilliant. They aim like the enemy does.
 - What the squad is made of should matter: somebody close, somebody far, and nobody left behind.
+- Orders are few, one key each, and never needed: left alone, the squad stays with you. An attack ends with its target.
 
 ## Missions
 
 - **Waves:** hold out against attacks from changing directions.
 - **Fortress:** go to them. Destroy everything, or take the flag and get it home. Both ways must stay possible in every mech.
+- **Giants:** the Thorny Devil walks and the Flying Fox flies. Take them apart: shooting at the hull from the start must be the slow way.
+  - Every part you break changes the fight, and you can see what is left.
+  - Their worst attacks give a warning you can act on.
+  - A giant is hard for every mech and every size of squad, so it is matched to both.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 

@@ -9,6 +9,7 @@ import { STEEL, boom, fling, inWater } from './effects.js';
 import { snd } from './sound.js';
 import { NUM, hush, say } from './radio.js';
 import { squadLoss } from './squad.js';
+import { hitGiant } from './bosses.js';
 
 /* ---------- damage ---------- */
 const DOLL = {
@@ -76,7 +77,7 @@ const inHead = (q, by) => {
   if (!q.h.head) return 1;
   if (by === game.me && q.m.alive && game.time > (q.m.headed || 0)) {
     q.m.headed = game.time + HEAD.gap;
-    note('Headshot');
+    note(q.m.boss?.weak || 'Headshot');
     snd.skull();
   }
   return HEAD.dmg;
@@ -90,9 +91,22 @@ const skulls = () => {
   $('skulls').innerHTML = SKULL.repeat(Math.min(n, most)) + (n > most ? `<b>×${n}</b>` : '');
   $('skulls').setAttribute('aria-label', `${n} killed by a headshot`);
 };
+const score = by => {
+  if (by?.ally) {
+    G1.squad++;
+    by.kills++;
+  } else G1.kills++;
+};
+// the end of a giant
+const slain = (m, by) => {
+  score(by);
+  note(`${m.K.name} destroyed${by?.ally ? ` by ${by.pilot}` : ''}`);
+  say('ctl', "Would you look at that. The big yin's doon!", 3, 'slain', 5);
+};
 // `by` is who did it, if anybody, and `head` says the shot hit the cockpit
 const hurt = (m, sec, d, by, head) => {
   if (!m.alive) return;
+  if (m.boss) return hitGiant(m, sec, d, by, head);
   if (m === game.me) {
     S.hurt = Math.min(1, S.hurt + d * 0.03);
     game.shake = Math.max(game.shake, 0.16 + d * 0.012);
@@ -168,10 +182,7 @@ const hurt = (m, sec, d, by, head) => {
     game.shake = Math.max(game.shake, m.ally ? 0.3 : 0.6);
     if (m.ally) squadLoss(m);
     else if (m !== game.me) {
-      if (by?.ally) {
-        G1.squad++;
-        by.kills++;
-      } else G1.kills++;
+      score(by);
       const skull = head && by === game.me;
       if (skull) {
         G1.heads++;
@@ -180,7 +191,7 @@ const hurt = (m, sec, d, by, head) => {
       note(m.K.name + ' destroyed' + (by?.ally ? ' by ' + by.pilot : skull ? ' by a headshot' : ''));
       const n = foes().filter(o => !o.K.fixed).length;
       if (m.K.fixed) say('ctl', "That's a turret gone.", 1, 'turret', 6);
-      else if (n < 6 && (n || !S.fort))
+      else if (n < 6 && (n || !(S.fort || S.boss)))
         say(
           'ctl',
           `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === WAVES.length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
@@ -209,6 +220,8 @@ const vsMech = (o, d, len, owner) => {
     if (Math.hypot(bx - d.x * q, bz - d.z * q) > 12 * m.K.sc) continue;
     for (const h of m.hs) {
       if ((h.sec === 'LA' || h.sec === 'RA') && m.arms[h.sec].off) continue;
+      // what has come off a giant is gone
+      if (m.boss && m.hp[h.sec] <= 0) continue;
       const x = h.w.x - o.x,
         y = h.w.y - o.y,
         z = h.w.z - o.z,
@@ -248,4 +261,4 @@ const waterBlast = (p, dmg, owner) => {
   }
 };
 
-export { bits, dolls, hurt, inHead, paintDoll, skulls, struck, vsMech, waterBlast };
+export { bits, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };

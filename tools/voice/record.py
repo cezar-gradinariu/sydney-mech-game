@@ -39,6 +39,8 @@ SAY = {
     "cannae": "k ˈ æ n e ɪ",
     "dinnae": "d ˈ ɪ n e ɪ",
     "wee": "w ˈ i ː",
+    "yin's": "j ˈ ɪ n z",
+    "gunship": "ɡ ˈ ʌ n ʃ ɪ p",
     "aye": "ˈ a ɪ",
     "oot": "ˈ u ː t",
     "aboot": "ɐ b ˈ u ː t",
@@ -63,7 +65,7 @@ SAY = {
 SAME = {"heid": "head", "yer": "your", "yersel": "yourself", "cannae": "cannot", "oot": "out", "aboot": "about", "metres": "meters", "harbour": "harbor", "quay": "key"}
 NUMBERS = {"50": "fifty", "100": "one hundred", "150": "one hundred and fifty", "200": "two hundred", "250": "two hundred and fifty", "300": "three hundred", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five"}
 # Names and Scots words the listener never spells the same way twice
-IGNORE = {"doon", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "currawong", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "echidna", "echidnas", "wagtail", "bunyip", "quokka", "quoll", "brolga", "wombat", "pelican", "saltie", "lad", "and", "a"}
+IGNORE = {"doon", "yins", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "currawong", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "echidna", "echidnas", "wagtail", "bunyip", "quokka", "quoll", "brolga", "wombat", "pelican", "saltie", "lad", "and", "a"}
 
 RADIO = "highpass=f=210,tremolo=f=36:d=0.18,equalizer=f=1900:t=q:w=1:g=5,lowpass=f=3800,acompressor=threshold=-26dB:ratio=6:attack=3:release=90:makeup=5,volume=5dB,asoftclip=type=tanh:threshold=.62:oversample=4,lowpass=f=4300,loudnorm=I=-15:TP=-1.5"
 

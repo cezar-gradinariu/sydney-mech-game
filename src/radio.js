@@ -181,7 +181,7 @@ const radioTick = dt => {
   let n = null,
     nd = 300;
   for (const m of foes())
-    if (m.ai.see && m.track > 0 && !m.K.fixed) {
+    if (m.ai.see && m.track > 0 && !m.K.fixed && !m.boss) {
       const d = m.p.distanceTo(game.pos);
       if (d < nd) {
         nd = d;
