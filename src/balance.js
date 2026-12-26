@@ -730,6 +730,37 @@ const COMPANY = {
   half: 0.3,
   ferry: 25,
 };
+// the company's pilots. most: how many you can keep. A skill goes from 0 to `top`, and each point is worth `k`:
+//   aim      less of the usual error
+//   dodge    dodges sooner, and takes less from each hit
+//   cool     less heat from each shot, so more shots
+//   orders   does what it is told sooner: without it, it takes `slow` seconds
+// learn: chance that a fight won teaches a survivor something
+const CREW = {
+  most: 7,
+  top: 3,
+  skills: {
+    aim: { n: 'Aim', d: 'Shoots straighter', k: 0.14 },
+    dodge: { n: 'Dodging', d: 'Dodges sooner, and takes less from each hit', k: 0.07 },
+    cool: { n: 'Heat', d: 'Makes less heat, so it can shoot more often', k: 0.14 },
+    orders: { n: 'Orders', d: 'Does what you say at once, not when it suits', k: 0.33 },
+  },
+  slow: 3,
+  learn: 0.25,
+  // chances when their mech is destroyed: dead, gravely hurt, hurt a little. knock: the chance to be hurt a little when
+  // it comes home with less armour than `battered`. days: how long a little takes. again: how much worse if they went
+  // out hurt
+  hurt: { dead: 0.05, grave: 0.25, light: 0.45, battered: 0.35, knock: 0.25, days: [3, 6], again: 1.6 },
+  // for the gravely hurt: rest is safe but slow and costs a point of their best skill, an operation is quick and may
+  // kill. you: days you are kept in bed when you are the one shot down
+  rest: { days: 15 },
+  surgery: { days: 6, cost: 70, risk: 0.09, ward: 0.4 },
+  you: 2,
+  // the academy: price and days for the first point, twice and three times that for the next, and how many at once
+  train: { cost: 45, days: 3, places: 2 },
+  // recruits: how many ask, what they cost to sign, and more for each point of skill
+  hire: { n: 3, fee: 30, point: 40 },
+};
 // enemy pilots with a name. mercy: share of your core left when a gentleman holds fire, and for how many seconds.
 // Breaking off: how much faster they run, seconds before a hit counts as shooting them in the back, metres at which
 // they are away, and seconds after which they are if nobody sees them. talk: seconds a line stays, and more a letter.
@@ -951,6 +982,7 @@ const ORDER = {
     leash: 1e4,
     wide: 1,
     near: true,
+    hold: true,
   },
   attack: {
     n: 'Attack my target',
@@ -1494,6 +1526,7 @@ export {
   BOSS,
   GUARD,
   COMPANY,
+  CREW,
   RIVAL,
   SEARCH,
   CONVOY,

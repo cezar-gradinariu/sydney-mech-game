@@ -2848,6 +2848,112 @@ const campaign = async () => {
   check('the story holds together', !odd.length, odd.join());
 };
 
+// the company's pilots: hurt, mended or not, taught, hired, and better at it for what they know
+const pilots = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`),
+    id = n => page.evaluate(n => __g.company.C.d.pilots.find(p => p.name === n).id, n);
+  await page.click('#camp');
+  await act('new');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      { random } = Math,
+      who = n => C.d.pilots.find(p => p.name === n),
+      // what happens to them after a fight, for a throw of the dice
+      after = (n, down, dice) => {
+        Math.random = () => dice;
+        try {
+          return g.crew.wounds(who(n), down, 1, true);
+        } finally {
+          Math.random = random;
+        }
+      };
+    C.d.money = 900;
+    const falls = [
+      after('Kez', true, 0.2),
+      after('Macca', true, 0.6),
+      after('Jaz', true, 0.99),
+      after('Jaz', true, 0.01),
+    ];
+    return {
+      falls,
+      gone: [C.d.pilots.length, C.d.fallen.map(p => p.n).join()],
+      states: ['Kez', 'Macca'].map(n => g.crew.wellness(who(n))),
+      hurt: g.crew.inFight(who('Macca')).cool,
+      learned: after('Bluey', false, 0.1),
+    };
+  });
+  await act('page:sick');
+  await page.screenshot({ path: new URL('campaign-sick.png', shots).pathname });
+  await page.evaluate(() => {
+    window.dice = Math.random;
+    Math.random = () => 0.5;
+  });
+  await act(`operate:${await id('Kez')}`);
+  await page.evaluate(() => (Math.random = window.dice));
+  await act('page:crew');
+  await act(`train:${await id('Bluey')}:dodge`);
+  await act(`hire:${await page.evaluate(() => __g.crew.recruits()[0].n)}`);
+  await page.screenshot({ path: new URL('campaign-crew.png', shots).pathname });
+  // nobody in class or in bed goes out, and skills count once they do
+  const f = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c,
+      who = n => C.d.pilots.find(p => p.name === n),
+      out = { busy: ['Kez', 'Bluey'].map(n => g.crew.wellness(who(n))), team: C.d.pilots.length };
+    out.money = C.d.money;
+    c.take(c.offers()[0]);
+    out.goes = c.crew().length;
+    C.d.day += 9;
+    g.crew.heal();
+    Object.assign(who('Bluey'), { in: true, skills: { aim: 3, dodge: 3, cool: 3, orders: 0 } });
+    C.d.told = true;
+    document.querySelector('[data-act="page:work"]').click();
+    document.querySelector('[data-act=launch]').click();
+    const { m } = g.mates[0],
+      slot = Object.keys(m.sl).find(s => m.sl[s] === 'llaser'),
+      heat = () => {
+        m.heat = m.cd[slot] = 0;
+        g.fireW(m, 'llaser', g.me.p.clone(), g.me, 1, 0, slot);
+        return m.heat;
+      },
+      was = m.hp.LL,
+      { skills } = m;
+    g.hurt(m, 'LL', 1);
+    Object.assign(out, { aim: m.ai.skill, hit: was - m.hp.LL, heat: heat() });
+    m.skills = null;
+    out.heat /= heat();
+    m.skills = skills;
+    // slow to come round to an order
+    g.give('hold');
+    out.late = g.order(m).n;
+    for (let i = 0; i < 30 * 3.5; i++) g.step(1 / 30);
+    out.then = g.order(m).n;
+    return out;
+  });
+  check(
+    'pilots get hurt, are mended, taught and hired, and what they know counts in a fight',
+    r.falls.join() === 'grave,light,out,dead' &&
+      r.gone.join() === '3,Jaz' &&
+      r.states.join() === 'grave,light' &&
+      r.hurt === 1 &&
+      ['aim', 'dodge', 'cool', 'orders'].includes(r.learned) &&
+      f.busy.join() === 'surgery,training' &&
+      f.team === 4 &&
+      f.money < 830 &&
+      f.goes === 0 &&
+      f.aim < 0.7 &&
+      f.hit < 0.85 &&
+      f.heat < 0.7 &&
+      f.late === 'With me' &&
+      f.then === 'Hold here' &&
+      !errors.length,
+    errors[0] || JSON.stringify([r, f]),
+  );
+};
+
 // enemy pilots with a name: they talk, break off, can be let go or not, and remember it
 const rivals = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
@@ -3172,6 +3278,7 @@ const parts = {
   wilds,
   campaign,
   rivals,
+  pilots,
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

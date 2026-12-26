@@ -53,7 +53,7 @@ import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
 import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
-import { give } from './orders.js';
+import { give, order } from './orders.js';
 import './hud.js';
 import { stains } from './wear.js';
 import { craters, dig } from './craters.js';
@@ -61,6 +61,7 @@ import { clods } from './effects.js';
 import './brief.js';
 import { closeBase, openBase, resume } from './base.js';
 import * as company from './company.js';
+import * as crew from './crew.js';
 import { step } from './loop.js';
 import { draw, loop } from './render.js';
 import './physics.js';
@@ -87,6 +88,8 @@ window.__g = {
   mission,
   plan: () => game.plan,
   company,
+  crew,
+  order,
   openBase,
   closeBase,
   onSpan,

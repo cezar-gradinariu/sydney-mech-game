@@ -1,6 +1,6 @@
 // What you tell your squad to do: keys 1 to 5, or the buttons under their names.
 import { $ } from './core.js';
-import { ORDER } from './balance.js';
+import { CREW, ORDER } from './balance.js';
 import { S, game, mechs, note } from './state.js';
 import { known } from './contacts.js';
 import { say } from './radio.js';
@@ -8,7 +8,8 @@ import { snd } from './sound.js';
 
 const NAMES = Object.keys(ORDER);
 const team = () => mechs.filter(m => m.ally && m.alive);
-const order = () => ORDER[S.order.what];
+// what one of them is doing about it: some take a moment to come round to an order
+const order = m => ORDER[(m?.ai?.slow > game.time && m.ai.old) || S.order.what];
 const paint = () => {
   const some = mechs.some(m => m.ally);
   $('orders').hidden = !some;
@@ -16,11 +17,17 @@ const paint = () => {
   for (const b of $('ordl').children) b.setAttribute('aria-pressed', b.dataset.o === S.order.what);
 };
 const set = what => {
+  const was = S.order.what;
   S.order = { what, tgt: null };
   for (const m of team())
     if (m.ai) {
       // where each of them stands now, for holding, and a fresh look at where to go
       m.ai.stand = [m.p.x, m.p.z];
+      // an order in a campaign takes as long as they do. The rest of the time they are quick
+      if (m.skills && was !== what) {
+        m.ai.old = was;
+        m.ai.slow = game.time + CREW.slow * Math.max(0, 1 - m.skills.orders * CREW.skills.orders.k - 0.01);
+      }
       m.ai.pick = 0;
       m.ai.t = Math.min(m.ai.t, 0.1);
     }

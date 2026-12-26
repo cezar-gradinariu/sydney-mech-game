@@ -882,6 +882,96 @@ const ENDINGS = [
   },
 ];
 
+// The company's pilots on the first day, and people who may ask to join. skills: from 0 to 3, see CREW in balance.js
+const CREW = [
+  {
+    n: 'Bluey',
+    about: 'Loud laugh, bad jokes, always first out of the door.',
+    look: { hair: 'curls', brow: 'light' },
+    skills: { orders: 1, aim: 1 },
+  },
+  {
+    n: 'Kez',
+    about: 'Grew up racing prawn trawlers. Has never been hit by the same thing twice.',
+    look: { hair: 'bob', mark: 'smudge' },
+    skills: { dodge: 2 },
+  },
+  {
+    n: 'Macca',
+    about: 'Used to run a chip shop. Knows exactly how hot is too hot.',
+    look: { hair: 'bald', beard: 'moustache' },
+    skills: { cool: 2 },
+  },
+  {
+    n: 'Jaz',
+    about: 'Won the clay shooting at three shows and was asked not to come back to a fourth.',
+    look: { hair: 'long', brow: 'heavy' },
+    skills: { aim: 2 },
+  },
+];
+const RECRUITS = [
+  {
+    n: 'Tilly',
+    about: 'Nineteen. Says twenty-two.',
+    look: { hair: 'bun', brow: 'light' },
+    skills: { dodge: 1 },
+  },
+  {
+    n: 'Old Stan',
+    about: 'Retired twice. His wife rang to say please.',
+    look: { hair: 'bald', beard: 'full', glasses: 'round' },
+    skills: { orders: 2, cool: 1 },
+  },
+  {
+    n: 'Bronte',
+    about: 'Flew crop dusters until there were no crops.',
+    look: { hair: 'wave', mark: 'scar' },
+    skills: { dodge: 1, aim: 1 },
+  },
+  {
+    n: 'Davo',
+    about: 'Has his own helmet. It is a cricket helmet.',
+    look: { hair: 'short', hat: 'cap' },
+    skills: {},
+  },
+  {
+    n: 'Lin',
+    about: 'Left the army over a disagreement about a goat, and won’t go into it.',
+    look: { hair: 'slick', brow: 'heavy' },
+    skills: { orders: 2, aim: 1 },
+  },
+  {
+    n: 'Marnie',
+    about: 'Shears two hundred a day. Says mechs kick less.',
+    look: { hair: 'messy', brow: 'heavy' },
+    skills: { cool: 1, dodge: 1 },
+  },
+  {
+    n: 'Percy',
+    about: 'Very polite. Shoots like it is nobody’s business.',
+    look: { hair: 'slick', glasses: 'square', beard: 'thin' },
+    skills: { aim: 2 },
+  },
+  {
+    n: 'Noor',
+    about: 'Drove a road train through a cyclone, on time.',
+    look: { hair: 'hood', brow: 'light' },
+    skills: { cool: 2 },
+  },
+  {
+    n: 'Wes',
+    about: 'Asks a lot of questions. Some of them are good.',
+    look: { hair: 'spike', glasses: 'round' },
+    skills: { orders: 1 },
+  },
+  {
+    n: 'Ada',
+    about: 'Built her own machine out of a hay baler. It walked. Once.',
+    look: { hair: 'bob', glasses: 'round', mark: 'smudge' },
+    skills: { cool: 1, aim: 1 },
+  },
+];
+
 // what became of the others, after any of the endings
 const EPILOGUE = [
   {
@@ -923,7 +1013,8 @@ const STORY = {
   jobs: JOBS,
   endings: ENDINGS,
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing
-  crew: ['Bluey', 'Kez', 'Macca', 'Jaz'],
+  crew: CREW,
+  recruits: RECRUITS,
   mechs: [{ k: 'currawong' }, { k: 'wagtail' }, { k: 'quokka', loan: 1 }],
 };
 

@@ -1,7 +1,7 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm } from './core.js';
 import { S, game, note, ours } from './state.js';
-import { BLAST, HEAT, HOMING, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
+import { CREW, BLAST, HEAT, HOMING, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
@@ -65,7 +65,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   m.cd[sl || w] = D.cd * (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) * (m === game.me ? 1 : PILOT.reload[w]);
   if (ours(m)) heard(m);
   startle(m.p);
-  heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat));
+  heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat) * (1 - (m.skills?.cool ?? 0) * CREW.skills.cool.k));
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
   d.y += R1() * spread * 0.6;

@@ -5,6 +5,7 @@
 - **A campaign: The Long Tide.** "Campaign" on the start screen. You lead a broke mech company through twelve missions in three acts, in all four places, to one of four endings. Fergus has the work, Dot has the mechs
 - In the campaign, damage lasts. Field repairs are only tape: whatever was shot away has to be paid for at the base, or stays broken in the next fight. Parts come out of wrecks, off your other mechs or out of your pocket, and mechs are bought and sold in the yard
 - Enemy pilots with a name: Halloran, the Tran twins, Sparrow and Voss herself. They talk to you, break off when they have had enough, and you can let them go or shoot them in the back and collect the price on their heads. They remember which, and come back with weapons against the way you fight
+- Your pilots are people now. They have four skills, learn from fights, and can be taught at Nan's academy. When their mech is destroyed they may be hurt, and Dr Pham asks you to choose between a slow, safe rest and a quick operation that can go wrong. Seldom, one doesn't come home. New pilots ask for work every few days
 - You can't get stuck: there is always an easy job, and a Quokka on loan that costs nothing to mend. Losing a mission changes the story but doesn't end it
 - The campaign saves itself in the browser, and can be saved to a file and loaded from one
 - Two missions outside the city: guard a town, and search for a lost pilot

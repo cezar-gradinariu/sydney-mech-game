@@ -27,7 +27,8 @@ const dodge = (m, dt) => {
     on = !m.ally && A.see && Math.abs(wrap(Math.atan2(-dx, -dz) - aim.y)) * Math.hypot(dx, dz) < E.aim;
   A.on = on ? (A.on || 0) + dt : 0;
   if (A.ev > 0 || !(hurt || A.on > E.notice)) return;
-  A.ev = E.every * (0.6 + Math.random() * 0.8);
+  // a good dodger is ready for the next one sooner
+  A.ev = E.every * (0.6 + Math.random() * 0.8) * (1 - (m.skills?.dodge ?? 0) * 0.2);
   if (Math.random() < E.jump && m.fuel > 0.5) A.jump = 0.6;
   else if (Math.random() < 0.5) A.back = E.time;
   else {
@@ -40,7 +41,7 @@ const choose = (m, range) => {
   // the enemy spreads its fire: every other one already on somebody makes them look further away. So does a squad that
   // was told to spread out
   const side = !!m.ally,
-    wide = side && order().wide > 1,
+    wide = side && order(m).wide > 1,
     taken = o =>
       side && !wide
         ? 0
@@ -73,8 +74,8 @@ const nearest = m =>
   rivals(m).reduce((a, o) => (!a || m.p.distanceTo(o.p) < m.p.distanceTo(a.p) ? o : a), null);
 // a squadmate's place beside you
 const post = m => {
-  if (S.order.what === 'hold') return (m.ai.stand ??= [m.p.x, m.p.z]);
-  const [x, z] = SQUAD.spots[m.ally - 1].map(v => v * order().wide),
+  if (order(m).hold) return (m.ai.stand ??= [m.p.x, m.p.z]);
+  const [x, z] = SQUAD.spots[m.ally - 1].map(v => v * order(m).wide),
     a = game.me.yaw;
   return [game.pos.x + x * Math.cos(a) + z * Math.sin(a), game.pos.z - x * Math.sin(a) + z * Math.cos(a)];
 };
@@ -95,7 +96,7 @@ const think = (m, dt) => {
   }
   const spot = m.ally && post(m),
     apart = m.ally ? m.p.distanceTo(game.pos) : 0,
-    told = m.ally ? order() : {};
+    told = m.ally ? order(m) : {};
   if (told.target && S.order.tgt?.alive) {
     // they are told where it is, wherever they are
     A.foe = S.order.tgt;

@@ -109,3 +109,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: your squad doesn't shoot at a rival who breaks off.** Letting them go has to be your choice. Tell the squad to attack your target, and they will.
 
 **2026-12-27: Sparrow has to be won over twice.** You let her go, and then you say something worth thinking about. Doing either alone changes nothing.
+
+**2026-12-27: about one destroyed mech in twenty kills its pilot.** One in four leaves a grave wound. Losing people has to be possible, or the doctor has nothing to decide, but a player who loses a mech now and then should finish the campaign with most of the first crew.
+
+**2026-12-27: you can't be killed or badly hurt.** If you are shot down, Dr Pham keeps you in bed for two days. Ending the campaign there would break the rule that a lost mission never does.
+
+**2026-12-27: four skills, three points each, and each does one thing.** More would be a spreadsheet. Skills only count in the campaign, so a squad picked on the start screen plays as before.
