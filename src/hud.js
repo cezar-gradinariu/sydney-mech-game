@@ -95,7 +95,7 @@ const hud = dt => {
       if (!t.boss) paintDoll(dolls.foe, t);
       $('tn').textContent = t.boss
         ? ''
-        : `${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${Math.round(t.p.distanceTo(game.pos))} m`;
+        : `${t.rival ? `${t.pilot}, ` : ''}${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${Math.round(t.p.distanceTo(game.pos))} m`;
     }
     $('cone').setAttribute(
       'stroke',

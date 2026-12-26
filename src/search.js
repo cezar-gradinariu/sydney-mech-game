@@ -12,6 +12,7 @@ import { flagOn, mHome } from './fort.js';
 import { place, send } from './waves.js';
 import { muster } from './squad.js';
 import { mission } from './missions.js';
+import { bring, coming, instead } from './rivals.js';
 
 let Q = null;
 // the nearest open, level ground to a point
@@ -67,13 +68,19 @@ const searchStep = () => {
     return;
   }
   if (Math.hypot(game.pos.x - p[0], game.pos.z - p[1]) > SEARCH.reach || game.me.air) return;
-  const { f, armour } = muster((mission().groups ?? SEARCH.groups)[Q.i]),
+  const named = coming(Q.i + 1),
+    { f, armour } = muster((mission().groups ?? SEARCH.groups)[Q.i]),
     a = Math.random() * 6.283;
-  f.forEach((k, i) => {
-    const q = a + (i % 2 ? 1 : -1) * (0.3 + i * 0.12),
-      m = send(k, p[0] + Math.sin(q) * SEARCH.near, p[1] + Math.cos(q) * SEARCH.near, armour);
+  const at = i => {
+    const q = a + (i % 2 ? 1 : -1) * (0.3 + i * 0.12);
+    return [p[0] + Math.sin(q) * SEARCH.near, p[1] + Math.cos(q) * SEARCH.near];
+  };
+  const some = instead(f, named);
+  some.forEach((k, i) => {
+    const m = send(k, ...at(i), armour);
     place(m, m.p.x, m.p.z);
   });
+  named.forEach((r, i) => bring(r, ...at(some.length + i)));
   Q.i++;
   mark();
   note(Q.at[Q.i] ? 'Nothing here but footprints' : 'Somebody was here not long ago');

@@ -2,7 +2,7 @@
 // docs/story.md tells it in one go.
 //
 // Lines of talk are [who, what they say]. Either can have a third part, { if: 'flag' } or { if: '!flag' }, for what only
-// some players hear. { ask: [...] } stops for an answer: what you say, what it sets, and the reply.
+// some players hear, or a list of flags that all have to be so. { ask: [...] } stops for an answer: what you say, what it sets, and the reply.
 //
 // A mission:
 //   after    the missions that must be behind you, won or lost
@@ -12,6 +12,9 @@
 //   pay      in thousands. days: how long it takes, there and back
 //   now      follows at once, with no time to repair
 //   talk, won, lost    what is said before and after
+//   rivals   named pilots who turn up: who, when (at: the number of a wave or a group, or `flag` once you carry the
+//            fort's), if what, and `leaves` for one who has not come to fight
+//   guests   who fights beside you, and if what
 //   sets     flags for how it ended: won, lost, or a way of winning the mission has of its own
 
 const PEOPLE = {
@@ -40,6 +43,157 @@ const PEOPLE = {
     n: 'The mayor of Tallwood',
     job: 'Client',
     look: { hair: 'bald', beard: 'full', glasses: 'round' },
+  },
+};
+
+// The pilots who fight for the other side. armour: share of the usual. skill: share of the usual error. breaks: share
+// of armour left when they have had enough, or 0 for never. hold: holds fire once, when you are nearly done.
+//
+// fits: what they bring the first time, and afterwards when you like to fight from close or from far.
+// lines: what they say as they arrive depends on the last time. `near` and `far` are for when they changed their fit,
+// `grudge` for when the other of a pair is no more. The rest: jab when you lose something, breaks, hold, alone and
+// after when the other one is down or gone, down, and leaves and betrayed for one who came to talk.
+//
+// After a mission these flags are set, for each: halloranMet, halloranDown, halloranSpared, halloranChased
+const RIVALS = {
+  halloran: {
+    k: 'kookaburra',
+    armour: 1.2,
+    skill: 0.8,
+    breaks: 0.4,
+    hold: 1,
+    fits: {
+      first: { n: 'duelling lasers', RA: 'laser', LA: 'laser', range: 230, role: 'skirmish' },
+      near: { n: 'rail cannon', RA: 'rail', LA: 'llaser', range: 430, role: 'standoff' },
+      far: { n: 'autocannons', RA: 'cannon', LA: 'cannon', range: 150, role: 'skirmish' },
+    },
+    lines: {
+      first: 'Good evening. Halloran, Southern Cross Surety. It is a pleasure to be opposed.',
+      again: 'We meet again. I’ve been looking forward to it. One gets so tired of farmers.',
+      near: 'You like to get close, as I recall. So I have brought something for a distance.',
+      far: 'You shot rather well from a long way off. Today I thought we might talk face to face.',
+      spared: 'You let me walk, last time. I haven’t forgotten. I am still being paid, I’m afraid.',
+      chased: 'You shot at my back. I had thought better of you. Shall we?',
+      jab: 'That will want seeing to.',
+      breaks: 'I believe that’s mine for today. Good evening to you.',
+      hold: 'You’re finished, and we both know it. Go home. I shan’t shoot at somebody who limps.',
+      down: 'Oh, well shot. No, no, I can walk from here.',
+    },
+  },
+  mai: {
+    k: 'dingo',
+    armour: 1.5,
+    skill: 0.8,
+    breaks: 0.4,
+    pair: 'minh',
+    fits: {
+      first: { n: 'spotter', RA: 'llaser', LA: 'llaser', range: 190, role: 'skirmish' },
+      near: { n: 'missiles', LT: 'missile', RA: 'llaser', range: 300, role: 'standoff', cm: 'flare' },
+      far: { n: 'raider', RA: 'mg', LA: 'laser', range: 80, role: 'brawl' },
+    },
+    lines: {
+      first: 'I have you. Minh, two hundred metres, by the big tree. There’s no grain, by the way.',
+      again: 'Same one as before, Minh. Same bad habits.',
+      near: 'You want to come close. I’ve told Minh, and I’m staying over here.',
+      far: 'You like it far away. I’m quicker than you are.',
+      spared: 'You could have shot me. Minh says that makes us even. I say it makes you slow.',
+      chased: 'You chased me for a kilometre. Your turn to run.',
+      grudge: 'No jokes today. You know what you did.',
+      jab: 'Something fell off you.',
+      breaks: 'I’m hit. Minh, I’m out, I’m out!',
+      alone: 'Minh? Minh! Leave him. Leave him alone, I’m going!',
+      after: 'He’s leaving? Then so am I. We charge for two.',
+      down: 'Minh, don’t come back for m—',
+    },
+  },
+  minh: {
+    k: 'echidna',
+    armour: 1.1,
+    skill: 0.9,
+    breaks: 0.35,
+    pair: 'mai',
+    fits: {
+      first: { n: 'assault', RA: 'flak', LA: 'laser', LT: 'missile', range: 70, role: 'brawl' },
+      near: { n: 'long guns', RA: 'cannon', LA: 'laser', LT: 'missile', range: 240, role: 'standoff' },
+      far: { n: 'twin flak', RA: 'flak', LA: 'flak', range: 40, role: 'brawl' },
+    },
+    lines: {
+      first: 'I see it. Stay high, Mai.',
+      again: 'You again. Good. I’ve been practising.',
+      near: 'Not so close this time.',
+      far: 'I’m coming over there.',
+      spared: 'You let her go. I noticed. I’ll be quick.',
+      chased: 'You shot at my sister while she was running. I’ve thought about it a lot.',
+      grudge: 'She had a list of songs for the drive home. I haven’t played it.',
+      jab: 'One off.',
+      breaks: 'That’s enough. Mai, home.',
+      alone: 'Mai? … Mai, say something.',
+      after: 'Wait for me.',
+      down: 'Go, Mai. Go!',
+    },
+  },
+  sparrow: {
+    k: 'quoll',
+    armour: 1.1,
+    skill: 0.65,
+    breaks: 0.4,
+    fits: {
+      first: {
+        n: 'four lasers',
+        RA: 'llaser',
+        LA: 'laser',
+        LT: 'llaser',
+        RT: 'llaser',
+        range: 180,
+        role: 'skirmish',
+      },
+      near: {
+        n: 'hit and run',
+        RA: 'llaser',
+        LA: 'llaser',
+        LT: 'missile',
+        range: 270,
+        role: 'standoff',
+        cm: 'flare',
+      },
+      far: { n: 'close work', RA: 'mg', LA: 'laser', LT: 'llaser', RT: 'llaser', range: 85, role: 'brawl' },
+    },
+    lines: {
+      first: 'You’re looking for this one, aren’t you? Come and get it, then.',
+      again: 'Harbour Control. You’re harder to get rid of than Joss said.',
+      near: 'You’re all elbows up close. So I won’t be close.',
+      far: 'You shoot like somebody with all day. You haven’t got all day.',
+      spared: 'You should’ve finished it in the snow. Joss would have.',
+      chased: 'You kept shooting. Joss said you’d be the good ones.',
+      jab: 'Joss taught me that. Somebody called Nan taught Joss.',
+      breaks: 'All right. All right! I’m going.',
+      down: 'She was never mine anyw—',
+      leaves: 'I’m meant to stop you. I’m telling you I looked the other way. Tell Nan … no. Just go.',
+      betrayed: 'I came to HELP you!',
+    },
+  },
+  voss: {
+    k: 'cassowary',
+    armour: 1.25,
+    skill: 0.85,
+    breaks: 0,
+    fits: {
+      first: {
+        n: 'company car',
+        RA: 'rail',
+        LA: 'laser',
+        LT: 'missile',
+        range: 260,
+        role: 'skirmish',
+        cm: 'both',
+      },
+    },
+    lines: {
+      first: 'I do so dislike doing this personally. The offer is withdrawn, by the way.',
+      again: 'Back again? I did say I was patient.',
+      jab: 'That would have been covered, you know.',
+      down: 'Do you know what this costs? Do you know what any of it—',
+    },
   },
 };
 
@@ -145,6 +299,7 @@ const MISSIONS = [
         [{ f: ['kookaburra', 'magpie', 'dingo'] }],
       ],
     },
+    rivals: [{ id: 'halloran', at: 3 }],
     talk: [
       [
         'mayor',
@@ -158,11 +313,18 @@ const MISSIONS = [
     ],
     won: [
       ['mayor', 'You’ve a room here for life. It leaks. They all do.'],
-      [
-        'fergus',
-        'One of them spoke to us on the open band. Name of Halloran. Said it had been “a pleasure to be opposed”. Who talks like that?',
-      ],
+      ['fergus', 'That Halloran. “A pleasure to be opposed.” Who talks like that?'],
       ['nan', 'Somebody with a pension.'],
+      [
+        'mayor',
+        'He came down out of the trees with his hat in his hand and asked for the train times. So I gave him a sandwich.',
+        { if: 'halloranDown' },
+      ],
+      [
+        'nan',
+        'You let him walk. There’s people who’d call that soft. I’ve buried most of them.',
+        { if: 'halloranSpared' },
+      ],
     ],
     lost: [
       ['mayor', 'We’re signing with the lady. I’ve houses to put back up. Don’t look at me like that.'],
@@ -293,9 +455,13 @@ const MISSIONS = [
       waves: [
         [{ f: ['magpie', 'dingo', 'dingo'] }],
         [{ f: ['echidna', 'dingo', 'magpie'] }],
-        [{ f: ['echidna', 'echidna'] }],
+        [{ f: ['echidna', 'dingo'] }],
       ],
     },
+    rivals: [
+      { id: 'mai', at: 3 },
+      { id: 'minh', at: 3 },
+    ],
     talk: [
       ['fergus', 'Seed grain. Good money, half up front, and the client’s in a hurry.'],
       ['nan', 'Nobody has ever been in a hurry about seed grain.'],
@@ -309,6 +475,16 @@ const MISSIONS = [
         'Two pilots, brother and sister. Minh and Mai Tran. She finds the ground, he does the damage. They’ve never lost anybody who hired them.',
       ],
       ['wren', 'They have now lost an argument.'],
+      [
+        'wren',
+        'One of them won’t be going home. The other one will want to talk to you about that.',
+        { if: ['maiDown', '!minhDown'] },
+      ],
+      [
+        'wren',
+        'One of them won’t be going home. The other one will want to talk to you about that.',
+        { if: ['minhDown', '!maiDown'] },
+      ],
     ],
     lost: [
       ['fergus', 'There was no grain. There was no client. There was just us, in the fog, like fools.'],
@@ -365,19 +541,52 @@ const MISSIONS = [
       ['nan', 'Joss Aldous. Best I ever taught. Went to look at a signal in the snow, and that was that.'],
       ['wren', 'Three places. Somebody else has been asking about them, so I’d not dawdle.'],
     ],
+    rivals: [{ id: 'sparrow', at: 3 }],
     won: [
-      ['sparrow', 'You can stop looking. This is Joss’s mech. I’m Sparrow. Joss gave it to me.'],
+      [
+        'sparrow',
+        'Can you hear me? You can stop looking. I’m Sparrow. It’s Joss’s mech. Joss gave it to me.',
+        { if: '!sparrowDown' },
+      ],
       [
         'sparrow',
         'Nobody shot anybody. Joss got tired of being poor and right. Voss had an office going. With a window.',
+        { if: '!sparrowDown' },
+      ],
+      [
+        'wren',
+        'I went through what’s left. It is Joss’s mech. The pilot got out and is gone, and wears smaller boots.',
+        { if: 'sparrowDown' },
+      ],
+      [
+        'wren',
+        'There was a letter in it, from Joss. Office paper. It’s about the view from the window.',
+        { if: 'sparrowDown' },
       ],
       ['nan', 'Alive, then.'],
+      {
+        if: 'sparrowSpared',
+        ask: [
+          [
+            'Nan taught Joss. She’d teach you.',
+            { sparrowDoubt: 1 },
+            ['sparrow', '… Is she really that rude? Joss said she threw a boot.'],
+          ],
+          [
+            'Is that what they pay you for? Burning houses?',
+            { sparrowDoubt: 1 },
+            ['sparrow', 'I don’t do the houses. I just … I don’t do the houses.'],
+          ],
+          ['Next time you won’t walk away.', {}, ['sparrow', 'Yeah. That’s what Voss says you’re like.']],
+        ],
+      },
       ['nan', 'I’d a speech ready for a funeral. I’ve nothing at all for this.'],
     ],
     lost: [
       [
         'sparrow',
         'Go home. This is Joss’s mech. Joss is fine. Joss has an office in the city and a window that opens.',
+        { if: '!sparrowDown' },
       ],
       ['nan', 'Alive. Working for her. I’d have rather had a grave to be angry at.'],
     ],
@@ -403,6 +612,7 @@ const MISSIONS = [
         [{ f: ['cassowary', 'dingo'] }],
       ],
     },
+    rivals: [{ id: 'halloran', at: 3, if: '!halloranSpared' }],
     talk: [
       ['fergus', 'Get up. Get up! They’re on the wharf. They’re on the ship!'],
       ['dot', 'I’ve nothing ready. Whatever I didn’t mend is still broken. I’m sorry. Go!'],
@@ -414,6 +624,11 @@ const MISSIONS = [
         'I ought to have told you. The money ran out in March. I’ve been paying the wages out of my house.',
       ],
       ['dot', 'We knew, Fergus. You’ve been sleeping in the crane.'],
+      [
+        'wren',
+        'Halloran was meant to lead that. He told them he had a cold. He sends his regards, and says he owes you one evening.',
+        { if: 'halloranSpared' },
+      ],
     ],
     lost: [
       ['fergus', 'She’s on the bottom. We’ve the slip, two sheds and whatever you walked out in.'],
@@ -471,6 +686,10 @@ const MISSIONS = [
       ['nan', 'Or knock the lot flat and she’s finished by teatime.'],
       ['fergus', 'Aye. And then somebody else rents the building.'],
     ],
+    rivals: [
+      { id: 'sparrow', at: 'flag', if: ['sparrowDoubt', 'sparrowSpared'], leaves: 14 },
+      { id: 'sparrow', at: 'flag', if: ['sparrowMet', '!sparrowDoubt'] },
+    ],
     won: [
       [
         'fergus',
@@ -516,8 +735,28 @@ const MISSIONS = [
         'I’ve run machines on this harbour for forty years. I’ve never seen the shore this full. They’ve come to watch you.',
       ],
       ['dot', 'They’ve come to help, you old misery. Tallwood sent a truck of sandwiches.'],
+      [
+        'sparrow',
+        'Is this where … I’ve brought Joss’s mech back. I’d like to stay in it, if that’s all right. Just for today.',
+        { if: ['sparrowDoubt', 'sparrowSpared'] },
+      ],
+      ['nan', 'You hold your left arm too low. Get in line.', { if: ['sparrowDoubt', 'sparrowSpared'] }],
+      [
+        'halloran',
+        'Halloran here. I find I have a prior engagement this evening, and shan’t be on the bridge. Good luck to you.',
+        { if: 'halloranSpared' },
+      ],
       ['fergus', 'Whatever happens. It’s been a privilege being broke with you.'],
     ],
+    rivals: [
+      { id: 'halloran', at: 2, if: '!halloranSpared' },
+      { id: 'mai', at: 3 },
+      { id: 'minh', at: 3 },
+      { id: 'sparrow', at: 3, if: '!sparrowDoubt' },
+      { id: 'sparrow', at: 3, if: ['sparrowDoubt', '!sparrowSpared'] },
+      { id: 'voss', at: 4 },
+    ],
+    guests: [{ id: 'sparrow', if: ['sparrowDoubt', 'sparrowSpared'] }],
     won: [],
     lost: [],
     sets: { won: { stood: 1 }, lost: { fell: 1 } },
@@ -643,6 +882,34 @@ const ENDINGS = [
   },
 ];
 
+// what became of the others, after any of the endings
+const EPILOGUE = [
+  {
+    if: ['halloranSpared', 'stood'],
+    text: 'A postcard comes from Halloran, who has taken up sailing. “Dreadful at it,” he writes. “Nobody shoots.”',
+  },
+  {
+    if: ['halloranDown', 'stood'],
+    text: 'Halloran walked to the station and took the early train. He left his hat with the mayor of Tallwood, who wears it on Sundays.',
+  },
+  {
+    if: ['sparrowDoubt', 'sparrowSpared', 'stood'],
+    text: 'Sparrow holds her left arm higher now. Nan has not said that it is right. She has only stopped saying that it is wrong.',
+  },
+  {
+    if: ['maiSpared', 'minhSpared', 'stood'],
+    text: 'The Tran twins send an invoice for the evening: two pilots, half a battle. Fergus frames it.',
+  },
+  {
+    if: ['maiDown', '!minhDown', 'stood'],
+    text: 'Minh Tran came to the slip once, and stood there a while. Nobody knew what to say to him, and he didn’t say anything either.',
+  },
+  {
+    if: ['minhDown', '!maiDown', 'stood'],
+    text: 'Mai Tran came to the slip once, and stood there a while. Nobody knew what to say to her, and she didn’t say anything either.',
+  },
+];
+
 const STORY = {
   id: 'tide',
   n: 'The Long Tide',
@@ -651,6 +918,8 @@ const STORY = {
     'Twelve missions, a leaking ship and more debt than money. You lead the last independent company on the harbour. Somebody is selling protection to every town on the coast, and somebody is making sure they need it.',
   people: PEOPLE,
   missions: MISSIONS,
+  rivals: RIVALS,
+  epilogue: EPILOGUE,
   jobs: JOBS,
   endings: ENDINGS,
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing

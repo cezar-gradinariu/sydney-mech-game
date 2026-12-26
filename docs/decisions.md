@@ -103,3 +103,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: a lost story mission is not played again.** The story goes on from the loss, with other words and less money. Only the last mission can be fought again, because after it there is nothing left to go on to.
 
 **2026-12-27: people in the story are read, not heard.** Only Harbour Control has a recorded voice. A dozen more would make the single file several times bigger.
+
+**2026-12-27: a pilot with a name takes somebody's place.** They come instead of the enemy closest to them in weight, not on top of the wave, so the story doesn't make the missions harder by itself.
+
+**2026-12-27: your squad doesn't shoot at a rival who breaks off.** Letting them go has to be your choice. Tell the squad to attack your target, and they will.
+
+**2026-12-27: Sparrow has to be won over twice.** You let her go, and then you say something worth thinking about. Doing either alone changes nothing.

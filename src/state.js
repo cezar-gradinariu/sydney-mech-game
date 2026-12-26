@@ -48,6 +48,8 @@ const S = {
     fin: 0,
     // every enemy destroyed, for the salvage
     wrecks: [],
+    // damage you did times how far away it was, and damage: how you like to fight
+    reach: [0, 0],
     // what the squad was told, and who to attack: see orders.js
     order: { what: 'with', tgt: null },
     cock: true,

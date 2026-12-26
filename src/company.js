@@ -1,7 +1,7 @@
 // The campaign: the company's money, mechs and pilots, what it has been through, and saving all that. Nothing here
 // draws anything (see base.js), and nothing here knows the story (see tide.js).
 import { clamp } from './core.js';
-import { COMPANY, CM, ENGINE, KIND, MOD, ROLE, SEC, WP } from './balance.js';
+import { COMPANY, RIVAL, CM, ENGINE, KIND, MOD, ROLE, SEC, WP } from './balance.js';
 import { S, game } from './state.js';
 import { STORY } from './tide.js';
 import { HG, MINE, plate, setMech, unfit } from './hangar.js';
@@ -17,7 +17,8 @@ const KEY = 'sumi-mech-campaign';
 const C = { on: false, d: null };
 const whole = () => Object.fromEntries(SEC.map(s => [s, 1]));
 const mission = id => STORY.missions.find(m => m.id === id);
-const has = f => !f || (f[0] === '!' ? !C.d.flags[f.slice(1)] : !!C.d.flags[f]);
+const has = f =>
+  !f || (Array.isArray(f) ? f.every(has) : f[0] === '!' ? !C.d.flags[f.slice(1)] : !!C.d.flags[f]);
 
 /* ---------- saving ---------- */
 const save = () => {
@@ -271,6 +272,73 @@ const myMech = () => byId(C.d.mine) ?? C.d.mechs[0];
 const crew = () =>
   C.d.pilots.filter(p => p.in && byId(p.mech) && p.mech !== C.d.mine).map(p => ({ p, m: byId(p.mech) }));
 
+// the enemy pilots with a name who will be there, and what they have made of you so far
+const greeting = (R, q, r, leaves) => {
+  const { lines, pair } = R;
+  if (leaves) return lines.leaves;
+  if (!r.met) return lines.first;
+  if (pair && C.d.flags[pair + 'Down']) return lines.grudge;
+  return (r.fresh && lines[r.style]) || lines[r.last] || lines.again;
+};
+const rivals = J => {
+  C.d.rivals ??= {};
+  return (J.rivals || [])
+    .filter(q => has(q.if) && !C.d.flags[q.id + 'Down'])
+    .map(q => {
+      const R = STORY.rivals[q.id],
+        r = C.d.rivals[q.id] ?? { met: 0 },
+        grudge = R.pair && C.d.flags[R.pair + 'Down'];
+      return {
+        id: q.id,
+        n: STORY.people[q.id].n,
+        p: STORY.people[q.id],
+        at: q.at,
+        leaves: q.leaves,
+        k: R.k,
+        fit: R.fits[r.style] ?? R.fits.first,
+        armour: R.armour * (1 + RIVAL.grow * r.met) * (grudge ? 1 + RIVAL.grow : 1),
+        skill: R.skill,
+        breaks: !R.breaks || grudge ? 0 : r.last === 'spared' ? RIVAL.tired : R.breaks,
+        hold: R.hold && !r.held,
+        pair: R.pair,
+        lines: { ...R.lines, in: greeting(R, q, r, q.leaves) },
+      };
+    });
+};
+// somebody else's pilot, for one fight. They cost nothing and bring no more enemies
+const guests = J =>
+  (J.guests || [])
+    .filter(q => has(q.if))
+    .map(q => {
+      const R = STORY.rivals[q.id];
+      return { k: R.k, fit: freshFit(R.k), name: STORY.people[q.id].n, guest: true };
+    });
+// how it went with each of them. They will remember
+const remember = R => {
+  const [far, all] = S.reach,
+    d = all ? far / all : 0,
+    style = d > RIVAL.style[0] ? 'far' : d && d < RIVAL.style[1] ? 'near' : null;
+  R.rivals = [];
+  for (const f of game.plan?.foes ?? []) {
+    if (!f.m) continue;
+    const r = (C.d.rivals[f.id] ??= { met: 0 }),
+      how = f.how ?? (f.m.ai.flee ? (f.chased ? 'chased' : 'spared') : f.leaves ? 'spared' : 'again');
+    // the last word is what counts
+    for (const k of ['Spared', 'Chased']) delete C.d.flags[f.id + k];
+    r.met++;
+    r.last = how;
+    r.held ||= f.held;
+    r.fresh = style && r.style !== style;
+    r.style = style ?? r.style;
+    C.d.flags[f.id + 'Met'] = 1;
+    if (how !== 'again') C.d.flags[f.id + how[0].toUpperCase() + how.slice(1)] = 1;
+    R.rivals.push({ id: f.id, how, held: f.held });
+    if (how === 'down') R.lines.push([`The price on ${f.n}’s head`, RIVAL.bounty]);
+  }
+  const n = R.rivals.filter(q => q.how === 'down').length;
+  if (n) pay(n * RIVAL.bounty, 'Bounty on Surety pilots');
+};
+
 // into the fight
 let was = null;
 const launch = () => {
@@ -280,8 +348,8 @@ const launch = () => {
   was ??= { weather: WANT.weather, time: WANT.time };
   WANT.weather = J.weather || 'clear';
   WANT.time = J.time || 'day';
-  game.plan = { kind: J.kind, with: J.with, armour: J.armour, bare: J.bare, foes: J.foes };
-  game.team = team.map(({ p, m }) => ({ k: m.k, fit: m.fit, name: p.name, m, p }));
+  game.plan = { kind: J.kind, with: J.with, armour: J.armour, bare: J.bare, foes: rivals(J) };
+  game.team = [...team.map(({ p, m }) => ({ k: m.k, fit: m.fit, name: p.name, m, p })), ...guests(J)];
   HG.kind = me.k;
   paste(me.k, me.fit);
   setMech();
@@ -291,7 +359,7 @@ const launch = () => {
   deploy();
   for (const m of [game.me, ...mates.map(q => q.m)]) m.worst = null;
   cripple(game.me, me.hp);
-  mates.forEach((q, i) => cripple(q.m, team[i].m.hp));
+  mates.forEach((q, i) => team[i] && cripple(q.m, team[i].m.hp));
 };
 // the state of a mech after a fight, as shares of what each section had
 const state = m => {
@@ -313,7 +381,7 @@ const debrief = how => {
     R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive });
   };
   put(myMech(), game.me, 'You');
-  mates.forEach((q, i) => put(team[i].m, q.m, q.name));
+  mates.forEach((q, i) => team[i] && put(team[i].m, q.m, q.name));
   const earn = (n, why) => {
     if (!n) return;
     R.lines.push([why, n]);
@@ -333,6 +401,7 @@ const debrief = how => {
       .sort((a, b) => price(b) - price(a));
     R.picks = Math.min(COMPANY.salvage.picks, R.salvage.length);
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
+  remember(R);
   const day = C.d.day;
   pass(J.days);
   R.lines.push([`Wages and the bank, days ${day} to ${C.d.day}`, -costs() * J.days]);
@@ -366,7 +435,8 @@ const stand = () => {
   if (was) Object.assign(WANT, was);
   was = null;
 };
-const ending = () => STORY.endings.find(e => has(e.if));
+const ending = () => STORY.endings.find(e => has(e.if)),
+  epilogue = () => (STORY.epilogue || []).filter(e => has(e.if));
 // the last mission once more
 const rewind = () => {
   const last = STORY.missions.filter(m => m.last && C.d.done[m.id]);
@@ -409,6 +479,7 @@ export {
   drop,
   ending,
   enter,
+  epilogue,
   freshFit,
   grounded,
   has,

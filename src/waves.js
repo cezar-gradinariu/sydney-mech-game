@@ -16,6 +16,7 @@ import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
 import { clearMissions, lines, mission } from './missions.js';
 import { rebuild } from './hazards.js';
+import { bring, clearRivals, coming, instead } from './rivals.js';
 import { mendHouses } from './demolition.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
@@ -82,9 +83,11 @@ const wakeUp = m => {
     if (PILOT.first[m.sl[s]]) m.cd[s] = PILOT.first[m.sl[s]] + Math.random() * PILOT.first.more;
 };
 // an enemy with one of its load-outs
-const send = (kind, x, z, armour = 1) => {
+const send = (kind, x, z, armour = 1, fit) => {
   const { fits } = KIND[kind],
-    m = mk(kind, fits[(Math.random() * fits.length) | 0]);
+    m = mk(kind, fit ?? fits[(Math.random() * fits.length) | 0]);
+  // a pilot with a name may drive anything
+  if (fit) Object.assign(m, { fit, act: PILOT.nimble });
   mechs.push(m);
   place(m, x, z);
   // a campaign can make them tougher
@@ -109,15 +112,18 @@ const startWave = () => {
   const line = [...w.f];
   for (let i = 0; i < Math.min(ENDLESS.maxExtra, Math.ceil(extra / ENDLESS.wavesPerMech)); i++)
     line.push(ENDLESS.extra[i % ENDLESS.extra.length]);
-  const { f, armour } = muster(line),
+  const named = coming(S.wave),
+    { f, armour } = muster(line),
     more = f.length > line.length;
   const from = sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
   S.from = from.map(i => COMPASS[i][0]);
-  f.forEach((k, i) => {
-    const dir = (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
-      q = spot(dir, ATTACK.near + Math.random() * (ATTACK.far - ATTACK.near));
-    send(k, q[0], q[1], (1 + extra * ENDLESS.armour) * armour);
-  });
+  const whence = i =>
+    spot(
+      (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
+      ATTACK.near + Math.random() * (ATTACK.far - ATTACK.near),
+    );
+  instead(f, named).forEach((k, i) => send(k, ...whence(i), (1 + extra * ENDLESS.armour) * armour));
+  named.forEach((r, i) => bring(r, ...whence(i)));
   guess(foes()[0]);
   if (S.wave > 1) turn();
   title(
@@ -202,6 +208,7 @@ const reset = () => {
     failed: false,
     fin: 0,
     wrecks: [],
+    reach: [0, 0],
   });
   turn(true);
   settle();
@@ -209,6 +216,7 @@ const reset = () => {
   Object.assign(G1, { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 });
   skulls();
   clearMissions();
+  clearRivals();
   rebuild();
   mendHouses();
   calm();

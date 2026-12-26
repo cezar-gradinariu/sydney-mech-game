@@ -2839,7 +2839,138 @@ const campaign = async () => {
           .map(q => q[0]),
       ),
     ]);
+  for (const m of STORY.missions)
+    for (const q of [...(m.rivals || []), ...(m.guests || [])])
+      if (!STORY.rivals[q.id] || !STORY.people[q.id]) odd.push(`${m.id}: ${q.id}`);
+  for (const [id, R] of Object.entries(STORY.rivals))
+    for (const k of ['first', 'again', 'jab', 'down', ...(R.breaks ? ['breaks', 'spared', 'chased'] : [])])
+      if (!R.lines[k]) odd.push(`${id} has no ${k}`);
   check('the story holds together', !odd.length, odd.join());
+};
+
+// enemy pilots with a name: they talk, break off, can be let go or not, and remember it
+const rivals = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { S } = g,
+      c = g.company,
+      out = {},
+      heard = [],
+      named = id => g.mechs.find(m => m.rival?.id === id),
+      hail = () => {
+        const e = document.getElementById('hail');
+        if (!e.hidden && heard.at(-1) !== e.textContent.trim()) heard.push(e.textContent.trim());
+      },
+      // runs until `until`, with you unhurt and everybody without a name gone
+      run = (secs, until = () => false) => {
+        for (let i = 0; i < secs * 30 && S.mode === 'play' && !until(); i++) {
+          if (!out.weak) Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          if (i % 15 === 0)
+            for (const m of g.mechs)
+              if (m !== g.me && !m.ally && !m.rival && m.alive) g.hurt(m, 'CT', 1e6, g.me);
+          g.step(1 / 30);
+          hail();
+        }
+        return S.mode;
+      },
+      go = (id, flags = {}) => {
+        const J = { ...c.storyMission(id), place: 'sydney' };
+        // all of them here, to save the journey
+        if (J.kind === 'town') J.kind = 'waves';
+        Object.assign(c.C.d.flags, flags);
+        c.C.d.result = null;
+        c.C.d.going = J;
+        c.C.d.told = true;
+        g.openBase();
+        document.querySelector('[data-act=launch]').click();
+        heard.length = 0;
+      },
+      beat = (m, k) => ['CT', 'LT', 'RT', 'LL', 'RL'].forEach(s => g.hurt(m, s, m.hp[s] * k, g.me)),
+      home = () => document.getElementById('tobase').click(),
+      know = id => ({ ...c.C.d.rivals[id] });
+    c.enter();
+    c.begin();
+    // a gentleman holds fire once, breaks off, and is let go
+    go('timber');
+    run(200, () => named('halloran'));
+    const h = named('halloran');
+    out.instead = g.mechs.filter(m => !m.ally && m !== g.me && m.alive).length;
+    // the title goes first, then the greeting
+    run(5);
+    out.weak = true;
+    g.me.hp.CT = g.me.max.CT * 0.2;
+    run(2);
+    out.holds = h.ai.calm > 0;
+    out.weak = false;
+    g.draw();
+    beat(h, 0.75);
+    run(1);
+    out.flees = h.ai.flee;
+    run(90);
+    out.spared = [S.won, know('halloran').last, !!c.C.d.flags.halloranSpared];
+    out.said = heard.slice();
+    home();
+    // this one is shot in the back, and the next time comes with something else
+    go('strike', { halloranSpared: 0 });
+    run(200, () => named('halloran'));
+    out.held = named('halloran').rival.hold;
+    out.fit = named('halloran').fit.n;
+    const by = named('halloran').p;
+    g.me.p.set(by.x + 60, g.terrain(by.x + 60, by.z), by.z);
+    beat(named('halloran'), 0.75);
+    run(4);
+    beat(named('halloran'), 0.3);
+    run(90);
+    out.chased = know('halloran');
+    home();
+    // twins: one down, and the other goes home, to come back with a score to settle
+    go('twins');
+    run(200, () => named('mai'));
+    g.hurt(named('mai'), 'CT', 1e6, g.me);
+    run(1);
+    out.alone = named('minh').ai.flee;
+    run(90);
+    out.bounty = c.C.d.log.some(l => l[1].includes('Bounty'));
+    home();
+    // the last stand: no Mai, an angry Minh, Voss herself, and Sparrow on your side
+    go('stand', { sparrowDoubt: 1, sparrowSpared: 1 });
+    out.guest = g.mates.map(q => q.name).includes('Sparrow');
+    out.foes = g
+      .plan()
+      .foes.map(f => f.id)
+      .join();
+    out.grudge = g.plan().foes.find(f => f.id === 'minh').breaks;
+    run(400, () => {
+      for (const m of g.mechs) if (m.rival && m.alive && m.rival.t > 1) g.hurt(m, 'CT', 1e6, g.me);
+      return false;
+    });
+    out.end = [S.won, c.epilogue().length > 1, c.C.d.flags.vossDown];
+    home();
+    document.querySelector('[data-act="on"]')?.click();
+    return out;
+  });
+  check(
+    'enemy pilots with a name talk, spare you, can be spared, and remember what you did',
+    r.instead <= 5 &&
+      r.holds &&
+      r.flees &&
+      r.spared.join() === 'true,spared,true' &&
+      r.said.length >= 3 &&
+      r.held === false &&
+      r.fit !== 'duelling lasers' &&
+      r.chased.last === 'chased' &&
+      r.chased.met === 2 &&
+      r.alone &&
+      r.bounty &&
+      r.guest &&
+      r.foes === 'halloran,minh,voss' &&
+      r.grudge === 0 &&
+      r.end.every(Boolean) &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
 };
 
 // bridges carry so much and no more, fuel goes up, and a big crater stops shots
@@ -3040,6 +3171,7 @@ const parts = {
   ferries: harbour('ferries'),
   wilds,
   campaign,
+  rivals,
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

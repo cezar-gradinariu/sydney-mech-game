@@ -70,7 +70,7 @@ const guardStep = (dt, kind) => {
   if (S.wave !== G.wave) {
     G.wave = S.wave;
     // some of each wave go for it, and the rest for you
-    const some = foes(),
+    const some = foes().filter(m => !m.rival),
       { marks } = G;
     if (S.wave)
       some.slice(0, Math.ceil((some.length * GUARD.share) / strength() ** GUARD.crowd)).forEach(m => {

@@ -20,6 +20,7 @@ import {
   drop,
   ending,
   enter,
+  epilogue,
   grounded,
   has,
   health,
@@ -72,6 +73,7 @@ const talk = (l, key) => {
     last = null;
   const said = (C.d.said ??= {});
   l.some((q, i) => {
+    if (!Array.isArray(q) && q.if && !has(q.if)) return false;
     if (Array.isArray(q)) {
       const [who, text, o] = q;
       if (o && !has(o.if)) return false;
@@ -288,6 +290,16 @@ const bookPage = () => `<h3>Where we have been</h3>
       .map(m => `<li>${esc(m.n)}, ${PLACE[m.place].n}: ${C.d.done[m.id]}</li>`)
       .join('') || '<li>Nowhere yet.</li>'
   }</ul>
+  ${
+    Object.keys(C.d.rivals ?? {}).length
+      ? `<h3>The other side</h3>${Object.entries(C.d.rivals)
+          .map(
+            ([id, r]) =>
+              `<div class="say foe">${face(STORY.people[id])}<p><b>${STORY.people[id].n}</b> <small>${STORY.people[id].job}</small><br>Met ${r.met === 1 ? 'once' : `${r.met} times`}. ${FATE[r.last]}</p></div>`,
+          )
+          .join('')}`
+      : ''
+  }
   <h3>The books</h3>
   <table class="books">${[...C.d.log]
     .reverse()
@@ -301,6 +313,12 @@ const bookPage = () => `<h3>Where we have been</h3>
   <p class="meta">The campaign saves itself in this browser. A file keeps it if the browser forgets, or takes it to another computer.</p>
   <p class="warn" role="status">${word}</p>
   <div class="foot">${btn('file', 'Save to a file', 'class="go alt"')}${btn('open', 'Load a file', 'class="go alt"')}${btn('again', sure === 'again' ? 'Really? This one will be gone' : 'Start again from day one', 'class="ln"')}</div>`;
+const FATE = {
+  down: 'Out of the fight for good.',
+  spared: 'You let them go. They will remember it.',
+  chased: 'Got away with your shots in their back. They will remember it.',
+  again: 'Still out there.',
+};
 const resultPage = () => {
   const R = C.d.result,
     key = `${R.id}/${R.won ? 'won' : 'lost'}`,
@@ -309,6 +327,7 @@ const resultPage = () => {
   return `<h3>${esc(R.n)}: ${R.won ? 'done' : R.how === 'left' ? 'you walked away' : 'lost'}</h3>
     <table class="books">${R.lines.map(([w, n]) => `<tr><td>${esc(w)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`).join('')}<tr class="sum"><td>In the end</td><td class="${sum < 0 ? 'out' : ''}">${cash(sum)}</td></tr></table>
     ${R.mechs.map(q => (byId(q.id) ? `<p class="hurt">${icon(byId(q.id).k)}<span>${q.name === 'You' ? 'Your' : `${q.name}’s`} ${KIND[byId(q.id).k].name}: ${q.wreck ? 'dragged home, a wreck' : `${Math.round(q.after * 100)}% armour left`}</span></p>` : '')).join('')}
+    ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
     ${
       R.salvage?.length
         ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'}</p>
@@ -320,7 +339,7 @@ const resultPage = () => {
 };
 const endPage = () => {
   const e = ending();
-  return `<h3>${esc(e.n)}</h3>${e.text.map(q => `<p>${esc(q)}</p>`).join('')}
+  return `<h3>${esc(e.n)}</h3>${[...e.text, ...epilogue().map(q => q.text)].map(q => `<p>${esc(q)}</p>`).join('')}
     <p class="meta">${STORY.n}. ${days(C.d.day)}, ${Object.values(C.d.done).filter(q => q === 'won').length} of ${Object.keys(C.d.done).length} missions won, ${cash(C.d.money)} in the bank.</p>
     <div class="foot">${btn('rewind', e.again ? 'Go back and try' : 'Fight the last one again', 'class="go"')}${btn('again', sure === 'again' ? 'Really? This one will be gone' : 'A new campaign', 'class="go alt"')}</div>`;
 };
