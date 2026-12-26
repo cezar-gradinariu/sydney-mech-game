@@ -2,6 +2,7 @@
 // Run with: npm test
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import { build } from '../tools/build.mjs';
 import { serve } from '../tools/serve.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -65,8 +66,9 @@ const open = async (options = {}) => {
   await page.addInitScript(() => (window.__stop = true));
   await page.addInitScript(autopilot);
   await page.route(
-    u => u.hostname !== '127.0.0.1',
+    u => /^http/.test(u.protocol) && u.hostname !== '127.0.0.1',
     r => {
+      if (options.offline) return r.abort();
       const lib = Object.keys(libs).find(k =>
         r
           .request()
@@ -82,7 +84,7 @@ const open = async (options = {}) => {
       });
     },
   );
-  await page.goto(url);
+  await page.goto(options.url || url);
   await page.waitForFunction('window.__ready', null, { timeout: 90000 });
   return { page, errors };
 };
@@ -363,6 +365,34 @@ try {
     return !g.phy && g.S.mode === 'play';
   });
   check('still plays without physics or music', plain && !bare.errors.length, bare.errors.join(' | '));
+
+  // the packed game, opened straight from disk with the network cut off
+  const single = await open({ url: (await build()).href, offline: true });
+  await single.page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await single.page.click('#go');
+  await single.page.waitForFunction("__g.music && __g.music.T0.state === 'started'", null, {
+    timeout: 30000,
+  });
+  const alone = await single.page.evaluate(async () => {
+    const g = __g;
+    await g.loadTape();
+    g.kill(g.solids.find(t => t.kind === 't' && !t.dead && t.h > 90));
+    const chunks = g.phy.chunks.length;
+    for (let i = 0; i < 3000 && g.S.mode === 'play' && g.G1.kills < 2; i++) {
+      pilot(g, i);
+      g.step(0.033);
+    }
+    g.draw();
+    const end = Math.max(...Object.values(g.BANK).map(([from, long]) => from + long));
+    return { kills: g.G1.kills, chunks, tape: g.tape?.duration >= end };
+  });
+  await single.page.screenshot({ path: new URL('single.png', shots).pathname });
+  check(
+    'sumi-mech.html plays from disk, offline',
+    alone.kills >= 2 && alone.chunks > 10 && alone.tape && !single.errors.length,
+    single.errors[0] ||
+      `${alone.kills} kills, ${alone.chunks} chunks, radio ${alone.tape ? 'loaded' : 'missing'}`,
+  );
 
   const phone = await open({
     context: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },

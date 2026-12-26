@@ -188,7 +188,7 @@
         e => {
           if (!window.__ready && (!e.target || e.target === window || e.target.tagName === 'SCRIPT'))
             document.getElementById('msg').textContent =
-              'The ink would not flow: this game needs WebGL 2 and a connection to load three.js. Try reloading, or another browser.';
+              'The ink would not flow: this game needs WebGL 2. If you opened index.html from its folder, open sumi-mech.html instead. Otherwise check your connection and reload, or try another browser.';
         },
         true,
       );

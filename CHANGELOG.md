@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `npm run build` packs the whole game into `sumi-mech.html`, which opens with a double-click and needs no server or network
 - Tests now play a whole game: all five waves, winning, endless waves, losing and the radio calls along the way
 - Heat, enemy aim, repairs, building strength and the rest of the tuning numbers now live in `src/balance.js`, and the game ends after however many waves are listed there
 
