@@ -85,6 +85,7 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 window.__g = {
   MISSIONS,
   mission,
+  plan: () => game.plan,
   company,
   openBase,
   closeBase,

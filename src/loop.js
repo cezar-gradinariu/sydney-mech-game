@@ -46,6 +46,7 @@ import { orderStep } from './orders.js';
 import { contactStep, known } from './contacts.js';
 import { job, mission } from './missions.js';
 import { report } from './base.js';
+import { rivalStep } from './rivals.js';
 import { dieGiant } from './bosses.js';
 import { weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
@@ -265,6 +266,7 @@ function step(dt) {
       }
       if (wait && !shot && game.noteTime <= 0) note('Hold the ring on a target to lock');
     }
+    rivalStep(dt);
     mission().step(dt);
     if (S.fin && (S.fin -= dt) <= 0) {
       S.fin = 0;

@@ -64,7 +64,8 @@ const choose = (m, range) => {
 // one sent to break something has eyes for nothing else, until you hurt it
 const prey = m => (m.ai?.prey && !(m.ai.mad > 0) ? m.ai.prey().filter(o => o.alive) : []);
 const rivals = m => {
-  if (ours(m)) return foes();
+  // the squad lets go whoever breaks off, unless you point at them
+  if (ours(m)) return foes().filter(o => !o.ai?.flee || o === S.order.tgt);
   const l = prey(m);
   return l.length ? l : mechs.filter(o => ours(o) && o.alive);
 };
@@ -182,8 +183,15 @@ const think = (m, dt) => {
       }
     }
   }
+  if (A.flee) {
+    // straight away from you
+    const a = Math.atan2(m.p.x - game.pos.x, m.p.z - game.pos.z);
+    A.gx = m.p.x + Math.sin(a) * 200;
+    A.gz = m.p.z + Math.cos(a) * 200;
+  }
   if (!fixed) {
     dodge(m, dt);
+    if (A.flee) A.back = 0;
     let gy = Math.atan2(-(A.gx - m.p.x), -(A.gz - m.p.z)),
       gd = Math.hypot(A.gx - m.p.x, A.gz - m.p.z);
     if ((A.dodge -= dt) > 0) gy = A.dy;
@@ -215,12 +223,15 @@ const think = (m, dt) => {
   if (!fixed && Math.abs(tw) > 2.2) m.ty = m.yaw + Math.sign(tw) * 2.2;
   m.pitch = A.mem > 0 ? clamp(Math.atan2(T.hs[0].w.y - o.y, d), -0.6, 0.6) : 0;
   if (!T.alive || !game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
+  // running, or holding fire out of good manners
+  if (A.flee || A.calm > 0) return;
   if (A.see && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       jit =
         (miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + d * miss.dist) *
         (kit(m, 'computer') ? MOD.computer.still : 1) *
-        (T.span ? 0.4 : 1);
+        (T.span ? 0.4 : 1) *
+        (A.skill ?? 1);
     for (const sl in m.sl) {
       const w = m.sl[sl],
         D = WP[w],

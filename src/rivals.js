@@ -1,0 +1,196 @@
+// Enemy pilots with a name. They come instead of somebody in a wave, talk to you, break off when they have had enough,
+// and may be let go. Who they are is in tide.js, what they remember in company.js; here they are only `game.plan.foes`:
+//
+//   id, n, p    their name twice, and what they look like
+//   at          when they come: the number of a wave or a group, or `flag` when you have the fort's
+//   k, fit      their mech and what is on it. armour, skill: share of the usual, and of the usual error
+//   breaks      share of armour left when they break off. 0: never
+//   pair        who they won't fight on without
+//   leaves      seconds until they go of their own accord, without a shot
+//   lines       what they say, by moment: in, jab, breaks, hold, alone, down
+// How it went is written on the same entry, as `how`: down, spared or chased.
+import { $, tmp } from './core.js';
+import { KIND, RIVAL } from './balance.js';
+import { S, game, mechs, note } from './state.js';
+import { cam } from './ink.js';
+import { say } from './radio.js';
+import { face } from './faces.js';
+import { free, mats } from './mechs.js';
+import { known } from './contacts.js';
+import { approach, send } from './waves.js';
+
+const all = () => game.plan?.foes ?? [];
+/* ---------- what they say ---------- */
+const queue = [];
+let talking = 0,
+  speaker = null;
+const hail = (r, what) => {
+  const text = r.lines[what];
+  if (text && !r.said?.has(what)) {
+    (r.said ??= new Set()).add(what);
+    // whatever they were saying is old news
+    if (speaker === r) talking = Math.min(talking, 0);
+    const i = queue.findIndex(([q]) => q === r);
+    if (i >= 0) queue.splice(i, 1);
+    queue.push([r, text]);
+  }
+};
+const hailStep = dt => {
+  // not on top of a title
+  if ((talking -= dt) > 0 || game.titleTime > 0 || (!queue.length && talking <= -0.5)) return;
+  const next = queue.shift();
+  $('hail').hidden = !next;
+  if (!next) return;
+  const [r, text] = next;
+  speaker = r;
+  $('hail').innerHTML = `${face(r.p)}<p><b></b><br><span></span></p>`;
+  $('hail').querySelector('b').textContent = r.n;
+  $('hail').querySelector('span').textContent = text;
+  talking = RIVAL.talk[0] + text.length * RIVAL.talk[1];
+};
+
+/* ---------- coming ---------- */
+const coming = at => all().filter(r => r.at === at && !r.m);
+// they take the place of whoever weighs about as much, so a named pilot makes a wave better, not longer
+const instead = (f, l) => {
+  const left = [...f];
+  for (const r of l) {
+    const near = left.reduce(
+      (a, k, i) =>
+        a < 0 || Math.abs(KIND[k].t - KIND[r.k].t) < Math.abs(KIND[left[a]].t - KIND[r.k].t) ? i : a,
+      -1,
+    );
+    if (near >= 0) left.splice(near, 1);
+  }
+  return left;
+};
+// the enemy's colours, on a mech that was built in ours
+const theirs = { mine: 'foe', mineD: 'foe', mineL: 'foeL', mineG: 'foeL' };
+const repaint = m =>
+  m.root.traverse(o => {
+    const k = Object.keys(theirs).find(q => mats[q] === o.material);
+    if (k) o.material = mats[theirs[k]];
+  });
+const bring = (r, x, z) => {
+  const m = send(r.k, x, z, r.armour, r.fit);
+  if (m.K.mine) repaint(m);
+  Object.assign(m, { rival: r, pilot: r.n });
+  Object.assign(r, { m, t: 0, calm: 0 });
+  m.ai.skill = r.skill;
+  if (r.leaves) m.ai.calm = 1e9;
+  hail(r, 'in');
+  if (!r.leaves) say('ctl', "That's no ordinary raider. Watch that one.", 2, 'rival', 60, 10);
+  return m;
+};
+
+/* ---------- going ---------- */
+const strengthOf = m => {
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  return Math.min(sum(m.hp) / sum(m.max), m.hp.CT / m.max.CT);
+};
+const breakOff = (r, why) => {
+  const { m } = r;
+  if (m.ai.flee) return;
+  Object.assign(m.ai, { flee: true, calm: 0, prey: null });
+  m.bonus = RIVAL.run;
+  r.t = 0;
+  hail(r, why);
+  note(`${r.n} is breaking off`);
+  if (!r.leaves) say('ctl', "They're breaking off. Let them go.", 2, 'breaks', 20, 6);
+};
+const gone = r => {
+  r.how = r.chased ? 'chased' : 'spared';
+  note(r.chased ? `${r.n} got away` : `You let ${r.n} go`);
+  free(r.m);
+  mechs.splice(mechs.indexOf(r.m), 1);
+  if (S.tgt === r.m) S.tgt = null;
+};
+const rivalStep = dt => {
+  hailStep(dt);
+  if (!all().length) return;
+  if (S.fort?.state === 'carried')
+    for (const r of coming('flag')) {
+      const { x, z } = approach(1);
+      bring(r, x, z);
+    }
+  const me = game.me,
+    core = me.hp.CT / me.max.CT,
+    limbs = Object.values(me.hp).filter(h => h <= 0).length;
+  for (const r of all()) {
+    const { m } = r;
+    if (!m || r.how) continue;
+    const pair = all().find(q => q.id === r.pair);
+    if (!m.alive) {
+      r.how = 'down';
+      hail(r, 'down');
+      continue;
+    }
+    r.t += dt;
+    if (m.ai.flee) {
+      // shots already in the air don't count, and neither do falling trees or an eager squad
+      if (m.ai.shot && r.t > RIVAL.grace) r.chased = true;
+      m.ai.shot = false;
+      const d = Math.hypot(m.p.x - me.p.x, m.p.z - me.p.z);
+      if (r.t > RIVAL.grace && (d > RIVAL.gone || (r.t > RIVAL.time && !known(m)) || r.t > RIVAL.time * 2))
+        gone(r);
+      continue;
+    }
+    if (r.leaves) {
+      // shot at while standing there: then it is a fight after all
+      if (strengthOf(m) < 0.97) {
+        r.leaves = m.ai.calm = 0;
+        hail(r, 'betrayed');
+      } else if (r.t > r.leaves) breakOff(r);
+      continue;
+    }
+    if (r.breaks && strengthOf(m) < r.breaks) {
+      breakOff(r, 'breaks');
+      continue;
+    }
+    // one of a pair won't stay alone, unless there is a score to settle
+    if (r.breaks && pair?.m && (pair.how || pair.m.ai.flee)) {
+      breakOff(r, pair.how === 'down' ? 'alone' : 'after');
+      continue;
+    }
+    if (r.hold && core < RIVAL.mercy && core > 0) {
+      r.hold = false;
+      r.held = true;
+      m.ai.calm = RIVAL.hold;
+      hail(r, 'hold');
+      note(`${r.n} is holding fire`);
+    }
+    if (m.ai.calm > 0) m.ai.calm -= dt;
+    if (r.limbs != null && limbs > r.limbs && m.ai.see) hail(r, 'jab');
+    r.limbs = limbs;
+  }
+  tags();
+};
+
+/* ---------- their names over their heads ---------- */
+const tags = () => {
+  const box = $('names'),
+    l = all().filter(r => r.m?.alive && !r.how);
+  while (box.children.length < l.length) box.append(document.createElement('span'));
+  [...box.children].forEach((e, i) => {
+    const m = l[i]?.m;
+    if (m) {
+      tmp.copy(m.p);
+      tmp.y += 17 * m.K.sc;
+      tmp.project(cam);
+    }
+    const on = m && known(m) && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 1;
+    e.hidden = !on;
+    if (!on) return;
+    e.textContent = l[i].n;
+    e.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-100%)`;
+  });
+};
+const clearRivals = () => {
+  queue.length = 0;
+  talking = 0;
+  speaker = null;
+  $('hail').hidden = true;
+  $('names').innerHTML = '';
+};
+
+export { bring, clearRivals, coming, instead, rivalStep };

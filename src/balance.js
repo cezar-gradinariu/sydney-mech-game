@@ -730,6 +730,24 @@ const COMPANY = {
   half: 0.3,
   ferry: 25,
 };
+// enemy pilots with a name. mercy: share of your core left when a gentleman holds fire, and for how many seconds.
+// Breaking off: how much faster they run, seconds before a hit counts as shooting them in the back, metres at which
+// they are away, and seconds after which they are if nobody sees them. talk: seconds a line stays, and more a letter.
+// grow: more armour each time you meet. tired: share of armour at which one you let go gives up the next time.
+// style: metres that count as fighting from afar, and from close. bounty: what Surety's pilots are worth destroyed
+const RIVAL = {
+  mercy: 0.3,
+  hold: 20,
+  run: 1.25,
+  grace: 2.5,
+  gone: 420,
+  time: 24,
+  talk: [2.6, 0.045],
+  grow: 0.12,
+  tired: 0.6,
+  style: [210, 120],
+  bounty: 120,
+};
 // the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
 const RADAR = { range: 280, icon: 21 };
 /* ---------- giants ---------- */
@@ -852,6 +870,7 @@ const SQUAD = {
     [34, 12],
     [-62, 38],
     [62, 38],
+    [0, 52],
   ],
   // where they stand in the picture on the start screen
   pose: [
@@ -1475,6 +1494,7 @@ export {
   BOSS,
   GUARD,
   COMPANY,
+  RIVAL,
   SEARCH,
   CONVOY,
   TRAIL,

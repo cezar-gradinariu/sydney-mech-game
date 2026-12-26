@@ -92,7 +92,7 @@ const build = (q, i) =>
       fit: { n: '', ...manner(m.sl) },
     });
     mechs.push(m);
-    mates.push({ m, name: m.pilot });
+    mates.push({ m, name: m.pilot, guest: q.guest });
     return m;
   });
 // beside you, for a fight
@@ -142,7 +142,7 @@ const squadLoss = m => {
 
 /* ---------- how strong the enemy is ---------- */
 // you alone are 1. Only those still standing count, so losing one makes the next wave smaller
-const strength = (kinds = mates.filter(q => q.m.alive).map(q => q.m.kind)) =>
+const strength = (kinds = mates.filter(q => q.m.alive && !q.guest).map(q => q.m.kind)) =>
   kinds.reduce((a, k) => a + SQUAD.worth * (KIND[k].t / 55) ** SQUAD.heavy, 1);
 // a line of enemies made to match: more of the same sort, then thicker armour for what is left over
 const muster = (line, k = strength()) => {

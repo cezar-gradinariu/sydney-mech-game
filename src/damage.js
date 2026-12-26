@@ -133,6 +133,12 @@ const hurt = (m, sec, d, by, head) => {
     sec = 'CT';
     d *= 0.7;
   }
+  // somebody running away remembers who shot at them
+  if (m.ai?.flee && by && (by === game.me || (by.ally && S.order.tgt === m))) m.ai.shot = true;
+  if (by === game.me) {
+    S.reach[0] += d * Math.hypot(m.p.x - by.p.x, m.p.z - by.p.z);
+    S.reach[1] += d;
+  }
   if (m.mod?.[sec]?.pad) d *= 1 - MOD.pad.cut;
   const was = m.hp[sec];
   m.hp[sec] = Math.max(0, was - d);
@@ -206,7 +212,11 @@ const hurt = (m, sec, d, by, head) => {
         G1.heads++;
         skulls();
       }
-      note(m.K.name + ' destroyed' + (by?.ally ? ' by ' + by.pilot : skull ? ' by a headshot' : ''));
+      note(
+        (m.rival ? `${m.pilot}’s ${m.K.name}` : m.K.name) +
+          ' destroyed' +
+          (by?.ally ? ' by ' + by.pilot : skull ? ' by a headshot' : ''),
+      );
       const n = foes().filter(o => !o.K.fixed).length;
       if (m.K.fixed) say('ctl', "That's a turret gone.", 1, 'turret', 6);
       else if (n < 6 && (n || !(S.fort || S.boss)))
