@@ -133,6 +133,7 @@ const hurt = (m, sec, d, by, head) => {
     sec = 'CT';
     d *= 0.7;
   }
+  d *= m.proto?.cut ?? 1;
   if (m.skills) d *= 1 - m.skills.dodge * CREW.skills.dodge.k;
   // somebody running away remembers who shot at them
   if (m.ai?.flee && by && (by === game.me || (by.ally && S.order.tgt === m))) m.ai.shot = true;

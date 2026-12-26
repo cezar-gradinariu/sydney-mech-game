@@ -157,7 +157,8 @@ const repair = k =>
   mechs.forEach(m => {
     if (!ours(m) || m.ship || !m.alive) return;
     tape(m);
-    patch(m, k);
+    // nothing sticks to some of Priya's work
+    if (!m.proto?.bare) patch(m, k);
   });
 // repairs in the field are only tape: in a campaign the worst each section has been is what has to be paid for
 const tape = m => {

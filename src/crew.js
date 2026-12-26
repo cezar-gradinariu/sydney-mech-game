@@ -3,6 +3,7 @@
 import { CREW } from './balance.js';
 import { STORY } from './tide.js';
 import { C, pay, save } from './company.js';
+import { smuggle } from './deals.js';
 
 const SKILLS = Object.keys(CREW.skills);
 const pick = l => l[(Math.random() * l.length) | 0];
@@ -27,6 +28,9 @@ const catchUp = () => {
     Object.assign(p, { look, about, skills: { ...none(), ...skills }, fights: 0 });
   });
   if (!C.d.recruits) freshFaces();
+  if (!C.d.counter) smuggle();
+  // and before anybody was introduced
+  for (const id in C.d.done) C.d.flags[id + 'Met'] = 1;
 };
 
 /* ---------- who can go ---------- */

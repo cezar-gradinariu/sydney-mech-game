@@ -232,7 +232,8 @@ const think = (m, dt) => {
         (miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + d * miss.dist) *
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
-        (A.skill ?? 1);
+        (A.skill ?? 1) *
+        (T.proto?.aim ?? 1);
     for (const sl in m.sl) {
       const w = m.sl[sl],
         D = WP[w],

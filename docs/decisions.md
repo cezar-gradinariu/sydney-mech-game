@@ -115,3 +115,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: you can't be killed or badly hurt.** If you are shot down, Dr Pham keeps you in bed for two days. Ending the campaign there would break the rule that a lost mission never does.
 
 **2026-12-27: four skills, three points each, and each does one thing.** More would be a spreadsheet. Skills only count in the campaign, so a squad picked on the start screen plays as before.
+
+**2026-12-27: every catch is told before you sign.** Even page nine: Sunny only says not to read it, but says so while you can still choose another contract. A cost nobody could have seen coming is only a random fine.
+
+**2026-12-27: Wren does one thing for each job, and never on the last night.** Otherwise the answer is always to buy everything.
+
+**2026-12-27: Priya arrives after the Thorny Devil, not before the Flying Fox.** Her prototypes need a few missions to be useful in. What she worked on for Voss still comes out before the Fox.

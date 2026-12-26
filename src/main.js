@@ -62,6 +62,7 @@ import './brief.js';
 import { closeBase, openBase, resume } from './base.js';
 import * as company from './company.js';
 import * as crew from './crew.js';
+import * as deals from './deals.js';
 import { step } from './loop.js';
 import { draw, loop } from './render.js';
 import './physics.js';
@@ -89,6 +90,7 @@ window.__g = {
   plan: () => game.plan,
   company,
   crew,
+  deals,
   order,
   openBase,
   closeBase,

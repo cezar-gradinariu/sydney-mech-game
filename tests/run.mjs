@@ -2845,6 +2845,15 @@ const campaign = async () => {
   for (const [id, R] of Object.entries(STORY.rivals))
     for (const k of ['first', 'again', 'jab', 'down', ...(R.breaks ? ['breaks', 'spared', 'chased'] : [])])
       if (!R.lines[k]) odd.push(`${id} has no ${k}`);
+  // everything with a number has words, and the other way round
+  const B = await import('../src/balance.js'),
+    H = STORY.helpers;
+  for (const [a, b] of [
+    [B.DEAL.kinds, H.sunny.clauses],
+    [B.SPY, H.wren.asks],
+    [B.LAB, H.priya.things],
+  ])
+    if (Object.keys(a).sort().join() !== Object.keys(b).sort().join()) odd.push(Object.keys(a).join());
   check('the story holds together', !odd.length, odd.join());
 };
 
@@ -2951,6 +2960,185 @@ const pilots = async () => {
       f.then === 'Hold here' &&
       !errors.length,
     errors[0] || JSON.stringify([r, f]),
+  );
+};
+
+// Wren, Sunny and Priya: what they sell, and what it does
+const deals = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.click('#camp');
+  await act('new');
+  const early = await page.evaluate(() => {
+    const { C, offers, take } = __g.company;
+    take(offers()[0]);
+    return [
+      __g.deals.clauses(C.d.going).length,
+      __g.deals.favours(C.d.going).length,
+      [...document.querySelectorAll('#btabs button')].some(b => b.textContent === 'Laboratory'),
+    ];
+  });
+  await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C;
+    for (const id of ['raid', 'ferries', 'timber', 'bridge', 'depot', 'devil', 'twins']) {
+      d.done[id] = 'won';
+      d.flags[`${id}Met`] = 1;
+    }
+    d.money = 900;
+    d.going = null;
+    d.rivals = { halloran: { met: 1, last: 'chased' } };
+    g.openBase();
+  });
+  // a prototype: ordered, finished, and on a mech
+  await act('page:lab');
+  await act('build:blood');
+  await page.evaluate(() => {
+    __g.company.C.d.day += 9;
+    __g.deals.tinker();
+    __g.openBase();
+  });
+  await page.selectOption('[data-proto="blood"]', { index: 1 });
+  await page.screenshot({ path: new URL('campaign-lab.png', shots).pathname });
+  // a job that somebody you know wants too
+  await page.evaluate(() => {
+    const { C, chores, take } = __g.company;
+    C.d.day = 18;
+    take({ ...chores('sydney').find(j => j.id === 'bounty'), place: 'sydney' });
+    C.d.told = true;
+  });
+  await act('page:work');
+  await page.click('.deal:nth-of-type(2) input');
+  const money = await page.evaluate(() => __g.company.C.d.money);
+  await act('wren:count');
+  await page.screenshot({ path: new URL('campaign-deals.png', shots).pathname, fullPage: true });
+  const r = await page.evaluate(money => {
+    const g = __g,
+      c = g.company,
+      { d } = c.C,
+      J = d.going,
+      { S } = g,
+      out = { spent: money - d.money, seen: J.wren.seen.length, who: J.wren.who.join(), deal: J.deal.kind };
+    out.one = g.deals.favours(J).length;
+    document.querySelector('[data-act="launch"]').click();
+    const [first] = J.with.waves;
+    for (let i = 0; i < 900 && !S.wave; i++) g.step(1 / 30);
+    out.same = first.length === 1;
+    out.rival = g
+      .plan()
+      .foes.map(f => f.id)
+      .join();
+    out.heat = g.me.proto.heat;
+    g.closeBase();
+    out.clean = !g.me.proto && !g.plan();
+    // every contract, won, lost and walked away from
+    const pay = (kind, won, team, more = {}) => {
+      Object.assign(g.S, { time: 100 }, more);
+      Object.assign(g.G1, { crushed: 2, felled: 1 });
+      return g.deals
+        .wages({ n: 'x', pay: 100, deal: kind && { kind, nine: more.nine } }, won, team)
+        .reduce((a, [, n]) => a + n, 0);
+    };
+    out.pay = [
+      pay(null, true, 1),
+      pay(null, false, 1),
+      pay(null, null, 1),
+      pay('nofee', true, 1),
+      pay('nofee', false, 1),
+      pay('breakages', true, 1),
+      pay('quick', true, 1),
+      pay('quick', true, 1, { time: 900 }),
+      pay('alone', true, 0),
+      pay('alone', true, 1),
+      pay('finders', true, 1),
+      pay('nofee', true, 1, { nine: true }),
+    ].join();
+    return out;
+  }, money);
+  check(
+    'Sunny’s contracts, Wren’s favours and Priya’s prototypes do what they say',
+    early.join() === '0,0,false' &&
+      r.spent === 20 &&
+      r.seen === 3 &&
+      r.who === 'Halloran' &&
+      r.one === 0 &&
+      r.same &&
+      r.rival === 'halloran' &&
+      r.heat < 1 &&
+      r.clean &&
+      r.pay === '100,30,0,145,0,104,140,60,135,50,75,100' &&
+      !errors.length,
+    errors[0] || JSON.stringify([early, r]),
+  );
+};
+
+// the other ways it can end: bought, beaten and brought back, and the fortress flattened
+const endings = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`),
+    title = () => page.textContent('#bbody h3');
+  await page.click('#camp');
+  // everything up to the last night is behind you, with these flags
+  const night = async flags => {
+      await page.evaluate(flags => {
+        const g = __g,
+          c = g.company;
+        c.begin();
+        const { d } = c.C;
+        for (const m of 'raid ferries timber bridge depot twins devil missing strike fox records'.split(' '))
+          d.done[m] = 'won';
+        Object.assign(d.flags, flags);
+        g.openBase();
+      }, flags);
+      await act('page:work');
+      return page.$$eval('[data-act^="take:"]', l => l.map(b => b.dataset.act.slice(5)).join());
+    },
+    fight = async (id, how) => {
+      await act(`take:${id}`);
+      await act('told');
+      await act('launch');
+      await page.evaluate(how => {
+        const g = __g;
+        for (let i = 0; i < 30 * 900 && g.S.mode === 'play'; i++) {
+          if (how === 'lost') g.hurt(g.me, 'CT', 1e3);
+          else {
+            Object.assign(g.me.hp, g.me.max);
+            g.me.heat = 0;
+            if (i % 30 === 0)
+              for (const m of g.mechs) if (m !== g.me && !m.ally && m.alive) g.hurt(m, 'CT', 1e6, g.me);
+          }
+          g.step(1 / 30);
+        }
+      }, how);
+      await page.click('#tobase');
+      await act('on');
+      return title();
+    };
+  const offers = [await night({}), await night({ card: 1 })],
+    bought = await fight('turncoat', 'won');
+  await night({ records: 1 });
+  const fell = await fight('stand', 'lost');
+  await act('rewind');
+  const again = await page.$$eval('[data-act^="take:"]', l => l.map(b => b.dataset.act).join());
+  const won = await (async () => {
+    await page.evaluate(() => {
+      const { d } = __g.company.C;
+      d.mechs.forEach(m => Object.keys(m.hp).forEach(s => (m.hp[s] = 1)));
+      delete d.flags.records;
+      d.flags.flattened = 1;
+    });
+    return fight('stand', 'won');
+  })();
+  check(
+    'the campaign can end badly, wrongly or only half well, and the last night fought again',
+    offers[0] === 'stand' &&
+      offers[1] === 'stand,turncoat' &&
+      bought === 'A window that opens' &&
+      fell === 'Low water' &&
+      again === 'take:stand' &&
+      won === 'Gone by teatime' &&
+      !errors.length,
+    errors[0] || JSON.stringify([offers, bought, fell, again, won]),
   );
 };
 
@@ -3279,6 +3467,8 @@ const parts = {
   campaign,
   rivals,
   pilots,
+  deals,
+  endings,
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

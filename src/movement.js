@@ -41,6 +41,7 @@ const move = (m, th, turn, jump, dt) => {
   const full =
     K.spd *
     (m.bonus || 1) *
+    (m.proto?.spd ?? 1) *
     act.spd *
     (wet ? WALK.wade : 1) *
     lerp(1, WALK.mud, boggy) *
