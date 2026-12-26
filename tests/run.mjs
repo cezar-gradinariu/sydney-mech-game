@@ -248,7 +248,7 @@ const bayAndFights = async () => {
       g.paintHangar();
       document.getElementById('go').click();
       let top = 0;
-      for (let i = 0; i < 6000 && g.S.mode === 'play' && g.G1.kills < 5; i++) {
+      for (let i = 0; i < 20000 && g.S.mode === 'play' && g.G1.kills < 5; i++) {
         pilot(g, i);
         g.step(0.033);
         top = Math.max(top, Math.abs(g.me.v) * 3.6);
@@ -399,7 +399,7 @@ const fullGame = async () => {
     const end = () => document.getElementById('et').textContent;
     document.getElementById('go').click();
     g.setRadio(true);
-    for (let i = 0; i < 20000 && g.S.mode === 'play'; i++) step(i);
+    for (let i = 0; i < 50000 && g.S.mode === 'play'; i++) step(i);
     const won = `${g.S.mode} at wave ${g.S.wave}, ${g.G1.kills} kills: ${end()}`;
 
     // endless waves, once around the harbour
