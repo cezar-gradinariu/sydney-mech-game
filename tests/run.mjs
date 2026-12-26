@@ -1,5 +1,6 @@
 // Plays the game in a real browser, much faster than real time, and checks that nothing is broken.
 // Run with: npm test
+import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { build } from '../tools/build.mjs';
@@ -68,10 +69,12 @@ const browser = await chromium.launch({
   ],
 });
 
+// the pages each part opened, so they can be closed when it ends: a whole world each is a lot of memory
+const opened = new AsyncLocalStorage();
 const open = async (options = {}) => {
-  const page = await (
-    await browser.newContext({ viewport: { width: 1200, height: 700 }, ...options.context })
-  ).newPage();
+  const context = await browser.newContext({ viewport: { width: 1200, height: 700 }, ...options.context });
+  opened.getStore().push(context);
+  const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
   // stop the live loop: the tests step the game by hand
@@ -96,7 +99,7 @@ const open = async (options = {}) => {
       });
     },
   );
-  await page.goto(options.url || url);
+  await page.goto(options.url || url, { timeout: 90000 });
   await page.waitForFunction('window.__ready', null, { timeout: 90000 });
   return { page, errors };
 };
@@ -2106,8 +2109,11 @@ const parts = {
 const wanted = process.argv.slice(2);
 const queue = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));
 const worker = async () => {
-  for (let next; (next = queue.shift());)
-    await next[1]().catch(e => check(`${next[0]} ran to the end`, false, e.message));
+  for (let next; (next = queue.shift());) {
+    const mine = [];
+    await opened.run(mine, next[1]).catch(e => check(`${next[0]} ran to the end`, false, e.message));
+    await Promise.all(mine.map(c => c.close()));
+  }
 };
 try {
   await Promise.all([worker(), worker(), worker()]);
