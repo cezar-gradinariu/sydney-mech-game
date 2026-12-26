@@ -1,7 +1,7 @@
 // Every mission, and what is different about each. The rest of the game asks `mission()` and knows no names.
 //
 //   n         its name on the start screen
-//   place     the only place it can happen, if it needs one
+//   place     the only place it can happen, if it needs one. wild: anywhere but the city
 //   brief     what the start screen says about it
 //   foes      with a squad: what comes, given a way to count a line of enemies
 //   start     where you begin, if not where the place says
@@ -12,22 +12,32 @@
 //   map       draws on the map
 //   clear     takes away what it brought
 //   won, lost   [title at the end, what Harbour Control says], and `tale`, one more line for the end screen
-import { BOSS, BRIDGE, CONVOY, FORT, WAVES } from './balance.js';
+import { BOSS, CONVOY, FORT, GUARD, SEARCH, WAVES } from './balance.js';
 import { MAP } from './maps.js';
-import { S } from './state.js';
+import { S, game } from './state.js';
 import { WANT } from './weather.js';
 import { waveStep } from './waves.js';
 import { clearFort, fortGoal, fortMap, fortStep, fortWords } from './fort.js';
 import { bossStep, bossWords, clearBoss } from './bosses.js';
-import { bridgeMap, bridgeStep, bridgeTale, bridgeWords, clearBridge } from './bridge.js';
+import { clearGuard, guardMap, guardStep, guardTale, guardWords } from './guard.js';
+import { clearSearch, searchGoal, searchStep, searchTale, searchWords } from './search.js';
 import { clearConvoy, convoyGoal, convoyMap, convoyStep, convoyTale, convoyWords } from './convoy.js';
 
 const PINT = "Cracking work, lad. First pint's on me.",
   ALL = `That's all of them. ${PINT}`;
-const inWaves = l => count => {
-  const long = q => Math.round(q.reduce((a, w) => a + count(w.f), 0) / q.length);
-  return `about ${long(l[0])} mechs in the first wave and ${long(l.at(-1))} in the last`;
+const mechs = n => `${n} ${n === 1 ? 'mech' : 'mechs'}`;
+const inWaves = count => {
+  const l = lines(),
+    long = q => Math.round(q.reduce((a, w) => a + count(w.f), 0) / q.length);
+  return `about ${mechs(long(l[0]))} in the first wave and ${long(l.at(-1))} in the last`;
 };
+// just outside a town, on the side you would have come from
+const beside = ([x, z]) => {
+  const [sx, sz] = MAP.start,
+    d = Math.hypot(sx - x, sz - z) || 1;
+  return [x + ((sx - x) / d) * 125, z + ((sz - z) / d) * 125, Math.atan2(sx - x, sz - z)];
+};
+const ambushes = () => mission().groups ?? CONVOY.groups;
 const giant = (kind, n, brief) => ({
   n,
   brief,
@@ -37,28 +47,31 @@ const giant = (kind, n, brief) => ({
   clear: () => clearBoss(),
   won: () => [`${S.boss?.m.K.name} down`, ALL],
 });
+const GUARDED = {
+  words: left => guardWords(left),
+  map: (...a) => guardMap(...a),
+  clear: () => clearGuard(),
+  tale: () => guardTale(),
+};
 const MISSIONS = {
   waves: {
     n: 'Hold off five waves',
     brief: MAP.city
       ? 'Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.'
       : 'Five waves of hostile mechs are closing in. You’re what stands in the way.',
-    foes: inWaves(WAVES),
+    foes: inWaves,
     step: dt => waveStep(dt),
     won: () => (MAP.city ? ['The harbour holds', `The harbour holds. ${PINT}`] : ['The line holds', ALL]),
   },
   bridge: {
     n: 'Hold the Harbour Bridge',
     place: 'sydney',
-    brief: `Raiders want the Harbour Bridge in the water. Some will ignore you and shoot at the deck until you make them stop. Keep at least ${BRIDGE.least} of its ten spans standing.`,
-    foes: inWaves(BRIDGE.waves),
-    start: BRIDGE.start,
-    waves: BRIDGE.waves,
-    step: dt => bridgeStep(dt),
-    words: left => bridgeWords(left),
-    map: (...a) => bridgeMap(...a),
-    clear: () => clearBridge(),
-    tale: () => bridgeTale(),
+    brief: `Raiders want the Harbour Bridge in the water. Some will ignore you and shoot at the deck until you make them stop. Keep at least ${GUARD.least * 10} of its ten spans standing.`,
+    foes: inWaves,
+    start: GUARD.start,
+    waves: GUARD.waves,
+    step: dt => guardStep(dt, 'bridge'),
+    ...GUARDED,
     won: () => ['The bridge holds', `The bridge holds. ${PINT}`],
     lost: () => ['The bridge is down', "The bridge is doon. That's the north cut off. Come home, lad."],
   },
@@ -66,7 +79,7 @@ const MISSIONS = {
     n: 'Escort the ferries',
     place: 'sydney',
     brief: `Four ferries full of families are making for the heads, and somebody wants to stop them. Stay close, or they wait for you. Get at least ${CONVOY.need} through.`,
-    foes: count => `about ${count(CONVOY.groups.flat())} mechs, in ${CONVOY.groups.length} ambushes`,
+    foes: count => `about ${count(ambushes().flat())} mechs, in ${ambushes().length} ambushes`,
     start: CONVOY.start,
     step: dt => convoyStep(dt),
     words: left => convoyWords(left),
@@ -77,11 +90,39 @@ const MISSIONS = {
     won: () => ['The ferries are clear', `The ferries are clear. ${PINT}`],
     lost: () => ['The ferries are lost', "That's too many gone. Come home, lad."],
   },
+  town: {
+    n: 'Guard the town',
+    wild: true,
+    brief:
+      'Raiders are coming for a little town. Some will ignore you and shoot at the houses until you make them stop. Keep more than half of it standing.',
+    foes: inWaves,
+    waves: GUARD.town,
+    // between the town and whoever comes
+    start: MAP.huts && beside(MAP.huts),
+    step: dt => guardStep(dt, 'town'),
+    ...GUARDED,
+    won: () => ['The town is safe', `The town is safe. ${PINT}`],
+    lost: () => ['The town is gone', "There's no town left tae guard. Come home, lad."],
+  },
+  search: {
+    n: 'Search for a lost pilot',
+    wild: true,
+    brief:
+      'A pilot went missing out here. Follow the green arrow to the places they were last seen, and expect somebody to have got there first.',
+    foes: count => `about ${count((mission().groups ?? SEARCH.groups).flat())} mechs, in three groups`,
+    step: dt => searchStep(dt),
+    words: left => searchWords(left),
+    goal: () => searchGoal(),
+    clear: () => clearSearch(),
+    tale: () => searchTale(),
+    won: () => ['Search over', ALL],
+  },
   fort: {
     n: 'Take the fortress',
     brief:
       'Break into the fortress and destroy every defender, or step on their flag and carry it back to your landing zone.',
-    foes: count => `about ${count(FORT.guard.map(g => g[0]))} mechs guarding the fortress`,
+    foes: count =>
+      `about ${count((mission().guard ?? FORT.guard).map(g => g[0]))} mechs guarding the fortress`,
     step: dt => fortStep(dt),
     words: left => S.fort && fortWords(left),
     goal: () => fortGoal(),
@@ -100,10 +141,11 @@ const MISSIONS = {
     'A gunship is hunting you. Shoot out its weapons to change how it attacks, and its engines to bring it down.',
   ),
 };
-const fits = k => !MISSIONS[k].place || MISSIONS[k].place === MAP.id;
+const fits = k => (!MISSIONS[k].place || MISSIONS[k].place === MAP.id) && !(MISSIONS[k].wild && MAP.city);
 // the one that was asked for, or the waves where it can't happen
-const job = () => (MISSIONS[WANT.mission] && fits(WANT.mission) ? WANT.mission : 'waves'),
-  mission = () => MISSIONS[job()],
+const job = () => game.plan?.kind ?? (MISSIONS[WANT.mission] && fits(WANT.mission) ? WANT.mission : 'waves'),
+  // a campaign changes the details: see `with` in tide.js
+  mission = () => (game.plan ? { ...MISSIONS[job()], ...game.plan.with } : MISSIONS[job()]),
   // the lines of enemies it sends, one after another
   lines = () => mission().waves ?? WAVES,
   clearMissions = () => Object.values(MISSIONS).forEach(m => m.clear?.());

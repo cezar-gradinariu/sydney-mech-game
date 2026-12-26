@@ -31,7 +31,8 @@
       <div id="row">
         <button class="go" id="go" disabled>Grinding the ink…</button
         ><button class="go alt" id="fit">Fit your mech</button
-        ><button class="go alt" id="sqd">Pick a squad</button>
+        ><button class="go alt" id="sqd">Pick a squad</button
+        ><button class="go alt" id="camp">Campaign</button>
       </div>
       <div id="row2">
         <button id="kb" class="desk ln kbd" aria-expanded="false">Controls (H)</button
@@ -55,6 +56,17 @@
         ><button class="ln" id="sqb">Back</button>
       </div>
     </div>
+    <section id="base" aria-label="Campaign" hidden>
+      <header id="bhead">
+        <h2 id="bname"></h2>
+        <p id="bday"></p>
+        <b id="bcash"></b>
+        <button class="ln" id="bleave">Leave</button>
+      </header>
+      <nav id="btabs" aria-label="The company"></nav>
+      <div id="bbody"></div>
+      <input id="bfile" type="file" accept=".json,application/json" aria-label="A saved campaign" hidden />
+    </section>
     <svg id="icons" aria-hidden="true">
       <symbol id="i-wagtail" viewBox="0 0 48 56">
         <path
@@ -271,7 +283,8 @@
       <p id="res"></p>
       <table id="tally" hidden></table>
       <p id="cost"></p>
-      <button class="go" id="again">Fight again</button
+      <button class="go" id="tobase" hidden>Back to base</button
+      ><button class="go" id="again">Fight again</button
       ><button id="chg" class="ln" style="align-self: flex-start">Change mech or weapons</button>
       <p id="cred2" style="order: 9; font-size: 13px; color: var(--grey); margin: 14px 0 0">
         Radio voice: VITS model, VCTK Corpus, University of Edinburgh (CC BY 4.0)

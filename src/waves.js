@@ -1,6 +1,6 @@
 // Spawning waves, repairs and starting over.
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
-import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC } from './balance.js';
+import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
@@ -16,6 +16,7 @@ import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
 import { clearMissions, lines, mission } from './missions.js';
 import { rebuild } from './hazards.js';
+import { mendHouses } from './demolition.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
 
@@ -86,7 +87,9 @@ const send = (kind, x, z, armour = 1) => {
     m = mk(kind, fits[(Math.random() * fits.length) | 0]);
   mechs.push(m);
   place(m, x, z);
-  for (const s of SEC) m.hp[s] = m.max[s] *= armour;
+  // a campaign can make them tougher
+  const k = armour * (game.plan?.armour ?? 1);
+  for (const s of SEC) m.hp[s] = m.max[s] *= k;
   m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
   wakeUp(m);
   pose(m, 0);
@@ -124,7 +127,11 @@ const startWave = () => {
   snd.horn();
   say(
     'ctl',
-    S.wave <= plan.length ? (more ? CROWD[S.wave - 1] : w.call) : 'More of them. Here we go again.',
+    S.wave > plan.length
+      ? 'More of them. Here we go again.'
+      : more && plan === WAVES
+        ? CROWD[S.wave - 1]
+        : w.call || (S.wave === 1 ? 'Here they come. Weapons free, lad.' : 'More of them. Here we go again.'),
     2,
     'wave',
     1,
@@ -140,13 +147,26 @@ const startWave = () => {
   );
 };
 // everybody on your side who is still standing
-const repair = k => mechs.forEach(m => ours(m) && !m.ship && m.alive && patch(m, k));
+const repair = k =>
+  mechs.forEach(m => {
+    if (!ours(m) || m.ship || !m.alive) return;
+    tape(m);
+    patch(m, k);
+  });
+// repairs in the field are only tape: in a campaign the worst each section has been is what has to be paid for
+const tape = m => {
+  if (!game.plan) return;
+  m.worst ??= {};
+  for (const s of SEC) m.worst[s] = Math.min(m.worst[s] ?? 1, m.hp[s] / m.max[s]);
+};
 const patch = (me, k) => {
   for (const s of SEC)
-    me.hp[s] = Math.min(me.max[s], Math.max(me.hp[s] + me.max[s] * k, me.max[s] * REPAIR.least));
+    // what was broken before the drop stays broken
+    if (!me.out?.has(s))
+      me.hp[s] = Math.min(me.max[s], Math.max(me.hp[s] + me.max[s] * k, me.max[s] * REPAIR.least));
   for (const q of ['LA', 'RA']) {
     const a = me.arms[q];
-    if (a.off) {
+    if (a.off && !me.out?.has(q)) {
       a.off = false;
       const i = bits.findIndex(b => b.g === a.g);
       if (i >= 0) bits.splice(i, 1);
@@ -161,7 +181,7 @@ const patch = (me, k) => {
       a.g.scale.setScalar(1);
     }
   }
-  for (const p in me.pods) me.pods[p].g.visible = true;
+  for (const p in me.pods) if (!me.out?.has(p)) me.pods[p].g.visible = true;
 };
 const reset = () => {
   for (let i = mechs.length - 1; i > 0; i--) free(mechs[i]);
@@ -181,6 +201,7 @@ const reset = () => {
     won: false,
     failed: false,
     fin: 0,
+    wrecks: [],
   });
   turn(true);
   settle();
@@ -189,6 +210,7 @@ const reset = () => {
   skulls();
   clearMissions();
   rebuild();
+  mendHouses();
   calm();
   game.me.alive = true;
   game.me.die = null;
@@ -223,9 +245,11 @@ const waveStep = dt => {
     S.fin = 2.6;
   } else if (S.wave) {
     S.next = GAP.next;
+    // some fights leave no time for it
+    if (game.plan?.bare) return;
     repair(REPAIR.wave);
     setTimeout(() => S.mode === 'play' && note('Field repairs done'), 1500);
   }
 };
 
-export { approach, place, repair, reset, send, startWave, wakeUp, waveStep };
+export { tape, approach, place, repair, reset, send, startWave, wakeUp, waveStep };

@@ -10,6 +10,7 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { send } from './waves.js';
 import { muster, strength } from './squad.js';
+import { mission } from './missions.js';
 
 // where they go, and how far along it each of them is
 let way = null,
@@ -158,7 +159,7 @@ const convoyStep = dt => {
         note('A ferry is through');
       }
     }
-    const G = CONVOY.groups[next];
+    const G = (mission().groups ?? CONVOY.groups)[next];
     if (G && first.s > L * CONVOY.when[next]) {
       next++;
       ambush(G, first.s);
@@ -238,4 +239,13 @@ const convoyTale = () => {
   return `${n ? `${n} of 4 ferries` : 'No ferry'} got through.`;
 };
 
-export { clearConvoy, convoyGoal, convoyMap, convoyStep, convoyTale, convoyWords, hitShip };
+export {
+  through as convoyThrough,
+  clearConvoy,
+  convoyGoal,
+  convoyMap,
+  convoyStep,
+  convoyTale,
+  convoyWords,
+  hitShip,
+};

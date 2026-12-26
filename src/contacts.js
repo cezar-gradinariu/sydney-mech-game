@@ -14,8 +14,10 @@ const clearTo = (a, b, range) => {
   d.copy(b.hs[0].w).sub(a.hs[0].w);
   const l = d.length();
   if (l >= range) return false;
-  const most = leafy(a);
-  return veil(a.hs[0].w, b.hs[0].w, most) < most && cast(a.hs[0].w, d.normalize(), l - 3, true).t >= l - 3.1;
+  const most = leafy(a),
+    // a house stops the look at its own middle
+    far = l - (b.wide ?? 3);
+  return veil(a.hs[0].w, b.hs[0].w, most) < most && cast(a.hs[0].w, d.normalize(), far, true).t >= far - 0.1;
 };
 // a rough idea of where they are, for when you have lost them all: x, z, radius, seconds left
 const hint = { x: 0, z: 0, r: 0, t: 0 };

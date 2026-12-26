@@ -229,6 +229,16 @@ const BANK = {
   "We've lost a ferry.": [554.343, 0.921],
   "The ferries are clear. Cracking work, lad. First pint's on me.": [555.484, 2.629],
   "That's too many gone. Come home, lad.": [558.333, 1.832],
+  "Here they come. Weapons free, lad.": [560.385, 1.859],
+  "They're after the town. Get between them!": [562.464, 1.936],
+  "That's a house gone! Get them oot of there!": [564.62, 2.241],
+  "One more house and the town is finished!": [567.081, 1.953],
+  "The town is safe. Cracking work, lad. First pint's on me.": [569.254, 2.955],
+  "There's no town left tae guard. Come home, lad.": [572.429, 2.329],
+  "Follow yer compass, lad. Three places tae look.": [574.978, 2.281],
+  "It's a trap! They were waiting for ye!": [577.478, 2.039],
+  "That's no ordinary raider. Watch that one.": [579.737, 2.286],
+  "They're breaking off. Let them go.": [582.243, 1.869],
 };
 
 export { BANK };

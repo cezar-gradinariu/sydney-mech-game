@@ -71,7 +71,8 @@ const move = (m, th, turn, jump, dt) => {
       pu = s.w + r - Math.abs(u),
       pv = s.d + r - Math.abs(v);
     if (pu < 0 || pv < 0) continue;
-    if (s.kind === 'h') {
+    // houses give way, except in a town somebody is guarding
+    if (s.kind === 'h' && !s.firm) {
       if (pu > 1.5 && pv > 1.5) {
         kill(s, m.p);
         m.v *= 0.82;

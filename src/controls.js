@@ -46,6 +46,7 @@ const setPause = v => {
   game.paused = v;
   $('pause').textContent = v ? 'Resume' : 'Pause';
   $('hang').hidden = !v;
+  $('hang').textContent = game.plan ? 'Walk away' : 'Hangar';
   showKeys(v);
   if (v) {
     letGo();
@@ -265,4 +266,4 @@ try {
   if (localStorage.getItem('sumi-mech-muted') === 'yes') setMute(true);
 } catch {}
 
-export { cur, drop, letGo, maxZoom, setMute, setPause, setView, setZoom, showKeys };
+export { cur, drop, hello, letGo, play, maxZoom, setMute, setPause, setView, setZoom, showKeys };

@@ -17,7 +17,7 @@ import { hitSolid } from './demolition.js';
 import { bits, hurt, slain } from './damage.js';
 import { beamsL, can, fireW } from './weapons.js';
 import { muster, strength } from './squad.js';
-import { approach, place, send } from './waves.js';
+import { approach, place, send, tape } from './waves.js';
 import { snd } from './sound.js';
 import { ri, say } from './radio.js';
 
@@ -49,8 +49,10 @@ const tear = (m, sec) => {
 // everybody on your side patches up while it reels
 const mend = k => {
   for (const m of mechs)
-    if (ours(m) && m.alive)
+    if (ours(m) && m.alive) {
+      tape(m);
       for (const s of SEC) if (m.hp[s] > 0) m.hp[s] = Math.min(m.max[s], m.hp[s] + m.max[s] * k);
+    }
 };
 const collapse = m => {
   if (m.down) return;
@@ -471,7 +473,7 @@ const startBoss = kind => {
   m.pose = poseGiant;
   // tougher for a squad, and for a heavy mech
   const hard = (1 + (k - 1) * m.boss.each) * (game.me.K.t / 55) ** m.boss.mass;
-  for (const s in m.hp) m.hp[s] = m.max[s] *= hard;
+  for (const s in m.hp) m.hp[s] = m.max[s] *= hard * (game.plan?.armour ?? 1);
   m.fierce = 1 + (k - 1) * m.boss.fierce;
   mechs.push(m);
   place(m, x, z);

@@ -276,8 +276,8 @@ const shotStep = dt => {
         hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
         if (s.m === game.me) S.hit = 0.2;
       } else {
-        // a near miss still shakes a bridge
-        const k = s.tgt?.span && s.p.distanceTo(s.aim) < 14 ? s.tgt.k.solids[0] : h.hit?.s;
+        // a near miss still shakes a bridge or a house
+        const k = s.tgt?.span && s.p.distanceTo(s.aim) < 14 ? s.tgt.at : h.hit?.s;
         hitSolid(k, s.dmg * 1.3, s.d, s.m);
       }
       boom(s.p, 1);

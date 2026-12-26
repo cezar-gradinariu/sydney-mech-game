@@ -1040,6 +1040,14 @@ const bayAndFights = async () => {
       "We've lost a ferry.",
       "The ferries are clear. Cracking work, lad. First pint's on me.",
       "That's too many gone. Come home, lad.",
+      'Here they come. Weapons free, lad.',
+      "They're after the town. Get between them!",
+      "That's a house gone! Get them oot of there!",
+      'One more house and the town is finished!',
+      "The town is safe. Cracking work, lad. First pint's on me.",
+      "There's no town left tae guard. Come home, lad.",
+      'Follow yer compass, lad. Three places tae look.',
+      "It's a trap! They were waiting for ye!",
     );
     for (const n of __g.MINE.map(k => __g.KIND[k].name))
       need.push(
@@ -2473,8 +2481,8 @@ const harbour = kind => async () => {
         out = {},
         text = i => document.getElementById(i).textContent,
         foes = () => g.mechs.filter(m => m !== g.me && !m.ally && !m.ship && m.alive),
-        run = f => {
-          for (let i = 0; i < 30 * 900 && S.mode === 'play'; i++) {
+        run = (f, secs = 900) => {
+          for (let i = 0; i < 30 * secs && S.mode === 'play'; i++) {
             Object.assign(g.me.hp, g.me.max);
             g.me.heat = 0;
             f(i);
@@ -2490,7 +2498,11 @@ const harbour = kind => async () => {
         },
         clear = i => i % 30 === 0 && foes().forEach(m => g.hurt(m, 'CT', 1e6, g.me));
       if (kind === 'bridge') {
-        out.lost = run(() => g.me.p.set(330, g.terrain(330, 130), 130));
+        // a falling span can break a raider's only gun, and then it would never finish. Missiles take their time too
+        out.lost = run(() => {
+          g.me.p.set(330, g.terrain(330, 130), 130);
+          foes().forEach(m => Object.assign(m.hp, m.max));
+        }, 1800);
         begin();
         out.whole = g.spans[0].secs.every(k => !k.dead);
         out.won = run(clear);
@@ -2524,6 +2536,310 @@ const harbour = kind => async () => {
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
+};
+
+// the missions only wild places have, and the houses standing again afterwards
+const wilds = async () => {
+  const { page, errors } = await open({ url: `${url}#forest` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { S } = g,
+      out = {},
+      foes = () => g.mechs.filter(m => m !== g.me && m.alive),
+      homes = () => g.solids.filter(s => s.kind === 'h' && !s.dead).length,
+      begin = kind => {
+        g.toHangar();
+        g.WANT.mission = kind;
+        document.getElementById('go').click();
+        g.step(1 / 30);
+      },
+      run = (f, secs = 900) => {
+        for (let i = 0; i < 30 * secs && S.mode === 'play'; i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          f(i);
+          g.step(1 / 30);
+        }
+        return [S.won, document.getElementById('et').textContent, document.getElementById('res').textContent];
+      },
+      clear = i => i % 30 === 0 && foes().forEach(m => g.hurt(m, 'CT', 1e6, g.me)),
+      all = homes();
+    begin('town');
+    out.lost = run(() => {
+      // out of the way, on the far side of the map
+      const [x, z] = g.MAP.fort;
+      g.me.p.set(x, g.terrain(x, z), z);
+      // a fallen tree or wall can break a raider's only gun, and then it would never finish
+      foes().forEach(m => Object.assign(m.hp, m.max));
+    }, 2400);
+    out.fewer = homes() < all;
+    begin('town');
+    out.again = homes() === all;
+    out.won = run(clear);
+    begin('search');
+    out.found = run(i => {
+      const p = g.mission().goal();
+      if (p && !foes().length) g.me.p.set(p[0], g.terrain(...p), p[1]);
+      clear(i);
+    });
+    out.menu = [...document.getElementById('omission').options].map(o => o.value).join();
+    return out;
+  });
+  check(
+    'a town can be guarded or lost, and a lost pilot searched for',
+    !r.lost[0] &&
+      r.lost[1] === 'The town is gone' &&
+      r.fewer &&
+      r.again &&
+      r.won[1] === 'The town is safe' &&
+      r.found[0] &&
+      r.found[1] === 'Search over' &&
+      r.menu === 'waves,town,search,fort,devil,fox' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// the campaign, from the first day to an ending, through its own buttons
+const campaign = async () => {
+  const { page, errors } = await open(),
+    act = a => page.click(`[data-act="${a}"]`),
+    text = i => page.textContent(i),
+    state = () => page.evaluate(() => JSON.parse(localStorage.getItem('sumi-mech-campaign'))),
+    // plays the fight that has begun: `how` is won, or lost by being shot down
+    fight = (how, harm) =>
+      page.evaluate(
+        ([how, harm]) => {
+          const g = __g,
+            { S } = g;
+          for (let i = 0; i < 30 * 700 && S.mode === 'play'; i++) {
+            g.me.heat = 0;
+            if (how === 'lost') g.hurt(g.me, 'CT', 5);
+            else {
+              if (harm && i === 300) g.hurt(g.me, 'LA', 1e4);
+              if (i !== 300) {
+                const { out, worst } = g.me;
+                for (const s in g.me.hp)
+                  if (!out?.has(s) && g.me.hp[s] > 0)
+                    g.me.hp[s] = Math.max(g.me.hp[s], g.me.max[s] * (worst?.[s] || 1) * 0.9);
+              }
+              const p = g.mission().goal?.();
+              if (p)
+                g.me.p.set(
+                  p[0] + (g.mechs.some(m => m.ship) ? 40 : 0),
+                  Math.max(0, g.terrain(p[0], p[1])),
+                  p[1],
+                );
+              if (S.fort?.state === 'home') g.me.p.set(S.fort.at[0], g.terrain(...S.fort.at), S.fort.at[1]);
+              if (i % 30 === 0)
+                for (const m of g.mechs)
+                  if (m !== g.me && !m.ally && !m.ship && m.alive && !(S.fort && m.K.fixed)) {
+                    for (const s in m.hp) if (m.boss && m.alive) g.hurt(m, s, 1e6, g.me);
+                    g.hurt(m, 'CT', 1e6, g.me);
+                  }
+            }
+            g.step(1 / 30);
+          }
+          return [S.mode, S.won, document.getElementById('et').textContent];
+        },
+        [how, harm],
+      ),
+    // answers whatever is asked with the first answer
+    answer = async () => {
+      while (await page.$('#base [data-act^="say:"]')) await page.click('#base [data-act^="say:"]');
+    };
+  await page.click('#camp');
+  await page.screenshot({ path: new URL('campaign-new.png', shots).pathname });
+  await act('new');
+  const first = await state();
+  await page.screenshot({ path: new URL('campaign-work.png', shots).pathname });
+  await act('take:raid');
+  await act('told');
+  await page.screenshot({ path: new URL('campaign-ready.png', shots).pathname });
+  await act('launch');
+  const team = await page.evaluate(() => __g.mates.map(q => `${q.name} ${q.m.K.name}`).join());
+  const one = await fight('won', true);
+  await page.click('#tobase');
+  await page.screenshot({ path: new URL('campaign-result.png', shots).pathname });
+  const paid = await state();
+  await page.click('[data-act^="save:"]');
+  await act('on');
+  await act('page:mechs');
+  await page.screenshot({ path: new URL('campaign-mechs.png', shots).pathname });
+  const broken = paid.mechs[0].hp;
+  // out with a broken arm: it stays broken, whatever the field repairs do
+  await act('page:work');
+  await act('chore:watch');
+  await act('launch');
+  const armless = await page.evaluate(() => {
+    const g = __g,
+      { me } = g;
+    for (let i = 0; i < 60; i++) g.step(1 / 30);
+    return [me.hp.LA, me.arms.LA.g.scale.x > 0.1, me.hp.CT / me.max.CT];
+  });
+  const lost = await fight('lost');
+  await page.click('#tobase');
+  const after = await state();
+  await act('on');
+  await act('page:mechs');
+  const wreck = await text('#bbody');
+  // walking away is a loss too, and the loan mech goes out when nothing else can
+  await act('page:work');
+  await act('chore:watch');
+  const grounded = await page.isDisabled('[data-act="launch"]');
+  await page.selectOption('[data-sel="mine"]', { label: 'Quokka, 20 t, on loan' });
+  await act('launch');
+  await page.evaluate(() => {
+    __g.step(1 / 30);
+    document.getElementById('hang').click();
+  });
+  const left = await text('#et');
+  await page.click('#tobase');
+  await act('on');
+  // a new fit: what is bought is paid for, and what comes off goes to the store
+  await page.evaluate(() => {
+    const { C } = __g.company;
+    C.d.money = 900;
+    __g.company.save();
+  });
+  await act('page:mechs');
+  await act(`mend:${after.mechs[0].id}`);
+  await act(`fit:${after.mechs[0].id}`);
+  const before = await state();
+  const press = i => page.evaluate(i => document.getElementById(i).click(), i);
+  await press('strip');
+  const free = await text('#wn');
+  await press('auto');
+  const dear = await text('#wn');
+  await press('bback');
+  const fitted = await state();
+  await page.screenshot({ path: new URL('campaign-store.png', shots).pathname });
+  // saved with the page, and in a file
+  await act('page:books');
+  const [file] = await Promise.all([page.waitForEvent('download'), act('file')]);
+  const kept = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+  await act('again');
+  await act('again');
+  const fresh = await state();
+  await act('page:books');
+  await page.setInputFiles('#bfile', {
+    name: 'x.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"v":1}'),
+  });
+  await page.waitForFunction(() =>
+    document.getElementById('bbody').textContent.includes('not a saved campaign'),
+  );
+  await page.setInputFiles('#bfile', {
+    name: 'x.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(kept)),
+  });
+  await page.waitForFunction(d => __g.company.C.d.day === d, kept.day);
+  check(
+    'a campaign: work, pay, damage that lasts, repairs, a new fit, and a file to keep it in',
+    first.money > 0 &&
+      team === 'Bluey Wagtail' &&
+      one[1] &&
+      paid.money > first.money &&
+      paid.done.raid === 'won' &&
+      broken.LA === 0 &&
+      armless[0] === 0 &&
+      !armless[1] &&
+      lost[2] === 'Mech down' &&
+      after.mechs[0].hp.CT === 0 &&
+      wreck.includes('Knocked out') &&
+      grounded &&
+      left === 'You walk away' &&
+      free.includes('Nothing to buy') &&
+      dear.includes('to buy') &&
+      fitted.money < before.money &&
+      Object.keys(fitted.store).length > 0 &&
+      kept.money === fitted.money &&
+      fresh.day === 1 &&
+      !errors.length,
+    errors[0] ||
+      JSON.stringify([
+        team,
+        one,
+        paid.money,
+        broken,
+        armless,
+        lost,
+        grounded,
+        left,
+        free,
+        dear,
+        before.money,
+        fitted.money,
+        fitted.store,
+        fresh.day,
+      ]),
+  );
+  // the rest of it, place after place
+  await page.evaluate(() => {
+    const { C } = __g.company;
+    C.d.money = 9000;
+    __g.company.save();
+  });
+  const went = [];
+  for (let i = 0; i < 14; i++) {
+    const d = await state();
+    if (d.over) break;
+    await act('page:mechs');
+    await page.evaluate(() => __g.company.C.d.mechs.forEach(__g.company.mend));
+    await act('page:work');
+    const { id, place } = await page.evaluate(() => {
+      const m = __g.company.offers()[0];
+      return { id: m.id, place: m.place };
+    });
+    await act(`take:${id}`);
+    if (await page.$('[data-act="told"]')) await act('told');
+    if (await page.$('[data-act="travel"]')) {
+      await act('travel');
+      await page.waitForFunction(p => window.__ready && __g.MAP.id === p, place, { timeout: 90000 });
+    }
+    await act('launch');
+    const [mode, won] = await fight('won');
+    if (mode !== 'end') throw new Error(`${id} never ends`);
+    went.push(`${id} ${place}${won ? '' : ' LOST'}`);
+    await page.click('#tobase');
+    await answer();
+    await act('on');
+  }
+  const end = await state();
+  await page.screenshot({ path: new URL('campaign-end.png', shots).pathname });
+  const title = await page.textContent('#bbody h3');
+  // and out again: the start screen is as it was
+  await page.click('#bleave');
+  const out = await page.evaluate(() => [
+    __g.HG.kind,
+    document.getElementById('start').hidden,
+    __g.company.C.on,
+  ]);
+  check(
+    'the campaign can be played to its end, in every place',
+    end.over &&
+      went.length === 11 &&
+      !went.some(w => w.includes('LOST')) &&
+      title.length > 3 &&
+      out.join() === 'currawong,false,false' &&
+      !errors.length,
+    errors[0] || JSON.stringify([went, title, end.flags, end.money, out]),
+  );
+  // no words missing: everybody who talks exists, and so does every mission that is waited for
+  const { STORY } = await import('../src/tide.js');
+  const ids = STORY.missions.map(m => m.id),
+    odd = STORY.missions.flatMap(m => [
+      ...(m.after || []).filter(a => !ids.includes(a)),
+      ...['talk', 'won', 'lost'].flatMap(k =>
+        m[k]
+          .flatMap(q => (Array.isArray(q) ? [q] : q.ask.map(a => a[2])))
+          .filter(q => !STORY.people[q[0]])
+          .map(q => q[0]),
+      ),
+    ]);
+  check('the story holds together', !odd.length, odd.join());
 };
 
 // bridges carry so much and no more, fuel goes up, and a big crater stops shots
@@ -2722,6 +3038,8 @@ const parts = {
   fox: giant('fox', 'outback'),
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
+  wilds,
+  campaign,
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),

@@ -1,7 +1,7 @@
 // How the other pilots think: the enemy's, and your squad's.
 import { R1, clamp, wrap } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { BRIDGE, FORT, MOD, PILOT, SQUAD, WP } from './balance.js';
+import { FORT, GUARD, MOD, PILOT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
@@ -239,7 +239,7 @@ const think = (m, dt) => {
           w,
           a,
           T,
-          PILOT.dmg[w] * (T.span ? BRIDGE.dmg : 1) * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
+          PILOT.dmg[w] * (T.span ? GUARD.dmg : 1) * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
           homing ? miss.missile : jit * (PILOT.steady[w] || 1),
           sl,
         )

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A campaign: The Long Tide.** "Campaign" on the start screen. You lead a broke mech company through twelve missions in three acts, in all four places, to one of four endings. Fergus has the work, Dot has the mechs
+- In the campaign, damage lasts. Field repairs are only tape: whatever was shot away has to be paid for at the base, or stays broken in the next fight. Parts come out of wrecks, off your other mechs or out of your pocket, and mechs are bought and sold in the yard
+- You can't get stuck: there is always an easy job, and a Quokka on loan that costs nothing to mend. Losing a mission changes the story but doesn't end it
+- The campaign saves itself in the browser, and can be saved to a file and loaded from one
+- Two missions outside the city: guard a town, and search for a lost pilot
+- Houses are built again for the next game
+- Harbour Control has ten more lines
 - Two missions in Sydney. **Hold the Harbour Bridge:** four waves, and part of each goes for the deck and ignores you until you hurt it. Six of the ten spans must stay up. **Escort the ferries:** four of them sail from the Quay to the heads through four ambushes, and wait when you fall behind. Two must get through. The panel, the map and the end screen say how they are doing
 - The mission list only offers what can happen in the place you chose
 - Harbour Control has eleven new lines for the two missions

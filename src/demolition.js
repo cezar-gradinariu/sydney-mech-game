@@ -4,6 +4,7 @@ import { G1, S, game, note } from './state.js';
 import { BUILDING } from './balance.js';
 import { CR, HS, TW, crowns, houses, towers } from './city.js';
 import { terrain } from './collision.js';
+import { solids } from './geometry.js';
 import { breach } from './fort.js';
 import { igniteFuel, strike } from './hazards.js';
 import { O, blots, emit, smoke } from './effects.js';
@@ -68,6 +69,20 @@ const setI = (I, i, e, y, sy, rx, rz) => {
   O.updateMatrix();
   I.setMatrixAt(i, O.matrix);
   I.instanceMatrix.needsUpdate = true;
+};
+// houses are built again for the next game. Towers are not: what is left of them is rock by then
+const mendHouses = () => {
+  for (const s of solids) {
+    if (s.kind !== 'h') continue;
+    s.hp = undefined;
+    s.firm = false;
+    if (!s.dead) continue;
+    s.dead = false;
+    const i = falling.findIndex(f => f.s === s);
+    if (i >= 0) falling.splice(i, 1);
+    const e = houses[s.ref];
+    setI(HS, s.ref, e, e[1], e[4], 0, 0);
+  }
 };
 const fallStep = dt => {
   for (let i = falling.length - 1; i >= 0; i--) {
@@ -147,4 +162,4 @@ const fallStep = dt => {
   }
 };
 
-export { fallStep, falling, hitSolid, kill, setI };
+export { fallStep, falling, hitSolid, kill, mendHouses, setI };

@@ -6,6 +6,7 @@
 //   --squad 0,2,4       squad sizes, just you if left out
 //   --place outback     sydney, forest, outback or mountains
 //   --mission waves     or fort, devil, fox, bridge or ferries
+//                       or a mission of the campaign, as c:raid. It goes to its own place
 //   --hand 0.4          how unsteady the autopilot's aim is
 //   --set 'a=>b'        try a change: replaces text in src/balance.js, for this run only. Can be given more than once
 import fs from 'node:fs';
@@ -29,6 +30,10 @@ for (let i = 2; i < process.argv.length; i += 2) {
   else opt[k] = process.argv[i + 1];
 }
 const root = new URL('../', import.meta.url);
+if (opt.mission.startsWith('c:')) {
+  const { STORY } = await import(new URL('src/tide.js', root));
+  opt.place = STORY.missions.find(m => m.id === opt.mission.slice(2)).place;
+}
 let numbers = fs.readFileSync(new URL('src/balance.js', root), 'utf8');
 for (const [a, b] of opt.set) {
   if (!numbers.includes(a)) throw new Error(`Nothing in balance.js says "${a}"`);
@@ -49,7 +54,32 @@ const player = () => {
     g.SQ.n = squad;
     g.setMech();
     g.paintHangar();
-    document.getElementById('go').click();
+    if (mission.startsWith('c:')) {
+      // the company, with a mech for everybody
+      const c = g.company;
+      g.closeBase();
+      c.enter();
+      c.begin();
+      const { d } = c.C;
+      const add = k => {
+        const m = { ...structuredClone(d.mechs[0]), id: 100 + d.mechs.length, k };
+        g.HG.lo[k] = { ...g.KIND[k].def };
+        m.fit = c.freshFit(k);
+        d.mechs.push(m);
+        return m.id;
+      };
+      d.mine = add(kind);
+      d.pilots.forEach((p, i) =>
+        Object.assign(p, {
+          in: i < squad,
+          mech: i < squad ? add(['wagtail', 'quoll', 'brolga', 'currawong'][i]) : null,
+        }),
+      );
+      d.going = c.storyMission(mission.slice(2));
+      d.told = true;
+      g.openBase();
+      document.querySelector('[data-act=launch]').click();
+    } else document.getElementById('go').click();
     const m = g.me,
       likes = { mg: 75, llaser: 170, laser: 200, cannon: 170, flak: 42, rail: 420, missile: 290, swarm: 320 },
       arms = m.K.slots.map(s => m.sl[s]).filter(w => w !== 'none'),
