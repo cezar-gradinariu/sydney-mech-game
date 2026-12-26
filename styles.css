@@ -367,7 +367,7 @@ h2 {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) auto/minmax(0, 290px) minmax(0, 1fr) minmax(0, 352px);
+  grid-template: minmax(0, 1fr) auto/minmax(0, 270px) minmax(0, 1fr) minmax(0, 300px);
   pointer-events: none;
 }
 #panels {
@@ -403,16 +403,19 @@ h2 {
   font-size: 34px;
   margin: 0;
 }
+/* three rows: light, medium and heavy */
 #bay #mechs {
-  grid-template-columns: 1fr;
   gap: 6px;
   margin: 8px 0;
 }
 #bay #mechs button {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 6px 14px 8px;
+  display: grid;
+  justify-items: center;
+  padding: 5px 0;
+  font-size: 14px;
+  line-height: 1.1;
+  letter-spacing: -0.2px;
+  border-radius: 12px 9px 13px 8px;
 }
 #mdesc {
   margin: 0 0 8px;
@@ -442,14 +445,6 @@ h2 {
   margin: 2px 0 0;
   font-size: 16px;
 }
-#slots {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  flex: none;
-}
-#slots button,
-#rack button,
 #tog button,
 #xb {
   border: 2.5px solid #8a8a8a;
@@ -458,67 +453,524 @@ h2 {
   text-align: left;
   line-height: 1.2;
 }
-#slots button {
-  padding: 4px 10px 6px;
-  font-size: 14px;
-  color: var(--grey);
-}
-#slots small {
-  display: block;
-  font-size: 17px;
-  color: var(--ink);
-}
 #bay [aria-pressed='true'] {
   border-color: var(--pink);
 }
-#slots [aria-pressed='true'] small,
-#rack [aria-pressed='true'] span,
 #tog [aria-pressed='true'] {
   color: var(--pink);
 }
-#rack {
+/* parts, in the bin and on the cards */
+#bin {
   overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin: 9px 0;
   flex: 1 1 0;
   min-height: 0;
   padding-right: 4px;
   scrollbar-width: thin;
 }
-#rack button {
+#tabs {
   flex: none;
   display: grid;
-  grid-template-columns: 1fr auto;
-  padding: 6px 11px 9px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 9px;
 }
-#rack span {
-  font-size: 19px;
+#tabs button {
+  min-height: 46px;
+  padding: 4px 2px 4px;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+  border: 2px solid var(--g);
+  border-radius: 10px 7px 11px 7px;
 }
-#rack em {
-  font-style: normal;
-  font-size: 19px;
+#tabs button:first-child {
+  grid-column: span 2;
 }
-#rack div {
-  grid-column: 1/3;
+#tabs svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto 1px;
+}
+#tabs [aria-pressed='true'] {
+  background: var(--g);
+  border-color: var(--g) !important;
+  color: var(--paper);
+}
+#tabs [aria-pressed='true'] svg {
+  color: var(--paper);
+}
+/* the bay's colours: one for each group of parts */
+.g-w {
+  --g: #a63d2f;
+}
+.g-e {
+  --g: #b8690f;
+}
+.g-k {
+  --g: #2b6ca8;
+}
+.g-p {
+  --g: #4d5f6d;
+}
+.g-h {
+  --g: #7a4fa0;
+}
+.g-l {
+  --g: #5c7d22;
+}
+.g-x {
+  --g: #147a76;
+}
+.ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--g);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ic .f {
+  fill: currentColor;
+  stroke: none;
+}
+#bin h3,
+#bin p {
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--grey);
+  margin: 9px 0 4px;
+}
+#bin p {
+  margin-top: 0;
+  font-size: 17px;
+  color: var(--pink);
+}
+#bin div {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px 14px;
+  gap: 5px;
+}
+#bay .it {
+  position: relative;
+  cursor: grab;
+  border: 2px solid var(--g);
+  border-radius: 9px 6px 10px 6px;
+  background: color-mix(in srgb, var(--g) 13%, var(--paper));
+  text-align: left;
+  line-height: 1.15;
+  touch-action: pan-y;
+}
+#bin .it {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 3px 9px 5px 7px;
+  font-size: 17px;
+}
+#bin .ic {
+  width: 26px;
+  height: 26px;
+  grid-row: 1/3;
+}
+#bin .it small {
+  font-size: 13px;
+  color: #555;
+}
+#bin .it em,
+#bin .it small:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+/* the slots it takes, as little boxes */
+#bin i {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 5px;
+}
+#bin u {
+  width: 6px;
+  height: 9px;
+  border-radius: 1.5px;
+  background: var(--g);
+}
+#bin .on {
+  box-shadow: 0 0 0 2px var(--g);
+}
+/* nowhere to put it at the moment */
+#bin .full {
+  opacity: 0.5;
+}
+#bay .it em {
+  font-style: normal;
   font-size: 13px;
   color: var(--grey);
-  margin-top: 2px;
+  white-space: nowrap;
 }
-#rack i {
+#bay .it.held {
+  background: var(--g);
+  color: var(--paper);
+}
+#bay .it.held :is(em, small, .ic) {
+  color: var(--paper);
+}
+#bin .it.held u {
+  background: var(--paper);
+}
+/* it would make way for the part being held */
+#bay .it.swap {
+  background: var(--paper);
+  border-style: dashed;
+  text-decoration: line-through;
+}
+#bay.dragging,
+#bay.dragging * {
+  cursor: grabbing;
+}
+#out {
+  flex: none;
+  margin-top: 8px;
+  padding: 10px;
+  border: 2.5px dashed var(--pink);
+  border-radius: 14px 10px 16px 9px;
+  color: var(--pink);
+}
+#cards .sec {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--w) - 4px);
+  padding: 3px 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  background: #f5f5f4c4;
+  border: 2.5px solid #181818a8;
+  border-radius: 20px 14px 22px 13px;
+  font-size: clamp(14px, var(--w) * 0.08, 18px);
+}
+/* a heading with less and more armour either side */
+#cards .pl {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+}
+#cards .pl [data-plate] {
+  flex: 0 0 clamp(20px, var(--w) * 0.14, 32px);
+  min-height: 0;
+  padding: 0;
+  font-size: clamp(19px, var(--w) * 0.13, 25px);
+  line-height: 1;
+}
+#cards .pl [data-plate]:hover:enabled {
+  color: var(--green);
+}
+#cards .pl [data-plate]:disabled {
+  color: #a5a5a5;
+  cursor: default;
+}
+#cards .sh {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 5px;
+  font-size: clamp(13px, var(--w) * 0.083, 18px);
+  letter-spacing: -0.2px;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-shadow:
+    0 0 5px var(--paper),
+    0 0 5px var(--paper);
+}
+#cards .sh b {
+  font-weight: 400;
+}
+#cards .sh > span > b {
+  margin-left: 2px;
+  color: #4a4a4a;
+}
+#cards .sh .full {
+  color: var(--ink);
+}
+#cards .sh .bad {
+  color: var(--pink);
+}
+#cards s {
+  text-decoration: none;
+}
+#cards.slim b s,
+#cards.snug .side {
+  display: none;
+}
+/* armour: the more there is, the darker it gets */
+#cards i {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-style: normal;
+}
+#cards i b {
+  margin-left: 4px;
+}
+#cards u {
+  width: clamp(8px, var(--w) * 0.062, 14px);
+  height: 11px;
+  border-radius: 2px;
+  background: #f5f5f4a0;
+  box-shadow: inset 0 0 0 1px #6a6a6a;
+}
+#cards u.on {
+  background: var(--lv);
+}
+.lv0 {
+  --lv: #b9cad6;
+}
+.lv1 {
+  --lv: #8ba6b8;
+}
+.lv2 {
+  --lv: #5d7d93;
+}
+.lv3 {
+  --lv: #365468;
+}
+.lv4 {
+  --lv: #12293a;
+}
+/* the slots, top to bottom. A part is as tall as the slots it takes, and dashed boxes are free */
+#cards .in {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#cards .it {
+  flex: var(--n) 1 0;
+  width: 100%;
+  min-height: 15px;
+  max-height: calc(var(--n) * 32px);
+  padding: 0;
+  border-width: 1.5px;
+  border-radius: 5px;
+  overflow: hidden;
+  container-type: size;
+}
+#cards .fr {
+  flex: 1 1 0;
+  min-height: 5px;
+  max-height: 32px;
+  border: 1.5px dashed #6a6a6a;
+  border-radius: 5px;
+  background: #f5f5f466;
+}
+/* one notch for each slot */
+#cards .it::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: repeating-linear-gradient(
+    var(--g) 0 calc(100% / var(--n) - 2px),
+    var(--paper) 0 calc(100% / var(--n))
+  );
+}
+#cards .bd {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 0 9px;
+  white-space: nowrap;
+}
+#cards .bd span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cards .bd small {
+  display: none;
+}
+#cards .it :is(em, small) {
+  font-size: 13px;
+  letter-spacing: -0.2px;
+  color: #444;
+}
+#cards .it.held :is(em, small) {
+  color: var(--paper);
+}
+#cards .ic {
+  width: 15px;
+  height: 15px;
+}
+#cards q {
+  quotes: none;
+  display: inline-block;
+}
+#cards q + q::before {
+  content: '';
+  margin-left: 7px;
+}
+@container (max-height: 21px) {
+  #cards .bd {
+    font-size: 14px;
+    line-height: 1;
+  }
+  #cards .bd .ic {
+    width: 13px;
+    height: 13px;
+  }
+}
+#cards .two em {
+  display: none;
+}
+/* too narrow for a figure */
+@container (max-width: 104px) {
+  #cards .bd em {
+    display: none;
+  }
+}
+/* tall enough for the figures to have a line to themselves */
+@container (min-height: 34px) {
+  #cards .bd {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    gap: 0 7px;
+  }
+  #cards .bd .ic {
+    grid-row: 1/3;
+    width: 24px;
+    height: 24px;
+  }
+  #cards .bd em {
+    display: none;
+  }
+  #cards .bd small {
+    display: block;
+    white-space: normal;
+    line-height: 1.05;
+  }
+}
+/* narrow cards: figures without their units, and smaller drawings */
+@container (max-width: 172px) {
+  #cards .bd {
+    font-size: 13.5px;
+    letter-spacing: -0.2px;
+    gap: 0 3px;
+    padding-right: 3px;
+  }
+  #cards .bd em s {
+    display: none;
+  }
+  #cards .bd .ic {
+    width: 14px;
+    height: 14px;
+    grid-row: 1;
+  }
+  #cards .bd small {
+    grid-column: 1/-1;
+    white-space: nowrap;
+  }
+  #cards q + q::before {
+    margin-left: 2px;
+  }
+}
+#cards .two .in {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(15px, 1fr);
+}
+#cards .two .it {
+  max-height: none;
+}
+#cards .two .it[style*='2'] {
+  grid-column: span 2;
+}
+#stats .hot b {
+  color: var(--pink);
+}
+#stats .hot i {
+  background: var(--pink);
+}
+#cards .sel {
+  border-color: var(--pink);
+}
+#cards .yes {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green);
+}
+#cards .no {
+  opacity: 0.7;
+}
+#cards .yes.over {
+  background: var(--green);
+}
+#cards .yes.over .sh,
+#cards .yes.over [data-plate] {
+  color: var(--paper);
+  background: none;
+  text-shadow: none;
+}
+#ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  padding: 6px 14px 8px;
+  font-size: 18px;
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 14px 10px 16px 9px;
+}
+#fhint {
+  flex: 0 0 calc(100% - 40px);
+  margin: 0 20px;
+  padding: 0 12px;
+  background: #f5f5f4d9;
+  border-radius: 10px;
+  min-height: 23px;
+  font-size: 16px;
+  line-height: 23px;
+  text-align: center;
+}
+#fhint.bad {
+  color: var(--pink);
+}
+/* how a weapon compares */
+.wb {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 12px;
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 4px;
+}
+.wb i {
   font-style: normal;
   display: block;
 }
-#rack b {
-  font-weight: 400;
+#info2 .wb b {
   color: var(--ink);
   float: right;
 }
-#rack u {
+.wb u {
   display: block;
   height: 5px;
   background: #cfcfcf;
@@ -527,13 +979,13 @@ h2 {
   text-decoration: none;
   clear: both;
 }
-#rack s {
+.wb s {
   display: block;
   height: 100%;
   background: var(--green);
   transform-origin: 0 50%;
 }
-#rack s.p {
+.wb s.p {
   background: var(--pink);
 }
 #brow {
@@ -586,7 +1038,7 @@ h2 {
   text-align: center;
 }
 #xs {
-  width: 150px;
+  width: 110px;
   height: 44px;
   accent-color: var(--pink);
 }
@@ -598,7 +1050,7 @@ h2 {
 }
 #leads path {
   fill: none;
-  stroke: #18181888;
+  stroke: #f5f5f4a0;
   stroke-width: 1.4;
 }
 #leads path.on {
@@ -627,9 +1079,9 @@ h2 {
   position: absolute;
   inset: -5px 0;
 }
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
   #bay {
-    grid-template: minmax(0, 40%) auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: minmax(0, 48%) auto minmax(0, 1fr) / minmax(0, 1fr);
   }
   #stage {
     grid-column: 1;
@@ -644,7 +1096,9 @@ h2 {
     gap: 6px 8px;
   }
   #panels {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 14px;
     grid-row: 3;
     grid-column: 1;
     overflow: auto;
@@ -657,11 +1111,24 @@ h2 {
     background: none;
     padding: 8px 14px;
   }
+  /* the parts come straight after the choice of mech, and its figures go last */
+  #bl {
+    display: contents;
+  }
+  #br {
+    order: 3;
+    flex: none;
+    padding: 4px 0 12px;
+  }
   #bl > * {
-    order: 2;
+    order: 4;
+    flex: none;
   }
   #bl > #bh {
     order: 0;
+  }
+  #bl > #mechs {
+    order: 2;
   }
   #bl > #info2 {
     order: 1;
@@ -669,21 +1136,23 @@ h2 {
     border: 0;
     padding: 0;
   }
-  #bay #mechs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  #bay #mechs button {
-    display: block;
-    padding: 4px 6px 6px 9px;
-    font-size: 17px;
-  }
   #bay #stats {
     grid-template-columns: 1fr 1fr;
     gap: 4px 18px;
   }
-  #rack {
+  #bin {
     overflow: visible;
     flex: none;
+  }
+  #out {
+    position: sticky;
+    bottom: 6px;
+    background: var(--paper);
+  }
+  #fhint {
+    font-size: 14px;
+    line-height: 18px;
+    min-height: 36px;
   }
   #labels button {
     font-size: 13px;
@@ -1029,61 +1498,6 @@ h2 {
   }
 }
 
-#rack button p,
-.arn {
-  grid-column: 1/3;
-  margin: 3px 0 0;
-  font-size: 15px;
-  line-height: 1.35;
-  color: var(--grey);
-}
-#rack .ar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 36px 50px 36px 46px;
-  align-items: center;
-  gap: 0 4px;
-  margin: 0;
-  color: var(--ink);
-  font-size: 16px;
-  border-bottom: 1.5px solid #cfcfcf;
-}
-#rack .ar span {
-  font-size: 16px;
-  white-space: nowrap;
-}
-#rack .ar em {
-  font-size: 16px;
-}
-#rack .ar small {
-  font-size: 14px;
-  color: var(--grey);
-  text-align: right;
-}
-#rack .ar button {
-  display: block;
-  padding: 0;
-  text-align: center;
-  font-size: 23px;
-  border: 0;
-  background: none;
-}
-#rack .ar button:disabled {
-  color: #bdbdbd;
-  cursor: default;
-}
-#rack .ar div {
-  grid-column: auto;
-  display: flex;
-  gap: 3px;
-  margin: 0;
-}
-#rack .ar u {
-  flex: 1;
-  height: 14px;
-}
-#rack .ar u.on {
-  background: var(--green);
-}
 #pad #bF {
   right: 106px;
   bottom: 212px;
@@ -1103,4 +1517,246 @@ h2 {
   text-shadow:
     0 0 6px #181818,
     0 0 3px #181818;
+}
+@media (max-width: 700px) {
+  /* the Explode button does the same job */
+  #xs {
+    display: none;
+  }
+}
+/* the mechs as little silhouettes, drawn to scale */
+#icons {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+#mechs button {
+  position: relative;
+}
+#mechs svg {
+  width: 26px;
+  height: 30px;
+  fill: currentColor;
+}
+#stage {
+  position: relative;
+}
+#prevm,
+#nextm {
+  position: absolute;
+  bottom: 6px;
+  z-index: 2;
+  width: min(25%, 128px);
+  display: grid;
+  grid-template: auto auto / auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  padding: 6px 4px 8px;
+  pointer-events: auto;
+  background: #f5f5f4e8;
+  border: 2.5px solid #181818a8;
+  border-radius: 20px 14px 22px 13px;
+  line-height: 1.1;
+}
+#prevm {
+  left: 6px;
+}
+#nextm {
+  right: 6px;
+}
+#nextm b {
+  order: 1;
+}
+#stage button b {
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 0.8;
+}
+#stage button svg {
+  width: 44px;
+  height: 52px;
+  fill: currentColor;
+}
+#stage button span {
+  grid-column: 1/3;
+  order: 2;
+  font-size: 15px;
+}
+@media (hover: hover) {
+  #stage button:hover {
+    color: var(--pink);
+    border-color: var(--pink);
+  }
+}
+@media (max-width: 480px) {
+  #stage button {
+    width: 68px;
+  }
+  #stage button b {
+    font-size: 30px;
+  }
+  #stage button svg {
+    width: 28px;
+    height: 34px;
+  }
+  #stage button span {
+    font-size: 13px;
+  }
+}
+/* the small cards of a small mech */
+#cards.slim .sec {
+  padding: 1px 4px 3px;
+}
+#cards.slim .sec,
+#cards.slim .it {
+  font-size: 13px;
+}
+#cards.slim .sh {
+  gap: 0 4px;
+  letter-spacing: -0.3px;
+}
+@media (max-width: 1320px) {
+  /* the Explode button does the same job */
+  #xs {
+    display: none;
+  }
+}
+#vb {
+  padding: 0 14px;
+  border: 2.5px solid #8a8a8a;
+  background: var(--paper);
+  border-radius: 14px 10px 16px 9px;
+}
+/* the mech by itself */
+#bay.bare #panels,
+#bay.bare #tog,
+#bay.bare #fhint {
+  display: none;
+}
+#bay.bare #stage,
+#bay.bare #bc {
+  grid-column: 1/-1;
+}
+#bay.bare #stage {
+  grid-row: 1;
+}
+@media (max-width: 1023px) {
+  #bay.bare {
+    grid-template-rows: minmax(0, 1fr) auto 0;
+  }
+}
+/* the note beside a part */
+#tip {
+  position: fixed;
+  z-index: 6;
+  width: 276px;
+  padding: 9px 14px 12px;
+  pointer-events: none;
+  background: var(--paper);
+  border: 2.5px solid var(--g);
+  border-radius: 14px 10px 16px 9px;
+  box-shadow: 0 4px 16px #18181866;
+  line-height: 1.3;
+}
+#tip h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 400;
+  font-size: 21px;
+  color: var(--g);
+}
+#tip .ic {
+  width: 26px;
+  height: 26px;
+}
+#tip p {
+  margin: 3px 0 5px;
+  font-size: 15px;
+}
+#tip ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--grey);
+}
+#tip li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+#tip b {
+  font-weight: 400;
+  color: var(--ink);
+}
+#tip .wb b {
+  float: right;
+}
+#ghost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--g);
+}
+#ghost .ic {
+  color: inherit;
+}
+/* what changes the whole load-out at once: little squares standing on the shoulders */
+#tools > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--w) - 4px);
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#tools button {
+  position: relative;
+  width: var(--b);
+  height: var(--b);
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: #f5f5f4e8;
+  border: 2.5px solid #181818a8;
+  border-radius: 10px 7px 11px 7px;
+}
+/* fingers get a little more than they can see */
+#tools button::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+#tools .ic {
+  width: 66%;
+  height: 66%;
+}
+#tools button:hover {
+  color: var(--green);
+  border-color: var(--green);
+}
+#tools :is(#strip, #thin):hover {
+  color: var(--pink);
+  border-color: var(--pink);
+}
+#tip.do {
+  --g: var(--ink);
+}
+#tip.do p {
+  margin-bottom: 0;
+}
+#cards .need {
+  display: grid;
+  place-items: center;
+  min-height: 18px;
+  color: var(--pink);
+  border-color: var(--pink);
+  font-size: 13px;
+  line-height: 1;
 }

@@ -2,7 +2,8 @@
 import { $, lerp } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { NIGHT, SIGHT, WEATHER } from './balance.js';
+import { NIGHT, SIGHT, WEATHER, MOD } from './balance.js';
+import { kit } from './kit.js';
 import { U } from './ink.js';
 import { hiss } from './sound.js';
 
@@ -37,7 +38,8 @@ const eyes = night => {
   return SIGHT.range * w.see * lerp(1, night, sky.night);
 };
 // metres at which you can make out a mech, and at which they can
-const mySight = () => {
+const mySight = () => plainSight() * SIGHT.mine * (kit(game.me, 'optics') ? MOD.optics.see : 1);
+const plainSight = () => {
   if (view === 'night') return eyes(NIGHT.goggles) * lerp(SIGHT.glare, 1, sky.night);
   if (view === 'heat')
     return (
@@ -64,6 +66,7 @@ const weatherStep = dt => {
   ease(dt);
   const inBay = S.mode === 'bay',
     v = S.mode === 'play' ? view : 'plain';
+  U.uHold.value = +inBay;
   U.uNight.value = inBay ? 0 : sky.night;
   U.uView.value = VIEWS.indexOf(v);
   U.uRain.value = inBay ? 0 : sky.rain;

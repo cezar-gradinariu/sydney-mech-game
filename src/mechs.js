@@ -2,8 +2,9 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { ARMOUR, KIND, PILOT, PLATE, SEC, TURRET } from './balance.js';
+import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, SEC, TURRET } from './balance.js';
 import { C, ink, scene } from './ink.js';
+import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
@@ -36,16 +37,26 @@ const tg = (w, h, d, tx = 1, tz = 1, sl = 0) => {
 const cyl = (r, l, r2 = r) => new T.CylinderGeometry(r2, r, l, 9).rotateX(-Math.PI / 2);
 const discG = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
   discM = ink({ c: C('#1c1c1c'), lo: 0.55, hi: 0.6, ink: 0.2, soft: 1 });
-// `lo` is what's fitted, and `ar` the armour steps chosen for each section
-const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
+// the main paint of a mech
+const paint = k =>
+  CHASSIS[k]
+    ? mats[CHASSIS[k].a]
+    : { wagtail: mats.mineL, bunyip: mats.mineD }[k] || (KIND[k].mine ? mats.mine : mats.foe);
+// `lo` is what's fitted, `ar` the armour steps chosen for each section, and `inside` the engine, plating and extras
+const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) => {
   const K = KIND[kind],
+    { eng, pl, mod } = inside || { eng: K.eng, pl: 'none', mod: K.mod || {} },
     wag = kind === 'wagtail',
     bun = kind === 'bunyip',
-    a = wag ? mats.mineL : bun ? mats.mineD : K.mine ? mats.mine : mats.foe,
-    b = wag ? mats.mine : bun ? mats.mineG : K.mine ? mats.mineL : mats.foeL,
+    // the later mechs say how they're built, the first ones are drawn here
+    X = CHASSIS[kind],
+    a = X ? mats[X.a] : paint(kind),
+    b = X ? mats[X.b] : wag ? mats.mine : bun ? mats.mineG : K.mine ? mats.mineL : mats.foeL,
     f = mats.frame,
     pk = mats.pink,
-    W = K.w;
+    W = K.w,
+    // how long the legs are
+    L = K.leg || 1;
   const root = new T.Group(),
     hip = new T.Group(),
     torso = new T.Group();
@@ -77,6 +88,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
     fit: K.mine ? null : lo,
     // your actuators are added in hangar.js
     act: K.mine ? null : PILOT.nimble,
+    engine: K.mine ? ENGINE[eng] : null,
+    mod,
     pods: {},
     wg: {},
     hp: {},
@@ -86,7 +99,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
     alive: true,
     hs: [],
   };
-  for (const s of SEC) m.hp[s] = m.max[s] = ARMOUR[s] * K.hp * (1 + (ar?.[s] || 0) * PLATE.step);
+  for (const s of SEC)
+    m.hp[s] = m.max[s] = ARMOUR[s] * K.hp * (1 + (ar?.[s] || 0) * PLATE.step) * PLATING[pl].k;
   mesh(tg(3.2 * W, 1.7, 2.4, 0.8, 0.9), f, [0, 0, 0], 0, null, hip);
   mesh(new T.CylinderGeometry(1.1, 1.3, 1.2, 10), f, [0, 1.1, 0], 0, null, hip);
   for (const s of [-1, 1]) {
@@ -94,61 +108,67 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
       kn = new T.Group(),
       an = new T.Group();
     h.position.set(s * 1.95 * W, -0.1, 0);
-    kn.position.y = -3.5;
-    an.position.y = -3.6;
+    kn.position.y = -3.5 * L;
+    an.position.y = -3.6 * L;
     hip.add(h);
     h.add(kn);
     kn.add(an);
     mesh(new T.SphereGeometry(0.95, 10, 8), f, null, 0, null, h);
-    mesh(tg(1.5, 3.1, 1.9, 1.15, 1.1), a, [s * 0.15, -1.8, -0.05], 0, null, h);
-    mesh(tg(1.7, 1.3, 0.5, 0.8), b, [s * 0.15, -1.6, -1.15], 0, null, h);
+    mesh(tg(1.5, 3.1 * L, 1.9, 1.15, 1.1), a, [s * 0.15, -1.8 * L, -0.05], 0, null, h);
+    mesh(tg(1.7, 1.3 * L, 0.5, 0.8), b, [s * 0.15, -1.6 * L, -1.15], 0, null, h);
     mesh(new T.CylinderGeometry(0.75, 0.75, 1.7, 10).rotateZ(Math.PI / 2), f, null, 0, null, kn);
-    mesh(tg(1.35, 3.1, 1.7, 1.25, 1.25), b, [0, -1.9, 0], 0, null, kn);
-    mesh(tg(1.55, 2.3, 0.7, 0.7), a, [0, -1.55, -1], 0, null, kn);
-    mesh(cyl(0.17, 2.4), f, [s * 0.5, -1.7, 1.1], 0, null, kn).rotation.x = Math.PI / 2;
+    mesh(tg(1.35, 3.1 * L, 1.7, 1.25, 1.25), b, [0, -1.9 * L, 0], 0, null, kn);
+    mesh(tg(1.55, 2.3 * L, 0.7, 0.7), a, [0, -1.55 * L, -1], 0, null, kn);
+    mesh(cyl(0.17, 2.4 * L), f, [s * 0.5, -1.7 * L, 1.1], 0, null, kn).rotation.x = Math.PI / 2;
     mesh(tg(2, 0.75, 3.1, 0.75, 0.7, 0.2), f, [0, -0.32, -0.25], 0, null, an);
     for (const q of [-0.6, 0.6]) mesh(tg(0.75, 0.6, 1.5, 0.7, 0.5, 0.3), a, [q, -0.4, -2.1], 0, null, an);
     mesh(tg(0.9, 0.5, 1, 0.7), a, [0, -0.42, 1.6], 0, null, an);
-    if (wag) h.scale.x = 0.62;
+    if (wag || X) h.scale.x = X ? X.leg : 0.62;
     m.legs.push({ s, h, kn, an, key: s < 0 ? 'LL' : 'RL', down: true });
   }
   // torso: nose, flanks, collar, vents
   const T1 = torso;
   const hump = kind === 'cassowary',
     liz = kind === 'goanna',
-    mag = kind === 'magpie';
+    mag = kind === 'magpie',
+    // the windscreen
+    [gy, gz] = X ? X.glass : [2.75, wag ? -2.9 : liz ? -2.7 : -1.75];
   mesh(
-    wag ? tg(1.9, 2.1, 6.2, 0.7, 0.62, 0.2) : tg(2.7 * W, 3.1, liz ? 5 : 3.7, 0.85, 0.8, 0.1),
+    X
+      ? tg(...X.shell[0])
+      : wag
+        ? tg(1.9, 2.1, 6.2, 0.7, 0.62, 0.2)
+        : tg(2.7 * W, 3.1, liz ? 5 : 3.7, 0.85, 0.8, 0.1),
     a,
-    [0, wag ? 1.9 : 1.7, wag ? -0.9 : -0.1],
+    X ? [0, X.shell[1], X.shell[2]] : [0, wag ? 1.9 : 1.7, wag ? -0.9 : -0.1],
     0,
     null,
     T1,
   );
   mesh(
-    wag ? tg(1.2, 1.1, 2.2, 0.6, 0.3, 0.6) : tg(2.1 * W, 1.7, 1.7, 0.7, 0.55, 0.35),
+    X ? tg(...X.nose[0]) : wag ? tg(1.2, 1.1, 2.2, 0.6, 0.3, 0.6) : tg(2.1 * W, 1.7, 1.7, 0.7, 0.55, 0.35),
     b,
-    [0, wag ? 1.45 : 1.35, wag ? -4.6 : liz ? -3.1 : -2.3],
+    X ? [0, X.nose[1], X.nose[2]] : [0, wag ? 1.45 : 1.35, wag ? -4.6 : liz ? -3.1 : -2.3],
     0,
     null,
     T1,
   );
+  mesh(tg(1.5 * W, 1, 1.6, 0.62, 0.6, 0.4), mats.glass, [0, gy, gz], 0, null, T1);
   mesh(
-    tg(1.5 * W, 1, 1.6, 0.62, 0.6, 0.4),
-    mats.glass,
-    [0, 2.75, wag ? -2.9 : liz ? -2.7 : -1.75],
+    tg(1.8 * W, 0.25, 1.9, 0.9, 0.9),
+    f,
+    [0, gy + 0.57, X ? gz + 0.4 : wag ? -2.2 : liz ? -2.3 : -1.35],
     0,
     null,
     T1,
   );
-  mesh(tg(1.8 * W, 0.25, 1.9, 0.9, 0.9), f, [0, 3.32, wag ? -2.2 : liz ? -2.3 : -1.35], 0, null, T1);
   const side = {};
   for (const s of [-1, 1]) {
     const g = new T.Group();
     T1.add(g);
     side[s] = g;
     mesh(
-      wag ? tg(0.95, 1.5, 3, 0.8, 0.7, 0.3) : tg(1.9 * W, 2.8, 3.3, 0.8, 0.75, 0.15),
+      X ? tg(...X.side) : wag ? tg(0.95, 1.5, 3, 0.8, 0.7, 0.3) : tg(1.9 * W, 2.8, 3.3, 0.8, 0.75, 0.15),
       K.mine ? b : a,
       [s * 2.15 * W, 1.9, 0.1],
       0,
@@ -213,6 +233,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
       w.rotation.z = -q * 0.35;
     }
   }
+  if (X) trim(X, mats, T1);
   if (bun) {
     mesh(tg(5.6, 1.9, 3.8, 0.72, 0.7, 0.2), a, [0, 4.1, 1.1], 0, null, T1);
     mesh(tg(4.4, 1, 2.2, 0.8, 0.7), b, [0, 0.2, -1.5], 0, null, T1);
@@ -240,14 +261,45 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
     m.pods[sec] = { g, mz };
   };
   if (K.mine) {
-    podOn(-1, side[-1], lo.LT, 'LT');
-    if (lo.RT) podOn(1, side[1], lo.RT, 'RT');
-    else mesh(tg(1.6 * W, 1, 1.8, 0.7), b, [2.15 * W, 3.7, 0], 0, null, side[1]);
+    for (const [s, q] of [
+      [-1, 'LT'],
+      [1, 'RT'],
+    ])
+      if (lo[q]) podOn(s, side[s], lo[q], q);
+      // no mount there, only a cover
+      else mesh(tg(1.6 * W, 1, 1.8, 0.7), b, [s * 2.15 * W, X ? 3.4 : 3.7, 0], 0, null, side[s]);
   } else if (lo.LT) podOn(-1, side[-1], lo.LT, 'LT');
   m.side = side;
+  // what's in the head: long eyes either side of the glass, a box of brains behind, a dish on top
+  const hz = X ? gz + 0.25 : wag ? -2.5 : liz ? -2.5 : -1.5,
+    head = (m.headg = new T.Group());
+  T1.add(head);
+  if (mod.HD?.optics)
+    for (const q of [-1, 1]) {
+      mesh(cyl(0.26, 1.7, 0.2), f, [q * 0.95 * W, 3.05, hz - 0.5], 0, null, head);
+      mesh(cyl(0.2, 0.1), mats.glass, [q * 0.95 * W, 3.05, hz - 1.4], 0, null, head);
+    }
+  if (mod.HD?.computer) mesh(tg(1.1, 0.5, 0.8, 0.8, 0.8), b, [0, 3.65, hz + 0.6], 0, null, head);
+  if (mod.HD?.scanner) {
+    mesh(new T.CylinderGeometry(0.08, 0.08, 0.9, 6), f, [-0.5, 3.9, hz], 0, null, head);
+    mesh(new T.CylinderGeometry(0.62, 0.2, 0.3, 12), b, [-0.5, 4.4, hz], 0, null, head).rotation.x = -1;
+  }
+  // heat sinks show as rows of fins
+  const fins = (n, par, x, y, z) => {
+    for (let i = 0; i < (n || 0) * 2; i++) mesh(tg(1.1, 0.09, 0.6), f, [x, y + i * 0.22, z], 0, null, par);
+  };
+  for (const s of [-1, 1]) {
+    fins(mod[s < 0 ? 'LT' : 'RT']?.sink, side[s], s * 2.15 * W, 1.1, 1.85);
+    const l = m.legs.find(q => q.s === s);
+    fins(mod[l.key]?.sink, l.kn, 0, -2.6, 1);
+  }
+  m.backg = new T.Group();
+  T1.add(m.backg);
+  fins(mod.CT?.sink, m.backg, 0, 2.2, X ? X.back[1] + 0.4 : wag ? 2.2 : 1.9);
   // countermeasures ride on the back, clear of the vents
   m.cmg = new T.Group();
-  m.cmg.position.set(0, wag ? 3.3 : bun ? 5.4 : 3.7, wag ? 1.4 : bun ? 2.6 : 2.1);
+  if (X) m.cmg.position.set(0, ...X.back);
+  else m.cmg.position.set(0, wag ? 3.3 : bun ? 5.4 : 3.7, wag ? 1.4 : bun ? 2.6 : 2.1);
   T1.add(m.cmg);
   m.cmz = new T.Object3D();
   m.cmz.position.set(0, 1.2, 0);
@@ -259,12 +311,14 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
     T1.add(g);
     mesh(new T.SphereGeometry(0.95, 10, 8), f, null, 0, null, g);
     mesh(
-      bun
-        ? tg(2.9, 2.3, 3.4, 0.7, 0.75)
-        : wag
-          ? tg(1.1, 1.1, 2.1, 0.7, 0.7, 0.3)
-          : tg(1.9, 1.7, 2.3, 0.75, 0.8),
-      wag ? b : bun ? a : K.mine ? mats.mine : pk,
+      X
+        ? tg(...X.pad)
+        : bun
+          ? tg(2.9, 2.3, 3.4, 0.7, 0.75)
+          : wag
+            ? tg(1.1, 1.1, 2.1, 0.7, 0.7, 0.3)
+            : tg(1.9, 1.7, 2.3, 0.75, 0.8),
+      X ? a : wag ? b : bun ? a : K.mine ? mats.mine : pk,
       [s * 0.35, 0.55, 0],
       0,
       null,
@@ -277,8 +331,9 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
     mesh(tg(1.6, 1.5, 3.3, 0.85, 0.9), b, [0, 0, -0.9], 0, null, e);
     const mz = new T.Object3D();
     e.add(mz);
-    if (wag) e.scale.setScalar(0.8);
+    if (wag || X) e.scale.setScalar(X ? X.arm : 0.8);
     const w = m.sl[s < 0 ? 'LA' : 'RA'];
+    fins(mod[s < 0 ? 'LA' : 'RA']?.sink, e, 0, 0.8, 0.3);
     mz.position.set(0, 0.1, armGun(e, w, s < 0 ? 'LA' : 'RA'));
     m.arms[s < 0 ? 'LA' : 'RA'] = { g, e, mz, home: g.position.clone() };
   }
@@ -289,11 +344,11 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar) => {
   H1('LA', m.arms.LA.g, 0, -1.4, -1, 1.6);
   H1('RA', m.arms.RA.g, 0, -1.4, -1, 1.6);
   for (const l of m.legs) {
-    H1(l.key, l.h, 0, -1.8, 0, 1.4);
-    H1(l.key, l.kn, 0, -1.9, 0, 1.4);
+    H1(l.key, l.h, 0, -1.8 * L, 0, 1.4);
+    H1(l.key, l.kn, 0, -1.9 * L, 0, 1.4);
   }
-  // the cockpit. It sits in front of the core, so a shot has to come from ahead or above
-  H1('CT', torso, 0, 2.95, wag ? -3.3 : liz ? -3.2 : -2.25, 0.95);
+  // the cockpit. It sits in front of the core, so a shot has to come from ahead or above. Only yours has its own armour
+  H1(K.mine ? 'HD' : 'CT', torso, 0, gy + 0.2, wag ? -3.3 : gz - 0.5, 0.95);
   m.hs.at(-1).head = true;
   m.disc = mesh(discG, discM, null, 0, [5 * K.sc, 1, 4.4 * K.sc]);
   return m;
@@ -377,11 +432,11 @@ const free = m => {
   m.gone = true;
 };
 // two-bone leg solver; feet plant and push
-const legIK = (l, fwdz, up, knee) => {
+const legIK = (l, fwdz, up, knee, k = 1) => {
   const f = fwdz,
     d = Math.max(1, up),
-    L1 = 3.5,
-    L2 = 3.6,
+    L1 = 3.5 * k,
+    L2 = 3.6 * k,
     D = Math.min(Math.hypot(f, d), L1 + L2 - 0.02),
     a = Math.atan2(f, d),
     c1 = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)),
@@ -404,21 +459,22 @@ const pose = (m, dt) => {
     for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
     return;
   }
-  const S1 = 2.5,
+  const L = K.leg || 1,
+    S1 = 2.5 * L,
     mv = clamp(Math.abs(m.v) / 6, 0, 1);
   m.ph += (m.v / sc / S1) * dt + (mv < 0.05 && Math.abs(m.turning || 0) > 0.1 ? dt * 4 : 0);
   const stp = Math.max(mv, Math.abs(m.turning || 0) * 0.35);
   const bob = Math.abs(Math.sin(m.ph)) * 0.35 * stp,
     crouch = m.air ? 0.5 : m.land || 0;
   m.land = Math.max(0, (m.land || 0) - dt * 4);
-  const hh = 7.15 - bob - crouch * 1.3;
+  const hh = 7.15 * L - bob - crouch * 1.3;
   m.hip.position.y = hh;
   for (const l of m.legs) {
     const q = m.ph + (l.s > 0 ? Math.PI : 0),
       z = Math.cos(q) * S1 * stp * 0.9,
       lift = Math.max(0, -Math.sin(q)) * 1.9 * stp;
     const dead = m.hp[l.key] <= 0;
-    legIK(l, m.air ? -0.6 : z, hh - 0.9 - (m.air ? -0.2 : lift * (dead ? 0.25 : 1)), K.knee);
+    legIK(l, m.air ? -0.6 : z, hh - 0.9 - (m.air ? -0.2 : lift * (dead ? 0.25 : 1)), K.knee, L);
     const dn = Math.sin(q) > 0;
     if (dn && !l.down && !m.air && stp > 0.3) foot(m, l);
     l.down = dn;
@@ -444,4 +500,4 @@ const foot = (m, l) => {
   snd.step(m, d);
 };
 
-export { FL, cyl, free, mats, mk, mkTurret, pose, tg };
+export { FL, cyl, free, mats, mk, mkTurret, paint, pose, tg };

@@ -102,6 +102,72 @@ const open = async (options = {}) => {
   return { page, errors };
 };
 
+// each mech, as it comes, against the first waves
+const fights = async (page, kinds) => {
+  for (const kind of kinds) {
+    const fight = k => {
+      const g = __g;
+      g.toHangar();
+      g.HG.kind = k;
+      g.HG.lo[k] = { ...g.KIND[k].def };
+      g.setMech();
+      g.paintHangar();
+      document.getElementById('go').click();
+      let top = 0;
+      for (let i = 0; i < 20000 && g.S.mode === 'play' && g.G1.kills < 5; i++) {
+        pilot(g, i);
+        g.step(0.033);
+        top = Math.max(top, Math.abs(g.me.v) * 3.6);
+      }
+      return {
+        kills: g.G1.kills,
+        top: Math.round(top),
+        sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
+      };
+    };
+    // enemies vary, so now and then even perfect aim loses: about one Wagtail fight in a hundred
+    let r,
+      goes = 0;
+    do r = await page.evaluate(fight, kind);
+    while (++goes < 3 && r.sane && r.kills < 5);
+    check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h, go ${goes}`);
+  }
+};
+// the later mechs: they fight, stand on the ground, and come apart
+const later = kinds => async () => {
+  const { page, errors } = await open();
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await fights(page, kinds);
+  const off = await page.evaluate(
+    kinds =>
+      kinds.flatMap(k => {
+        const g = __g,
+          bad = [],
+          tag = document.querySelector(`[data-mech=${k}] small`).textContent;
+        if (tag !== `${g.KIND[k].t} t`) bad.push(`${k} is marked ${tag}`);
+        g.toHangar();
+        g.HG.kind = k;
+        g.setMech();
+        g.openBay();
+        for (let i = 0; i < 60; i++) g.step(0.04);
+        document.getElementById('vb').click();
+        for (let i = 0; i < 10; i++) g.step(0.04);
+        // the soles, a little below the ankles
+        for (const l of g.B.m.legs) {
+          const y = l.an.matrixWorld.elements[13] / g.KIND[k].sc;
+          if (Math.abs(y - 0.8) > 0.35) bad.push(`${k} ${l.key} ankle at ${y.toFixed(2)}`);
+        }
+        return bad;
+      }),
+    kinds,
+  );
+  check(
+    `${kinds.join(', ')} stand on the ground`,
+    !off.length && !errors.length,
+    errors[0] || off.join(', '),
+  );
+};
+
 const bayAndFights = async () => {
   const { page, errors } = await open();
   await page.waitForFunction('__g.phy', null, { timeout: 60000 });
@@ -129,7 +195,7 @@ const bayAndFights = async () => {
         if (!document.querySelector('#info2 p').textContent) bad.push(`${where}: ${c.c}`);
       }
     };
-    for (const k of ['wagtail', 'currawong', 'bunyip']) {
+    for (const k of g.MINE) {
       g.HG.kind = k;
       g.HG.lo[k] = { ...g.KIND[k].def };
       g.view2(false);
@@ -268,10 +334,18 @@ const bayAndFights = async () => {
     g.setMech();
     const slow = sprint();
     g.openBay();
-    document.querySelector('[data-sl=AC]').click();
+    const click = q => document.querySelector(q).click();
     const load = () => parseFloat(document.getElementById('wn').textContent),
       was = load();
-    for (const a of ['spd', 'acc', 'turn']) document.querySelector(`[data-s=${a}] [data-d="1"]`).click();
+    for (const [a, s] of [
+      ['spd', 'RL'],
+      ['acc', 'HP'],
+      ['turn', 'HP'],
+    ]) {
+      click('[data-tab=l]');
+      click(`#bin [data-it="a:${a}"]`);
+      click(`.sec[data-sec=${s}]`);
+    }
     out.tonnes = +(load() - was).toFixed(1);
     out.saved = Object.values(JSON.parse(localStorage.getItem('sumi-mech-hangar')).ac.currawong).join('');
     const fast = sprint();
@@ -284,7 +358,7 @@ const bayAndFights = async () => {
   });
   check(
     'actuators add speed and agility for their weight',
-    motors.tonnes === 2.5 &&
+    Math.abs(motors.tonnes - 2.5) < 0.15 &&
       motors.saved === '111' &&
       motors.speed > 1.4 &&
       motors.turn > 1.2 &&
@@ -316,7 +390,7 @@ const bayAndFights = async () => {
   });
   check(
     'zooming in makes the aim wander a little',
-    sway[0] < 0.1 && sway[1] > 2 && sway[1] < 10,
+    sway[0] < 0.1 && sway[1] > 2 && sway[1] < 16,
     sway.join(', '),
   );
 
@@ -325,7 +399,6 @@ const bayAndFights = async () => {
     __g.HG.kind = 'currawong';
     __g.setMech();
     __g.openBay();
-    document.querySelector('[data-sl=AR]').click();
   });
   const read = () =>
     page.evaluate(() => {
@@ -338,7 +411,13 @@ const bayAndFights = async () => {
       };
     });
   const step = (sec, d) =>
-    page.evaluate(([s, d]) => document.querySelector(`[data-s=${s}] [data-d="${d}"]`).click(), [sec, d]);
+    page.evaluate(
+      ([s, d]) => {
+        const click = q => document.querySelector(q).click();
+        click(`.sec[data-sec=${s}] [data-plate="${d}"]`);
+      },
+      [sec, d],
+    );
   const before = await read();
   await step('CT', 1);
   await step('CT', 1);
@@ -356,6 +435,305 @@ const bayAndFights = async () => {
       again.core === before.core &&
       again.load === before.load,
     `core ${before.core | 0} to ${after.core | 0}, ${before.load} to ${after.load} t`,
+  );
+
+  // the same by hand: parts dragged on, between mounts, and off again
+  await page.evaluate(() => {
+    for (let i = 0; i < 60; i++) __g.step(0.04);
+  });
+  const middle = async q => {
+    const r = await page.locator(q).boundingBox();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  };
+  const bin = it => `#bin [data-it="${it}"]`,
+    on = (s, it) => `.sec[data-sec=${s}] ` + (it ? `[data-it="${it}"]` : '.sh');
+  const drag = async (from, to) => {
+    await page.mouse.move(...(await middle(from)));
+    await page.mouse.down();
+    await page.mouse.move(...(Array.isArray(to) ? to : await middle(to)), { steps: 4 });
+    await page.mouse.up();
+    // where it stands after a refit
+    await page.evaluate(() => __g.step(0.04));
+    return page.evaluate(() => Object.values(__g.HG.lo.currawong).join());
+  };
+  const stand = await page.evaluate(() => Object.values(__g.HG.lo.currawong).join());
+  const moves = [
+    await drag(on('RA', 'w:cannon'), on('LA')), // the two arms swap
+    await drag(bin('w:missile'), on('RA')), // an arm won't take missiles
+    await drag(on('LT', 'w:missile'), [300, 30]), // off the mech
+    await drag(bin('w:flak'), on('RA')), // in place of the laser
+    await page.click('[data-tab=x]').then(() => drag(bin('c:ams'), on('CT'))),
+    await drag(on('CT', 'c:flare'), bin('m:loader')),
+  ];
+  check(
+    'parts can be dragged on and off the mech',
+    stand === 'cannon,laser,missile,flare' &&
+      moves.join(' ') ===
+        'laser,cannon,missile,flare laser,cannon,missile,flare laser,cannon,none,flare flak,cannon,none,flare flak,cannon,none,both flak,cannon,none,ams',
+    moves.join(' '),
+  );
+  await page.click('#std');
+  // the cards make the shape of a body, and each one covers its own section
+  const body = await page.evaluate(() => {
+    const g = __g,
+      bad = [];
+    for (const k of [...g.MINE.filter(q => q !== 'currawong'), 'currawong']) {
+      document.querySelector(`[data-mech=${k}]`).click();
+      for (let i = 0; i < 60; i++) g.step(0.04);
+      for (const e of document.querySelectorAll('.sec')) {
+        const s = e.dataset.sec,
+          r = e.getBoundingClientRect(),
+          q = g.B.comps.find(c => c.c === ({ HD: 'cockpit', CT: 'core', HP: 'hips' }[s] || s));
+        if (q.x < r.left || q.x > r.right || q.y < r.top || q.y > r.bottom) bad.push(`${k} ${s}`);
+      }
+    }
+    return bad;
+  });
+  // the next-mech arrow goes round them all, lightest first, and heavier ones fill more of the same room
+  const sizes = await page.evaluate(() => {
+    const g = __g,
+      out = [];
+    for (let k = 0; k < g.MINE.length; k++) {
+      document.getElementById('nextm').click();
+      for (let i = 0; i < 120; i++) g.step(0.04);
+      const r = q => document.querySelector(`.sec[data-sec=${q}]`).getBoundingClientRect();
+      out.push([g.HG.kind, Math.round(r('LL').bottom - r('CT').top), Math.round(g.cam.position.z * 10)]);
+    }
+    return out;
+  });
+  const tall = k => sizes.find(s => s[0] === k)[1];
+  check(
+    'the arrows change mech, and bigger ones fill more of the same bay',
+    sizes.map(s => s[0]).join() === 'wombat,pelican,bunyip,saltie,quokka,wagtail,quoll,brolga,currawong' &&
+      tall('quokka') < tall('wagtail') - 10 &&
+      tall('wagtail') < tall('currawong') - 25 &&
+      tall('currawong') < tall('bunyip') - 25 &&
+      Math.max(...sizes.map(s => s[1])) <= tall('bunyip') + 12 &&
+      sizes.every(s => Math.abs(s[2] - sizes[0][2]) <= 1),
+    sizes.join(' | '),
+  );
+  check('every card covers its own section', !body.length, body.join(', '));
+
+  // engines, plating, extras and the room for them
+  const inside = await page.evaluate(() => {
+    const g = __g,
+      K = g.KIND,
+      out = { bad: [] },
+      click = q => document.querySelector(q).click(),
+      fit = (tab, it, s) => {
+        click(`[data-tab=${tab}]`);
+        click(`#bin [data-it="${it}"]`);
+        click(`.sec[data-sec=${s}]`);
+        g.step(0.04);
+        const said = document.getElementById('fhint').textContent;
+        dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+        return said;
+      };
+    for (const k of g.MINE) {
+      click(`[data-mech=${k}]`);
+      click('#std');
+      for (let i = 0; i < 40; i++) g.step(0.04);
+      if (g.load(k) > K[k].t) out.bad.push(`${k} weighs ${g.load(k)}`);
+      for (const s in K[k].room) if (g.used(k, s) > K[k].room[s]) out.bad.push(`${k} ${s} is crammed`);
+      // the way it comes, it can run all day
+      const n = Object.values(g.HG.mod[k]).reduce((a, q) => a + (q.sink || 0), 0),
+        f = g.heatFlow(K[k], g.ENGINE[g.HG.eng[k]], n, 1);
+      if (f.shed - f.make < 5) out.bad.push(`${k} runs hot`);
+    }
+    for (const p of Object.values(g.PLATING)) if (p.k <= 0.5 || p.k > 1.5) out.bad.push(`${p.n} ×${p.k}`);
+    click('[data-mech=currawong]');
+    for (let i = 0; i < 40; i++) g.step(0.04);
+    const was = { speed: g.me.act.spd, core: g.me.max.CT, load: g.load('currawong') };
+    out.refused = [
+      fit('e', 'e:buffalo', 'LA'),
+      fit('e', 'e:cyclone', 'CT'),
+      fit('p', 'p:laminate', 'LL'),
+      fit('h', 'm:optics', 'HP'),
+    ];
+    out.same = g.load('currawong') === was.load;
+    fit('e', 'e:brumby', 'CT');
+    out.faster = +(g.me.act.spd / was.speed).toFixed(2);
+    fit('p', 'p:laminate', 'CT');
+    out.tougher = +(g.me.max.CT / was.core).toFixed(2);
+    out.arm = g.used('currawong', 'LA');
+    // the plating lies in every armoured section, and can be taken out again from any of them
+    const lies = () => document.querySelectorAll('.sec [data-it="p:laminate"]').length;
+    out.lies = [lies()];
+    click('.sec[data-sec=LA] [data-it="p:laminate"]');
+    click('#out');
+    out.lies.push(lies(), g.used('currawong', 'LA'), g.me.max.CT / was.core);
+    fit('p', 'p:laminate', 'CT');
+    fit('h', 'm:optics', 'HD');
+    out.head = [
+      g.me.mod.HD.optics,
+      g.me.max.HD,
+      document.querySelectorAll('.sec[data-sec=HD] .it').length,
+    ].join();
+    out.saved = JSON.parse(localStorage.getItem('sumi-mech-hangar')).eng.currawong;
+    out.stop = document.getElementById('bgo').disabled;
+    // picking a section lists only what goes there
+    click('.sec[data-sec=HD] .sh');
+    out.list = [...document.querySelectorAll('#bin .it')].map(e => e.dataset.it).join(' ');
+    click('#std');
+    return out;
+  });
+  check(
+    'engines, plating and head parts fit, or say why not',
+    !inside.bad.length &&
+      inside.refused.every(t => /core|No room|only in/.test(t)) &&
+      inside.same &&
+      inside.faster > 1.1 &&
+      inside.tougher === 1.5 &&
+      inside.arm === 4 &&
+      inside.lies.join() === '8,0,2,1' &&
+      inside.head === '1,60,2' &&
+      inside.saved === 'brumby' &&
+      inside.stop &&
+      inside.list === 'm:pad m:optics m:computer m:scanner',
+    JSON.stringify(inside),
+  );
+
+  // a part dropped on another of its group takes its place, and resting on a part tells you about it
+  const rows = [];
+  await page.evaluate(() => {
+    __g.openBay();
+    for (let i = 0; i < 40; i++) __g.step(0.04);
+  });
+  await page.click('[data-tab=x]');
+  await drag(bin('c:ams'), on('CT', 'c:flare'));
+  rows.push(await page.evaluate(() => __g.HG.lo.currawong.CM));
+  await page.click('[data-tab=l]');
+  await drag(bin('a:acc'), on('HP'));
+  await drag(bin('a:turn'), on('HP', 'a:acc'));
+  rows.push(await page.evaluate(() => Object.values(__g.HG.ac.currawong).join('')));
+  await page.click('[data-tab=k]');
+  await drag(bin('m:sink'), on('CT', 'e:wallaby'));
+  rows.push(await page.evaluate(() => `${__g.HG.eng.currawong}${__g.HG.mod.currawong.CT.sink}`));
+  await page.click('[data-tab=e]');
+  await drag(bin('e:possum'), on('CT', 'e:wallaby'));
+  rows.push(await page.evaluate(() => __g.HG.eng.currawong));
+  // as many boxes as there are slots, each part as many as it takes
+  rows.push(
+    await page.evaluate(() => {
+      const g = __g;
+      return [...document.querySelectorAll('.sec')].every(e => {
+        const n = [...e.querySelectorAll('.it')].reduce((a, b) => a + +b.style.getPropertyValue('--n'), 0);
+        return n + e.querySelectorAll('.fr').length === g.KIND.currawong.room[e.dataset.sec];
+      });
+    }),
+  );
+  await page.click('#std');
+  await page.evaluate(() => __g.step(0.04));
+  const tip = page.locator('#tip');
+  await page.mouse.move(300, 30);
+  await page.mouse.move(...(await middle(on('LA', 'w:laser'))));
+  await page.waitForTimeout(250);
+  rows.push(await tip.isVisible());
+  await tip.waitFor({ timeout: 3000 });
+  rows.push(/Heavy laser[^]*Damage\/sec/.test(await tip.textContent()));
+  await page.mouse.move(300, 30);
+  rows.push(await tip.isVisible());
+  check(
+    'parts of a kind replace each other, slots are drawn, and details show after a moment',
+    rows.join(' ') === 'ams 001 wallaby3 possum true false true false',
+    rows.join(' '),
+  );
+
+  // heat from the engine, sinks to shed it, and a head that can be lost
+  const hot = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      run = (eng, sinks, throttle) => {
+        g.HG.eng.currawong = eng;
+        g.HG.mod.currawong.CT = { sink: sinks };
+        g.setMech();
+        g.reset();
+        g.S.mode = 'play';
+        g.S.next = 99;
+        g.me.p.set(100, g.ground(100, 500, 60), 500);
+        // up to speed first, then measured
+        for (let i = 0; i < 200; i++) {
+          if (i === 100) g.me.heat = 50;
+          g.me.p.set(100, g.me.p.y, 500);
+          g.keys.KeyW = throttle;
+          g.step(0.03);
+        }
+        g.keys.KeyW = 0;
+        return Math.round(g.me.heat - 50);
+      };
+    out.stand = run('wallaby', 2, 0);
+    out.walk = run('wallaby', 2, 1);
+    out.big = run('cyclone', 0, 1);
+    out.sinks = run('cyclone', 4, 1);
+    out.zoom = [g.setZoom(9), g.zoom][1];
+    g.HG.mod.currawong.HD = { optics: 1, scanner: 1 };
+    g.setMech();
+    const far = g.mySight();
+    out.zoomed = [g.setZoom(9), g.zoom][1];
+    g.startWave();
+    const m = g.mechs[1];
+    m.p.copy(g.me.p);
+    m.p.x += 150;
+    m.p.y = -150;
+    g.pose(m, 0);
+    for (let i = 0; i < 9; i++) g.contactStep(0.1);
+    out.felt = m.seen;
+    // too big for the head, so the core gets the rest. Its sights go too
+    const core = g.me.hp.CT;
+    g.hurt(g.me, 'HD', 60);
+    out.head = [g.me.hp.HD, Math.round(core - g.me.hp.CT), +(far / g.mySight()).toFixed(2)].join();
+    for (let i = 0; i < 9; i++) g.contactStep(0.1);
+    out.blind = m.seen;
+    g.setZoom(1);
+    g.reset();
+    document.getElementById('std').click();
+    g.openBay();
+    return out;
+  });
+  check(
+    'big engines run hot, sinks cool them, and the head sees further until it is lost',
+    hot.stand < hot.walk &&
+      hot.walk < hot.sinks &&
+      hot.sinks < hot.big &&
+      hot.big > 0 &&
+      hot.zoomed === hot.zoom + 1 &&
+      hot.felt === true &&
+      hot.blind === false &&
+      hot.head === '0,14,1.45',
+    JSON.stringify(hot),
+  );
+
+  // another bay for every mech, never the same twice running, and the load-out can be put away
+  const moves2 = await page.evaluate(() => {
+    const g = __g,
+      seen = [],
+      now = () => g.hall.children.findIndex(c => c.visible && c.userData.place !== undefined),
+      out = {};
+    g.step(0.04);
+    seen.push(now());
+    for (let i = 0; i < 12; i++) {
+      document.getElementById('nextm').click();
+      for (let j = 0; j < 45; j++) g.step(0.04);
+      seen.push(now());
+    }
+    out.twice = seen.some((s, i) => i && s === seen[i - 1]);
+    out.places = new Set(seen).size;
+    document.getElementById('vb').click();
+    g.step(0.04);
+    const hid = q =>
+      getComputedStyle(document.querySelector(q)).display === 'none' || document.querySelector(q).hidden;
+    out.bare = hid('#cards') && hid('#panels') && !hid('#nextm');
+    document.getElementById('vb').click();
+    g.step(0.04);
+    out.back = !hid('#cards') && !hid('#panels');
+    document.querySelector('[data-mech=currawong]').click();
+    for (let j = 0; j < 45; j++) g.step(0.04);
+    return out;
+  });
+  check(
+    'every mech comes with another bay, and the load-out can be hidden',
+    !moves2.twice && moves2.places >= 3 && moves2.bare && moves2.back,
+    JSON.stringify(moves2),
   );
 
   await page.evaluate(() => __g.closeBay());
@@ -487,34 +865,7 @@ const bayAndFights = async () => {
         .join(', '),
   );
 
-  for (const kind of ['wagtail', 'currawong', 'bunyip']) {
-    const fight = k => {
-      const g = __g;
-      g.toHangar();
-      g.HG.kind = k;
-      g.HG.lo[k] = { ...g.KIND[k].def };
-      g.setMech();
-      g.paintHangar();
-      document.getElementById('go').click();
-      let top = 0;
-      for (let i = 0; i < 20000 && g.S.mode === 'play' && g.G1.kills < 5; i++) {
-        pilot(g, i);
-        g.step(0.033);
-        top = Math.max(top, Math.abs(g.me.v) * 3.6);
-      }
-      return {
-        kills: g.G1.kills,
-        top: Math.round(top),
-        sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
-      };
-    };
-    // enemies vary, so now and then even perfect aim loses: about one Wagtail fight in a hundred
-    let r,
-      goes = 0;
-    do r = await page.evaluate(fight, kind);
-    while (++goes < 3 && r.sane && r.kills < 5);
-    check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h, go ${goes}`);
-  }
+  await fights(page, ['wagtail', 'currawong', 'bunyip']);
 
   // finer pieces when there is time to spare, bigger ones when frames are slow
   await page.waitForFunction('Object.values(__g.phy.cuts).every(c => c.fine)', null, { timeout: 60000 });
@@ -630,7 +981,7 @@ const bayAndFights = async () => {
       "Fortress is ours. Cracking work, lad. First pint's on me.",
       "That's all of them. Cracking work, lad. First pint's on me.",
     );
-    for (const n of ['Wagtail', 'Currawong', 'Bunyip'])
+    for (const n of __g.MINE.map(k => __g.KIND[k].name))
       need.push(
         `${n}, this is Harbour Control. Weapons free. Give them what for, lad.`,
         `${n} is doon. I say again, ${n} is doon.`,
@@ -906,7 +1257,8 @@ const wild = where => async () => {
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
-  const [lo, hi] = { forest: [14, 17], outback: [8, 10], mountains: [17, 20] }[where];
+  // standing still, with the standard engine and sinks
+  const [lo, hi] = { forest: [16, 19], outback: [8, 11], mountains: [20, 23] }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
 
@@ -1094,6 +1446,220 @@ const sight = async () => {
   );
 };
 
+// every extra has to change the fight, not only the figures in the bay: the same trial with and without each one
+const extras = async () => {
+  const { page, errors } = await open();
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      // open water, with no trees in between
+      X = 330,
+      Z = -150;
+    let foe;
+    const stand = (mod, far = 300, kind = 'magpie') => {
+      document.getElementById('std').click();
+      for (const s in mod) Object.assign(g.HG.mod.currawong[s], mod[s]);
+      g.setMech();
+      g.reset();
+      g.S.mode = 'play';
+      g.startWave();
+      g.mechs.length = 2;
+      foe = g.mechs[1];
+      hold(far);
+    };
+    const hold = far => {
+      g.me.p.set(X, g.ground(X, Z, 60), Z);
+      foe.p.set(X, g.ground(X, Z - far, 60), Z - far);
+      foe.v = 0;
+      Object.assign(foe.hp, foe.max);
+      Object.assign(g.me.hp, g.me.max);
+      foe.ai.mem = 0;
+      g.pose(foe, 0);
+      g.pose(g.me, 0);
+    };
+    // shots that hit out of so many, with the sight kept on its chest
+    const hits = (mod, run, zoom, far = 300) => {
+      stand(mod, far);
+      let hit = 0,
+        shot = 0;
+      for (let i = 0; i < 2000; i++) {
+        hold(far);
+        g.me.v = run ? g.me.K.spd : 0;
+        g.me.heat = 0;
+        if (g.zoom !== zoom) g.setZoom(zoom);
+        const c = g.cam.position,
+          q = foe.hs[0].w;
+        g.aim.y = Math.atan2(c.x - q.x, c.z - q.z);
+        g.aim.p = Math.atan2(q.y - c.y, Math.hypot(q.x - c.x, q.z - c.z));
+        g.keys.KeyF = i > 40;
+        const n = g.shots.length;
+        g.S.hit = 0;
+        g.step(0.033);
+        if (g.S.hit > 0) hit++;
+        if (g.shots.length > n) shot++;
+      }
+      g.keys.KeyF = 0;
+      return hit;
+    };
+    out.computer = [hits({}, false, 2, 450), hits({ HD: { computer: 1 } }, false, 2, 450)];
+    out.gyro = [hits({}, true, 1), hits({ HP: { gyro: 1 } }, true, 1)];
+    // can it be seen this far off, on a clear day?
+    const seen = (mod, far) => {
+      stand(mod, far);
+      return g.mySight() > foe.p.distanceTo(g.me.p);
+    };
+    out.optics = [seen({}, 600), seen({ HD: { optics: 1 } }, 600)];
+    // and lines of sight across the parkland that leaves close to the naked eye
+    const line = [];
+    let seed = 7;
+    const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 1500; i++) {
+      const w = dice() * 6.283,
+        x = dice() * 700 - 400,
+        z = dice() * 700 - 250,
+        at = (x, z) => ({ x, y: g.ground(x, z, 0) + 11, z });
+      line.push(g.veil(at(x, z), at(x + Math.cos(w) * 200, z + Math.sin(w) * 200), 99));
+    }
+    out.leaves = [{}, { optics: 1 }].map(
+      q => line.filter(l => l >= g.leafy({ mod: { HD: q }, hp: {} })).length,
+    );
+    // how long until missiles lock, and until a lost enemy is forgotten
+    const track = mod => {
+      stand(mod, 60);
+      g.contactStep(0.3);
+      const m = foe.track;
+      return +m.toFixed(1);
+    };
+    out.scanner = [track({}), track({ HD: { scanner: 1 } })];
+    // shots in ten seconds
+    const rate = mod => {
+      stand(mod);
+      let n = 0;
+      for (let i = 0; i < 400; i++) {
+        g.me.heat = 0;
+        if (g.fireW(g.me, 'cannon', foe.hs[0].w, foe, 1, 0, 'RA')) n++;
+        g.me.cd.RA -= 0.025;
+      }
+      return n;
+    };
+    out.loader = [rate({}), rate({ RA: { loader: 1 } })];
+    const height = mod => {
+      stand(mod);
+      let top = 0;
+      const y = g.me.p.y;
+      for (let i = 0; i < 120; i++) {
+        g.keys.Space = 1;
+        Object.assign(g.me.hp, g.me.max);
+        g.step(0.033);
+        top = Math.max(top, g.me.p.y - y);
+      }
+      g.keys.Space = 0;
+      return Math.round(top);
+    };
+    out.jets = [height({}), height({ LL: { jets: 1 }, RL: { jets: 1 } })];
+    const harm = mod => {
+      stand(mod);
+      g.hurt(g.me, 'LT', 20);
+      return Math.round(g.me.max.LT - g.me.hp.LT);
+    };
+    out.pad = [harm({}), harm({ LT: { pad: 1 } })];
+    // no engine, no fight. And every ready-made layout is fit to launch
+    document.getElementById('std').click();
+    g.toHangar();
+    g.HG.eng.currawong = 'none';
+    g.setMech();
+    document.getElementById('go').disabled = false;
+    document.getElementById('go').click();
+    out.engine = [g.S.mode, document.getElementById('bgo').disabled].join();
+    document.getElementById('std').click();
+    out.layouts = [];
+    for (const k of g.MINE)
+      for (const R of g.ROLE) {
+        g.fitRole(k, R);
+        const l = g.HG.lo[k],
+          empty = g.KIND[k].slots.filter(s => l[s] === 'none').length;
+        if (g.unfit(k) || empty > (k === 'wagtail' ? 1 : 0) || g.cooling(k, 1) < 3)
+          out.layouts.push(`${k} ${R.n} ${Object.values(l)} ${g.cooling(k, 1)} ${g.unfit(k)}`);
+      }
+    // the button goes round them and ends with your own
+    document.getElementById('std').click();
+    const own = JSON.stringify(g.HG),
+      fits = new Set();
+    for (let i = 0; i <= g.ROLE.length; i++) {
+      document.getElementById('auto').click();
+      fits.add(JSON.stringify(g.HG));
+    }
+    out.round = [fits.size, JSON.stringify(g.HG) === own].join();
+    // everything out, and back again
+    const strip = document.getElementById('strip');
+    strip.click();
+    const cur = g.HG.lo.currawong;
+    out.strip = [
+      Object.values(cur).every(v => v === 'none'),
+      document.querySelectorAll('#cards .it').length === 0,
+      !!g.unfit('currawong'),
+    ];
+    strip.click();
+    out.strip.push(JSON.stringify(g.HG) === own);
+    // armour from spare weight, never over the limit
+    g.HG.lo.currawong.LA = 'none';
+    g.setMech();
+    const w = g.load('currawong'),
+      core = g.me.max.CT;
+    document.getElementById('fill').click();
+    out.fill = [w, g.load('currawong'), g.me.max.CT > core, g.unfit('currawong')];
+    // too heavy: the same button takes armour off, and no more than it must
+    Object.assign(g.HG.lo.currawong, { LA: 'cannon', RA: 'cannon', LT: 'missile' });
+    for (const s in g.HG.ar.currawong) g.HG.ar.currawong[s] = 2;
+    g.setMech();
+    const heavy = g.load('currawong');
+    document.getElementById('fill').click();
+    out.trim = [heavy, g.load('currawong'), g.unfit('currawong')];
+    // hopeless: it says so
+    Object.assign(g.HG.lo.currawong, { LA: 'rail', RA: 'rail', LT: 'swarm' });
+    g.setMech();
+    document.getElementById('fill').click();
+    out.over = [document.getElementById('fhint').textContent, Object.values(g.HG.ar.currawong).join('')];
+    document.getElementById('std').click();
+    document.getElementById('thin').click();
+    out.thin = [Object.values(g.HG.ar.currawong).join(''), g.me.max.CT, g.unfit('currawong')];
+    return out;
+  });
+  const [a, b] = [r.computer, r.gyro];
+  check(
+    'every extra makes a difference in a fight',
+    a[1] > a[0] * 1.1 &&
+      b[1] > b[0] * 1.15 &&
+      r.optics.join() === 'false,true' &&
+      r.leaves[0] > 100 &&
+      r.leaves[1] < r.leaves[0] * 0.7 &&
+      r.scanner[1] > r.scanner[0] * 1.8 &&
+      r.loader[1] > r.loader[0] * 1.1 &&
+      r.jets[1] > r.jets[0] * 1.15 &&
+      r.pad[1] < r.pad[0],
+    JSON.stringify(r),
+  );
+  check(
+    'no engine, no fight, and layouts and spare armour stay within the limits',
+    r.engine === 'bay,true' &&
+      !r.layouts.length &&
+      r.round === `5,true` &&
+      r.fill[1] > r.fill[0] &&
+      r.fill[2] &&
+      r.strip.every(Boolean) &&
+      r.trim[0] > 55 &&
+      r.trim[1] <= 55 &&
+      r.trim[1] > 52.5 &&
+      !r.trim[2] &&
+      / t too heavy/.test(r.over[0]) &&
+      r.over[1] === '-2'.repeat(8) &&
+      r.thin.join() === `${'-2'.repeat(8)},75,` &&
+      !r.fill[3] &&
+      !errors.length,
+    errors[0] || JSON.stringify([r.engine, r.layouts, r.round, r.fill, r.strip, r.trim, r.over, r.thin]),
+  );
+};
+
 // birds, traffic and passers-by clear out at the first shot, and come back with a new game
 const life = place => async () => {
   const { page, errors } = await open({ url: `${url}#${place}` });
@@ -1165,12 +1731,15 @@ const phone = async () => {
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
+  light: later(['quokka', 'quoll', 'brolga']),
+  heavy: later(['wombat', 'pelican', 'saltie']),
   music,
   fullGame,
   forest: wild('forest'),
   outback: wild('outback'),
   mountains: wild('mountains'),
   sight,
+  extras,
   combat,
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),

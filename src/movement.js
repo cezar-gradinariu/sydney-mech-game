@@ -1,7 +1,8 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp } from './core.js';
 import { game, mechs, note } from './state.js';
-import { HEAT, JET, USUAL, WALK } from './balance.js';
+import { HEAT, JET, MOD, USUAL, WALK } from './balance.js';
+import { heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
 import { mud, terrain } from './geography.js';
 import { ground, near } from './collision.js';
@@ -119,14 +120,16 @@ const move = (m, th, turn, jump, dt) => {
         if (t.h) m.v *= WALK.tree;
       }
   const g = (m.g = ground(m.p.x, m.p.z, m.p.y));
+  const boost = kit(m, 'jets'),
+    jv = (K.jv || 1) * (1 + boost * MOD.jets.lift);
   if (jump && m.fuel > 0 && lame < 2) {
     if (!m.air) {
       m.vy = Math.max(m.vy, JET.kick);
       m.air = true;
       snd.jet(m);
     }
-    m.vy = Math.min(JET.top * (K.jv || 1), m.vy + JET.lift * (K.jv || 1) * dt);
-    m.fuel = Math.max(0, m.fuel - dt / (K.burn || USUAL.burn));
+    m.vy = Math.min(JET.top * jv, m.vy + JET.lift * jv * dt);
+    m.fuel = Math.max(0, m.fuel - dt / ((K.burn || USUAL.burn) * (1 + boost * MOD.jets.burn)));
     for (const s of [-1, 1]) {
       const x = m.p.x + Math.sin(m.yaw) * 2.4 * sc + Math.cos(m.yaw) * s * 1.4,
         z = m.p.z + Math.cos(m.yaw) * 2.4 * sc - Math.sin(m.yaw) * s * 1.4;
@@ -153,7 +156,13 @@ const move = (m, th, turn, jump, dt) => {
     m.air = true;
     m.vy = 0;
   } else m.p.y = lerp(m.p.y, g, 1 - Math.exp(-dt * 9));
-  m.heat = Math.max(0, m.heat - dt * (m.p.y < -2 ? HEAT.wet : HEAT.cool) * (K.cool || 1) * cooling());
+  const soak = m.p.y < -2 ? HEAT.wet : HEAT.cool;
+  if (m.engine) {
+    // the engine heats you as you run, and sinks carry it away. Shut down, it makes none
+    const { make, shed } = heatFlow(K, m.engine, kit(m, 'sink'), Math.abs(m.v) / (K.spd * act.spd || 1)),
+      up = (m.off > 0 ? 0 : make) - (shed * soak * cooling()) / HEAT.cool;
+    m.heat = clamp(m.heat + dt * up, 0, up > 0 ? Math.max(m.heat, HEAT.run) : 1e3);
+  } else m.heat = Math.max(0, m.heat - dt * soak * (K.cool || 1) * cooling());
   if (m === game.me && m.off > 0 && Math.ceil(m.off) !== Math.ceil(m.off - dt) && m.off > 1)
     note(`Shut down. Restarting in ${Math.ceil(m.off - dt)}`);
   if (m.off > 0 && (m.off -= dt) <= 0) {

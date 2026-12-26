@@ -1,7 +1,35 @@
 // Numbers to tune: mechs, weapons and waves.
 
-const SEC = ['CT', 'LT', 'RT', 'LA', 'RA', 'LL', 'RL'];
+// the head is last, because enemies don't have one of their own
+const SEC = ['CT', 'LT', 'RT', 'LA', 'RA', 'LL', 'RL', 'HD'];
+// yours: t is the most it may weigh, base the bare chassis, need the engine power it was drawn for, and room the
+// slots in each section. eng and mod are the standard engine and extras. leg: how long the legs are, 1 if left out
 const KIND = {
+  quokka: {
+    name: 'Quokka',
+    t: 20,
+    sc: 0.68,
+    hp: 0.42,
+    spd: 39,
+    turn: 2.2,
+    knee: 1,
+    w: 0.8,
+    leg: 0.92,
+    mine: 1,
+    acc: 3.8,
+    tors: 8,
+    jv: 1.45,
+    burn: 2.8,
+    re: 0.42,
+    base: 3.4,
+    need: 60,
+    room: { HD: 3, CT: 6, LT: 3, RT: 3, LA: 4, RA: 4, HP: 3, LL: 3, RL: 3 },
+    eng: 'cicada',
+    mod: { CT: { sink: 1 } },
+    slots: ['RA', 'LA'],
+    def: { RA: 'llaser', LA: 'llaser', CM: 'flare' },
+    desc: 'Light. The smallest and quickest, with two guns and a grin. Hit them and be gone.',
+  },
   wagtail: {
     name: 'Wagtail',
     t: 30,
@@ -18,10 +46,61 @@ const KIND = {
     burn: 2.6,
     re: 0.38,
     cool: 1,
-    cap: 14,
+    base: 5.5,
+    need: 90,
+    room: { HD: 3, CT: 8, LT: 4, RT: 4, LA: 4, RA: 4, HP: 3, LL: 4, RL: 4 },
+    eng: 'possum',
+    mod: { CT: { sink: 1 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'llaser', LA: 'llaser', LT: 'missile', CM: 'flare' },
     desc: 'Light. Thin skin, quick feet. Circle, leap and never stand still.',
+  },
+  quoll: {
+    name: 'Quoll',
+    t: 40,
+    sc: 0.88,
+    hp: 0.72,
+    spd: 29,
+    turn: 1.6,
+    knee: -1,
+    w: 0.88,
+    mine: 1,
+    acc: 2.8,
+    tors: 6,
+    jv: 1.2,
+    burn: 2.3,
+    re: 0.33,
+    base: 5.9,
+    need: 130,
+    room: { HD: 3, CT: 9, LT: 4, RT: 4, LA: 4, RA: 4, HP: 4, LL: 4, RL: 4 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 } },
+    slots: ['RA', 'LA', 'LT', 'RT'],
+    def: { RA: 'mg', LA: 'laser', LT: 'llaser', RT: 'llaser', CM: 'flare' },
+    desc: 'Light. Four small mounts on a fast chassis. Get in close, bite, and slip away.',
+  },
+  brolga: {
+    name: 'Brolga',
+    t: 48,
+    sc: 0.92,
+    hp: 0.75,
+    spd: 24,
+    turn: 1.1,
+    knee: -1,
+    w: 0.82,
+    leg: 1.28,
+    mine: 1,
+    tors: 4.5,
+    jv: 1.2,
+    burn: 1.9,
+    base: 8.4,
+    need: 130,
+    room: { HD: 3, CT: 10, LT: 4, RT: 4, LA: 5, RA: 5, HP: 4, LL: 5, RL: 5 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 }, HD: { optics: 1 } },
+    slots: ['RA', 'LA', 'LT'],
+    def: { RA: 'rail', LA: 'llaser', LT: 'llaser', CM: 'flare' },
+    desc: 'Medium. Long legs and long eyes. It shoots over walls and falls over in a brawl.',
   },
   currawong: {
     name: 'Currawong',
@@ -33,12 +112,67 @@ const KIND = {
     knee: 1,
     w: 1,
     mine: 1,
-    cap: 26,
+    base: 10.7,
+    need: 130,
+    room: { HD: 3, CT: 10, LT: 5, RT: 5, LA: 5, RA: 5, HP: 4, LL: 4, RL: 4 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 } },
     jv: 1,
     burn: 1.9,
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'laser', LT: 'missile', CM: 'flare' },
     desc: 'Medium. Slower, but it can trade blows and carry a proper gun.',
+  },
+  wombat: {
+    name: 'Wombat',
+    t: 65,
+    sc: 1.12,
+    hp: 1.5,
+    spd: 18,
+    turn: 0.95,
+    knee: 1,
+    w: 1.15,
+    leg: 0.78,
+    mine: 1,
+    acc: 1.8,
+    tors: 3.6,
+    jv: 0.8,
+    burn: 1.4,
+    re: 0.2,
+    cool: 1.2,
+    base: 11.9,
+    need: 130,
+    room: { HD: 3, CT: 11, LT: 6, RT: 6, LA: 6, RA: 6, HP: 4, LL: 5, RL: 5 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 3 } },
+    slots: ['RA', 'LA', 'LT'],
+    def: { RA: 'flak', LA: 'cannon', LT: 'missile', CM: 'flare' },
+    desc: 'Medium. Low, wide and very hard to stop. Walk up to them and make it their problem.',
+  },
+  pelican: {
+    name: 'Pelican',
+    t: 75,
+    sc: 1.14,
+    hp: 1.2,
+    spd: 18,
+    turn: 0.9,
+    knee: -1,
+    w: 1.1,
+    mine: 1,
+    acc: 1.4,
+    tors: 3.4,
+    jv: 1,
+    burn: 1.8,
+    re: 0.24,
+    cool: 1.2,
+    base: 12.4,
+    need: 180,
+    room: { HD: 4, CT: 12, LT: 7, RT: 7, LA: 5, RA: 5, HP: 4, LL: 5, RL: 5 },
+    eng: 'brumby',
+    mod: { CT: { sink: 3 } },
+    slots: ['RA', 'LA', 'LT', 'RT'],
+    def: { RA: 'laser', LA: 'mg', LT: 'swarm', RT: 'swarm', CM: 'flare' },
+    desc: 'Heavy. Two shoulders full of missiles. Keep a hill between you and trouble.',
   },
   bunyip: {
     name: 'Bunyip',
@@ -56,10 +190,40 @@ const KIND = {
     burn: 1.5,
     re: 0.19,
     cool: 1.35,
-    cap: 46,
+    base: 12.9,
+    need: 180,
+    room: { HD: 4, CT: 13, LT: 7, RT: 7, LA: 7, RA: 7, HP: 5, LL: 5, RL: 5 },
+    eng: 'brumby',
+    mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
     def: { RA: 'rail', LA: 'flak', LT: 'swarm', RT: 'laser', CM: 'flare' },
     desc: 'Heavy. A walking wall with four mounts. Pick your ground, then hold it.',
+  },
+  saltie: {
+    name: 'Saltie',
+    t: 100,
+    sc: 1.32,
+    hp: 2,
+    spd: 12.5,
+    turn: 0.62,
+    knee: 1,
+    w: 1.28,
+    leg: 0.92,
+    mine: 1,
+    acc: 0.95,
+    tors: 2.6,
+    jv: 0.78,
+    burn: 1.3,
+    re: 0.16,
+    cool: 1.5,
+    base: 13.5,
+    need: 240,
+    room: { HD: 4, CT: 14, LT: 7, RT: 7, LA: 8, RA: 8, HP: 5, LL: 6, RL: 6 },
+    eng: 'buffalo',
+    mod: { CT: { sink: 4 } },
+    slots: ['RA', 'LA', 'LT', 'RT'],
+    def: { RA: 'rail', LA: 'cannon', LT: 'swarm', RT: 'laser', CM: 'flare' },
+    desc: 'Heavy. The biggest thing on two legs, and the slowest. It only has to catch you once.',
   },
   // enemies. `fits` are the load-outs they come with: what's in each mount, the distance it wants, and how it is
   // fought. brawl closes in, skirmish circles, standoff keeps its distance and backs away
@@ -192,6 +356,7 @@ const WP = {
   mg: {
     n: 'Machine gun',
     s: 'MG',
+    slots: 1,
     t: 2,
     ty: 'shell',
     dmg: 0.95,
@@ -205,6 +370,7 @@ const WP = {
   llaser: {
     n: 'Light laser',
     s: 'Beam',
+    slots: 1,
     t: 3,
     ty: 'laser',
     dmg: 9,
@@ -217,6 +383,7 @@ const WP = {
   missile: {
     n: 'Missiles',
     s: 'Missiles',
+    slots: 2,
     arm: 'LT',
     t: 7,
     ty: 'missile',
@@ -230,6 +397,7 @@ const WP = {
   laser: {
     n: 'Heavy laser',
     s: 'Laser',
+    slots: 2,
     arm: 'LA',
     t: 8,
     ty: 'laser',
@@ -242,6 +410,7 @@ const WP = {
   cannon: {
     n: 'Autocannon',
     s: 'Cannon',
+    slots: 2,
     arm: 'RA',
     t: 8,
     ty: 'shell',
@@ -256,6 +425,7 @@ const WP = {
   flak: {
     n: 'Flak cannon',
     s: 'Flak',
+    slots: 3,
     arm: 'RA',
     t: 10,
     ty: 'flak',
@@ -272,6 +442,7 @@ const WP = {
   swarm: {
     n: 'Missile storm',
     s: 'Storm',
+    slots: 3,
     t: 12,
     ty: 'missile',
     cnt: 18,
@@ -284,6 +455,7 @@ const WP = {
   rail: {
     n: 'Rail cannon',
     s: 'Rail',
+    slots: 4,
     t: 15,
     ty: 'shell',
     dmg: 90,
@@ -434,9 +606,245 @@ const GAP = { first: 1.6, next: 4.5, more: 2 };
 const REPAIR = { wave: 0.4, more: 0.6, least: 0.45 };
 /* ---------- every mech ---------- */
 // armour by section for a mech with hp 1
-const ARMOUR = { CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
+const ARMOUR = { HD: 40, CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
 // armour you add or remove in the bay: share a step, steps each way, and points of armour to the tonne
-const PLATE = { step: 0.2, max: 2, perTonne: 40 };
+const PLATE = { step: 0.2, max: 2, perTonne: 60 };
+/* ---------- what goes inside: engines, plating and extras ---------- */
+// slots: room it takes. power: divided by what the chassis needs, then raised to the figures in PUSH. heat: made a
+// second at a full run
+const ENGINE = {
+  none: { n: 'No engine', t: 0, slots: 0, power: 0, heat: 0, d: 'Nothing to make it go.' },
+  cicada: {
+    n: 'Cicada 60',
+    t: 2,
+    slots: 2,
+    power: 60,
+    heat: 0.8,
+    d: 'Tiny, light and cool. It leaves room for everything except hurry.',
+  },
+  possum: { n: 'Possum 90', t: 3.5, slots: 3, power: 90, heat: 1.4, d: 'What the Wagtail was drawn around.' },
+  wallaby: {
+    n: 'Wallaby 130',
+    t: 6.5,
+    slots: 4,
+    power: 130,
+    heat: 2.2,
+    d: 'What the Currawong was drawn around.',
+  },
+  brumby: {
+    n: 'Brumby 180',
+    t: 11,
+    slots: 5,
+    power: 180,
+    heat: 3.4,
+    d: 'What the Bunyip was drawn around. Wild in anything smaller.',
+  },
+  buffalo: {
+    n: 'Buffalo 240',
+    t: 16,
+    slots: 7,
+    power: 240,
+    heat: 5.6,
+    d: 'Shifts anything. Bring heat sinks.',
+  },
+  cyclone: {
+    n: 'Cyclone 310',
+    t: 23,
+    slots: 9,
+    power: 310,
+    heat: 8.6,
+    d: 'Fills the core and roasts it. Fast, for as long as you can keep it cool.',
+  },
+};
+const PUSH = { spd: 0.45, acc: 0.7, turn: 0.15 };
+// special plating, over the armour every chassis comes with (`none`). It has no weight of its own.
+// k: multiplies the armour of every section, from above 0.5 up to 1.5. w: multiplies the weight of that armour.
+// slots: taken in every armoured section. cost: 1 cheap to 5 ruinous, not charged yet
+const PLATING = {
+  none: { n: 'Chassis armour', k: 1, w: 1, slots: 0, cost: 0, d: 'What the chassis comes with.' },
+  foam: {
+    n: 'Foamed alloy',
+    k: 0.6,
+    w: 0.35,
+    slots: 1,
+    cost: 2,
+    d: 'Barely there. For mechs that don’t plan to be hit.',
+  },
+  ceramic: {
+    n: 'Ceramic',
+    k: 1.25,
+    w: 1.4,
+    slots: 1,
+    cost: 3,
+    d: 'Hard tiles over the chassis armour. Heavy for what it stops.',
+  },
+  weave: {
+    n: 'Titanium weave',
+    k: 1,
+    w: 0.6,
+    slots: 2,
+    cost: 4,
+    d: 'As strong as the chassis armour at three fifths the weight, but bulky.',
+  },
+  laminate: {
+    n: 'Laminate',
+    k: 1.5,
+    w: 1.3,
+    slots: 2,
+    cost: 5,
+    d: 'The best there is. Thick, and priced like a ferry.',
+  },
+};
+// extras. in: the sections that take one. max: how many in each. They stop working when their section is lost
+const MOD = {
+  sink: {
+    n: 'Heat sink',
+    t: 1,
+    slots: 1,
+    max: 4,
+    in: ['CT', 'LT', 'RT', 'LA', 'RA', 'LL', 'RL'],
+    cool: 1.6,
+    s: 'Sheds 1.6 heat/s',
+    d: 'Carries heat out of the engine and the guns. Works better in water.',
+  },
+  pad: {
+    n: 'Shock padding',
+    t: 1,
+    slots: 1,
+    max: 1,
+    in: ['CT', 'LT', 'RT', 'LA', 'RA', 'LL', 'RL', 'HD'],
+    cut: 0.15,
+    s: '15% less damage here',
+    d: 'Takes the sting out of every hit on the section it’s in.',
+  },
+  optics: {
+    n: 'Long optics',
+    t: 0.5,
+    slots: 1,
+    max: 1,
+    in: ['HD'],
+    see: 1.45,
+    zoom: 1,
+    leaves: 6,
+    s: 'See 45% further, and past leaves',
+    d: 'You make out enemies from 45% further off and through six times as many leaves, and zoom goes one step closer.',
+  },
+  computer: {
+    n: 'Aiming computer',
+    t: 1,
+    slots: 1,
+    max: 1,
+    in: ['HD'],
+    still: 0.5,
+    lock: 0.5,
+    s: 'Steadier aim, quick lock',
+    d: 'Halves how far your shots stray and your zoomed aim wanders, and missiles lock in half the time.',
+  },
+  scanner: {
+    n: 'Ground scanner',
+    t: 1,
+    slots: 1,
+    max: 1,
+    in: ['HD'],
+    range: 240,
+    track: 2,
+    s: 'Finds them behind cover',
+    d: 'Feels footsteps within 240 metres, through hills, buildings and trees, and tracks lost enemies twice as long.',
+  },
+  loader: {
+    n: 'Quick loader',
+    t: 1,
+    slots: 1,
+    max: 1,
+    in: ['LT', 'RT', 'LA', 'RA'],
+    cd: 0.85,
+    s: 'Reloads 15% faster',
+    d: 'Speeds up the weapon in the same section. It heats up faster too.',
+  },
+  jets: {
+    n: 'Jump booster',
+    t: 1,
+    slots: 1,
+    max: 1,
+    in: ['LL', 'RL'],
+    lift: 0.1,
+    burn: 0.2,
+    s: '10% stronger jumps',
+    d: 'Each one adds 10% to your climb and 20% to how long the jets burn.',
+  },
+  gyro: {
+    n: 'Steady gyro',
+    t: 1,
+    slots: 1,
+    max: 1,
+    in: ['HP'],
+    move: 0.4,
+    s: 'Aim well on the move',
+    d: 'Running and jumping throw your aim off by 60% less.',
+  },
+};
+// ready-made layouts. arm, sh: weapons for arms and torsos, best first. eng: engine sizes above the usual. mod: extras,
+// most wanted first. first: shoulders get first call on the weight. cool: share of the weapons' heat the sinks should carry off
+const ROLE = [
+  {
+    n: 'Long range',
+    d: 'sees far, aims well, keeps away.',
+    arm: ['rail', 'laser', 'cannon', 'llaser'],
+    sh: ['laser', 'missile', 'llaser'],
+    eng: 0,
+    ac: {},
+    mod: [
+      ['HD', 'optics'],
+      ['HD', 'computer'],
+      ['RA', 'loader'],
+    ],
+    cool: 0.7,
+  },
+  {
+    n: 'Brawler',
+    d: 'gets close and hits hard.',
+    arm: ['flak', 'cannon', 'mg'],
+    sh: ['swarm', 'missile', 'mg'],
+    eng: 0,
+    ac: { acc: 1 },
+    mod: [
+      ['CT', 'pad'],
+      ['HP', 'gyro'],
+      ['LT', 'pad'],
+      ['RT', 'pad'],
+    ],
+    cool: 0.6,
+  },
+  {
+    n: 'Raider',
+    d: 'fast, and steady on the run.',
+    arm: ['laser', 'llaser', 'mg'],
+    sh: ['missile', 'llaser', 'mg'],
+    eng: 1,
+    ac: { spd: 2, turn: 1 },
+    mod: [
+      ['HP', 'gyro'],
+      ['LL', 'jets'],
+      ['RL', 'jets'],
+    ],
+    cool: 0.6,
+  },
+  {
+    n: 'Hunter',
+    d: 'finds them behind cover, with missiles that lock fast.',
+    first: true,
+    arm: ['cannon', 'laser', 'llaser', 'mg'],
+    sh: ['swarm', 'missile', 'llaser', 'mg'],
+    eng: 0,
+    ac: {},
+    mod: [
+      ['HD', 'scanner'],
+      ['HD', 'computer'],
+      ['LT', 'loader'],
+    ],
+    cool: 0.6,
+  },
+];
 // leg and hip motors, up to `max` steps of each. t: share of the mech's own weight a step adds. The rest is what a
 // step adds to top speed, to how fast it gets going, and to turning (legs and torso)
 const ACTUATOR = { max: 2, t: 0.015, spd: 0.18, acc: 0.6, turn: 0.3 };
@@ -459,16 +867,18 @@ const WALK = {
 };
 const JET = { lift: 58, top: 21, kick: 9, fall: 34 };
 // heat lost a second on land and in the water, and what happens at the limit
-const HEAT = { cool: 7.5, wet: 10.5, max: 100, off: 10, after: 96 };
+// hull: what your own chassis sheds before heat sinks. idle: share of an engine's heat it makes standing still.
+// An engine alone never takes you past `run`
+const HEAT = { cool: 7.5, wet: 10.5, max: 100, off: 10, after: 96, hull: 6, idle: 0.3, run: 92 };
 // how far below the surface a mech counts as wading, how far shots carry under water, and the share of
 // damage left by then. An explosion in the water reaches everyone wading within `blast` metres
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
 const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
-// seconds to lock on, and how fast a lock fades
-// how far your aim wanders when zoomed in, in radians: standing, walking flat out, and in the air
-const SWAY = { still: 0.0022, walk: 0.0035, air: 0.005 };
-const LOCK = { time: 0.9, fade: 1.5 };
+// how far your shots stray, in radians: always, and what running flat out or being in the air adds. Zoomed in, it is
+// mostly the view that wanders: `sway` times as much, with `zoomed` of the stray left for the shots themselves
+const AIM = { still: 0.007, run: 0.007, air: 0.012, sway: 0.9, zoomed: 0.35 };
+const LOCK = { time: 1.5, fade: 1.5 };
 /* ---------- enemy pilots ---------- */
 const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
@@ -524,7 +934,10 @@ const NIGHT = { see: 0.4, goggles: 0.95, pilots: 0.6, gloom: 230, desert: 1.35 }
 // random weather turns between waves
 const SIGHT = {
   range: 620,
-  track: 10,
+  // your share of that without long optics, and the metres of leaves you can see through. Theirs are the same leaves
+  mine: 0.78,
+  leaves: 4,
+  track: 6,
   hint: 22,
   hintSize: 150,
   hintFor: 9,
@@ -603,15 +1016,20 @@ const RNG = {
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
 };
+// the mech bay's sounds: loudness of the engines, of work far off and of your own work, how dull they
+// are (Hz), and the shortest and longest quiet between two sounds, in seconds
+const SHOP = { bed: 0.07, yard: 0.9, own: 0.4, dull: 1100, gap: [7, 20] };
 
 export {
   ACTUATOR,
+  AIM,
   AMS,
   ARMOUR,
   ATTACK,
   BUILDING,
   CM,
   ENDLESS,
+  ENGINE,
   FLARE,
   FORT,
   GAP,
@@ -623,15 +1041,19 @@ export {
   LIFE,
   LOCK,
   MASONRY,
+  MOD,
   NIGHT,
   PILOT,
   PLACE,
   PLATE,
-  SWAY,
+  PLATING,
+  PUSH,
   REPAIR,
   RNG,
+  ROLE,
   RUBBLE,
   SEC,
+  SHOP,
   SIGHT,
   TREES,
   TURRET,

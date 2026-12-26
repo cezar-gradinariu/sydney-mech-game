@@ -101,6 +101,8 @@ const hud = dt => {
   const alive = mechs.filter(m => m !== game.me && m.alive);
   $('hurt').style.opacity = S.hurt;
   $('hit').setAttribute('opacity', S.hit > 0 ? 1 : 0);
+  // the brackets open as far as your shots stray
+  $('brk').setAttribute('transform', `scale(${(0.7 + game.stray * 60).toFixed(2)})`);
   $('lock').setAttribute('stroke-dasharray', `${S.lock * 100} 200`);
   const a = wrap(aim.y - game.me.yaw);
   $('legs').setAttribute('transform', `rotate(${a * 57.3})`);

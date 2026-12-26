@@ -1,7 +1,7 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, lerp, sm } from './core.js';
 import { S, game, note } from './state.js';
-import { HEAT, HOMING, PILOT, WATER, WP } from './balance.js';
+import { HEAT, HOMING, PILOT, WATER, WP, MOD } from './balance.js';
 import { scene } from './ink.js';
 import { cast, terrain } from './collision.js';
 import { O, beamI, blots, boom, chip, emit, fire, flareI, mslI, shotI, smoke, splash } from './effects.js';
@@ -46,7 +46,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (!can(m, w, sl)) return false;
   const D = WP[w],
     o = muzzle(m, w, V(0, 0, 0), sl);
-  m.cd[sl || w] = D.cd * (m === game.me ? 1 : PILOT.reload[w]);
+  m.cd[sl || w] = D.cd * (m === game.me ? (m.mod[sl]?.loader ? MOD.loader.cd : 1) : PILOT.reload[w]);
   if (m === game.me) heard();
   startle(m.p);
   heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat));

@@ -3,7 +3,7 @@ import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
 import { G1, S, game, mechs, note } from './state.js';
-import { HEAD, SEC, WATER, WAVES, WP } from './balance.js';
+import { HEAD, MOD, SEC, WATER, WAVES, WP } from './balance.js';
 import { scene } from './ink.js';
 import { boom, inWater } from './effects.js';
 import { snd } from './sound.js';
@@ -11,6 +11,7 @@ import { NUM, hush, say } from './radio.js';
 
 /* ---------- damage ---------- */
 const DOLL = {
+  HD: 'M35 7h10l2 8H33z',
   CT: 'M31 18h18l3 24-7 6H35l-7-6z',
   LT: 'M16 17h13l-2 23-9-3z',
   RT: 'M51 17h13l-2 20-9 3z',
@@ -24,16 +25,16 @@ for (const [id, e] of [
   ['me', $('doll')],
   ['foe', $('td')],
 ]) {
-  e.innerHTML =
-    '<path d="M35 7h10l2 8H33z" fill="#cf4d76" stroke="#181818" stroke-width="2"/>' +
-    SEC.map(
-      s => `<path data-s="${s}" d="${DOLL[s]}" stroke="#181818" stroke-width="2.4" stroke-linejoin="round"/>`,
-    ).join('');
+  e.innerHTML = SEC.map(
+    s => `<path data-s="${s}" d="${DOLL[s]}" stroke="#181818" stroke-width="2.4" stroke-linejoin="round"/>`,
+  ).join('');
   dolls[id] = [...e.querySelectorAll('[data-s]')];
 }
 const paintDoll = (d, m) =>
   d.forEach(e => {
-    const k = m.hp[e.dataset.s] / m.max[e.dataset.s];
+    // only your head has armour of its own
+    const s = e.dataset.s === 'HD' && m !== game.me ? 'CT' : e.dataset.s,
+      k = m.hp[s] / m.max[s];
     e.style.fill =
       k <= 0
         ? '#181818'
@@ -99,14 +100,25 @@ const hurt = (m, sec, d, from) => {
     sec = 'CT';
     d *= 0.7;
   }
+  if (m.mod?.[sec]?.pad) d *= 1 - MOD.pad.cut;
   const was = m.hp[sec];
   m.hp[sec] = Math.max(0, was - d);
   if (m.hp[sec] > 0) return;
+  // a hit too big for the head carries on into the core
+  if (sec === 'HD' && d > was) hurt(m, 'CT', (d - was) * 0.7);
+  if (!m.alive) return;
   const lost =
     m === game.me
       ? ({ LA: ['LA'], RA: ['RA'], LT: ['LT', 'LA'], RT: ['RT', 'RA'] }[sec] || [])
           .filter(q => m.sl[q] && m.sl[q] !== 'none' && (q === sec || m.hp[q] > 0))
           .map(q => WP[m.sl[q]].n)
+          .concat(
+            sec === 'HD'
+              ? Object.keys(m.mod.HD || {})
+                  .filter(x => m.mod.HD[x])
+                  .map(x => MOD[x].n)
+              : [],
+          )
       : [];
   const w = m.hs.find(h => h.sec === sec).w;
   boom(w, sec === 'CT' ? 3 : 1.8);
@@ -124,6 +136,7 @@ const hurt = (m, sec, d, from) => {
   }
   if (m === game.me && sec !== 'CT') {
     const what = {
+      HD: 'Head breached',
       LA: 'Left arm gone',
       RA: 'Right arm gone',
       LT: 'Left torso breached',

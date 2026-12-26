@@ -194,6 +194,18 @@ const BANK = {
   "Echidna's doon. Five left.": [452.687, 1.553],
   "Echidna's doon. That's the lot. Patch yersel up.": [454.46, 2.697],
   "Echidna's doon. That's the last of them!": [457.378, 1.926],
+  "Quokka, this is Harbour Control. Weapons free. Give them what for, lad.": [459.524, 3.367],
+  "Quokka is doon. I say again, Quokka is doon.": [463.111, 2.57],
+  "Quoll, this is Harbour Control. Weapons free. Give them what for, lad.": [465.9, 3.479],
+  "Quoll is doon. I say again, Quoll is doon.": [469.599, 2.273],
+  "Brolga, this is Harbour Control. Weapons free. Give them what for, lad.": [472.092, 3.68],
+  "Brolga is doon. I say again, Brolga is doon.": [475.993, 2.615],
+  "Wombat, this is Harbour Control. Weapons free. Give them what for, lad.": [478.828, 3.571],
+  "Wombat is doon. I say again, Wombat is doon.": [482.619, 2.418],
+  "Pelican, this is Harbour Control. Weapons free. Give them what for, lad.": [485.257, 3.526],
+  "Pelican is doon. I say again, Pelican is doon.": [489.004, 2.324],
+  "Saltie, this is Harbour Control. Weapons free. Give them what for, lad.": [491.547, 3.476],
+  "Saltie is doon. I say again, Saltie is doon.": [495.243, 2.723],
 };
 
 export { BANK };

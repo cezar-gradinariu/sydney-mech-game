@@ -1,7 +1,23 @@
 // Chosen mech and weapons, the weight limit, and saving them.
 import { $, cap, clamp } from './core.js';
 import { S, aim, game, mechs } from './state.js';
-import { ACTUATOR, ARMOUR, CM, KIND, PLATE, SEC, USUAL, WP } from './balance.js';
+import {
+  ACTUATOR,
+  ARMOUR,
+  CM,
+  ENGINE,
+  KIND,
+  MOD,
+  PLATE,
+  PLATING,
+  PUSH,
+  SEC,
+  SIGHT,
+  USUAL,
+  WP,
+} from './balance.js';
+import { heatFlow, stray } from './kit.js';
+import { moveHouse } from './workshop.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -10,10 +26,12 @@ import { mk, pose } from './mechs.js';
 import { WHO, hush } from './radio.js';
 import { reset } from './waves.js';
 import { drop, letGo, setPause, showKeys } from './controls.js';
-import { buildBay, openBay, paintRack } from './bay.js';
+import { shop } from './sound.js';
+import { B, buildBay, openBay } from './bay.js';
+import { AREA, paintFit } from './fitting.js';
 
-/* ---------- hangar: three machines, each with its own mounts and weight limit ---------- */
-const MINE = ['wagtail', 'currawong', 'bunyip'],
+/* ---------- hangar: nine machines, lightest first, each with its own mounts and weight limit ---------- */
+const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   SLOT = {
     RA: 'Right arm',
     LA: 'Left arm',
@@ -27,24 +45,59 @@ const FIT = {
     sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm'],
   },
   fits2 = sl => (sl === 'CM' ? Object.keys(CM) : sl[1] === 'A' ? FIT.arm : FIT.sh);
-// lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps
-const HG = { kind: 'currawong', lo: {}, ar: {}, ac: {} };
+// lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps.
+// leg: which leg has the speed actuator when there's only one. eng, pl, mod: engine, plating, and extras by section
+const HG = { kind: 'currawong', lo: {}, ar: {}, ac: {}, leg: {}, eng: {}, pl: {}, mod: {} };
 const even = () => Object.fromEntries(SEC.map(s => [s, 0]));
-for (const k of MINE) {
+const standard = k => {
   HG.lo[k] = { ...KIND[k].def };
   HG.ar[k] = even();
   HG.ac[k] = { spd: 0, acc: 0, turn: 0 };
+  HG.leg[k] = 'LL';
+  HG.eng[k] = KIND[k].eng;
+  HG.pl[k] = 'none';
+  HG.mod[k] = Object.fromEntries(Object.keys(KIND[k].room).map(s => [s, { ...KIND[k].mod[s] }]));
+};
+// nothing in it at all
+const bare = k => {
+  standard(k);
+  for (const s in HG.lo[k]) HG.lo[k][s] = 'none';
+  for (const s in HG.mod[k]) HG.mod[k][s] = {};
+  HG.eng[k] = 'none';
+};
+for (const k of MINE) {
+  standard(k);
 }
 const inMount = (k, sl) => (sl === 'CM' ? CM : WP)[HG.lo[k][sl] || 'none'],
-  plate = (k, s) => ARMOUR[s] * KIND[k].hp * (1 + HG.ar[k][s] * PLATE.step),
-  // tonnes of armour added or taken off
-  plating = (k, s) => (plate(k, s) - ARMOUR[s] * KIND[k].hp) / PLATE.perTonne;
+  // plates before what they're made of counts, the armour they give, and their tonnes
+  plates = (k, s) => ARMOUR[s] * KIND[k].hp * (1 + HG.ar[k][s] * PLATE.step),
+  plate = (k, s) => plates(k, s) * PLATING[HG.pl[k]].k,
+  plating = (k, s) => (plates(k, s) * PLATING[HG.pl[k]].w) / PLATE.perTonne,
+  inside = k => ({ eng: HG.eng[k], pl: HG.pl[k], mod: HG.mod[k] }),
+  // every extra fitted, as section, name and how many
+  extras = k => Object.entries(HG.mod[k]).flatMap(([s, q]) => Object.entries(q).map(([x, n]) => [s, x, n])),
+  legHas = (k, s) => HG.ac[k].spd === 2 || (HG.ac[k].spd === 1 && HG.leg[k] === s);
+// slots taken in a section
+const used = (k, s) =>
+  (SEC.includes(s) ? PLATING[HG.pl[k]].slots : 0) +
+  (KIND[k].slots.includes(s) ? WP[HG.lo[k][s]].slots || 0 : 0) +
+  Object.entries(HG.mod[k][s]).reduce((a, [x, n]) => a + n * MOD[x].slots, 0) +
+  (s === 'CT' ? ENGINE[HG.eng[k]].slots + ({ none: 0, both: 2 }[HG.lo[k].CM] ?? 1) : 0) +
+  (s === 'HP' ? HG.ac[k].acc + HG.ac[k].turn : 0) +
+  (/L$/.test(s) && legHas(k, s) ? 1 : 0);
+// the first section with more in it than it holds
+const crammed = k => Object.keys(KIND[k].room).find(s => used(k, s) > KIND[k].room[s]);
 // tonnes of one kind of actuator, and what they all multiply
 const motor = (k, a) => HG.ac[k][a] * ACTUATOR.t * KIND[k].t,
-  lively = k => Object.fromEntries(Object.entries(HG.ac[k]).map(([a, n]) => [a, 1 + n * ACTUATOR[a]]));
+  push = (k, a, e = HG.eng[k]) => (ENGINE[e].power / KIND[k].need) ** PUSH[a],
+  lively = k =>
+    Object.fromEntries(Object.entries(HG.ac[k]).map(([a, n]) => [a, (1 + n * ACTUATOR[a]) * push(k, a)]));
 // tonnes, to one decimal place
 const load = k =>
   +[
+    KIND[k].base,
+    ENGINE[HG.eng[k]].t,
+    ...extras(k).map(([, x, n]) => MOD[x].t * n),
     ...[...KIND[k].slots, 'CM'].map(s => inMount(k, s).t),
     ...SEC.map(s => plating(k, s)),
     ...Object.keys(HG.ac[k]).map(a => motor(k, a)),
@@ -66,13 +119,43 @@ try {
         const v = d.ac?.[k]?.[a];
         if (Number.isInteger(v) && v >= 0 && v <= ACTUATOR.max) HG.ac[k][a] = v;
       }
+      if (d.leg?.[k] === 'RL') HG.leg[k] = 'RL';
+      if (ENGINE[d.eng?.[k]]) HG.eng[k] = d.eng[k];
+      if (PLATING[d.pl?.[k]]) HG.pl[k] = d.pl[k];
+      if (d.mod?.[k])
+        for (const s in HG.mod[k]) {
+          HG.mod[k][s] = {};
+          for (const x in MOD) {
+            const n = d.mod[k][s]?.[x];
+            if (MOD[x].in.includes(s) && Number.isInteger(n) && n > 0 && n <= MOD[x].max) HG.mod[k][s][x] = n;
+          }
+        }
       // a fit saved before countermeasures existed may have no weight to spare for them
-      if (d.lo?.[k] && !d.lo[k].CM && load(k) > KIND[k].cap) HG.lo[k].CM = 'none';
+      if (d.lo?.[k] && !d.lo[k].CM && load(k) > KIND[k].t) HG.lo[k].CM = 'none';
     }
   } else if (localStorage.getItem('sumi-mech-gun') === 'flak') HG.lo.currawong.RA = 'flak';
 } catch {}
-const spare = k => KIND[k].cap - load(k),
-  quick = k => 1 + 0.15 * clamp(spare(k) / KIND[k].cap, 0, 1);
+const spare = k => KIND[k].t - load(k),
+  quick = k => 1 + 0.15 * clamp(spare(k) / (KIND[k].t * 0.5), 0, 1);
+// heat a second it can shed beyond what the engine makes. run: 0 standing, 1 flat out
+const cooling = (k, run) => {
+  const sinks = extras(k).reduce((a, [, x, n]) => a + (x === 'sink' ? n : 0), 0),
+    f = heatFlow(KIND[k], ENGINE[HG.eng[k]], sinks, run);
+  return +(f.shed - f.make).toFixed(1);
+};
+// metres it sees on a clear day, and metres its shots stray at 300
+const sight = k => Math.round(SIGHT.range * SIGHT.mine * (HG.mod[k].HD.optics ? MOD.optics.see : 1)),
+  off = (k, run) => +(stray({ mod: HG.mod[k], hp: {} }, run) * 300).toFixed(1);
+// why it can't go into a fight, or nothing if it can
+const unfit = k => {
+  const w = load(k),
+    over = +(w - KIND[k].t).toFixed(1),
+    full = crammed(k);
+  if (HG.eng[k] === 'none') return 'No engine. It can’t fight without one';
+  if (KIND[k].slots.every(s => HG.lo[k][s] === 'none')) return 'No weapons fitted';
+  if (over > 0) return `${w} of ${KIND[k].t} t. Take ${over} t off to launch`;
+  return full ? `Too much in the ${AREA[full].toLowerCase()}` : '';
+};
 const setMech = () => {
   const o = game.me,
     k = HG.kind,
@@ -85,7 +168,7 @@ const setMech = () => {
   o.gone = true;
   o.root.traverse(n => n.geometry && n.geometry !== boxG && n.geometry.dispose());
   for (const a of Object.values(o.arms)) if (a.off) scene.remove(a.g);
-  game.me = mk(k, HG.lo[k], false, HG.ar[k]);
+  game.me = mk(k, HG.lo[k], false, HG.ar[k], structuredClone(inside(k)));
   game.pos = game.me.p;
   mechs[0] = game.me;
   game.pos.set(keep[0], keep[1], keep[2]);
@@ -122,42 +205,61 @@ const paintHangar = () => {
   const k = HG.kind,
     K = KIND[k],
     w = load(k),
-    over = w - K.cap,
-    none = K.slots.every(s => HG.lo[k][s] === 'none'),
+    over = +(w - K.t).toFixed(1),
     names = [...K.slots, 'CM'].filter(s => inMount(k, s).t).map(s => inMount(k, s).n.toLowerCase()),
     armour = SEC.reduce((a, s) => a + plate(k, s), 0),
     act = lively(k),
     top = K.spd * quick(k) * act.spd,
     acc = (K.acc || USUAL.acc) * act.acc,
-    turn = K.turn * act.turn;
+    turn = K.turn * act.turn,
+    net = run => cooling(k, run),
+    jets = 1 + (HG.mod[k].LL.jets || 0) * MOD.jets.lift + (HG.mod[k].RL.jets || 0) * MOD.jets.lift;
   for (const b of document.querySelectorAll('[data-mech]'))
     b.setAttribute('aria-pressed', b.dataset.mech === k);
+  for (const [i, d] of [
+    ['prevm', -1],
+    ['nextm', 1],
+  ]) {
+    const to = MINE[(MINE.indexOf(k) + d + MINE.length) % MINE.length];
+    $(i).querySelector('svg').innerHTML = `<use href="#i-${to}"/>`;
+    $(i).querySelector('span').textContent = KIND[to].name;
+  }
   $('mdesc').textContent = K.desc;
   $('stats').innerHTML = [
-    ['Top speed', `${Math.round(top * 3.6)} km/h`, top / 55],
+    ['Top speed', `${Math.round(top * 3.6)} km/h`, top / 75],
     ['Acceleration', acc > 2.4 ? 'Brisk' : acc > 1.5 ? 'Fair' : 'Slow', acc / 7.1],
-    ['Armour', Math.round(armour), armour / 1330],
+    ['Armour', Math.round(armour), armour / 2000],
+    [
+      'Cooling',
+      net(1) < 0 ? 'Overheats at a run' : `${net(0)}, running ${net(1)}`,
+      Math.max(0.02, net(1)) / 16,
+      net(1) < 1,
+    ],
+    ['Sight', `${sight(k)} m`, sight(k) / 750],
+    ['Stray', `±${off(k, 0)}, running ±${off(k, 1)} m`, 1.6 / (off(k, 0) + off(k, 1))],
     ['Turning', turn > 1.5 ? 'Quick' : turn > 1 ? 'Steady' : 'Ponderous', turn / 3.1],
-    ['Jump jets', K.jv > 1.1 ? 'Strong' : K.jv < 0.95 ? 'Short hops' : 'Fair', (K.burn * K.jv) / 3.5],
+    [
+      'Jump jets',
+      K.jv * jets > 1.1 ? 'Strong' : K.jv * jets < 0.95 ? 'Short hops' : 'Fair',
+      (K.burn * K.jv * jets) / 4.5,
+    ],
   ]
     .map(
-      ([n, v, f]) =>
-        `<div>${n}<b>${v}</b><div class="bar"><i style="transform:scaleX(${clamp(f, 0, 1)})"></i></div></div>`,
+      ([n, v, f, hot]) =>
+        `<div>${n}<b>${v}</b><div class="bar${hot ? ' hot' : ''}"><i style="transform:scaleX(${clamp(f, 0, 1)})"></i></div></div>`,
     )
     .join('');
-  $('wt').classList.toggle('over', over > 0 || none);
-  $('wt').querySelector('i').style.transform = `scaleX(${Math.min(1, w / K.cap)})`;
+  const stop = unfit(k);
+  $('wt').classList.toggle('over', !!stop);
+  $('wt').querySelector('i').style.transform = `scaleX(${Math.min(1, w / K.t)})`;
   const msg =
-    over > 0
-      ? `${w} of ${K.cap} t. Take ${+over.toFixed(1)} t off to launch`
-      : none
-        ? 'No weapons fitted'
-        : `${w} of ${K.cap} t${over < 0 && quick(k) > 1.005 ? `. Spare weight adds ${Math.round((quick(k) - 1) * 100)}% speed` : ''}`;
+    stop ||
+    `${w} of ${K.t} t${over < 0 && quick(k) > 1.005 ? `. Spare weight adds ${Math.round((quick(k) - 1) * 100)}% speed` : ''}`;
   $('wn').textContent = msg;
   $('sum').innerHTML =
-    `<b>${K.name}</b>, ${K.desc.split('.')[0].toLowerCase()}, ${K.t} t<br>${over > 0 || none ? msg : cap(names.join(', '))}`;
-  $('go').disabled = $('bgo').disabled = over > 0 || none || !window.__ready;
-  paintRack();
+    `<b>${K.name}</b>, ${K.desc.split('.')[0].toLowerCase()}, ${K.t} t<br>${stop || cap(names.join(', '))}`;
+  $('go').disabled = $('bgo').disabled = !!stop || !window.__ready;
+  paintFit();
 };
 const saveH = () => {
   try {
@@ -192,16 +294,25 @@ const toHangar = () => {
 };
 for (const b of document.querySelectorAll('[data-mech]'))
   b.onclick = () => {
+    const was = HG.kind;
+    if (was === b.dataset.mech) return;
     HG.kind = b.dataset.mech;
+    // another mech, another bay
+    moveHouse();
+    // it rides in from the side its button is on
+    if (S.mode === 'bay' && !B.solo) {
+      const n = MINE.length,
+        step = (MINE.indexOf(HG.kind) - MINE.indexOf(was) + n) % n;
+      B.slide = { t: 0, dir: step === 1 ? 1 : -1, fresh: true };
+      shop.roll();
+    }
     saveH();
     setMech();
     paintHangar();
     buildBay();
   };
 $('std').onclick = () => {
-  HG.lo[HG.kind] = { ...KIND[HG.kind].def };
-  HG.ar[HG.kind] = even();
-  HG.ac[HG.kind] = { spd: 0, acc: 0, turn: 0 };
+  standard(HG.kind);
   saveH();
   setMech();
   paintHangar();
@@ -212,4 +323,28 @@ $('hang').onclick = $('chg').onclick = () => {
   openBay();
 };
 
-export { HG, SLOT, fits2, inMount, motor, paintHangar, plate, plating, saveH, setMech, stage, toHangar };
+export {
+  HG,
+  bare,
+  cooling,
+  MINE,
+  SLOT,
+  crammed,
+  fits2,
+  inMount,
+  inside,
+  off,
+  sight,
+  unfit,
+  legHas,
+  load,
+  paintHangar,
+  plate,
+  push,
+  quick,
+  used,
+  saveH,
+  setMech,
+  stage,
+  toHangar,
+};

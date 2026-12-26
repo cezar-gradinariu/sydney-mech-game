@@ -1,7 +1,9 @@
 // Start here. Loads everything and boots the game.
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { KIND, WAVES, WP } from './balance.js';
+import { ENGINE, KIND, PLATING, ROLE, WAVES, WP } from './balance.js';
+import { heatFlow, leafy } from './kit.js';
+import { hall } from './workshop.js';
 import { sd, terrain } from './geography.js';
 import { R, cam } from './ink.js';
 import { solids } from './geometry.js';
@@ -13,7 +15,7 @@ import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
 import { WANT, mySight, nextSight, setSight, settle, theirSight, turn, weather } from './weather.js';
 import { contactStep, hint, known } from './contacts.js';
-import { burning, fell, leaves, light, trees } from './trees.js';
+import { burning, fell, leaves, light, trees, veil } from './trees.js';
 import { deckAt, ground } from './collision.js';
 import { boom } from './effects.js';
 import { falling, hitSolid, kill } from './demolition.js';
@@ -30,7 +32,21 @@ import { place, reset, send, startWave } from './waves.js';
 import './cockpit.js';
 import { setMute, setView, setZoom } from './controls.js';
 import { counterStep, dropFlares, flares } from './counter.js';
-import { HG, fits2, paintHangar, setMech, stage, toHangar } from './hangar.js';
+import {
+  HG,
+  MINE,
+  cooling,
+  fits2,
+  load,
+  off,
+  paintHangar,
+  setMech,
+  stage,
+  toHangar,
+  unfit,
+  used,
+} from './hangar.js';
+import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import './enemies.js';
 import './hud.js';
@@ -66,9 +82,23 @@ window.__g = {
   pickComp,
   bay,
   HG,
+  MINE,
+  hall,
+  heatFlow,
+  leafy,
+  load,
+  used,
   WP,
   WAVES,
+  ENGINE,
   KIND,
+  PLATING,
+  ROLE,
+  cooling,
+  fitRole,
+  veil,
+  off,
+  unfit,
   setMech,
   paintHangar,
   toHangar,

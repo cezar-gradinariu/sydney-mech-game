@@ -1,8 +1,11 @@
 // Sound effects, all made in code.
 import { game } from './state.js';
+import { SHOP } from './balance.js';
 
 /* ---------- sound, all synthesised ---------- */
-let ac, master, nb, hum, rain;
+let ac, master, nb, hum, rain, room;
+// where a sound goes: straight out, or through the mech bay's air
+let bus = null;
 const vol = p => {
   const d = Math.hypot((p.x ?? p.p.x) - game.pos.x, (p.z ?? p.p.z) - game.pos.z);
   return Math.exp(-d / 320);
@@ -20,7 +23,9 @@ const blast = (f0, f1, len, g, q = 0.7, ty = 'lowpass') => {
   f.frequency.exponentialRampToValueAtTime(f1, t + len);
   a.gain.setValueAtTime(g, t);
   a.gain.exponentialRampToValueAtTime(0.001, t + len);
-  s.connect(f).connect(a).connect(master);
+  s.connect(f)
+    .connect(a)
+    .connect(bus || master);
   s.start(t, Math.random());
   s.stop(t + len);
 };
@@ -34,7 +39,7 @@ const tone = (ty, f0, f1, len, g, dl = 0) => {
   o.frequency.exponentialRampToValueAtTime(f1, t + len);
   a.gain.setValueAtTime(g, t);
   a.gain.exponentialRampToValueAtTime(0.001, t + len);
-  o.connect(a).connect(master);
+  o.connect(a).connect(bus || master);
   o.start(t);
   o.stop(t + len);
 };
@@ -184,4 +189,208 @@ const hiss = v => {
   if (rain) rain.gain.value = v * 0.075;
 };
 
-export { ac, blast, hiss, hum, master, snd, sound };
+/* ---------- the mech bay: a ship's hold, big and mostly quiet ---------- */
+// low noise that wanders. The end is folded over the start, so the join can't be heard
+const rumble = secs => {
+  const n = secs * ac.sampleRate,
+    lap = 2 * ac.sampleRate,
+    b = ac.createBuffer(1, n, ac.sampleRate),
+    d = b.getChannelData(0),
+    x = new Float32Array(n + lap);
+  let y = 0;
+  for (let i = 0; i < x.length; i++) x[i] = y = y * 0.995 + (Math.random() * 2 - 1) * 0.07;
+  for (let i = 0; i < n; i++) {
+    const k = Math.min(1, i / lap);
+    d[i] = x[i] * Math.sqrt(k) + (k < 1 ? x[n + i] * Math.sqrt(1 - k) : 0);
+  }
+  return b;
+};
+const gain = (v, to) => {
+  const g = ac.createGain();
+  g.gain.value = v;
+  g.connect(to);
+  return g;
+};
+const lowpass = (f, to) => {
+  const q = ac.createBiquadFilter();
+  q.frequency.value = f;
+  q.connect(to);
+  return q;
+};
+// a gain or a pitch that drifts by d, once every so many seconds
+const drift = (param, d, secs) => {
+  const o = ac.createOscillator(),
+    g = gain(d, param);
+  o.frequency.value = 1 / secs;
+  o.connect(g);
+  o.start();
+};
+const makeRoom = () => {
+  const out = gain(0, master);
+  // the echo of a steel hall: four seconds, and darker as it dies
+  const len = 4 * ac.sampleRate,
+    ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    let y = 0;
+    for (let i = 0; i < len; i++) {
+      const k = i / len;
+      y += (Math.random() * 2 - 1 - y) * (0.5 - 0.44 * k);
+      d[i] = y * (1 - k) ** 3;
+    }
+  }
+  const echo = ac.createConvolver();
+  echo.buffer = ir;
+  echo.connect(out);
+  // the bed: air and engines. Lengths and swells never line up, so no loop shows
+  const bed = gain(SHOP.bed, out);
+  for (const [secs, f, v, swell] of [
+    [19, 160, 0.75, 31],
+    [27, 420, 0.22, 47],
+  ]) {
+    const s = ac.createBufferSource(),
+      g = gain(v, bed);
+    s.buffer = rumble(secs);
+    s.loop = true;
+    s.connect(lowpass(f, g));
+    s.start(0, Math.random() * secs);
+    drift(g.gain, v * 0.35, swell);
+  }
+  for (const [f, v, swell] of [
+    [41, 0.16, 23],
+    [61.7, 0.07, 37],
+    [82.4, 0.03, 53],
+  ]) {
+    const o = ac.createOscillator(),
+      g = gain(v, bed);
+    o.frequency.value = f;
+    o.connect(g);
+    o.start();
+    drift(g.gain, v * 0.5, swell);
+  }
+  // the yard is far off, so mostly echo. Your own work is close, with a little
+  const yard = lowpass(SHOP.dull, gain(SHOP.yard * 0.35, out));
+  yard.connect(gain(SHOP.yard, echo));
+  const own = lowpass(SHOP.dull * 2.5, gain(SHOP.own, out));
+  own.connect(gain(SHOP.own * 0.3, echo));
+  return { out, yard, own };
+};
+// the hold's air, on or off. The mech's own reactor is quiet there
+const roomTone = on => {
+  if (!ac || (!on && !room)) return;
+  room ??= makeRoom();
+  room.out.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, on ? 0.9 : 0.12);
+  hum.gain.value = 0;
+};
+// play f through b, even the parts of it that come later
+const through = (b, f) => {
+  const was = bus;
+  bus = b;
+  try {
+    f();
+  } finally {
+    bus = was;
+  }
+};
+const wait = (ms, f) => {
+  const b = bus;
+  setTimeout(() => through(b, f), ms);
+};
+const later = (n, gap, f) => {
+  // nobody works like a clock
+  for (let i = 0; i < n; i++) wait(i * gap * (1 + (Math.random() - 0.5) * 0.25), f);
+};
+const any = (a, b) => a + Math.random() * (b - a);
+const noise = {
+  // a rattle gun: quick knocks, then the bolt bites
+  wrench: v => {
+    const n = any(7, 20) | 0,
+      gap = any(34, 46),
+      f = any(1500, 2600);
+    later(n, gap, () => blast(f, f * 0.5, 0.03, 0.2 * v, 3, 'bandpass'));
+    wait(n * gap, () => tone('square', 150, 90, 0.07, 0.06 * v));
+  },
+  hammer: v => {
+    const f = any(380, 900);
+    later(any(1, 5) | 0, any(420, 760), () => {
+      blast(2400, 500, 0.06, any(0.12, 0.24) * v, 2, 'bandpass');
+      tone('triangle', f, f * 0.97, 0.5, 0.11 * v);
+      tone('triangle', f * 2.76, f * 2.7, 0.25, 0.03 * v);
+    });
+  },
+  air: v => blast(any(2400, 4200), 1200, any(0.5, 1.6), 0.14 * v, 0.6, 'bandpass'),
+  clank: v => {
+    const f = any(180, 340);
+    blast(1200, 200, 0.18, 0.4 * v);
+    tone('triangle', f, f * 0.94, any(0.6, 1.3), 0.14 * v);
+    tone('sine', f * 0.41, f * 0.37, 0.3, 0.2 * v);
+  },
+  chain: v => {
+    const f = any(1800, 3200);
+    later(any(8, 22) | 0, any(55, 85), () => blast(f * any(0.8, 1.2), 1200, 0.035, 0.12 * v, 4, 'bandpass'));
+  },
+  servo: v => {
+    const f = any(150, 260);
+    tone('triangle', f, f * 1.7, 0.7, 0.05 * v);
+    tone('triangle', f * 1.7, f * 1.2, 0.5, 0.04 * v, 0.7);
+  },
+  // a hatch closing, decks away
+  door: v => {
+    blast(300, 45, 1.4, 0.9 * v);
+    tone('sine', any(48, 62), 30, 1.2, 0.6 * v);
+  },
+  // the hull taking the strain
+  groan: v => {
+    const f = any(70, 120),
+      len = any(1.6, 3.4);
+    tone('triangle', f, f * any(0.72, 1.3), len, 0.16 * v);
+    tone('sine', f * 2.02, f * any(1.5, 2.4), len * 0.8, 0.05 * v, 0.2);
+  },
+  motor: (v, len = 3) => {
+    const f = any(52, 64);
+    tone('triangle', f, f * 1.12, len, 0.2 * v);
+    tone('triangle', f * 2, f * 2.25, len, 0.05 * v);
+  },
+  weld: (v, len = 2) =>
+    later(
+      (len * 20) | 0,
+      50,
+      () => Math.random() < 0.7 && blast(any(2500, 4500), 1800, 0.04, any(0.03, 0.12) * v, 1, 'bandpass'),
+    ),
+  beep: v => later(3, 1100, () => tone('sine', 880, 880, 0.3, 0.05 * v)),
+};
+/* the yard: one sound at a time, long gaps, and nothing heard twice in a row.
+   What people and machines are seen doing gets first pick, and is often silent */
+let last = '',
+  next = 0;
+const far = (name, ...a) => {
+  if (!room || ac.currentTime < next || name === last) return false;
+  last = name;
+  next = ac.currentTime + any(...SHOP.gap);
+  through(room.yard, () => noise[name](any(0.5, 1), ...a));
+  return true;
+};
+const near = f => room && through(room.own, f);
+const shop = {
+  far,
+  // your own work on the mech: right in front of you
+  fit: () =>
+    near(() => {
+      noise.servo(0.8);
+      wait(380, () => noise.clank(0.9));
+    }),
+  unfit: () =>
+    near(() => {
+      noise.air(0.8);
+      wait(200, () => noise.clank(0.4));
+    }),
+  plate: up => near(() => noise.clank(up ? 0.7 : 0.45)),
+  // a mech riding in along the rails
+  roll: () =>
+    near(() => {
+      noise.motor(1.3, 1.6);
+      wait(1150, () => noise.door(0.7));
+    }),
+};
+
+export { ac, blast, hiss, hum, master, roomTone, shop, snd, sound };

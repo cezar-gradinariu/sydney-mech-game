@@ -8,6 +8,8 @@ export const game = {
   me: null,
   pos: null,
   shake: 0,
+  // how far your shots stray just now, in radians
+  stray: 0,
   time: 0,
   paused: false,
   stick: null,

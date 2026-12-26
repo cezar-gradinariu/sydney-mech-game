@@ -1,13 +1,16 @@
 // Keyboard, mouse, touch, pause and the buttons.
 import { $, clamp } from './core.js';
 import { S, aim, btn, game, keys, note } from './state.js';
-import { GAP, REPAIR, WP } from './balance.js';
+import { GAP, REPAIR } from './balance.js';
+import { reach } from './kit.js';
 import { cam } from './ink.js';
 import { ac, master, sound } from './sound.js';
 import { music, startMusic } from './music.js';
 import { dropFlares } from './counter.js';
 import { nextSight } from './weather.js';
 import { VO, hush, say } from './radio.js';
+import { HG, toHangar, unfit } from './hangar.js';
+import { openBay } from './bay.js';
 import { repair, reset } from './waves.js';
 
 const play = () => {
@@ -72,11 +75,7 @@ const setView = () => {
   S.cock = !S.cock;
   game.cameraReady = false;
 };
-// the longest reach among working weapons decides how far you can zoom
-const maxZoom = () => {
-  const m = game.me;
-  return Math.max(1, ...m.K.slots.filter(s => m.hp[s] > 0).map(s => WP[m.sl[s]].zoom || 1));
-};
+const maxZoom = () => reach(game.me);
 const setZoom = z => {
   const top = maxZoom();
   if (top < 2 && z > 1) note('These weapons are too short-ranged to zoom');
@@ -197,7 +196,15 @@ $('bF').addEventListener('pointerdown', e => {
   e.preventDefault();
   dropFlares(game.me);
 });
+// a mech with no engine, no weapons or too much in it stays in the bay
+const grounded = () => {
+  if (!unfit(HG.kind)) return false;
+  toHangar();
+  openBay();
+  return true;
+};
 $('go').onclick = () => {
+  if (grounded()) return;
   $('go').blur();
   const w = S.keep | 0;
   reset();
@@ -206,6 +213,7 @@ $('go').onclick = () => {
   hello();
 };
 $('again').onclick = () => {
+  if (grounded()) return;
   $('again').blur();
   reset();
   play();
