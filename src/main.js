@@ -1,14 +1,16 @@
 // Start here. Loads everything and boots the game.
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { KIND, WP } from './balance.js';
+import { KIND, WAVES, WP } from './balance.js';
 import { sd, terrain } from './geography.js';
 import { R, cam } from './ink.js';
 import { solids } from './geometry.js';
 import { towers } from './city.js';
-import './landmarks.js';
 import './wild.js';
+import { birds, cars, flocks, noise, walkers } from './life.js';
+import { boats, ferries } from './landmarks.js';
 import { MAP } from './maps.js';
+import { fortStep, startFort } from './fort.js';
 import { WANT, mySight, nextSight, setSight, settle, theirSight, turn, weather } from './weather.js';
 import { contactStep, hint, known } from './contacts.js';
 import { burning, fell, leaves, light, trees } from './trees.js';
@@ -24,7 +26,7 @@ import { VO, loadTape, say, setRadio, tape } from './radio.js';
 import { hurt, waterBlast } from './damage.js';
 import { fireW, msl, shotStep, shots } from './weapons.js';
 import './movement.js';
-import { place, reset, startWave } from './waves.js';
+import { place, reset, send, startWave } from './waves.js';
 import './cockpit.js';
 import { setMute, setView, setZoom } from './controls.js';
 import { counterStep, dropFlares, flares } from './counter.js';
@@ -65,6 +67,7 @@ window.__g = {
   bay,
   HG,
   WP,
+  WAVES,
   KIND,
   setMech,
   paintHangar,
@@ -95,6 +98,13 @@ window.__g = {
   },
   towers,
   MAP,
+  birds,
+  boats,
+  cars,
+  ferries,
+  flocks,
+  noise,
+  walkers,
   WANT,
   contactStep,
   hint,
@@ -130,6 +140,9 @@ window.__g = {
   cam,
   R,
   startWave,
+  send,
+  startFort,
+  fortStep,
   place,
   kill,
   solids,

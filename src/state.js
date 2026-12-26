@@ -34,10 +34,12 @@ const S = {
     tgt: null,
     won: false,
     from: [],
+    // the fortress, when that is the mission: see fort.js
+    fort: null,
     fin: 0,
     cock: true,
   },
-  G1 = { kills: 0, felled: 0, crushed: 0 };
+  G1 = { kills: 0, felled: 0, crushed: 0, heads: 0 };
 game.me = mk('currawong');
 game.pos = game.me.p;
 const mechs = [],

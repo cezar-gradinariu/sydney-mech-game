@@ -3,7 +3,7 @@ import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp } from './core.js';
 import { G1, S, game, mechs, note } from './state.js';
-import { SEC, WATER, WAVES, WP } from './balance.js';
+import { HEAD, SEC, WATER, WAVES, WP } from './balance.js';
 import { scene } from './ink.js';
 import { boom, inWater } from './effects.js';
 import { snd } from './sound.js';
@@ -69,6 +69,26 @@ const shed = (m, k) => {
   }
   bits.push({ g, v: V(R1() * 9, 14, R1() * 9), r: V(R1() * 3, R1() * 3, R1() * 3), t: 14 });
 };
+// what a hit on the cockpit multiplies the damage by. Yours are counted, one for each burst
+const inHead = (q, by) => {
+  if (!q.h.head) return 1;
+  if (by === game.me && q.m.alive && game.time > (q.m.headed || 0)) {
+    q.m.headed = game.time + HEAD.gap;
+    G1.heads++;
+    note('Headshot');
+    snd.skull();
+    skulls();
+  }
+  return HEAD.dmg;
+};
+const SKULL =
+  '<svg viewBox="0 0 24 26"><path d="M12 1.5C5.6 1.5 2 5.8 2 11c0 3.300 1.500 5.500 3.800 6.800L6.200 23h2.600v-2h1.700v2.500h3V21h1.700v2h2.600l.400-5.200C20.500 16.500 22 14.300 22 11c0-5.200-3.600-9.500-10-9.500z" fill="#181818" stroke="#f5f5f4" stroke-width="1.200"/><path d="M7.700 9.300a2.600 2.900 0 1 0 .010 0zM16.300 9.300a2.600 2.900 0 1 0 .010 0zM12 14.200l-1.300 2.700h2.600z" fill="#f5f5f4"/></svg>';
+const skulls = () => {
+  const n = G1.heads,
+    most = 8;
+  $('skulls').innerHTML = SKULL.repeat(Math.min(n, most)) + (n > most ? `<b>×${n}</b>` : '');
+  $('skulls').setAttribute('aria-label', `${n} headshots`);
+};
 const hurt = (m, sec, d, from) => {
   if (!m.alive) return;
   if (m === game.me) {
@@ -95,7 +115,6 @@ const hurt = (m, sec, d, from) => {
   if (sec === 'LT') {
     shed(m, 'LA');
     m.hp.LA = 0;
-    if (m.pod) m.pod.visible = false;
     if (m.pods.LT) m.pods.LT.g.visible = false;
   }
   if (sec === 'RT') {
@@ -134,14 +153,16 @@ const hurt = (m, sec, d, from) => {
     if (m !== game.me) {
       G1.kills++;
       note(m.K.name + ' destroyed');
-      const n = mechs.filter(o => o !== game.me && o.alive).length;
-      say(
-        'ctl',
-        `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === WAVES.length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
-        2,
-        'kill',
-        0.5,
-      );
+      const n = mechs.filter(o => o !== game.me && o.alive && !o.K.fixed).length;
+      if (m.K.fixed) say('ctl', "That's a turret gone.", 1, 'turret', 6);
+      else if (!S.fort || (n && n < 6))
+        say(
+          'ctl',
+          `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === WAVES.length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
+          2,
+          'kill',
+          0.5,
+        );
     } else {
       S.dead = 3;
       hush();
@@ -201,4 +222,4 @@ const waterBlast = (p, dmg, owner) => {
   }
 };
 
-export { bits, dolls, hurt, paintDoll, struck, vsMech, waterBlast };
+export { bits, dolls, hurt, inHead, paintDoll, skulls, struck, vsMech, waterBlast };

@@ -10,8 +10,9 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
 import { heard } from './enemies.js';
+import { startle } from './life.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
-import { bits, hurt, struck, waterBlast } from './damage.js';
+import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
 
 const aim_y = d => Math.atan2(-d.x, -d.z);
 const shots = [],
@@ -20,15 +21,13 @@ const shots = [],
 const tA = V(0, 0, 0),
   tB = V(0, 0, 0),
   tC2 = V(0, 0, 0);
-const can = (m, w, sl) =>
-  m.alive &&
-  !(m.off > 0) &&
-  m.cd[sl || w] <= 0 &&
-  m.hp[sl ? sl : w === 'missile' && !m.pod ? 'CT' : WP[w].arm] > 0;
+// which mount a weapon is in, when the caller doesn't say
+const mount = (m, w) => ['RA', 'LA', 'LT', 'RT'].find(k => m.sl[k] === w);
+const can = (m, w, sl = mount(m, w)) =>
+  m.alive && !(m.off > 0) && !(m.cd[sl || w] > 0) && m.hp[sl || 'CT'] > 0;
 const muzzle = (m, w, o, sl) => {
-  if (sl) (m.pods[sl] || m.arms[sl]).mz.getWorldPosition(o);
-  else if (w === 'missile' && m.pod) m.pod.localToWorld(o.set(0, 0, -2));
-  else m.arms[m.arms[WP[w].arm] ? WP[w].arm : 'LA'].mz.getWorldPosition(o);
+  const a = m.pods[sl] || m.arms[sl] || Object.values(m.arms)[0];
+  a.mz.getWorldPosition(o);
   return o;
 };
 const heatUp = (m, h) => {
@@ -43,12 +42,13 @@ const heatUp = (m, h) => {
     }
   }
 };
-const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
+const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (!can(m, w, sl)) return false;
   const D = WP[w],
     o = muzzle(m, w, V(0, 0, 0), sl);
   m.cd[sl || w] = D.cd * (m === game.me ? 1 : PILOT.reload[w]);
   if (m === game.me) heard();
+  startle(m.p);
   heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat));
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
@@ -131,7 +131,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
       e = o.clone().addScaledVector(d, t);
     beamsL.push({ a: o, b: e, l: 0.26, m, w: D.bw || 1 });
     if (q) {
-      hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1));
+      hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m));
       q.wet ? splash(e.x, e.z, 1.6) : chip(e);
       if (m === game.me) S.hit = 0.25;
     } else if (h.hit) {
@@ -142,7 +142,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
     game.physics?.shot(o, d, t, 16);
     snd.zap(m);
   } else {
-    const n = m === game.me ? D.cnt : PILOT.missiles;
+    const n = m === game.me ? D.cnt : PILOT.missiles[w];
     for (let i = 0; i < n; i++)
       msl.push({
         w: i * 0.07,
@@ -194,14 +194,14 @@ const shotStep = dt => {
       quiet = s.mg && Math.random() < 0.6;
     let rm = s.l < 0;
     if (q) {
-      if (s.fl && s.r < 70 && q.m !== game.me && q.m.alive) {
+      if (s.fl && s.r < 70 && q.m !== game.me && q.m.alive && !q.m.K.fixed) {
         const k = WP.flak.push * flakFall(s.r) * (55 / q.m.K.t);
         q.m.p.x += s.d.x * k;
         q.m.p.z += s.d.z * k;
         q.m.v *= 0.86;
         for (const c in q.m.cd) q.m.cd[c] = Math.max(q.m.cd[c], 0.7);
       }
-      hurt(q.m, q.h.sec, dm * (q.wet ? WATER.shell : 1));
+      hurt(q.m, q.h.sec, dm * (q.wet ? WATER.shell : 1) * inHead(q, s.m));
       if (!quiet) q.wet ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.4) : chip(s.p);
       if (s.rail) {
         boom(s.p, 1.6);
@@ -253,7 +253,7 @@ const shotStep = dt => {
     }
     if (q || h.hit || s.l < 0 || (!live && ds < 4)) {
       if (q) {
-        hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1));
+        hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m));
         if (s.m === game.me) S.hit = 0.2;
       } else hitSolid(h.hit?.s, s.dmg * 1.3, s.d);
       boom(s.p, 1);

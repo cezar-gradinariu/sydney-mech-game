@@ -4,6 +4,7 @@ import { G1, S, game, note } from './state.js';
 import { BUILDING } from './balance.js';
 import { CR, HS, TW, crowns, houses, towers } from './city.js';
 import { terrain } from './collision.js';
+import { breach } from './fort.js';
 import { O, blots, emit, smoke } from './effects.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
@@ -11,6 +12,7 @@ import { say } from './radio.js';
 const falling = [];
 const kill = (s, dir) => {
   if (s.dead) return;
+  if (s.kind === 'w') return breach(s, dir);
   s.dead = true;
   const f = { s, t: 0, a: R1() * 0.12, b: R1() * 0.12 };
   falling.push(f);

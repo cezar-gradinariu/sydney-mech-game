@@ -7,6 +7,7 @@ import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { cam } from './ink.js';
 import { hint, known } from './contacts.js';
 import { words } from './weather.js';
+import { fortGoal, fortMap, fortWords } from './fort.js';
 import { towers } from './city.js';
 import { dolls, paintDoll } from './damage.js';
 
@@ -127,11 +128,14 @@ const hud = dt => {
       n = m;
     }
   }
-  if (n || (alive.length && hint.t > 0)) {
-    // with nobody in sight, point to where they were last heard
-    n ? tmp.copy(n.hs[0].w) : tmp.set(hint.x, game.pos.y + 8, hint.z);
+  // with nobody in sight, point to where they were last heard, or to what the mission wants next
+  const goal = fortGoal();
+  if (n || goal || (alive.length && hint.t > 0)) {
+    if (goal) tmp.set(goal[0], game.pos.y + 6, goal[1]);
+    else if (n) tmp.copy(n.hs[0].w);
+    else tmp.set(hint.x, game.pos.y + 8, hint.z);
     tmp.project(cam);
-    $('pp').setAttribute('fill', n ? '#cf4d76' : '#8a8a8a');
+    $('pp').setAttribute('fill', goal ? '#4c7657' : n ? '#cf4d76' : '#8a8a8a');
     const bh = tmp.z > 1;
     let x = tmp.x * (bh ? -1 : 1),
       y = tmp.y * (bh ? -1 : 1);
@@ -150,19 +154,23 @@ const hud = dt => {
   $('fuel').style.transform = `scaleX(${game.me.fuel})`;
   if ((game.hudTime -= dt) < 0) {
     game.hudTime = 0.12;
-    $('wv').textContent = S.wave
-      ? `Wave ${S.wave}${S.wave <= WAVES.length ? ` of ${WAVES.length}` : ''}`
-      : 'Drop complete';
-    $('lf').textContent = alive.length
-      ? `${alive.length} hostile${alive.length > 1 ? 's' : ''}, ${n ? `nearest ${Math.round(nd)} m` : 'none in sight'}`
-      : S.wave
-        ? 'Area clear'
-        : 'Contacts closing';
+    if (S.fort) [$('wv').textContent, $('lf').textContent] = fortWords(alive);
+    else {
+      $('wv').textContent = S.wave
+        ? `Wave ${S.wave}${S.wave <= WAVES.length ? ` of ${WAVES.length}` : ''}`
+        : 'Drop complete';
+      $('lf').textContent = alive.length
+        ? `${alive.length} hostile${alive.length > 1 ? 's' : ''}, ${n ? `nearest ${Math.round(nd)} m` : 'none in sight'}`
+        : S.wave
+          ? 'Area clear'
+          : 'Contacts closing';
+    }
     $('wx').textContent = words();
     paintDoll(dolls.me, game.me);
     if (t?.alive) {
       paintDoll(dolls.foe, t);
-      $('tn').textContent = `${t.K.name}, ${Math.round(t.p.distanceTo(game.pos))} m`;
+      $('tn').textContent =
+        `${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${Math.round(t.p.distanceTo(game.pos))} m`;
     }
     $('cone').setAttribute(
       'stroke',
@@ -191,6 +199,7 @@ const hud = dt => {
     mc.drawImage(mapBase, 0, 0);
     const cx = v => clamp(X(v), 12, 388),
       cy = v => clamp(Y(v), 12, 304);
+    if (S.fort) fortMap(mc, cx, cy);
     if (!n && alive.length && hint.t > 0) {
       mc.beginPath();
       mc.arc(cx(hint.x), cy(hint.z), Math.max(16, (hint.r / MP.w) * 400), 0, 7);

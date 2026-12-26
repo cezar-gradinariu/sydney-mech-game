@@ -12,7 +12,14 @@ A slow, heavy walking machine around Sydney Harbour, drawn in ink, where positio
 - **Currawong** is the all-rounder, and the one a new player starts with.
 - **Bunyip** wins by standing in the right place. It can't get out of trouble quickly.
 
-Enemies follow the same rules: the Magpie rushes, the Goanna sits back with missiles, the Cassowary is the one to fear.
+Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away and back off when crowded. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear.
+
+## Missions
+
+- **Waves:** hold out against attacks from changing directions.
+- **Fortress:** go to them. Destroy everything, or take the flag and get it home. Both ways must stay possible in every mech.
+
+The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 
 ## Trade-offs
 

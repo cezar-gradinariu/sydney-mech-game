@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { CDN, R1, V, clamp, tmp } from './core.js';
 import { game, mechs, note } from './state.js';
-import { MASONRY, RUBBLE, SEC } from './balance.js';
+import { MASONRY, RUBBLE } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
@@ -121,7 +121,13 @@ import { hurt } from './damage.js';
   // neighbours become solid only when something is about to hit them
   const wake = (x, z, r) => {
     for (const s of solids) {
-      if (fixed.has(s) || s.dead || s.kind === 'h' || s.y1 < 4 || Math.hypot(s.x - x, s.z - z) > r + s.w)
+      if (
+        fixed.has(s) ||
+        s.dead ||
+        s.kind === 'h' ||
+        s.y1 - s.y0 < 4 ||
+        Math.hypot(s.x - x, s.z - z) > r + s.w
+      )
         continue;
       const b = world.createCollider(
         RP.ColliderDesc.cuboid(s.w, (s.y1 - s.y0) / 2, s.d)
@@ -180,10 +186,10 @@ import { hurt } from './damage.js';
     ax = V(0, 0, 0),
     up = V(0, 1, 0);
   const shatter = (s, dir) => {
-    const e = towers[s.ref],
+    const e = s.box || towers[s.ref],
       hh = e[4],
       base = e[1] - hh / 2,
-      tp = pick(hh > 78 ? (s.ref % 2 ? 'tallB' : 'tallA') : 'mid');
+      tp = pick(s.box ? 'house' : hh > 78 ? (s.ref % 2 ? 'tallB' : 'tallA') : 'mid');
     q0.setFromAxisAngle(up, e[6] || 0);
     const rot = q0.clone();
     dir = dir ? dir.clone() : V(R1(), 0, R1());
@@ -200,7 +206,7 @@ import { hurt } from './damage.js';
         sz = e[5] / tp.d;
       p1.set(q.p.x * sx, q.p.y * sy, q.p.z * sz);
       const ry = p1.y + hh / 2;
-      if (ry < Math.max(9, hh * 0.1)) {
+      if (!s.box && ry < Math.max(9, hh * 0.1)) {
         continue;
       }
       p1.applyQuaternion(rot).add(v1.set(e[0], e[1], e[2]));
@@ -395,7 +401,7 @@ import { hurt } from './damage.js';
             c.hit.add(m);
             hurt(
               m,
-              SEC[(Math.random() * 7) | 0],
+              m.hs[(Math.random() * m.hs.length) | 0].sec,
               clamp(c.r * sp * MASONRY.dmg, MASONRY.min, MASONRY.max) *
                 c.share *
                 (m === game.me ? MASONRY.mine : 1),

@@ -1,6 +1,6 @@
 // Spawning waves, repairs and starting over.
 import { G1, S, aim, game, mechs, title } from './state.js';
-import { ATTACK, ENDLESS, GAP, PILOT, REPAIR, SEC, WAVES } from './balance.js';
+import { ATTACK, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
@@ -11,7 +11,9 @@ import { flares } from './counter.js';
 import { guess } from './contacts.js';
 import { setSight, settle, turn } from './weather.js';
 import { stains } from './wear.js';
-import { bits } from './damage.js';
+import { bits, skulls } from './damage.js';
+import { clearFort } from './fort.js';
+import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
 
 const place = (m, x, z) => {
@@ -57,9 +59,40 @@ const sides = split => {
   came = a;
   return b == null ? [a] : [a, b];
 };
+// first thoughts, and seconds before each weapon can fire
+const wakeUp = m => {
+  m.ai = {
+    t: 1 + Math.random(),
+    gx: game.pos.x,
+    gz: game.pos.z,
+    see: false,
+    kx: game.pos.x,
+    kz: game.pos.z,
+    st: 0,
+    dodge: 0,
+    lx: 0,
+    lz: 0,
+    side: Math.random() < 0.5 ? -1 : 1,
+  };
+  for (const s in m.sl)
+    if (PILOT.first[m.sl[s]]) m.cd[s] = PILOT.first[m.sl[s]] + Math.random() * PILOT.first.more;
+};
+// an enemy with one of its load-outs
+const send = (kind, x, z, armour = 1) => {
+  const { fits } = KIND[kind],
+    m = mk(kind, fits[(Math.random() * fits.length) | 0]);
+  mechs.push(m);
+  place(m, x, z);
+  for (const s of SEC) m.hp[s] = m.max[s] *= armour;
+  m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
+  wakeUp(m);
+  pose(m, 0);
+  return m;
+};
 const startWave = () => {
   S.wave++;
-  const w = WAVES[(S.wave - 1) % WAVES.length],
+  const alt = WAVES[(S.wave - 1) % WAVES.length],
+    w = alt[(Math.random() * alt.length) | 0],
     extra = Math.max(0, S.wave - WAVES.length);
   for (let i = mechs.length - 1; i > 0; i--)
     if (!mechs[i].alive) {
@@ -72,30 +105,9 @@ const startWave = () => {
   const from = sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
   S.from = from.map(i => COMPASS[i][0]);
   f.forEach((k, i) => {
-    const m = mk(k),
-      dir = (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
+    const dir = (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
       q = spot(dir, ATTACK.near + Math.random() * (ATTACK.far - ATTACK.near));
-    mechs.push(m);
-    place(m, q[0], q[1]);
-    for (const s of SEC) m.hp[s] = m.max[s] *= 1 + extra * ENDLESS.armour;
-    m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
-    m.ai = {
-      t: 1 + Math.random(),
-      gx: game.pos.x,
-      gz: game.pos.z,
-      see: false,
-      kx: game.pos.x,
-      kz: game.pos.z,
-      st: 0,
-      dodge: 0,
-      lx: 0,
-      lz: 0,
-      side: Math.random() < 0.5 ? -1 : 1,
-    };
-    m.cd.missile = PILOT.first.missile;
-    m.cd.laser = PILOT.first.laser + Math.random() * PILOT.laserMore;
-    m.cd.cannon = PILOT.first.cannon;
-    pose(m, 0);
+    send(k, q[0], q[1], 1 + extra * ENDLESS.armour);
   });
   guess(mechs[1]);
   if (S.wave > 1) turn();
@@ -159,7 +171,10 @@ const reset = () => {
   turn(true);
   settle();
   setSight('plain');
-  Object.assign(G1, { kills: 0, felled: 0, crushed: 0 });
+  Object.assign(G1, { kills: 0, felled: 0, crushed: 0, heads: 0 });
+  skulls();
+  clearFort();
+  calm();
   game.me.alive = true;
   game.me.die = null;
   game.me.root.rotation.set(0, 0, 0);
@@ -173,4 +188,4 @@ const reset = () => {
   for (const k in game.me.cd) game.me.cd[k] = 0;
 };
 
-export { place, repair, reset, startWave };
+export { place, repair, reset, send, startWave, wakeUp };

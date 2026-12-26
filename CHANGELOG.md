@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Birds circle, cars drive, people walk and kangaroos graze until the first shot. Then the birds squawk and fly off, everyone else runs, and boats and ferries make for the far end of the harbour. Nobody comes back until the next game
+- Attack a fortress: hard walls you can shoot through, turrets and guards. Win by destroying everything, or by stepping on the flag and carrying it back to your landing zone
+- Three new enemies: the Dingo, the Kookaburra and the Echidna. Every enemy now comes with one of several load-outs and fights to suit it, so long-range mechs keep their distance and brawlers close in
+- Headshots do more damage and add a skull to the top corner
+- Harbour Control has 86 new lines for the new enemies, the fortress and the flag
 - Choose where to fight: Sydney Harbour, a hilly gum forest, the outback, or the mountains
 - Tall trees have trunks that stop shells. They splinter, fall and catch fire, and fire spreads
 - Clear weather, rain or fog, by day or night, chosen at the start or left to change. Each limits how far everyone sees
