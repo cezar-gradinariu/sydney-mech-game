@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat around Sydney Harbour, drawn in Japanese wash ink. Built with three.js, with no build step: the files here are the game.
+Mech combat around Sydney Harbour, drawn in Japanese wash ink. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -8,10 +8,14 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```
 npm install        # once
-npm start          # then open http://localhost:8080
+npm run build      # packs the game into sumi-mech.html
 ```
 
-Opening `index.html` straight from the folder won't work, because browsers don't load module files from disk. You also need to be online: three.js, the physics and the music load from jsDelivr.
+Then double-click `sumi-mech.html`. It needs no server and no network, and you can copy it anywhere. Offline, the headings fall back to another font. Build again after changing the code or pulling; `npm test` does it too. Git ignores the file.
+
+### While changing the code
+
+`npm start`, then open http://localhost:8080. Reloading shows your changes with no build. You need to be online: three.js, the physics and the music load from jsDelivr. Opening `index.html` straight from the folder won't work, because browsers don't load module files from disk.
 
 ## Where things are
 
@@ -28,6 +32,7 @@ Opening `index.html` straight from the folder won't work, because browsers don't
 | Breaking towers | `src/demolition.js`, `src/physics.js` |
 | Music, effects, radio | `src/music.js`, `src/sound.js`, `src/radio.js` |
 | Page layout and styles | `index.html`, `styles.css` |
+| Packing it all into one file | `tools/build.mjs` |
 
 `src/main.js` starts everything. `src/state.js` holds what is happening right now.
 
@@ -48,7 +53,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all three mechs, opens the bay, knocks down a tower and checks the voice lines. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`.
+An autopilot plays all three mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`.
 
 `npm run format` tidies the code.
 

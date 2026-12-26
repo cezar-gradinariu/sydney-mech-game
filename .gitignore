@@ -1,5 +1,7 @@
 node_modules/
 tests/shots/
+# Packed by npm run build
+sumi-mech.html
 .DS_Store
 
 # Large speech models, downloaded by hand. See tools/voice/README.md
