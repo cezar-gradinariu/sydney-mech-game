@@ -1063,3 +1063,15 @@ h2 {
   border-color: var(--pink);
   color: var(--pink);
 }
+/* at night, and in either sight, the marks over the scene turn to paper */
+.dark #ret {
+  stroke: var(--paper);
+}
+.dark #hud #tgt,
+.dark #place,
+.dark #note {
+  color: var(--paper);
+  text-shadow:
+    0 0 6px #181818,
+    0 0 3px #181818;
+}

@@ -23,6 +23,8 @@ const mats = {
   flare: FL('#e2932f', 0.5, 0.65, 0.95, 0.15),
   glass: FL('#d9487a', 0.1, 0.75, 1, 0.05),
 };
+// machines show up in thermal sight, joints and barrels a little less
+for (const k in mats) mats[k].uniforms.uHot.value = k === 'frame' ? 0.45 : 0.85;
 // box with a tapered top, plus an optional forward slide of the top face
 const tg = (w, h, d, tx = 1, tz = 1, sl = 0) => {
   const g = new T.BoxGeometry(w, h, d),

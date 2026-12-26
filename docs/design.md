@@ -19,6 +19,7 @@ Enemies follow the same rules: the Magpie rushes, the Goanna sits back with miss
 - Every fit has a cost. Weight is shared by weapons, armour and countermeasures, and spare weight makes you faster.
 - Strong weapons are hot, slow or short-ranged. None is best everywhere.
 - Every threat has an answer the player can see: cover, distance, water, countermeasures.
+- Nobody sees through hills, buildings, fog or the dark. Each sight helps in one condition and costs you in another.
 - Water cools you and softens direct hits, but slows you down and makes explosions worse.
 
 ## Look

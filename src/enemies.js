@@ -1,34 +1,45 @@
 // How enemy pilots think.
-import { clamp, wrap } from './core.js';
-import { S, game, note } from './state.js';
+import { R1, clamp, wrap } from './core.js';
+import { S, game, mechs, note } from './state.js';
 import { PILOT, WP } from './balance.js';
-import { cast } from './collision.js';
+import { clearTo } from './contacts.js';
+import { theirSight } from './weather.js';
 import { ri, say } from './radio.js';
-import { can, fireW, tA } from './weapons.js';
+import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 
 /* ---------- enemy pilots ---------- */
 const think = (m, dt) => {
   const A = m.ai,
-    dx = game.pos.x - m.p.x,
-    dz = game.pos.z - m.p.z,
-    d = Math.hypot(dx, dz),
     K = m.K;
+  A.mem = Math.max(0, (A.mem || 0) - dt);
+  // while they remember you they know where you are. After that, only where you were
+  if (A.mem > 0) {
+    A.kx = game.pos.x;
+    A.kz = game.pos.z;
+  } else if ((A.lost = (A.lost || 0) + dt) > PILOT.search) {
+    // a rough guess, so nobody wanders for ever
+    A.lost = 0;
+    A.kx = game.pos.x + R1() * 160;
+    A.kz = game.pos.z + R1() * 160;
+  }
+  const dx = A.kx - m.p.x,
+    dz = A.kz - m.p.z,
+    d = Math.hypot(dx, dz);
   if ((A.t -= dt) < 0) {
     A.t = 0.45 + Math.random() * 0.3;
-    const o = m.hs[0].w,
-      e = game.me.hs[0].w,
-      dir = tA.copy(e).sub(o),
-      l = dir.length();
-    dir.normalize();
-    A.see = l < PILOT.sight && cast(o, dir, l - 3, true).t >= l - 3.1;
+    A.see = clearTo(m, game.me, theirSight());
+    if (A.see) {
+      A.mem = PILOT.track;
+      A.lost = 0;
+    }
     if ((A.pick = (A.pick || 0) - 1) < 0) {
       A.pick = (4 + Math.random() * 4) | 0;
       if (Math.random() < 0.35) A.side *= -1;
-      const a = Math.atan2(m.p.x - game.pos.x, m.p.z - game.pos.z) + A.side * (A.see ? 0.7 : 0.15),
-        r = A.see ? K.range * (0.7 + Math.random() * 0.5) : K.range * 0.4;
-      A.gx = game.pos.x + Math.sin(a) * r;
-      A.gz = game.pos.z + Math.cos(a) * r;
+      const a = Math.atan2(m.p.x - A.kx, m.p.z - A.kz) + A.side * (A.see ? 0.7 : 0.15),
+        r = A.see ? K.range * (0.7 + Math.random() * 0.5) : A.mem > 0 ? K.range * 0.4 : Math.random() * 90;
+      A.gx = A.kx + Math.sin(a) * r;
+      A.gz = A.kz + Math.cos(a) * r;
     }
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
     A.st = mvd < 2.2 ? A.st + 1 : 0;
@@ -52,12 +63,13 @@ const think = (m, dt) => {
   // torso tracks you, arms fire when they bear
   const o = m.hs[0].w,
     e = game.me.hs[Math.random() < 0.4 ? 1 + ((Math.random() * 4) | 0) : 0].w;
-  const want = Math.atan2(-(game.me.hs[0].w.x - o.x), -(game.me.hs[0].w.z - o.z)),
+  // with nobody to aim at, they look where they are going
+  const want = A.mem > 0 ? Math.atan2(-(game.me.hs[0].w.x - o.x), -(game.me.hs[0].w.z - o.z)) : m.yaw,
     te = wrap(want - m.ty);
   m.ty += clamp(te, -1.5 * dt, 1.5 * dt);
   const tw = wrap(m.ty - m.yaw);
   if (Math.abs(tw) > 2.2) m.ty = m.yaw + Math.sign(tw) * 2.2;
-  m.pitch = clamp(Math.atan2(game.me.hs[0].w.y - o.y, d), -0.6, 0.6);
+  m.pitch = A.mem > 0 ? clamp(Math.atan2(game.me.hs[0].w.y - o.y, d), -0.6, 0.6) : 0;
   if (!game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
   if (A.see && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
@@ -90,5 +102,11 @@ const think = (m, dt) => {
       }
   }
 };
+// gunfire gives you away, roughly, to anyone who hears it
+const heard = () => {
+  for (const m of mechs)
+    if (m !== game.me && m.alive && m.ai && !(m.ai.mem > 0) && m.p.distanceTo(game.pos) < PILOT.hears)
+      Object.assign(m.ai, { kx: game.pos.x + R1() * 60, kz: game.pos.z + R1() * 60, lost: 0 });
+};
 
-export { think };
+export { heard, think };

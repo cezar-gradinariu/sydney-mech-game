@@ -6,6 +6,7 @@ import { cam } from './ink.js';
 import { ac, master, sound } from './sound.js';
 import { music, startMusic } from './music.js';
 import { dropFlares } from './counter.js';
+import { nextSight } from './weather.js';
 import { VO, hush, say } from './radio.js';
 import { repair, reset } from './waves.js';
 
@@ -94,6 +95,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV') setView();
   if (e.code === 'KeyC' && !game.paused) dropFlares(game.me);
   if (e.code === 'KeyZ') setZoom(game.zoom >= maxZoom() && game.zoom > 1 ? 1 : game.zoom + 1);
+  if (e.code === 'KeyN' && !game.paused) nextSight();
   if (e.code === 'KeyP') setPause(!game.paused);
 });
 // these two work on every screen

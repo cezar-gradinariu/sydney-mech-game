@@ -9,6 +9,7 @@ import { hitSolid } from './demolition.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
+import { heard } from './enemies.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
 import { bits, hurt, struck, waterBlast } from './damage.js';
 
@@ -47,6 +48,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl) => {
   const D = WP[w],
     o = muzzle(m, w, V(0, 0, 0), sl);
   m.cd[sl || w] = D.cd * (m === game.me ? 1 : PILOT.reload[w]);
+  if (m === game.me) heard();
   heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat));
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;

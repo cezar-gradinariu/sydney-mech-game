@@ -324,6 +324,8 @@ const WALK = {
   back: 0.6,
   wade: 0.72,
   mud: 0.6,
+  // how muddy open ground gets in the rain
+  rain: 0.22,
   lame: 0.5,
   crippled: 0.25,
   hot: 0.8,
@@ -344,7 +346,11 @@ const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
 const LOCK = { time: 0.9, fade: 1.5 };
 /* ---------- enemy pilots ---------- */
 const PILOT = {
-  sight: 620,
+  // seconds they remember you, and seconds between rough guesses when they have lost you
+  track: 10,
+  search: 18,
+  // metres at which they hear you shoot
+  hears: 700,
   // seconds before they shoot in wave one
   grace: 6,
   // they hold fire above this heat, and gain less heat than you
@@ -363,6 +369,32 @@ const PILOT = {
   cm: { notice: 0.8, use: 0.8, missed: 4, reload: 1.2 },
   // aim error: always, for your speed, while you jump, and for distance
   miss: { base: 0.018, speed: 0.0006, air: 0.014, dist: 0.00003, missile: 0.05 },
+};
+/* ---------- seeing ---------- */
+// far: metres at which the view fades. see: share of the usual sight range. cool: how much better mechs cool
+const WEATHER = {
+  clear: { n: 'Clear', far: 2500, see: 1, rain: 0, murk: 0, cool: 1 },
+  rain: { n: 'Rain', far: 900, see: 0.65, rain: 1, murk: 0.6, cool: 1.12 },
+  fog: { n: 'Fog', far: 230, see: 0.32, rain: 0, murk: 1, cool: 1 },
+};
+// share of sight left in the dark: for you, for you with night vision, and for enemy pilots. gloom: metres at which
+// the dark swallows things. desert: how much better the outback cools at night
+const NIGHT = { see: 0.4, goggles: 0.95, pilots: 0.6, gloom: 230, desert: 1.35 };
+// range: metres in clear daylight. track: seconds you keep a contact after losing sight of it. After `hint` seconds
+// with no contact, the map shows a rough area of hintSize metres for hintFor seconds. glare: what night vision
+// leaves you by day. heat: thermal range in any weather, less in rain and over hot sand. change: chance that
+// random weather turns between waves
+const SIGHT = {
+  range: 620,
+  track: 10,
+  hint: 22,
+  hintSize: 150,
+  hintFor: 9,
+  glare: 0.5,
+  heat: 430,
+  wetHeat: 0.75,
+  hotSand: 0.6,
+  change: 0.6,
 };
 /* ---------- wear ---------- */
 // share of armour left when a section starts to leak, smoke and burn, and the heat that makes a mech steam.
@@ -433,6 +465,7 @@ export {
   KIND,
   LOCK,
   MASONRY,
+  NIGHT,
   PILOT,
   PLACE,
   PLATE,
@@ -440,11 +473,13 @@ export {
   RNG,
   RUBBLE,
   SEC,
+  SIGHT,
   TREES,
   USUAL,
   WALK,
   WATER,
   WAVES,
   WEAR,
+  WEATHER,
   WP,
 };

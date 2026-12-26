@@ -32,6 +32,8 @@ Then double-click `sumi-mech.html`. It needs no server and no network, and you c
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                       |
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                   |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                              |
+| Weather, night, night vision and thermal sight                           | `src/weather.js`                                                            |
+| Who can see whom                                                         | `src/contacts.js`                                                           |
 | The start screen's choices                                               | `src/brief.js`                                                              |
 | The ink look                                                             | `src/ink.js`                                                                |
 | Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                       |
@@ -52,6 +54,8 @@ Waves: `f` mechs, `call` the opening radio line, which needs recording (see `too
 Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 
 Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback` or `#mountains` to the address to open one directly. `TREES` is how trees break and burn.
+
+Seeing: `WEATHER`, `NIGHT` and `SIGHT` set how far everyone sees and how long a contact is tracked.
 
 Mounts: `CM` countermeasures, `RA` right arm, `LA` left arm, `LT` left shoulder, `RT` right shoulder.
 

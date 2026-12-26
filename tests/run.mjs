@@ -799,6 +799,79 @@ const wild = where => async () => {
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
 
+// who can see whom, in every kind of weather
+const sight = async () => {
+  const { page, errors } = await open();
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    const far = (weather, time, view) => {
+      Object.assign(g.WANT, { weather, time });
+      g.turn(true);
+      g.settle();
+      g.setSight(view);
+      return Math.round(g.mySight());
+    };
+    out.day = far('clear', 'day', 'plain');
+    out.rain = far('rain', 'day', 'plain');
+    out.fog = far('fog', 'day', 'plain');
+    out.night = far('clear', 'night', 'plain');
+    out.goggles = far('clear', 'night', 'night');
+    out.glare = far('clear', 'day', 'night');
+    out.fogHeat = far('fog', 'day', 'heat');
+    out.them = [far('fog', 'day', 'plain') && g.theirSight(), far('clear', 'day', 'plain') && g.theirSight()];
+    // one mech, first in the open, then on the far side of a tower
+    g.startWave();
+    g.mechs.length = 2;
+    const m = g.mechs[1],
+      t =
+        g.solids.find(
+          s =>
+            s.kind === 't' &&
+            s.h > 90 &&
+            !g.solids.some(o => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < 55 && o.y1 > 30),
+        ) || g.solids.find(s => s.kind === 't' && s.h > 90);
+    const put = (x, z) => {
+      g.me.p.set(t.x, g.ground(t.x, t.z - 40, 10), t.z - 40);
+      m.p.set(x, g.ground(x, z, 10), z);
+      m.v = g.me.v = 0;
+      g.pose(m, 0);
+      g.pose(g.me, 0);
+    };
+    const wait = (s, x, z) => {
+      for (let i = 0; i < s * 30; i++) {
+        put(x, z);
+        Object.assign(g.me.hp, g.me.max);
+        g.step(1 / 30);
+      }
+      return [m.seen, g.known(m), m.ai.mem > 0].map(v => (v ? 1 : 0)).join('');
+    };
+    out.open = wait(2, t.x + 30, t.z - 60);
+    out.hidden = wait(3, t.x, t.z + 40);
+    out.lost = wait(9, t.x, t.z + 40);
+    out.back = wait(2, t.x + 30, t.z - 60);
+    g.draw();
+    return out;
+  });
+  check(
+    'weather, dark and sights change how far you see',
+    r.day > r.rain &&
+      r.rain > r.fog &&
+      r.night < r.day * 0.5 &&
+      r.goggles > r.night * 2 &&
+      r.glare < r.day &&
+      r.fogHeat > r.fog &&
+      r.them[0] < r.them[1],
+    JSON.stringify(r),
+  );
+  check(
+    'behind cover, contacts are tracked and then lost, both ways',
+    r.open === '111' && r.hidden === '011' && r.lost === '000' && r.back === '111' && !errors.length,
+    errors[0] || [r.open, r.hidden, r.lost, r.back].join(' '),
+  );
+};
+
 const phone = async () => {
   const phone = await open({
     context: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
@@ -821,6 +894,7 @@ const parts = {
   forest: wild('forest'),
   outback: wild('outback'),
   mountains: wild('mountains'),
+  sight,
   bare,
   single,
   phone,

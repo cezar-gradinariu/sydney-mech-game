@@ -2,7 +2,7 @@
 import { game } from './state.js';
 
 /* ---------- sound, all synthesised ---------- */
-let ac, master, nb, hum;
+let ac, master, nb, hum, rain;
 const vol = p => {
   const d = Math.hypot((p.x ?? p.p.x) - game.pos.x, (p.z ?? p.p.z) - game.pos.z);
   return Math.exp(-d / 320);
@@ -149,9 +149,24 @@ function sound() {
     hum.gain.value = 0.1;
     o.connect(f).connect(hum).connect(master);
     o.start();
+    const r = ac.createBufferSource(),
+      rf = ac.createBiquadFilter();
+    rain = ac.createGain();
+    r.buffer = nb;
+    r.loop = true;
+    rf.type = 'bandpass';
+    rf.frequency.value = 2600;
+    rf.Q.value = 0.4;
+    rain.gain.value = 0;
+    r.connect(rf).connect(rain).connect(master);
+    r.start();
   } catch {
     ac = null;
   }
 }
+// steady rain, from 0 to 1
+const hiss = v => {
+  if (rain) rain.gain.value = v * 0.075;
+};
 
-export { ac, blast, hum, master, snd, sound };
+export { ac, blast, hiss, hum, master, snd, sound };

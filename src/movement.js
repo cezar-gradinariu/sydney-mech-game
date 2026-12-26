@@ -6,6 +6,7 @@ import { MAP } from './maps.js';
 import { mud, terrain } from './geography.js';
 import { ground, near } from './collision.js';
 import { emit, fire, smoke, splash } from './effects.js';
+import { cooling, weather } from './weather.js';
 import { kill } from './demolition.js';
 import { fell, treesNear } from './trees.js';
 import { snd } from './sound.js';
@@ -20,7 +21,7 @@ const move = (m, th, turn, jump, dt) => {
     boggy =
       m.air || wet || (m.g ?? 0) > terrain(m.p.x, m.p.z) + 1
         ? 0
-        : clamp(mud(m.p.x, m.p.z) * (MAP.city ? 0 : 1), 0, 1);
+        : clamp(MAP.city ? 0 : mud(m.p.x, m.p.z) * (1 + weather.rain * 0.5) + weather.rain * WALK.rain, 0, 1);
   if (m === game.me && boggy > 0.6 && !(m.mud > 0.6) && Math.abs(m.v) > 3) note('Deep mud');
   m.mud = boggy;
   // metres gained for each one walked. Only going up costs anything
@@ -142,7 +143,7 @@ const move = (m, th, turn, jump, dt) => {
     m.air = true;
     m.vy = 0;
   } else m.p.y = lerp(m.p.y, g, 1 - Math.exp(-dt * 9));
-  m.heat = Math.max(0, m.heat - dt * (m.p.y < -2 ? HEAT.wet : HEAT.cool) * (K.cool || 1) * MAP.cool);
+  m.heat = Math.max(0, m.heat - dt * (m.p.y < -2 ? HEAT.wet : HEAT.cool) * (K.cool || 1) * cooling());
   if (m === game.me && m.off > 0 && Math.ceil(m.off) !== Math.ceil(m.off - dt) && m.off > 1)
     note(`Shut down. Restarting in ${Math.ceil(m.off - dt)}`);
   if (m.off > 0 && (m.off -= dt) <= 0) {
