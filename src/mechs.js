@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { KIND, SEC } from './balance.js';
+import { ARMOUR, KIND, SEC } from './balance.js';
 import { C, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
@@ -77,8 +77,7 @@ const mk = (kind, lo = KIND[kind].def, bay) => {
     alive: true,
     hs: [],
   };
-  const base = { CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
-  for (const s of SEC) m.hp[s] = m.max[s] = base[s] * K.hp;
+  for (const s of SEC) m.hp[s] = m.max[s] = ARMOUR[s] * K.hp;
   mesh(tg(3.2 * W, 1.7, 2.4, 0.8, 0.9), f, [0, 0, 0], 0, null, hip);
   mesh(new T.CylinderGeometry(1.1, 1.3, 1.2, 10), f, [0, 1.1, 0], 0, null, hip);
   for (const s of [-1, 1]) {

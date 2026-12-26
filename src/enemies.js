@@ -1,6 +1,7 @@
 // How enemy pilots think.
 import { clamp, wrap } from './core.js';
 import { S, game, note } from './state.js';
+import { PILOT, WP } from './balance.js';
 import { cast } from './collision.js';
 import { ri, say } from './radio.js';
 import { can, fireW, tA } from './weapons.js';
@@ -20,7 +21,7 @@ const think = (m, dt) => {
       dir = tA.copy(e).sub(o),
       l = dir.length();
     dir.normalize();
-    A.see = l < 620 && cast(o, dir, l - 3).t >= l - 3.1;
+    A.see = l < PILOT.sight && cast(o, dir, l - 3).t >= l - 3.1;
     if ((A.pick = (A.pick || 0) - 1) < 0) {
       A.pick = (4 + Math.random() * 4) | 0;
       if (Math.random() < 0.35) A.side *= -1;
@@ -57,27 +58,19 @@ const think = (m, dt) => {
   const tw = wrap(m.ty - m.yaw);
   if (Math.abs(tw) > 2.2) m.ty = m.yaw + Math.sign(tw) * 2.2;
   m.pitch = clamp(Math.atan2(game.me.hs[0].w.y - o.y, d), -0.6, 0.6);
-  if (!game.me.alive || (S.wave === 1 && S.time < 6)) return;
-  if (A.see && Math.abs(te) < 0.14 && m.heat < 85) {
-    const jit = 0.018 + Math.abs(game.me.v) * 0.0006 + (game.me.air ? 0.014 : 0) + d * 0.00003;
+  if (!game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
+  if (A.see && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
+    const miss = PILOT.miss,
+      jit = miss.base + Math.abs(game.me.v) * miss.speed + (game.me.air ? miss.air : 0) + d * miss.dist;
     for (const w of K.guns)
-      if (d < (w === 'laser' ? 340 : w === 'missile' ? 520 : 420) && can(m, w)) {
+      if (d < PILOT.range[w] && can(m, w)) {
         const a = e.clone();
         if (w === 'cannon') {
-          const t = d / 430;
+          const t = d / WP.cannon.v;
           a.x -= Math.sin(game.me.yaw) * game.me.v * t;
           a.z -= Math.cos(game.me.yaw) * game.me.v * t;
         }
-        if (
-          fireW(
-            m,
-            w,
-            a,
-            game.me,
-            w === 'laser' ? 0.33 : w === 'cannon' ? 0.6 : 0.62,
-            w === 'missile' ? 0.05 : jit,
-          )
-        ) {
+        if (fireW(m, w, a, game.me, PILOT.dmg[w], w === 'missile' ? miss.missile : jit)) {
           if (w === 'missile') {
             note('Missiles inbound');
             say(

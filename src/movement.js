@@ -1,6 +1,7 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp } from './core.js';
 import { game, mechs, note } from './state.js';
+import { HEAT, JET, USUAL, WALK } from './balance.js';
 import { TREE } from './city.js';
 import { ck, ground, near, treeG } from './collision.js';
 import { emit, fire, smoke, splash } from './effects.js';
@@ -17,11 +18,15 @@ const move = (m, th, turn, jump, dt) => {
   const top =
     K.spd *
     (m.bonus || 1) *
-    (lame ? (lame > 1 ? 0.25 : 0.5) : 1) *
-    (wet ? 0.72 : 1) *
-    (m.heat > 78 ? 0.8 : 1);
+    (lame ? (lame > 1 ? WALK.crippled : WALK.lame) : 1) *
+    (wet ? WALK.wade : 1) *
+    (m.heat > WALK.hotAt ? WALK.hot : 1);
   m.turning = turn;
-  m.v = lerp(m.v, th * top * (th < 0 ? 0.6 : 1), 1 - Math.exp(-dt * (m.air ? 0.6 : K.acc || 1.7)));
+  m.v = lerp(
+    m.v,
+    th * top * (th < 0 ? WALK.back : 1),
+    1 - Math.exp(-dt * (m.air ? 0.6 : K.acc || USUAL.acc)),
+  );
   const dy = -turn * K.turn * (m.air ? 0.6 : 1) * dt;
   m.yaw += dy;
   const ox = m.p.x,
@@ -92,20 +97,20 @@ const move = (m, th, turn, jump, dt) => {
   const g = (m.g = ground(m.p.x, m.p.z, m.p.y));
   if (jump && m.fuel > 0 && lame < 2) {
     if (!m.air) {
-      m.vy = Math.max(m.vy, 9);
+      m.vy = Math.max(m.vy, JET.kick);
       m.air = true;
       snd.jet(m);
     }
-    m.vy = Math.min(21 * (K.jv || 1), m.vy + 58 * (K.jv || 1) * dt);
-    m.fuel = Math.max(0, m.fuel - dt / (K.burn || 1.9));
+    m.vy = Math.min(JET.top * (K.jv || 1), m.vy + JET.lift * (K.jv || 1) * dt);
+    m.fuel = Math.max(0, m.fuel - dt / (K.burn || USUAL.burn));
     for (const s of [-1, 1]) {
       const x = m.p.x + Math.sin(m.yaw) * 2.4 * sc + Math.cos(m.yaw) * s * 1.4,
         z = m.p.z + Math.cos(m.yaw) * 2.4 * sc - Math.sin(m.yaw) * s * 1.4;
       if (Math.random() < dt * 28) emit(fire, x, m.p.y + 7 * sc, z, 3, -20, 1, 0.25, 2);
       if (Math.random() < dt * 18) emit(smoke, x, m.p.y + 5 * sc, z, 3, -14, 1.1, 1, 2);
     }
-  } else if (m.air) m.vy -= 34 * dt;
-  if (!m.air) m.fuel = Math.min(1, m.fuel + dt * (K.re || 0.24));
+  } else if (m.air) m.vy -= JET.fall * dt;
+  if (!m.air) m.fuel = Math.min(1, m.fuel + dt * (K.re || USUAL.re));
   if (m.air) {
     m.p.y += m.vy * dt;
     if (m.p.y <= g && m.vy <= 0) {
@@ -124,7 +129,7 @@ const move = (m, th, turn, jump, dt) => {
     m.air = true;
     m.vy = 0;
   } else m.p.y = lerp(m.p.y, g, 1 - Math.exp(-dt * 9));
-  m.heat = Math.max(0, m.heat - dt * (m.p.y < -2 ? 15 : 7.5) * (K.cool || 1));
+  m.heat = Math.max(0, m.heat - dt * (m.p.y < -2 ? HEAT.wet : HEAT.cool) * (K.cool || 1));
   if (m.off > 0 && (m.off -= dt) <= 0) {
     m.off = 0;
     if (m === game.me) {

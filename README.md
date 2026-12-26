@@ -17,7 +17,7 @@ Opening `index.html` straight from the folder won't work, because browsers don't
 
 | To change | Look in |
 |---|---|
-| Mech speed, armour, weight limits, weapon damage, waves | `src/balance.js` |
+| Mech speed, armour, weight limits, weapon damage, heat, enemy aim, waves | `src/balance.js` |
 | How mechs look | `src/mechs.js` |
 | How weapons look and come apart | `src/weapon-models.js` |
 | Firing, heat and missiles | `src/weapons.js` |
@@ -35,7 +35,9 @@ Opening `index.html` straight from the folder won't work, because browsers don't
 
 Mechs: `t` tonnes, `sc` size, `hp` armour multiplier, `spd` metres a second, `turn` leg turning, `acc` how fast it gets going, `tors` torso turning, `jv` jump power, `burn` seconds of thrust, `re` jet recharge, `cool` cooling, `cap` weight limit, `slots` mounts, `def` standard weapons.
 
-Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles per launch, `sp` spread, `v` shell speed, `d` description.
+Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles or flak pellets per shot, `sp` spread, `v` shell speed, `fa` where damage starts and stops fading and what share is left, `cone` flak spread, `push` flak shove, `d` description.
+
+Waves: `at` and `ja` place name in English and Japanese, `f` mechs, `s` where they start, `call` and `where` radio lines, which need recording (see `tools/voice/README.md`).
 
 Mounts: `RA` right arm, `LA` left arm, `LT` left shoulder, `RT` right shoulder.
 

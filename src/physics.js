@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { CDN, R1, V, clamp, tmp } from './core.js';
 import { game, mechs, note } from './state.js';
-import { SEC } from './balance.js';
+import { MASONRY, SEC } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
@@ -371,7 +371,11 @@ import { hurt } from './damage.js';
             Math.abs(y) < c.r + 6 * m.K.sc
           ) {
             c.hit.add(m);
-            hurt(m, SEC[(Math.random() * 7) | 0], clamp(c.r * sp * 0.12, 4, 30) * (m === game.me ? 0.3 : 1));
+            hurt(
+              m,
+              SEC[(Math.random() * 7) | 0],
+              clamp(c.r * sp * MASONRY.dmg, MASONRY.min, MASONRY.max) * (m === game.me ? MASONRY.mine : 1),
+            );
             chip(tmp.set(t.x, t.y, t.z));
             m.v *= 0.4;
             if (m !== game.me) say('ctl', 'Ha! You dropped a building on it!', 2, 'drop', 30);
@@ -388,7 +392,7 @@ import { hurt } from './damage.js';
             if (Math.abs(dx * s.c - dz * s.s) < s.w + c.r && Math.abs(dx * s.s + dz * s.c) < s.d + c.r) {
               c.hit.add(s);
               p1.set(v.x, 0, v.z);
-              hitSolid(s, c.r * sp * 0.035, p1);
+              hitSolid(s, c.r * sp * MASONRY.tower, p1);
             }
           }
       }

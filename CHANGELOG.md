@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Tests now play a whole game: all five waves, winning, endless waves, losing and the radio calls along the way
+- Heat, enemy aim, repairs, building strength and the rest of the tuning numbers now live in `src/balance.js`, and the game ends after however many waves are listed there
+
+Fixed: the mech bay showed total armour slightly too high.
 
 ## 1.0.1
 

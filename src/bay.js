@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, tmp } from './core.js';
 import { S } from './state.js';
-import { KIND, RNG, WP } from './balance.js';
+import { ARMOUR, KIND, RNG, USUAL, WP } from './balance.js';
 import { C, cam, ink, scene, sky } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, gunOn, rackOn } from './weapon-models.js';
@@ -120,7 +120,7 @@ const NOTE = {
 };
 const spec = w => {
   const D = WP[w],
-    hit = D.dmg * (D.ty === 'flak' ? 14 : D.cnt || 1);
+    hit = D.dmg * (D.cnt || 1);
   return { hit, dps: hit / D.cd, hps: D.heat / D.cd, cd: D.cd, heat: D.heat, rng: RNG[w] };
 };
 const nf = v => (v < 10 ? String(+v.toFixed(v < 2 ? 2 : 1)) : String(Math.round(v)));
@@ -349,10 +349,11 @@ const paintInfo = () => {
     d = `${SLOT[c.slice(1)]}. ${WP[w].d}`;
   } else {
     [n, d] = FACT[c];
-    const base = { core: 125, cockpit: 125, reactor: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 }[c];
+    const base = ARMOUR[['core', 'cockpit', 'reactor'].includes(c) ? 'CT' : c];
     if (base) h = `${Math.round(base * K.hp)} armour`;
-    if (c === 'jets') h = `${nf(K.burn)} s of thrust, ${nf(1 / (K.re || 0.24))} s to refill`;
-    if (c === 'gyro' || c === 'hips') h = `Torso turns ${Math.round((K.tors || 4.5) * 57.3)}° a second`;
+    if (c === 'jets') h = `${nf(K.burn)} s of thrust, ${nf(1 / (K.re || USUAL.re))} s to refill`;
+    if (c === 'gyro' || c === 'hips')
+      h = `Torso turns ${Math.round((K.tors || USUAL.tors) * 57.3)}° a second`;
   }
   e.innerHTML = '';
   const H = document.createElement('h3');

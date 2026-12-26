@@ -1,6 +1,7 @@
 // Keyboard, mouse, touch, pause and the buttons.
 import { $, clamp } from './core.js';
 import { S, aim, btn, game, keys } from './state.js';
+import { GAP, REPAIR } from './balance.js';
 import { ac, master, sound } from './sound.js';
 import { music, startMusic } from './music.js';
 import { VO, hush, say } from './radio.js';
@@ -169,8 +170,8 @@ $('again').onclick = () => {
 };
 $('more').onclick = () => {
   $('more').blur();
-  repair(0.6);
-  S.next = 2;
+  repair(REPAIR.more);
+  S.next = GAP.more;
   play();
 };
 $('pause').onclick = () => {
