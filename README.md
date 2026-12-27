@@ -67,7 +67,9 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Broken ground: trenches, wire and mines | `FRONT` and `MINE` in `src/balance.js`, `src/trenches.js`, `src/mines.js` |
 | The list of objectives | `aims` of each mission in `src/missions.js`, `src/aims.js` |
 | Calling a fight off | `EVAC` in `src/balance.js`, `src/evac.js` |
-| Hiding, ambushes, jamming the enemy's aim, and the scanning drone | `EWAR` and `MOD` in `src/balance.js`, `src/ewar.js` |
+| Hiding, ambushes, jamming on both sides, and scanning drones | `EWAR` and `MOD` in `src/balance.js`, `src/ewar.js` |
+| Drone swarms | `HORNET` and `WP.hornet` in `src/balance.js`, `src/hornets.js` |
+| What a pilot does in a fight: scout, jam, guard and so on | `JOB` in `src/balance.js`, `src/orders.js`, `src/enemies.js` |
 | Guns that jam | `JAM` in `src/balance.js`, `src/weapons.js` |
 | Silt and foam on the water | `SILT` in `src/balance.js`, `src/silt.js`, painted by the sea in `src/ink.js` |
 | Rare guns, and what pilots take | `RARE` and `STIM` in `src/balance.js`, sold in `src/deals.js` |

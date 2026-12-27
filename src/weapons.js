@@ -28,6 +28,7 @@ import { say } from './radio.js';
 import { flares } from './counter.js';
 import { heard } from './enemies.js';
 import { reveal } from './ewar.js';
+import { launches, release } from './hornets.js';
 import { startle } from './life.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
@@ -42,7 +43,12 @@ const tA = V(0, 0, 0),
 // which mount a weapon is in, when the caller doesn't say
 const mount = (m, w) => ['RA', 'LA', 'LT', 'RT'].find(k => m.sl[k] === w);
 const can = (m, w, sl = mount(m, w)) =>
-  m.alive && !(m.off > 0) && !(m.cd[sl || w] > 0) && !(m.jam?.[sl] > 0) && m.hp[sl || 'CT'] > 0;
+  m.alive &&
+  !(m.off > 0) &&
+  !(m.cd[sl || w] > 0) &&
+  !(m.jam?.[sl] > 0) &&
+  m.hp[sl || 'CT'] > 0 &&
+  !(WP[w]?.uses && launches(m, sl) <= 0);
 const muzzle = (m, w, o, sl) => {
   const a = m.pods[sl] || m.arms[sl] || Object.values(m.arms)[0];
   a.mz.getWorldPosition(o);
@@ -64,7 +70,7 @@ const heatUp = (m, h) => {
 const drill = (m, s) => Math.min(1, (m.skills?.[s] ?? 0) * CREW.skills[s].k);
 // pushed too hard, a gun with moving parts sticks for a while. `held`: seconds this shot took to load
 const jam = (m, sl, D, held) => {
-  if (D.ty === 'laser' || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
+  if (D.ty === 'laser' || D.uses || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
   const hot = clamp((m.heat - JAM.heat) / (HEAT.max - JAM.heat), 0, 1),
     hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
     risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns'));
@@ -183,7 +189,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     }
     game.physics?.shot(o, d, t, 16);
     snd.zap(m);
-  } else {
+  } else if (D.ty === 'drones') release(m, sl, o, tgt, D.dmg * k);
+  else {
     const n = m === game.me ? D.cnt : PILOT.missiles[w];
     for (let i = 0; i < n; i++)
       msl.push({

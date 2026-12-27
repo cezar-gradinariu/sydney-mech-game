@@ -78,6 +78,7 @@ const open = async (options = {}) => {
   const page = await context.newPage();
   // a picture or a page can take two minutes where there is no graphics card, with other parts running beside it
   page.setDefaultTimeout(180000);
+  page.setDefaultNavigationTimeout(360000);
   const errors = [];
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
   // stop the live loop: the tests step the game by hand
@@ -998,7 +999,7 @@ const bayAndFights = async () => {
 
   // every line the game can build from names, distances and counts must be on the tape
   const missing = await page.evaluate(() => {
-    const names = ['Magpie', 'Goanna', 'Cassowary', 'Dingo', 'Kookaburra', 'Echidna'],
+    const names = ['Magpie', 'Goanna', 'Cassowary', 'Dingo', 'Kookaburra', 'Echidna', 'Frogmouth'],
       need = [];
     const far = [
       'fifty',
@@ -1444,9 +1445,9 @@ const fullGame = async () => {
   const line = [
     ['Magpie Magpie', 'Dingo Dingo'],
     ['Goanna Magpie Magpie', 'Dingo Dingo Kookaburra'],
-    ['Goanna Goanna Magpie', 'Echidna Magpie Magpie'],
+    ['Goanna Goanna Magpie', 'Echidna Magpie Magpie', 'Dingo Dingo Frogmouth'],
     ['Cassowary Magpie Magpie', 'Dingo Echidna Kookaburra'],
-    ['Cassowary Cassowary Goanna', 'Cassowary Echidna Kookaburra'],
+    ['Cassowary Cassowary Goanna', 'Cassowary Echidna Kookaburra', 'Cassowary Frogmouth Goanna'],
   ];
   check(
     'each wave sends the right mechs',
@@ -1713,7 +1714,7 @@ const combat = async () => {
     out.odd = [];
     const right = ([role, range, d]) =>
       role === 'standoff' ? d > range * 0.55 && d < range * 1.35 : d < Math.max(150, range * 1.3);
-    for (const kind of ['magpie', 'dingo', 'goanna', 'kookaburra', 'echidna', 'cassowary'])
+    for (const kind of ['magpie', 'dingo', 'goanna', 'kookaburra', 'echidna', 'cassowary', 'frogmouth'])
       g.KIND[kind].fits.forEach((f, i) => {
         const run = () => {
           const m = foe(kind, i, 260);
@@ -2303,6 +2304,434 @@ const orders = async () => {
   );
 };
 
+// the raiders' own electronic warfare: hiding, jamming you, and a drone that tells them where you are
+const frogmouth = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const pic = n => page.screenshot({ path: new URL(`${n}.png`, shots).pathname });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      E = g.ewar,
+      $ = i => document.getElementById(i),
+      out = {};
+    // alone with one of them, at a distance straight ahead
+    const meet = (fit, far, squad = 0) => {
+      g.toHangar();
+      g.SQ.n = squad;
+      g.WANT.mission = 'waves';
+      $('go').click();
+      g.S.next = 1e9;
+      g.step(1 / 30);
+      for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
+      const { y } = g.aim,
+        x = g.me.p.x - Math.sin(y) * far,
+        z = g.me.p.z - Math.cos(y) * far,
+        m = g.send('frogmouth', x, z, 1, g.KIND.frogmouth.fits[fit]);
+      m.p.set(x, g.ground(x, z, 99), z);
+      g.pose(m, 0);
+      return m;
+    };
+    const st = (s, f = () => {}) => {
+      for (let i = 0; i < s * 30; i++) {
+        for (const m of g.mechs) if (m.alive) Object.assign(m.hp, m.max);
+        g.me.heat = 0;
+        f(i);
+        g.step(1 / 30);
+      }
+    };
+    // standing still it is seen from much nearer than anybody else, until it fires
+    const seen = far => {
+      const m = meet(0, far);
+      let n = 0;
+      st(4, i => {
+        Object.assign(m, { v: 0, shown: 0 });
+        Object.assign(m.ai, { t: 9, see: false, mem: 0, gx: m.p.x, gz: m.p.z, back: 0, dodge: 0 });
+        if (i > 60 && m.seen) n++;
+      });
+      return n;
+    };
+    out.seen = [seen(90), seen(330)];
+    const m = meet(0, 330);
+    E.reveal(m);
+    st(0.5, () => Object.assign(m.ai, { t: 9, see: false, mem: 0 }));
+    out.fired = [m.hide, m.seen];
+    // it jams while it knows you are near, and rests in between
+    const j = meet(0, 120),
+      calm = g.game.stray;
+    out.spells = 0;
+    let was = false,
+      on = 0,
+      tracked = 0;
+    st(60, () => {
+      j.ai.mem = 5;
+      j.ai.foe = g.me;
+      j.p.set(g.me.p.x + 110, g.ground(g.me.p.x + 110, g.me.p.z, 99), g.me.p.z);
+      if (j.jamOn && !was) out.spells++;
+      was = j.jamOn;
+      if (!was) return;
+      on++;
+      if (j.track > 0) tracked++;
+      out.lost = g.me.lost;
+      out.wide = +(g.game.stray / calm).toFixed(2);
+    });
+    out.on = Math.round(on / 30);
+    out.known = +(tracked / on).toFixed(2);
+    out.note = $('hdg').textContent;
+    // your own jammer takes the edge off, and out of reach there is nothing
+    j.jamOn = true;
+    Object.assign(g.me.mod.LT, { jammer: 1 });
+    g.me.jamOn = true;
+    out.answer = +E.jammed(g.me).toFixed(2);
+    g.me.jamOn = false;
+    delete g.me.mod.LT.jammer;
+    out.all = E.jammed(g.me);
+    j.p.x += 400;
+    out.off = E.jammed(g.me);
+    j.p.x -= 400;
+    // shoot the mast off and it is over
+    j.hp.LT = 0;
+    E.ewarStep(0.6);
+    out.mast = [!!j.jamOn, E.jamming(j)];
+    // nobody sees you: up goes the drone, and everybody knows. One of the others comes for you
+    const l = meet(1, 420),
+      o = g.send('dingo', l.p.x + 40, l.p.z);
+    const shut = () => {
+      for (const q of [l, o]) Object.assign(q.ai, { see: false, t: 9 });
+    };
+    l.ai.mem = o.ai.mem = 0;
+    let up = 0;
+    st(9, () => {
+      shut();
+      if (E.drones.length) up = 1;
+    });
+    const d = E.drones[0];
+    out.up = [!!up, d && !d.ally, !!d?.sees, o.ai.mem > 0, o.ai.foe === g.me];
+    out.wing = d?.p.y - g.terrain(d.p.x, d.p.z) > 60;
+    g.hurt(d, 'CT', 50, g.me);
+    out.down = [d.alive, $('note').textContent];
+    st(4, shut);
+    out.after = [o.ai.mem > 0, E.drones.length];
+    // the squad has a go at it by itself
+    // with guns that reach it
+    for (const q of g.SQ.list) Object.assign(q, { k: 'quoll', f: 'std' });
+    const k = meet(1, 260, 3);
+    E.launch(k, g.aim.y + Math.PI);
+    const e = E.drones[0];
+    let t = 0;
+    for (const q of g.mechs) if (q.ally) e.sport.set(q, true);
+    while (e.alive && t++ < 30 * 30)
+      st(1 / 30, () => {
+        Object.assign(k.ai, { see: false, t: 9 });
+        k.p.y = -500;
+      });
+    out.shot = [e.alive, e.l > 0];
+    return out;
+  });
+  for (const [n, fit] of [
+    ['frogmouth', 0],
+    ['frogmouth-jams', 0],
+    ['frogmouth-drone', 1],
+  ]) {
+    await page.evaluate(
+      ([n, fit]) => {
+        const g = __g;
+        g.toHangar();
+        g.SQ.n = 0;
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.step(1 / 30);
+        for (const m of g.mechs) if (m !== g.me) m.alive = false;
+        const { y } = g.aim,
+          far = n === 'frogmouth' ? 34 : 150,
+          x = g.me.p.x - Math.sin(y - 0.14) * far,
+          z = g.me.p.z - Math.cos(y - 0.14) * far,
+          m = g.send('frogmouth', x, z, 1, g.KIND.frogmouth.fits[fit]);
+        m.p.set(x, g.ground(x, z, 99), z);
+        m.yaw = m.ty = y + 2.7;
+        const still = () => {
+          m.p.set(x, g.ground(x, z, 99), z);
+          Object.assign(m, { v: 0, yaw: y + 2.7, ty: y + 2.7 });
+          Object.assign(m.ai, { t: 9, see: false, mem: n === 'frogmouth-jams' ? 5 : 0, foe: g.me });
+        };
+        for (let i = 0; i < (n === 'frogmouth' ? 2 : 45); i++) {
+          still();
+          g.step(1 / 30);
+        }
+        if (fit) {
+          g.ewar.launch(m, m.yaw + 0.5);
+          for (let i = 0; i < 150; i++) {
+            still();
+            g.step(1 / 30);
+          }
+          const { p } = g.ewar.drones[0],
+            { me } = g;
+          g.aim.y = me.yaw = me.ty = Math.atan2(me.p.x - p.x, me.p.z - p.z);
+          g.aim.p = Math.atan2(p.y - me.p.y - 12, Math.hypot(p.x - me.p.x, p.z - me.p.z)) - 0.1;
+          still();
+          g.step(1 / 30);
+        }
+        g.draw();
+      },
+      [n, fit],
+    );
+    // without the mouse it pauses a moment later, and lists the keys
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      if (__g.game.paused) document.getElementById('pause').click();
+      __g.step(1 / 30);
+      __g.draw();
+    });
+    await pic(n);
+  }
+  check(
+    'a Frogmouth hides, and firing gives it away',
+    r.seen[0] > 40 && r.seen[1] === 0 && r.fired[0] < 0.05 && r.fired[1],
+    JSON.stringify([r.seen, r.fired]),
+  );
+  check(
+    'its jammer spoils your aim for a while, tells you where it is, and can be answered or shot off',
+    r.spells >= 2 &&
+      r.on > 25 &&
+      r.on < 50 &&
+      r.known === 1 &&
+      r.lost === 0.35 &&
+      r.wide > 1.4 &&
+      r.answer === 0.15 &&
+      r.all === 0.35 &&
+      r.off === 0 &&
+      r.mast.join() === 'false,0',
+    JSON.stringify(r),
+  );
+  check(
+    'its drone tells them where you are, until somebody shoots it down',
+    r.up.every(Boolean) &&
+      r.wing &&
+      r.down.join() === 'false,Their drone is down' &&
+      r.after.join() === 'false,0' &&
+      r.shot.join() === 'false,true' &&
+      !errors.length,
+    errors[0] || JSON.stringify([r.up, r.wing, r.down, r.after, r.shot]),
+  );
+};
+
+// a swarm: twice in a battle, on a key of its own, and everybody can shoot it down
+const swarms = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      W = g.swarm,
+      $ = i => document.getElementById(i),
+      out = {},
+      press = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    const st = (s, f = () => {}) => {
+      for (let i = 0; i < s * 30; i++) {
+        Object.assign(g.me.hp, g.me.max);
+        f(i);
+        g.step(1 / 30);
+      }
+    };
+    // somebody at a distance who neither moves nor shoots
+    const meet = (kind, far, cm = 'none') => {
+      g.HG.kind = 'currawong';
+      g.HG.lo.currawong = { RA: 'mg', LA: 'none', LT: 'hornet', CM: 'none' };
+      g.toHangar();
+      g.setMech();
+      g.SQ.n = 0;
+      g.WANT.mission = 'waves';
+      $('go').click();
+      g.S.next = 1e9;
+      g.step(1 / 30);
+      for (const m of g.mechs) if (m !== g.me) m.alive = false;
+      const { y } = g.aim,
+        x = g.me.p.x - Math.sin(y) * far,
+        z = g.me.p.z - Math.cos(y) * far,
+        m = g.send(kind, x, z);
+      m.p.set(x, g.ground(x, z, 99), z);
+      m.cm = cm;
+      m.fussy = false;
+      for (const k in m.sl) m.sl[k] = 'none';
+      m.stay = () => {
+        m.p.set(x, g.ground(x, z, 99), z);
+        Object.assign(m, { v: 0, track: 9 });
+        Object.assign(m.ai, { t: 9, see: false, mem: 0 });
+      };
+      m.sum = () =>
+        Object.values(m.max).reduce((a, b) => a + b, 0) - Object.values(m.hp).reduce((a, b) => a + b, 0);
+      return m;
+    };
+    const m = meet('cassowary', 300);
+    out.row = [$('w-LT').children[1].textContent, $('bD').hidden, $('bD').textContent, $('bM').hidden];
+    // the trigger for missiles leaves it alone
+    g.keys.KeyQ = 1;
+    st(1, m.stay);
+    g.keys.KeyQ = 0;
+    out.q = W.hornets.length;
+    press();
+    out.first = W.hornets.length;
+    out.drawn = W.hornets.every(h => h.g.parent);
+    press();
+    out.soon = W.hornets.length;
+    let near = 1e9,
+      high = 0,
+      t = 0;
+    st(28, i => {
+      m.stay();
+      for (const h of W.hornets) {
+        near = Math.min(near, h.p.distanceTo(m.p));
+        high = Math.max(high, h.p.y - g.terrain(h.p.x, h.p.z));
+      }
+      if (!t && m.sum() > 0) t = i / 30;
+    });
+    out.did = Math.round(m.sum());
+    out.arrive = +t.toFixed(1);
+    out.near = Math.round(near);
+    out.high = Math.round(high);
+    out.gone = W.hornets.length;
+    Object.assign(m.hp, m.max);
+    out.label = $('w-LT').firstChild.textContent;
+    press();
+    out.second = W.hornets.length;
+    st(12, m.stay);
+    g.me.cd.LT = 0;
+    st(14, m.stay);
+    press();
+    out.third = [W.hornets.length, $('note').textContent];
+    // an anti-missile laser makes short work of them
+    const a = meet('cassowary', 300, 'ams');
+    a.stay();
+    press();
+    st(28, a.stay);
+    out.ams = Math.round(a.sum());
+    // nobody to send them after keeps the launch
+    const n = meet('magpie', 900);
+    n.stay();
+    press();
+    out.nobody = [W.hornets.length, W.launches(g.me, 'LT'), /Nobody within/.test($('note').textContent)];
+    // the first one falls, and they go on to somebody else
+    const x = meet('magpie', 200),
+      y = g.send('goanna', x.p.x + 60, x.p.z);
+    Object.assign(y, { cm: 'none', fussy: false });
+    for (const k in y.sl) y.sl[k] = 'none';
+    const [yx, yz] = [y.p.x, y.p.z];
+    x.stay();
+    press();
+    st(2, x.stay);
+    g.hurt(x, 'CT', 1e6);
+    st(16, () => {
+      y.p.set(yx, g.ground(yx, yz, 99), yz);
+      Object.assign(y.ai, { t: 9, see: false, mem: 0 });
+    });
+    out.other = !y.alive || Object.keys(y.hp).some(s => y.hp[s] < y.max[s]);
+    // a raider with one: they come for you, and a shot brings one down
+    const f = meet('frogmouth', 240);
+    f.sl.LT = 'hornet';
+    f.cd.LT = 0;
+    f.jam = {};
+    let hurt = 0;
+    g.fireW(f, 'hornet', g.me.hs[0].w, g.me, 0.5, 0, 'LT');
+    out.theirs = [
+      W.hornets.length,
+      W.hornets.every(h => !h.ally),
+      $('note').textContent.startsWith('A swarm'),
+    ];
+    for (let i = 0; i < 30 * 26; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      f.stay();
+      g.step(1 / 30);
+      hurt += Object.keys(g.me.hp).reduce((q, s) => q + g.me.max[s] - g.me.hp[s], 0);
+    }
+    out.hurt = Math.round(hurt);
+    f.cd.LT = 0;
+    g.fireW(f, 'hornet', g.me.hs[0].w, g.me, 0.5, 0, 'LT');
+    st(1.5, f.stay);
+    const h = W.hornets[0];
+    for (let i = 0; i < 200 && h.alive; i++) {
+      g.me.cd.RA = 0;
+      g.me.heat = 0;
+      f.stay();
+      g.fireW(g.me, 'mg', h.p.clone().addScaledVector(h.d, g.me.p.distanceTo(h.p) / 380), null, 1, 0, 'RA');
+      g.step(1 / 30);
+    }
+    out.swat = h.alive;
+    g.reset();
+    out.clean = [W.hornets.length, W.launches(g.me, 'LT')];
+    return out;
+  });
+  // the box in the bay, and a swarm at work
+  await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.HG.kind = 'currawong';
+    g.HG.lo.currawong = { RA: 'cannon', LA: 'llaser', LT: 'hornet', CM: 'flare' };
+    g.setMech();
+    g.SQ.n = 0;
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.step(1 / 30);
+    for (const m of g.mechs) if (m !== g.me) m.alive = false;
+    const { y } = g.aim,
+      x = g.me.p.x - Math.sin(y - 0.1) * 62,
+      z = g.me.p.z - Math.cos(y - 0.1) * 62,
+      m = g.send('goanna', x, z);
+    window.__hold = () => {
+      m.p.set(x, g.ground(x, z, 99), z);
+      Object.assign(m, { v: 0, track: 9, fussy: false, yaw: y + 2.7, ty: y + 2.7, cm: 'none' });
+      Object.assign(m.ai, { t: 9, see: false, mem: 0 });
+      Object.assign(m.hp, m.max);
+      g.step(1 / 30);
+    };
+    __hold();
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    for (let i = 0; i < 110; i++) __hold();
+  });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    if (__g.game.paused) document.getElementById('pause').click();
+    __hold();
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('swarm.png', shots).pathname });
+  await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.openBay();
+    for (let i = 0; i < 60; i++) g.step(0.04);
+    g.draw();
+  });
+  await page.screenshot({ path: new URL('swarm-bay.png', shots).pathname });
+  check(
+    'a swarm goes out twice, on B, and hunts down whoever you point at',
+    r.row.join() === 'B,false,Swarm,true' &&
+      r.q === 0 &&
+      r.first === 6 &&
+      r.drawn &&
+      r.soon === 6 &&
+      r.did > 60 &&
+      // a hit on the head counts for more
+      r.did <= 144 * 1.2 &&
+      r.arrive < 11 &&
+      r.near < 30 &&
+      r.high > 20 &&
+      r.gone === 0 &&
+      r.label === 'Drone swarm: 1' &&
+      r.second === 6 &&
+      r.third.join() === '0,No swarms left' &&
+      r.nobody.join() === '0,2,true' &&
+      r.other &&
+      r.clean.join() === '0,2',
+    JSON.stringify(r),
+  );
+  check(
+    'a swarm can be shot down, and the raiders have them too',
+    r.ams < r.did * 0.5 &&
+      r.theirs.join() === '6,true,true' &&
+      r.hurt > 20 &&
+      r.hurt <= 72 * 1.2 &&
+      !r.swat &&
+      !errors.length,
+    errors[0] || JSON.stringify([r.did, r.ams, r.theirs, r.hurt, r.swat]),
+  );
+};
+
 // the plans: copied unseen, copied in a hurry, and lost
 const thieves = async () => {
   const { page, errors } = await open({ url: `${url}#forest` });
@@ -2500,6 +2929,169 @@ const scouts = async () => {
       r.after === 'with' &&
       !errors.length,
     errors[0] || JSON.stringify(r),
+  );
+};
+
+// the job each pilot is given before a fight: a scout only looks, a jammer jams and keeps out of it
+const duties = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  await page.click('#sqd');
+  const picked = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      set = (i, of, v) => {
+        const e = $('sqr').children[i].querySelector(`[data-of=${of}]`);
+        e.value = v;
+        e.onchange();
+        return e;
+      };
+    $('sqn').children[4].click();
+    set(0, 'k', 'bandicoot');
+    set(0, 'f', 'std');
+    set(0, 'j', 'jam');
+    set(1, 'j', 'scout');
+    set(2, 'j', 'push');
+    set(3, 'j', 'guard');
+    const e = $('sqr').children[0],
+      out = {
+        words: [...$('sqr').children].map(q => q.querySelector('small').textContent),
+        kept: JSON.parse(localStorage.getItem('sumi-mech-squad')).list.map(q => q.j),
+        jobs: g.mates.map(q => q.m.job),
+      };
+    g.draw();
+    // no jammer, nobody to jam with
+    set(0, 'k', 'wombat');
+    out.without = [
+      e.querySelector('[data-of=j]').value,
+      e.querySelector('[value=jam]').disabled,
+      g.mates[0].m.job,
+    ];
+    set(0, 'k', 'bandicoot');
+    out.again = g.mates[0].m.job;
+    return out;
+  });
+  await page.screenshot({ path: new URL('jobs.png', shots).pathname });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.screenshot({ path: new URL('jobs-phone.png', shots).pathname });
+  const wide = await page.evaluate(() =>
+    [...document.querySelectorAll('.mate select')].some(e => e.getBoundingClientRect().right > innerWidth),
+  );
+  await page.setViewportSize({ width: 1200, height: 700 });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      out = {};
+    // a fight of `s` seconds beside one with this job
+    const run = (
+      job,
+      s,
+      {
+        k = 'bandicoot',
+        home = false,
+        far = 420,
+        key = null,
+        still = false,
+        kinds = ['goanna', 'dingo'],
+      } = {},
+    ) => {
+      g.SQ.n = 1;
+      Object.assign(g.SQ.list[0], { k, f: 'std', j: job });
+      g.toHangar();
+      $('go').click();
+      g.S.next = 1e9;
+      g.step(1 / 30);
+      for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
+      const { y } = g.aim,
+        foes = kinds.map((k, i) =>
+          g.send(k, g.me.p.x - Math.sin(y) * far + i * 30, g.me.p.z - Math.cos(y) * far),
+        ),
+        m = g.mates[0].m,
+        o = { shots: 0, near: 1e9, known: 0, jam: 0, hurt: 0, n: 0, notes: [], tags: [] };
+      for (const f of foes) {
+        f.cm = 'none';
+        if (home) f.ai.home = [f.p.x, f.p.z];
+      }
+      if (key) dispatchEvent(new KeyboardEvent('keydown', { code: key }));
+      const was = { ...m.cd };
+      let gap = 0;
+      for (let i = 0; i < s * 30; i++) {
+        for (const q of [g.me, ...foes]) Object.assign(q.hp, q.max);
+        g.me.heat = 0;
+        // standing where they are, whoever comes
+        if (still)
+          for (const f of foes) Object.assign(f, { v: 0, p: Object.assign(f.p, (f.at0 ??= { ...f.p })) });
+        o.hurt += Object.keys(m.hp).reduce((a, k) => a + m.max[k] - m.hp[k], 0);
+        Object.assign(m.hp, m.max);
+        g.step(1 / 30);
+        const d = Math.min(...foes.map(f => f.p.distanceTo(m.p)));
+        for (const k of m.K.slots) {
+          if (m.cd[k] > (was[k] ?? 0) + 0.05 && d > 62) o.shots++;
+          was[k] = m.cd[k];
+        }
+        const w = $('note').textContent;
+        if (/ m \S+ of you/.test(w) && !o.notes.includes(w)) o.notes.push(w);
+        if (i < 300) continue;
+        o.n++;
+        gap += d;
+        o.near = Math.min(o.near, d);
+        o.known += foes.filter(f => f.track > 0).length / 2;
+        o.jam += m.jamOn ? 1 : 0;
+        o.away = Math.max(o.away || 0, m.p.distanceTo(g.me.p));
+        if (i % 15 === 0) {
+          const t = $('tags').textContent;
+          if (!o.tags.includes(t)) o.tags.push(t);
+        }
+      }
+      for (const k of ['known', 'jam']) o[k] = Math.round((o[k] / o.n) * 100);
+      o.gap = Math.round(gap / o.n);
+      for (const k of ['near', 'away', 'hurt']) o[k] = Math.round(o[k]);
+      return o;
+    };
+    out.scout = run('scout', 60, { home: true, far: 620 });
+    // nobody about: it has a look ahead of you
+    out.ahead = run('scout', 30, { kinds: [] });
+    out.scoutFight = run('scout', 60);
+    out.jam = run('jam', 60);
+    g.draw();
+    out.own = run('own', 60);
+    out.held = run('scout', 40, { home: true, far: 620, key: 'Digit4' });
+    out.attack = run('jam', 40, { key: 'Digit3' });
+    out.push = run('push', 40, { k: 'currawong', far: 330, still: true });
+    out.far = run('far', 40, { k: 'currawong', far: 330, still: true });
+    out.guard = run('guard', 40, { k: 'currawong', far: 200, still: true });
+    return out;
+  });
+  await page.screenshot({ path: new URL('jobs-jam.png', shots).pathname });
+  check(
+    'every pilot can be given a job, and nobody jams without a jammer',
+    picked.kept.join() === 'jam,scout,push,guard' &&
+      picked.jobs.join() === 'jam,scout,push,guard' &&
+      /jams them/.test(picked.words[0]) &&
+      /tells you who/.test(picked.words[1]) &&
+      picked.without.join() === 'own,true,own' &&
+      picked.again === 'jam' &&
+      !wide,
+    JSON.stringify(picked),
+  );
+  check(
+    'a scout goes ahead, never shoots, stays out of reach and says who is there',
+    [r.scout, r.scoutFight].every(o => !o.shots && o.gap > 150 && o.known > 80) &&
+      r.ahead.away > 200 &&
+      /^\w+: \w+, \d+ m (north|south|east|west)/.test(r.scout.notes[0]) &&
+      r.scout.tags.includes('Bluey, scouting') &&
+      r.held.away < 100,
+    JSON.stringify([r.scout, r.scoutFight, r.held, r.ahead]),
+  );
+  check(
+    'a jammer jams them without a break and holds its fire',
+    [r.jam, r.attack].every(o => !o.shots && o.jam > 85 && o.gap < 250) &&
+      r.jam.tags.includes('Bluey, jamming'),
+    JSON.stringify([r.jam, r.attack, r.own]),
+  );
+  check(
+    'others go in hard, hang back or stay with you',
+    r.push.gap < r.far.gap - 50 && r.guard.away < 90 && r.guard.shots > 20 && !errors.length,
+    errors[0] || JSON.stringify([r.push, r.far, r.guard]),
   );
 };
 
@@ -3128,7 +3720,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Currawong, 55 t,Brolga, 48 t' &&
-      first.options === 10 + 10 + 16 &&
+      first.options === 10 + 10 + 19 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Currawong is ahead most in .*\. The Brolga is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -3593,6 +4185,53 @@ const lesson = async () => {
 
 // easy, normal and hard: the same shot does less or more, both ways, and it is kept with a campaign
 // the odd jobs, each of them begun in every act it turns up in, and what can be dug out of the wrecks
+// Broken ground is for single missions: no work there on any day, and older saves are brought home from it
+const jobsFront = async () => {
+  const { page, errors } = await open();
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const { C, board, restore, storyMission } = __g.company,
+      { STORY } = __g,
+      places = new Set(),
+      days = 600;
+    for (const a of [1, 2, 3]) {
+      C.d.done = Object.fromEntries(STORY.missions.filter(m => m.act < a).map(m => [m.id, 'won']));
+      for (let i = 0; i < days / 3; i++) {
+        C.d.day++;
+        for (const j of board()) places.add(j.place);
+      }
+    }
+    // back in the first act: later on, an urgent mission can hide the odd jobs
+    C.d.done = {};
+    const old = structuredClone(C.d),
+      job = { id: 'breach', place: 'front', weather: 'clear', time: 'day' };
+    old.board = { day: old.day, jobs: [job] };
+    old.going = { ...job, job: true, kind: 'breach' };
+    const word = restore(JSON.stringify(old));
+    __g.openBase();
+    return {
+      places: [...places].sort().join(),
+      story: STORY.missions.some(m => m.place === 'front') || !!storyMission('breach'),
+      word,
+      going: C.d.going,
+      now: board().some(j => j.place === 'front'),
+      shown: document.querySelectorAll('.chore').length,
+      still: 'front' in __g.PLACE,
+    };
+  });
+  check(
+    'the campaign never goes to Broken ground, not even from an older save',
+    r.places === 'forest,mountains,outback,reef,sydney' &&
+      !r.story &&
+      r.word === '' &&
+      !r.going &&
+      !r.now &&
+      r.shown >= 3 &&
+      r.still &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
 const jobs = place => async () => {
   const { page, errors } = await open({ url: `${url}#${place}` });
   const act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
@@ -3605,6 +4244,9 @@ const jobs = place => async () => {
       ran = [],
       all = Object.keys(__g.PLACE),
       done = a => Object.fromEntries(STORY.missions.filter(m => m.act < a).map(m => [m.id, 'won']));
+    // two jobs with one id are taken for each other
+    for (const k of ['id', 'n'])
+      if (new Set(STORY.jobs.map(j => j[k])).size < STORY.jobs.length) bad.push(`two jobs with one ${k}`);
     for (const a of [1, 2, 3]) {
       C.d.done = { ...done(a), ...(a === 3 && { strike: 'won' }) };
       if (act() !== a) bad.push(`act ${a}`);
@@ -4324,6 +4966,24 @@ const pilots = async () => {
     ),
   );
   await page.screenshot({ path: new URL('campaign-absent.png', shots).pathname, fullPage: true });
+  // a job for whoever comes along, kept until you change it. Without a jammer nobody can be told to jam
+  await page.selectOption('[data-job]', 'scout');
+  check(
+    'a pilot in the campaign has a job too',
+    await page.evaluate(() => {
+      const e = document.querySelector('[data-job]'),
+        p = __g.company.C.d.pilots.find(q => q.id === +e.dataset.job);
+      return (
+        p.job === 'scout' &&
+        e.value === 'scout' &&
+        e === document.activeElement &&
+        e.querySelector('[value=jam]').disabled &&
+        /tells you who is there/.test(e.closest('.hand').textContent)
+      );
+    }),
+  );
+  await page.screenshot({ path: new URL('campaign-job.png', shots).pathname });
+  await page.selectOption('[data-job]', 'own');
   await page.evaluate(() => __g.company.drop());
   await act('page:crew');
   await page.screenshot({ path: new URL('campaign-xp.png', shots).pathname });
@@ -4575,6 +5235,8 @@ const wayOut = async () => {
   const later = await page.evaluate(([x, z]) => {
     for (let i = 0; i < 30 * 60; i++) {
       Object.assign(__g.me.hp, __g.me.max);
+      // nobody else wades through it meanwhile
+      for (const m of __g.mechs) if (m !== __g.me) m.alive = false;
       __g.step(1 / 30);
     }
     return __g.murk(x, z);
@@ -4735,7 +5397,7 @@ const shop = async () => {
   check(
     'the port sells three kinds of gun and a fifth of the rest, a rare gun once in fifty, and the bay nothing else',
     odds.guns &&
-      odds.kinds === 26 &&
+      odds.kinds === 27 &&
       near(odds.e, 0.2, 0.02) &&
       near(odds.m, 0.2, 0.02) &&
       near(odds.c, 0.2, 0.03) &&
@@ -5133,6 +5795,8 @@ const rivals = async () => {
         c.C.d.result = null;
         c.C.d.going = J;
         c.C.d.told = true;
+        // a mate's mech wrecked last time would keep everybody at home
+        for (const m of c.C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
         g.openBase();
         document.querySelector('[data-act=launch]').click();
         heard.length = 0;
@@ -5908,6 +6572,8 @@ const ewar = async () => {
     const g = __g;
     g.send('goanna', g.me.p.x + 60, g.me.p.z - 260);
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    // a lucky shot would take it out of the picture
+    g.ewar.drones[0].hp.CT = 1e6;
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' }));
     g.aim.p = 0.45;
     for (let i = 0; i < 45; i++) g.step(1 / 30);
@@ -6071,6 +6737,7 @@ const parts = {
   orders,
   thieves,
   scouts,
+  duties,
   byRoad,
   devil: giant('devil', 'sydney'),
   fox: giant('fox', 'outback'),
@@ -6079,8 +6746,9 @@ const parts = {
   levels,
   jobsCity: jobs('sydney'),
   jobsBush: jobs('outback'),
-  jobsFront: jobs('front'),
+  // the three long ones go to different machines on GitHub
   jobsReef: jobs('reef'),
+  jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
   wilds,
@@ -6098,6 +6766,8 @@ const parts = {
   newYear,
   compared,
   ewar,
+  frogmouth,
+  swarms,
   broken: wild('front'),
   forest: wild('forest'),
   outback: wild('outback'),

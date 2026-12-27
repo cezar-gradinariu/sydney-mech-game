@@ -80,12 +80,19 @@ const unpair = () => {
   if (C.d.counter) C.d.counter = C.d.counter.flatMap(single);
   if (result?.salvage) result.salvage = result.salvage.flatMap(single);
 };
+// older saves could have work in a place the campaign doesn't go to any more
+const recall = () => {
+  const off = j => COMPANY.never.includes(j?.place);
+  if (C.d.board?.jobs.some(off)) C.d.board = null;
+  if (off(C.d.going)) C.d.going = null;
+};
 const load = () => {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (d && !wrong(d)) {
       C.d = d;
       unpair();
+      recall();
       catchUp();
     }
   } catch {}
@@ -101,6 +108,7 @@ const restore = text => {
   if (no) return no;
   C.d = d;
   unpair();
+  recall();
   catchUp();
   save();
   return '';
@@ -432,7 +440,7 @@ const board = () => {
   const B = C.d.board;
   if (B?.day === C.d.day) return B.jobs;
   const any = l => l[(Math.random() * l.length) | 0],
-    all = Object.keys(PLACE),
+    all = Object.keys(PLACE).filter(p => !COMPANY.never.includes(p)),
     // the day each was last on it
     seen = (C.d.seen ??= {}),
     turn = l =>
@@ -598,6 +606,7 @@ const launch = () => {
       k: m.k,
       fit: m.fit,
       name: p.name,
+      j: p.job,
       skills: inFight(p),
       knows: knows(p, m.k),
       m,
@@ -642,7 +651,11 @@ const pickings = wrecks => {
     if (!k) continue;
     if (CM[w.cm]?.t) things.push(...single('c:' + w.cm));
     if (Math.random() < engine) things.push('e:' + KIND[k].eng);
-    if (Math.random() < extra) things.push('m:' + any(Object.keys(MOD).filter(x => !MOD[x].only))[0]);
+    if (Math.random() < extra) {
+      // what was in it, if it had something special
+      const own = Object.entries(w.mod || {}).flatMap(([s, l]) => (w.hp?.[s] > 0 ? Object.keys(l) : []));
+      things.push('m:' + (own[0] ?? any(Object.keys(MOD).filter(x => !MOD[x].only))[0]));
+    }
     for (const [q, F] of Object.entries(FRAME.parts))
       if (q === 'core' ? w.head || Math.random() < core : F.in.some(s => w.hp?.[s] > 0))
         pieces.push(`f:${k}:${q}`);

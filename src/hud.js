@@ -10,7 +10,8 @@ import { words } from './weather.js';
 import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
 import { paintAims } from './aims.js';
-import { ewarHud } from './ewar.js';
+import { ewarHud, eyeHud } from './ewar.js';
+import { launches } from './hornets.js';
 import { terrain } from './geography.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
@@ -46,6 +47,7 @@ const hud = dt => {
   const t = S.tgt;
   cam.updateMatrixWorld();
   squadHud(game.hudTime - dt < 0);
+  eyeHud();
   if (t?.alive) {
     tmp.copy(t.p);
     tmp.y += 17 * t.K.sc;
@@ -150,7 +152,9 @@ const hud = dt => {
       const w = game.me.sl[sl];
       if (w === 'none') continue;
       const e = $('w-' + sl),
-        ok = game.me.hp[sl] > 0;
+        many = WP[w].uses ? launches(game.me, sl) : 1,
+        ok = game.me.hp[sl] > 0 && many > 0;
+      if (WP[w].uses) e.firstChild.textContent = `${WP[w].n}: ${many}`;
       const stuck = ok && game.me.jam?.[sl] > 0;
       e.classList.toggle('off', !ok);
       if (e.classList.contains('stuck') !== stuck) {
@@ -158,6 +162,7 @@ const hud = dt => {
         e.firstChild.textContent = stuck ? 'Jammed' : WP[w].n;
       }
       e.lastChild.firstChild.style.transform = `scaleX(${!ok ? 0 : stuck ? 1 - game.me.jam[sl] / JAM.clear : clamp(1 - game.me.cd[sl] / WP[w].cd, 0, 1)})`;
+      if (WP[w].uses) continue;
       const b = $({ RA: 'bC', LA: 'bL', LT: 'bM', RT: 'bM' }[sl]);
       if (sl !== 'RT' || game.me.sl.LT === 'none')
         b.style.opacity = ok && !stuck && game.me.cd[sl] <= 0 ? 1 : 0.45;

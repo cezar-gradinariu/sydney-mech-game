@@ -46,7 +46,7 @@ const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q' };
 const FIT = {
     arm: ['none', 'mg', 'llaser', 'laser', 'cannon', 'flak', 'rail'],
-    sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm'],
+    sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm', 'hornet'],
   },
   // a rare gun goes where the ordinary one does
   fits2 = sl => (sl === 'CM' ? Object.keys(CM) : sl[1] === 'A' ? FIT.arm : FIT.sh);
@@ -189,7 +189,7 @@ const setMech = () => {
   $('right').innerHTML = on
     .map(
       s =>
-        `<div class="w" id="w-${s}"><span>${WP[game.me.sl[s]].n}</span><b>${SKEY[s]}</b><div class="bar"><i></i></div></div>`,
+        `<div class="w" id="w-${s}"><span>${WP[game.me.sl[s]].n}</span><b>${WP[game.me.sl[s]].uses ? 'B' : SKEY[s]}</b><div class="bar"><i></i></div></div>`,
     )
     .join('');
   const cm = CM[game.me.cm];
@@ -199,7 +199,8 @@ const setMech = () => {
   $('right').innerHTML += ewarRows();
   $('bF').hidden = !cm.flares;
   const lab = (b, ss) => {
-    const w = ss.filter(s => on.includes(s));
+    // drones have a button of their own
+    const w = ss.filter(s => on.includes(s) && !WP[game.me.sl[s]].uses);
     $(b).hidden = !w.length;
     if (w.length) $(b).textContent = WP[game.me.sl[w[0]]].s;
   };

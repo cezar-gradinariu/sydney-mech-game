@@ -1,10 +1,10 @@
-// Electronic warfare: hiding, jamming the enemy's aim, the scanning drone, and striking somebody who never saw you.
+// Electronic warfare, yours and theirs: hiding, jamming, the scanning drone, and striking somebody who never saw you.
 // The numbers are EWAR in balance.js, and the parts are in MOD.
 import * as T from 'three';
 import { $, V, clamp, lerp, wrap } from './core.js';
-import { CREW, EWAR, MOD, SIGHT } from './balance.js';
+import { CREW, EWAR, HORNET, MOD, SIGHT } from './balance.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { scene } from './ink.js';
+import { cam, scene } from './ink.js';
 import { kit } from './kit.js';
 import { mesh } from './geometry.js';
 import { mats, tg } from './mechs.js';
@@ -12,9 +12,11 @@ import { terrain } from './collision.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { treesNear } from './trees.js';
-import { scouting } from './orders.js';
+import { scouting, shy } from './orders.js';
+import { clearHornets, hives, hornetStep, hornets, launches, letFly } from './hornets.js';
 import { boom, emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
+import { say } from './radio.js';
 
 const skill = (m, s = 'ew') => m.skills?.[s] ?? 0;
 
@@ -65,20 +67,29 @@ const ambush = (m, by) => {
 /* ---------- jamming ---------- */
 // share of the enemy's aim it takes away: the part, the pilot, and how well they know the mech. Nothing without one
 const strength = m => {
-  const base = Math.max(...['jammer', 'hush'].map(x => (kit(m, x) ? MOD[x].jam : 0)));
+  const base = Math.max(
+    ...['jammer', 'hush'].map(x => (kit(m, x) ? (ours(m) ? MOD[x].jam : EWAR.foe.jam) : 0)),
+  );
   return base
     ? Math.min(EWAR.jam.most, base + skill(m) * CREW.skills.ew.k + (m.knows ?? 0) * CREW.know.jam)
     : 0;
 };
-// what is left of an enemy's aim to jam: the best jammer near enough. They don't add up
-const jammed = m =>
+// the best jammer near enough to somebody, on their own side or the other. They don't add up
+const noise = (m, own) =>
   mechs.reduce(
     (a, o) =>
-      o.jamOn && o.alive && ours(o) !== ours(m) && o.p.distanceTo(m.p) < EWAR.jam.range
+      o.jamOn && o.alive && (ours(o) === ours(m)) === own && o.p.distanceTo(m.p) < EWAR.jam.range
         ? Math.max(a, strength(o))
         : a,
     0,
   );
+// the share of somebody's aim that is lost to a jammer. One of yours, running, takes the edge off theirs
+const jammed = m => {
+  const k = noise(m, false);
+  return k && ours(m) ? Math.max(0, k - noise(m, true)) : k;
+};
+// what shouts can be heard: a jammer of theirs is on your map while it runs
+const loud = m => !!m.jamOn && m.p.distanceTo(game.pos) < EWAR.foe.heard;
 // whether missiles fired at `t` lose their way: jammed, by `lost`, or drawn off by its pilot's decoys
 const misled = (t, lost = 0) => {
   if (Math.random() < lost) return true;
@@ -115,20 +126,21 @@ const jamStep = (m, dt) => {
 
 /* ---------- the drone ---------- */
 const drones = [];
-const body = () => {
+const body = foe => {
   const g = new T.Group();
-  mesh(tg(1.7, 0.7, 2.4, 0.7, 0.7), mats.mineD, null, 0, null, g);
+  const [main, vane] = foe ? [mats.pink, mats.foe] : [mats.mineD, mats.mine];
+  mesh(tg(1.7, 0.7, 2.4, 0.7, 0.7), main, null, 0, null, g);
   mesh(new T.SphereGeometry(0.5, 10, 8), mats.glass, [0, -0.5, -0.5], 0, null, g);
   const spin = [];
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
       mesh(tg(0.22, 0.22, 2.3), mats.frame, [x * 1.1, 0.1, z * 1.1], 0, null, g).rotation.y = x * z * 0.785;
-      spin.push(mesh(tg(2.5, 0.08, 0.28), mats.mine, [x * 1.9, 0.4, z * 1.9], 0, null, g));
+      spin.push(mesh(tg(2.5, 0.08, 0.28), vane, [x * 1.9, 0.4, z * 1.9], 0, null, g));
     }
   g.scale.setScalar(EWAR.drone.size);
   return { g, spin };
 };
-const left = m => (kit(m, 'drone') ? (m.drones ?? MOD.drone.launches) : 0);
+const left = m => (kit(m, 'drone') ? (m.drones ?? (ours(m) ? MOD.drone.launches : EWAR.foe.drones)) : 0);
 const flying = m => drones.find(d => d.by === m && d.alive);
 // sends one off in a direction. It climbs, and then circles there
 const launch = (m, way = m.ty) => {
@@ -148,17 +160,18 @@ const launch = (m, way = m.ty) => {
   }
   m.drones = left(m) - 1;
   const D = EWAR.drone,
-    b = body(),
+    foe = !ours(m),
+    b = body(foe),
     p = m.p.clone().setY(m.p.y + 12 * m.K.sc);
   scene.add(b.g);
   drones.push({
     drone: true,
     // it is one of ours, so that shots know
-    ally: 9,
+    ally: foe ? 0 : 9,
     by: m,
     ...b,
     p,
-    hs: [{ sec: 'CT', w: p, r: D.r }],
+    hs: [{ sec: 'CT', w: p, r: foe ? EWAR.foe.r : D.r }],
     K: { name: 'Drone', sc: 0.6, t: 1 },
     hp: { CT: D.hp },
     max: { CT: D.hp },
@@ -171,11 +184,16 @@ const launch = (m, way = m.ty) => {
     out: 0,
     yaw: way,
     ty: way,
-    l: MOD.drone.life + skill(m) * D.skill,
+    l: foe ? EWAR.foe.life : MOD.drone.life + skill(m) * D.skill,
     // which of the enemy have a go at it
     sport: new Map(),
   });
   snd.flare(m);
+  if (foe) {
+    note('Their drone is up. Shoot it down');
+    say('ctl', "There's a drone above ye. Shoot it doon.", 2, 'eye', 20, 8);
+    return true;
+  }
   note(
     mine ? `Drone away. ${m.drones ? `${m.drones} left` : 'That was the last'}` : `${m.pilot}: drone away`,
   );
@@ -186,7 +204,9 @@ const drop = (d, shot) => {
   scene.remove(d.g);
   d.g.traverse(o => o.geometry?.dispose());
   boom(d.p, shot ? 1.1 : 0.4);
-  if (S.mode === 'play') note(shot ? 'They shot the drone down' : 'The drone is spent');
+  if (S.mode !== 'play') return;
+  if (ours(d)) note(shot ? 'They shot the drone down' : 'The drone is spent');
+  else note(shot ? 'Their drone is down' : 'Their drone is spent');
 };
 const hitDrone = (d, n) => {
   if (!d.alive) return;
@@ -195,17 +215,36 @@ const hitDrone = (d, n) => {
 };
 // how far a drone sees: weather and dark count, and so do leaves
 const reach = () => EWAR.drone.see * (theirSight() / SIGHT.range);
-const overhead = m => drones.some(d => d.alive && clearTo(d, m, reach()));
-// the drone an enemy would rather shoot at, if any: each makes up its mind once
+const overhead = m => drones.some(d => d.alive && ours(d) && clearTo(d, m, reach()));
+// the drone somebody would rather shoot at, if any: each makes up its mind once
 const sport = m => {
-  if (ours(m) || m.boss) return null;
+  if (m.boss) return null;
+  // a swarm round your ears comes first, for those who can't bear it
+  if (hornets.length && (m.fussy ??= Math.random() < HORNET.sport)) {
+    const l = hornets.filter(h => h.alive && h.tgt === m && !(h.wait > 0) && h.p.distanceTo(m.p) < 90);
+    if (l.length) return l[(Math.random() * l.length) | 0];
+  }
   return (
     drones.find(d => {
-      if (!d.alive) return false;
+      if (!d.alive || ours(d) === ours(m)) return false;
       if (!d.sport.has(m)) d.sport.set(m, Math.random() < EWAR.drone.sport);
       return d.sport.get(m) && clearTo(m, d, EWAR.drone.shot);
     }) ?? null
   );
+};
+// one of theirs tells all of them where you are. From above, hiding is no use
+const spy = d => {
+  let who = null;
+  for (const m of mechs)
+    if (ours(m) && m.alive && !m.ship && clearTo(d, m, reach()))
+      if (!who || m.p.distanceTo(d.p) < who.p.distanceTo(d.p)) who = m;
+  d.sees = who;
+  if (!who) return;
+  for (const { ai } of foes())
+    if (ai && !ai.see && !ai.flee && !ai.prey) {
+      if (!(ai.mem > 0)) ai.foe = who;
+      ai.mem = Math.max(ai.mem || 0, EWAR.foe.tells);
+    }
 };
 const droneStep = dt => {
   const D = EWAR.drone;
@@ -215,6 +254,10 @@ const droneStep = dt => {
     if (!d.alive) {
       drones.splice(i, 1);
       continue;
+    }
+    if (!ours(d) && (d.spyT = (d.spyT ?? 0) - dt) <= 0) {
+      d.spyT = 0.5;
+      spy(d);
     }
     d.v = d.out < D.out ? D.fast : D.slow;
     d.out += d.v * dt;
@@ -234,12 +277,11 @@ const droneStep = dt => {
 const droneMap = (mc, X, Y, k) => {
   for (const d of drones) {
     if (!d.alive) continue;
-    mc.strokeStyle = '#4c7657';
+    mc.strokeStyle = mc.fillStyle = ours(d) ? '#4c7657' : '#cf4d76';
     mc.lineWidth = 3;
     mc.beginPath();
     mc.arc(X(d.p.x), Y(d.p.z), reach() * k, 0, 7);
     mc.stroke();
-    mc.fillStyle = '#4c7657';
     mc.beginPath();
     mc.arc(X(d.p.x), Y(d.p.z), 8, 0, 7);
     mc.fill();
@@ -252,8 +294,14 @@ const judge = (m, dt) => {
   m.ewT = 0.5;
   const E = EWAR.mate,
     l = foes(),
-    // jamming helps once somebody is looking. Until then it is better hidden
-    need = l.some(o => o.ai?.see && o.p.distanceTo(m.p) < EWAR.jam.range);
+    near = o => o.p.distanceTo(m.p) < EWAR.jam.range,
+    // jamming helps once somebody is looking. Until then it is better hidden. A scout only does it to get away, and one
+    // whose job it is jams whoever comes in reach
+    need = shy(m)
+      ? scouting(m)
+        ? l.some(o => o.ai?.see && o.ai.foe === m && near(o))
+        : l.some(o => o.track > 0 && !o.leave && near(o))
+      : l.some(o => o.ai?.see && near(o));
   if (strength(m) && need !== !!m.jamOn && (!need || m.heat < E.cool)) switchJam(m, need);
   if (!left(m) || flying(m)) return;
   // half of them or more are out of sight: have a look, roughly the right way. A scout doesn't wait
@@ -264,22 +312,71 @@ const judge = (m, dt) => {
   const o = hidden.reduce((a, q) => (q.p.distanceTo(m.p) < a.p.distanceTo(m.p) ? q : a));
   launch(m, Math.atan2(m.p.x - o.p.x, m.p.z - o.p.z) + (Math.random() - 0.5) * E.wild);
 };
+// one of theirs jams while you are near and it knows it, with a rest in between, and looks from above when nobody has
+// found you
+const plot = (m, dt) => {
+  if ((m.ewT = (m.ewT ?? 1) - dt) > 0) return;
+  m.ewT = 0.5;
+  const E = EWAR.foe,
+    l = foes();
+  if (strength(m)) {
+    m.jamT = (m.jamT ?? 0) - 0.5;
+    const near =
+      m.ai.mem > 0 &&
+      !m.ai.flee &&
+      mechs.some(o => ours(o) && o.alive && o.p.distanceTo(m.p) < EWAR.jam.range);
+    if (m.jamOn ? !near || m.jamT <= 0 : near && m.jamT <= 0) {
+      switchJam(m);
+      m.jamT = m.jamOn ? E.last : E.rest;
+    }
+  } else m.jamOn = false;
+  // a guard at its post doesn't give the camp away
+  if (!left(m) || flying(m) || m.ai.home || m.p.distanceTo(game.pos) > E.from) return;
+  m.lost = l.some(o => o.ai?.see) ? 0 : (m.lost || 0) + 0.5;
+  if (m.lost < E.blind) return;
+  m.lost = 0;
+  launch(m, Math.atan2(m.p.x - game.pos.x, m.p.z - game.pos.z) + (Math.random() - 0.5) * EWAR.mate.wild);
+};
 const ewarStep = dt => {
   for (const m of mechs) {
-    if (!m.alive || !m.K.mine) continue;
+    if (!m.alive || !(m.K.mine || m.K.camo)) continue;
     if (m.K.camo) hideStep(m, dt);
     if (m.ally) judge(m, dt);
+    else if (m !== game.me && m.ai) plot(m, dt);
     jamStep(m, dt);
+  }
+  hornetStep(dt);
+  const { me } = game,
+    was = me.lost;
+  me.lost = jammed(me);
+  if (me.lost && !was && !(game.time < (me.told ?? 0))) {
+    me.told = game.time + 20;
+    note('They are jamming you');
+    say('ctl', "They're jamming us, lad. Find that Frogmouth.", 2, 'jam', 40, 8);
   }
   droneStep(dt);
 };
 const clearEwar = () => {
   for (const d of drones) if (d.alive) scene.remove(d.g);
   drones.length = 0;
-  Object.assign(game.me, { drones: null, jamOn: false, shown: 0, hide: 0 });
+  clearHornets();
+  Object.assign(game.me, { drones: null, jamOn: false, shown: 0, hide: 0, lost: 0, told: 0 });
+  $('eye').hidden = true;
 };
 
 /* ---------- on the screen ---------- */
+// a mark over a drone of theirs, which is small and high up
+const at = V(0, 0, 0);
+const eyeHud = () => {
+  const d = drones.find(d => d.alive && !ours(d));
+  if (d) at.copy(d.p).project(cam);
+  const on = !!d && !(game.me.off > 0) && at.z < 1 && Math.abs(at.x) < 0.98 && Math.abs(at.y) < 0.98;
+  $('eye').hidden = !on;
+  if (!on) return;
+  $('eye').textContent = `${d.sees ? 'It sees you' : 'Drone'}, ${Math.round(d.p.distanceTo(game.pos))} m`;
+  $('eye').style.transform =
+    `translate(${(at.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - at.y * 0.5) * innerHeight}px) translate(-50%,14px)`;
+};
 // rows beside the weapons: an id, a name, the key, and whether this mech has it
 const rows = m =>
   [
@@ -290,7 +387,8 @@ const rows = m =>
 const ewarRows = () => {
   const l = rows(game.me);
   $('bE').hidden = !l.some(q => q[0] === 'jam');
-  $('bD').hidden = !l.some(q => q[0] === 'drone');
+  $('bD').hidden = !l.some(q => q[0] === 'drone') && !hives(game.me).length;
+  $('bD').textContent = hives(game.me).length ? 'Swarm' : 'Drone';
   return l
     .map(
       ([i, n, key]) =>
@@ -327,9 +425,10 @@ const ewarHud = () => {
   );
   $('w-drone')?.classList.toggle('off', !kit(m, 'drone'));
   $('bE').classList.toggle('on', !!m.jamOn);
-  $('bD').style.opacity = left(m) && !d ? 1 : 0.45;
+  $('bD').style.opacity =
+    (left(m) && !d) || hives(m).some(s => launches(m, s) > 0 && !(m.cd[s] > 0)) ? 1 : 0.45;
 };
-const sendDrone = () => launch(game.me, aim.y);
+const sendDrone = () => (hives(game.me).length ? letFly() : launch(game.me, aim.y));
 addEventListener('keydown', e => {
   if (S.mode !== 'play' || S.dead || game.paused || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'KeyJ') switchJam(game.me);
@@ -352,10 +451,12 @@ export {
   ewarHud,
   ewarRows,
   ewarStep,
+  eyeHud,
   faint,
   hitDrone,
   jammed,
   launch,
+  loud,
   misled,
   overhead,
   reveal,

@@ -21,7 +21,7 @@ Yours come in three classes. No two should win the same way.
 - **Bunyip** (90 t) wins by standing in the right place. It can't get out of trouble quickly.
 - **Saltie** (100 t) carries the most of everything and is the slowest.
 
-Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away and back off when crowded. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear.
+Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away and back off when crowded. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear. The Frogmouth hides, and helps the others to hurt you: find it first.
 
 ## The squad
 
@@ -31,7 +31,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - A squad should be as hard as playing alone, only bigger. Whoever you bring, the enemy matches.
 - Squadmates are useful, not brilliant. They aim like the enemy does.
 - What the squad is made of should matter: somebody close, somebody far, and nobody left behind.
-- Orders are few, one key each, and never needed: left alone, the squad stays with you. An attack ends with its target. A scout never starts a fight, and only one goes.
+- Orders are few, one key each, and never needed: left alone, the squad stays with you. An attack ends with its target. A scout never starts a fight, and the order sends only one.
+- What one pilot does is settled before the fight, as a job. A pilot sent to scout or jam is worth bringing without firing a shot.
 
 ## Missions
 
@@ -52,7 +53,9 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - Hiding is never perfect. An enemy close enough always sees you, and whoever you shoot at knows where you are.
 - A jammer takes at most half of the enemy's aim. Beyond that, a fight stops being dangerous.
 - The drone is for everybody: what it sees, the whole team sees. It is easy to shoot down, and while they shoot at it they don't shoot at you.
-- Only the Bandicoot carries any of it, or every heavy mech would.
+- On your side only the Bandicoot carries any of it, or every heavy mech would. On theirs, only the Frogmouth.
+- Whatever they do to you has an answer you can find: their jammer rests between spells and shows on your map while it runs, their drone can be shot down, and you are told when either starts.
+- A drone swarm is a weapon, so any mech with room for it may carry one. It does as much damage as a good volley, to somebody you can't hit yourself, and is gone after two uses.
 
 New Year's Eve in the harbour is for the joy of it. The fireworks light the fight, but never hurt, block or mislead anybody.
 

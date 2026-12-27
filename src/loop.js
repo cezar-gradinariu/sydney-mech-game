@@ -67,7 +67,8 @@ const aimDir = () => {
   // motion: their shots go on straying
   const m = game.me,
     z = mdev || S.mode !== 'play' ? 0 : clamp(cam.zoom - 1, 0, 1),
-    off = stray(m, Math.abs(m.v) / m.K.spd, m.air),
+    // more still with somebody jamming
+    off = stray(m, Math.abs(m.v) / m.K.spd, m.air) / (1 - (m.lost || 0)),
     a = z * AIM.sway * off,
     t = game.time,
     y = aim.y + a * (Math.sin(t * 2.3) * 0.6 + Math.sin(t * 5.1 + 1) * 0.4),
@@ -255,7 +256,7 @@ function step(dt) {
           cast(cam.position, tmp.normalize(), l - 3, true).t >= l - 3.1 &&
           veil(cam.position, b.hs[0].w, leafy(game.me)) < leafy(game.me);
       }
-      S.lock = clamp(S.lock + (S.los ? dt / lockTime(game.me) : -dt), 0, 1);
+      S.lock = clamp(S.lock + (S.los ? (dt * (1 - (game.me.lost || 0))) / lockTime(game.me) : -dt), 0, 1);
       if (o < 1 && S.lock >= 1) snd.lock();
     } else S.lock = Math.max(0, S.lock - dt * LOCK.fade);
     if (Math.abs(wrap(aim.y - game.me.ty)) < 0.4) {
@@ -266,7 +267,8 @@ function step(dt) {
       for (const sl of game.me.K.slots) {
         const w = game.me.sl[sl],
           D = WP[w];
-        if (w === 'none' || !trig[sl] || !can(game.me, w, sl)) continue;
+        // a swarm has a key of its own
+        if (w === 'none' || D.uses || !trig[sl] || !can(game.me, w, sl)) continue;
         if (D.ty === 'missile' && S.lock < 1) {
           wait = true;
           continue;

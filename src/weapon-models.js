@@ -157,6 +157,22 @@ const rackOn = (g, gun, a, b, bay) => {
     if (bay) G(tg(0.7, 0.5, 0.9), mats.mineG, 0, Yh / 2 - 0.3, 0.7, 'Seeker computer', [0, 2.1, 1.6]);
     return -2;
   }
+  if (w === 'hornet') {
+    // a flat box with six hatches on top
+    G(tg(2.6, 1.3, 3.2, 0.94, 0.94), a, 0, -0.2, 0, 'Drone box', [0, 0, 2.2]);
+    for (let i = 0; i < 6; i++) {
+      const x = ((i % 2) - 0.5) * 1.15,
+        z = (((i / 2) | 0) - 1) * 0.95;
+      G(tg(0.98, 0.14, 0.78, 0.9, 0.9), i % 2 ? b : f, x, 0.52, z, 'Hatches', [x * 0.8, 2.6, z * 0.5]);
+      G(tg(0.3, 0.1, 0.3), pk, x, 0.63, z, 'Hatches', [x * 0.8, 2.6, z * 0.5]);
+      if (bay) {
+        G(tg(0.4, 0.25, 0.7, 0.6, 0.6), mats.mineD, x, 0.2, z, 'Drones', [x * 0.5, 1.3, z * 0.3]);
+        G(tg(0.8, 0.04, 0.12), pk, x, 0.36, z, 'Drones', [x * 0.5, 1.3, z * 0.3]);
+      }
+    }
+    if (bay) G(tg(0.2, 0.2, 2.6), mats.mineL, 0, -0.1, 0, 'Charging rail', [0, 0, 0]);
+    return -0.6;
+  }
   G(new T.CylinderGeometry(0.75, 0.95, 0.7, 10), f, 0, -0.65, 0.3, 'Turret ring', [0, -1.2, 0]);
   const q = new T.Group();
   q.scale.setScalar(0.82);

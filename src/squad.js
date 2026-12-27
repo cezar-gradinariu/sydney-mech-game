@@ -1,6 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
 import { $, cap, clamp, tmp } from './core.js';
-import { CREW, EWAR, KIND, ROLE, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, JOB, KIND, ROLE, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -11,9 +11,9 @@ import { copy, fitRole, paste } from './layouts.js';
 import { place, wakeUp } from './waves.js';
 import { mission } from './missions.js';
 import { say } from './radio.js';
-import { paintOrders, setOrder } from './orders.js';
+import { jams, paintOrders, scouting, setOrder } from './orders.js';
 
-// how many come along, and what each of the four pilots drives: mech, and layout. A layout is a number in ROLE, `std`
+// how many come along, and what each of the four pilots drives: mech, layout, and their job, `j`, a name in JOB. A layout is a number in ROLE, `std`
 // for the standard fit, or `own` for the one you made in the bay
 const SQ = { n: 0, list: SQUAD.ideas[0].mates.map(([k, f]) => ({ k, f })) };
 try {
@@ -21,7 +21,8 @@ try {
   if (d) {
     if (Number.isInteger(d.n)) SQ.n = clamp(d.n, 0, SQUAD.most);
     SQ.list.forEach((q, i) => {
-      const { k, f } = d.list?.[i] || {};
+      const { k, f, j } = d.list?.[i] || {};
+      if (j in JOB) q.j = j;
       if (KIND[k]?.mine) q.k = k;
       if (ROLE[f] || f === 'std' || f === 'own') q.f = f;
     });
@@ -61,10 +62,17 @@ const manner = (sl, K) => {
     role: range < SQUAD.manner[0] ? 'brawl' : range > SQUAD.manner[1] ? 'standoff' : 'skirmish',
   };
 };
+// what they do with it: their job comes before what their weapons are good for
+const jobbed = ({ range, role }, j) => ({ range: range * (JOB[j]?.range ?? 1), role: JOB[j]?.role ?? role });
+// the job a pilot can do with what is fitted: nobody jams without a jammer
+const jammer = k => Object.values(HG.mod[k]).some(q => q.jammer || q.hush);
+const jobOf = (j, k) => (!(j in JOB) || (j === 'jam' && !jammer(k)) ? 'own' : j);
 const speed = k => Math.round(KIND[k].spd * quick(k) * lively(k).spd * 3.6);
 const about = q =>
   fitted(q, k => ({
-    ...manner(HG.lo[k], KIND[k]),
+    ...jobbed(manner(HG.lo[k], KIND[k]), jobOf(q.j, k)),
+    job: jobOf(q.j, k),
+    jammer: jammer(k),
     speed: speed(k),
     arms: KIND[k].slots.map(s => HG.lo[k][s]).filter(w => w !== 'none'),
   }));
@@ -98,7 +106,8 @@ const build = (q, i) =>
       skills: q.skills,
       bonus: quick(k),
       act: lively(k),
-      fit: { n: '', ...manner(m.sl, m.K) },
+      job: jobOf(q.j, k),
+      fit: { n: '', ...jobbed(manner(m.sl, m.K), jobOf(q.j, k)) },
     });
     getUsedTo(m, q.knows);
     mechs.push(m);
@@ -184,11 +193,11 @@ const squadHud = slow => {
       tag.textContent = name;
       $('mates').append(row);
       $('tags').append(tag);
-      bars.push({ m, row, tag });
+      bars.push({ m, name, row, tag });
     }
     paintOrders();
   }
-  for (const { m, row, tag } of bars) {
+  for (const { m, name, row, tag } of bars) {
     tmp.copy(m.p);
     tmp.y += 17 * m.K.sc;
     tmp.project(cam);
@@ -197,6 +206,7 @@ const squadHud = slow => {
     if (on)
       tag.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-100%)`;
     if (!slow) continue;
+    tag.textContent = name + (m.jamOn ? ', jamming' : m.job === 'scout' && scouting(m) ? ', scouting' : '');
     // what's left of the core, or of everything if that is less
     const all =
         Object.values(m.hp).reduce((a, b) => a + b, 0) / Object.values(m.max).reduce((a, b) => a + b, 0),
@@ -222,6 +232,14 @@ const squadTally = () => {
 };
 
 /* ---------- the squad screen ---------- */
+// the jobs to pick from
+const jobList = (j, can) =>
+  Object.entries(JOB)
+    .map(
+      ([k, J]) =>
+        `<option value="${k}"${k === j ? ' selected' : ''}${k === 'jam' && !can ? ' disabled' : ''}>${J.n}${k === 'jam' && !can ? ' (no jammer)' : ''}</option>`,
+    )
+    .join('');
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   DOES = { brawl: 'goes in close', skirmish: 'circles', standoff: 'keeps its distance' };
 $('sqr').innerHTML = SQUAD.pilots
@@ -230,6 +248,7 @@ $('sqr').innerHTML = SQUAD.pilots
       <svg aria-hidden="true"></svg><b>${p}</b>
       <select data-of="k" aria-label="${p}’s mech">${MINE.map(k => `<option value="${k}">${KIND[k].name}, ${KIND[k].t} t</option>`).join('')}</select>
       <select data-of="f" aria-label="${p}’s layout">${ROLE.map((r, n) => `<option value="${n}">${r.n}</option>`).join('')}<option value="std">Standard fit</option><option value="own">Your fit from the bay</option></select>
+      <select data-of="j" aria-label="${p}’s job">${jobList('own', true)}</select>
       <small></small>
     </div>`,
   )
@@ -253,7 +272,7 @@ const advice = () => {
       speed: HG.eng[HG.kind] === 'none' ? 0 : speed(HG.kind),
     },
     team = chosen().map((q, i) => ({ ...about(q), ...q, name: SQUAD.pilots[i] })),
-    has = r => [me, ...team].some(q => q.role === r),
+    has = r => [me, ...team].some(q => q.role === r && !JOB[q.job]?.keeps),
     slow = team.filter(q => q.speed < me.speed * 0.6).sort((a, b) => a.speed - b.speed)[0],
     say = [];
   if (!team.length) return 'Alone, you meet the usual waves.';
@@ -296,7 +315,9 @@ const paintSquad = () => {
     e.querySelector('svg').innerHTML = `<use href="#i-${q.k}"/>`;
     e.querySelector('[data-of=k]').value = q.k;
     e.querySelector('[data-of=f]').value = q.f;
-    e.querySelector('small').textContent = `${cap(tally(a.arms))}. ${a.speed} km/h, ${DOES[a.role]}.`;
+    e.querySelector('[data-of=j]').innerHTML = jobList(a.job, a.jammer);
+    e.querySelector('small').textContent =
+      `${cap(tally(a.arms))}. ${a.speed} km/h, ${a.job === 'own' ? DOES[a.role] : JOB[a.job].does}.`;
   }
   $('sqa').textContent = advice();
   const [k, words] = threat();
@@ -319,8 +340,9 @@ for (const b of $('sqn').children)
   };
 for (const e of $('sqr').querySelectorAll('select'))
   e.onchange = () => {
-    const v = e.value;
-    SQ.list[e.closest('.mate').dataset.i][e.dataset.of] = ROLE[v] ? +v : v;
+    const v = e.value,
+      { of } = e.dataset;
+    SQ.list[e.closest('.mate').dataset.i][of] = of === 'f' && ROLE[v] ? +v : v;
     change();
   };
 // goes round the ideas. Those who do what you don't come first, so a small squad gets them
@@ -355,10 +377,12 @@ export {
   deploy,
   fitted,
   getUsedTo,
+  jobList,
   lineUp,
   mates,
   muster,
   paintSquad,
+  about as sizeUp,
   squadHud,
   squadLoss,
   squadTally,

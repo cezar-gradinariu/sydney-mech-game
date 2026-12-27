@@ -1,8 +1,9 @@
 // The map in the corner: square, north up, with you in the middle and a compass round the edge.
 import { $, clamp, lerp } from './core.js';
 import { TINT } from './ink.js';
-import { RADAR } from './balance.js';
+import { EWAR, RADAR } from './balance.js';
 import { droneMap } from './ewar.js';
+import { hornetMap } from './hornets.js';
 import { evacMap } from './evac.js';
 import { S, aim, game } from './state.js';
 import { MAP } from './maps.js';
@@ -261,6 +262,7 @@ const paintMap = (seen, lost) => {
   mineMap(mc, at, to);
   mission().map?.(mc, at, to, cx, cy);
   droneMap(mc, at, to, Z);
+  hornetMap(mc, at, to);
   evacMap(mc, cx, cy);
   if (lost && hint.t > 0) {
     mc.beginPath();
@@ -282,13 +284,35 @@ const paintMap = (seen, lost) => {
       if (m.alive && m.ai.stand) ring(cx(m.ai.stand[0]), cy(m.ai.stand[1]), size * 0.75);
   compass(way, unit);
   const put = (m, colour) => mark(m, colour, size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
+  // jammed: specks all over it, and nobody is quite where it says
+  const fuzzy = game.me.lost > 0,
+    off = (m, k) =>
+      fuzzy ? Math.sin(game.time * 1.3 * k + m.p.y + (m.root?.id ?? 0) * k) * EWAR.foe.static : 0;
+  if (fuzzy)
+    for (let i = 0; i < 130; i++) {
+      mc.fillStyle = ['#18181840', '#f5f5f480', '#cf4d7660'][i % 3];
+      const w = 8 + Math.random() * 46;
+      mc.fillRect(
+        BAND + Math.random() * (SIZE - BAND * 2 - w),
+        BAND + Math.random() * (SIZE - BAND * 2 - 4),
+        w,
+        4,
+      );
+    }
   // paler once out of sight, until the track is lost
   for (const m of seen)
-    mark(m, m.seen ? '#cf4d76' : '#e59ab3', size * (m.boss ? 1.9 : 1), (m.p.x - px) * Z, (m.p.z - pz) * Z);
+    mark(
+      m,
+      m.seen ? '#cf4d76' : '#e59ab3',
+      size * (m.boss ? 1.9 : 1),
+      (m.p.x + off(m, 1) - px) * Z,
+      (m.p.z + off(m, 1.4) - pz) * Z,
+    );
   for (const { m } of mates) if (m.alive) put(m, '#4c7657');
   mark(game.me, '#181818', size * 1.15, 0, 0);
   const deg = Math.round(((((way * 180) / Math.PI) % 360) + 360) % 360) % 360,
-    words = `${NAMES[Math.round(deg / 45) % 8]} ${deg}°`;
+    words = `${NAMES[Math.round(deg / 45) % 8]} ${deg}°${fuzzy ? ', jammed' : ''}`;
+  $('hdg').classList.toggle('jam', fuzzy);
   if ($('hdg').textContent !== words) $('hdg').textContent = words;
 };
 

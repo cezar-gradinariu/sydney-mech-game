@@ -1,12 +1,13 @@
 // What you tell your squad to do: keys 1 to 6, or the buttons under their names.
 import { $ } from './core.js';
-import { CREW, ORDER, SCOUT } from './balance.js';
-import { S, aim, game, mechs, note } from './state.js';
+import { CREW, JOB, KEEP, ORDER, SCOUT } from './balance.js';
+import { S, aim, foes, game, mechs, note } from './state.js';
 import { MAP } from './maps.js';
 import { clearTo, known } from './contacts.js';
 import { sightOf } from './enemies.js';
 import { mission } from './missions.js';
 import { kit } from './kit.js';
+import { faint, jamming } from './ewar.js';
 import { say } from './radio.js';
 import { snd } from './sound.js';
 
@@ -14,12 +15,27 @@ const NAMES = Object.keys(ORDER);
 const REST = { ...ORDER.with, leash: SCOUT.rest };
 const team = () => mechs.filter(m => m.ally && m.alive);
 // what one of them is doing about it: some take a moment to come round to an order
+const GUARD = { ...ORDER.with, ...JOB.guard, near: true },
+  PUSH = { ...ORDER.with, leash: JOB.push.leash },
+  JAM = { ...REST, jam: true };
 const order = m => {
-  const o = ORDER[(m?.ai?.slow > game.time && m.ai.old) || S.order.what];
+  const what = (m?.ai?.slow > game.time && m.ai.old) || S.order.what,
+    o = ORDER[what];
+  // the job they were given before the fight
+  if (m?.job && JOB[m.job].keeps && KEEP.includes(what)) {
+    if (m.job === 'scout') return ORDER.scout;
+    // without a jammer they are one more gun
+    if (jamming(m) > 0) return JAM;
+  }
+  if (what === 'with' && m?.job === 'guard') return GUARD;
+  if (what === 'with' && m?.job === 'push') return PUSH;
   // only one goes scouting
   return o.scout && m && m !== S.order.who ? REST : o;
 };
-const scouting = m => !!m.ally && m === S.order.who && !!order(m).scout;
+const scouting = m => !!m.ally && !!order(m).scout;
+const jams = m => !!m.ally && !!order(m).jam;
+// both do more good unseen than shooting
+const shy = m => m.job in JOB && !!JOB[m.job].keeps && (scouting(m) || jams(m));
 // on a quiet mission they stay close, until you point at somebody
 const hushed = m => !!m.ally && !order(m).target && !!mission().quiet?.();
 // whoever is hardest to see, sees furthest and is quickest
@@ -37,6 +53,7 @@ const best = l =>
         m.hp.CT / m.max.CT;
     return !a || k > a[0] ? [k, m] : a;
   }, null)?.[1];
+const within = (x, z) => Math.hypot(x + 50, z - 100) < MAP.edge - 40;
 // where the scout should be: towards what the mission wants, or the way you were looking
 const ahead = () => {
   const { x, z } = game.pos,
@@ -46,19 +63,66 @@ const ahead = () => {
   for (let d = to ? Math.min(gap, SCOUT.ahead) : SCOUT.ahead; ; d -= 40) {
     const X = x + Math.sin(a) * d,
       Z = z + Math.cos(a) * d;
-    if (d < 60 || Math.hypot(X + 50, Z - 100) < MAP.edge - 40) return [X, Z];
+    if (d < 60 || within(X, Z)) return [X, Z];
   }
 };
-// what the scout can see, looking all round
+// how far a scout's eyes reach
+const eyes = m => sightOf(m) * SCOUT.eyes;
+const WINDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+// what a scout can see, looking all round
 const scoutSees = m => {
-  const { who } = S.order;
-  if (!who?.alive || !scouting(who) || !clearTo(who, m, sightOf(who) * SCOUT.eyes)) return false;
-  if (!S.order.told.has(m)) {
-    S.order.told.add(m);
-    if (!m.K.fixed && !(m.track > 0))
-      note(`${who.pilot}: ${m.K.name}, ${Math.round(m.p.distanceTo(game.pos) / 10) * 10} m from you`);
+  const who = team().find(o => scouting(o) && clearTo(o, m, eyes(o) * faint(m)));
+  if (!who) return false;
+  if (!m.K.fixed && !(m.track > 0) && !(game.time < m.called)) {
+    const { x, z } = game.pos,
+      way = WINDS[Math.round(Math.atan2(m.p.x - x, z - m.p.z) / (Math.PI / 4) + 8) % 8];
+    note(`${who.pilot}: ${m.K.name}, ${Math.round(m.p.distanceTo(game.pos) / 10) * 10} m ${way} of you`);
   }
+  // naming somebody again is only news once they have been out of sight for a while
+  m.called = game.time + JOB.scout.calls;
   return true;
+};
+// the enemy one of these pilots goes by: the nearest to you that you know of
+const mark = () =>
+  foes()
+    .filter(o => o.track > 0 && !o.leave && !o.ai?.flee && !o.K.fixed)
+    .reduce((a, o) => (!a || o.p.distanceTo(game.pos) < a.p.distanceTo(game.pos) ? o : a), null);
+// how near one of these lets the enemy come
+const berth = m =>
+  shy(m)
+    ? m.job === 'scout'
+      ? Math.min(JOB.scout.shy, eyes(m) * 0.65)
+      : JOB.jam.shy
+    : scouting(m)
+      ? SCOUT.keep
+      : 0;
+// where they want to be: a scout as far from the enemy as it can still see them, a jammer near enough to be heard and
+// out of your line of fire. null if there is nowhere better than beside you
+const station = m => {
+  const scout = scouting(m),
+    o = mark(),
+    side = m.ally % 2 ? 1 : -1;
+  if (o) {
+    const r = scout ? Math.min(JOB.scout.shadow, eyes(m) * 0.88) : JOB.jam.station,
+      // a scout keeps to the side it is on. A jammer stands on yours
+      a = scout
+        ? Math.atan2(m.p.x - o.p.x, m.p.z - o.p.z)
+        : Math.atan2(game.pos.x - o.p.x, game.pos.z - o.p.z) + side * 0.5,
+      x = o.p.x + Math.sin(a) * r,
+      z = o.p.z + Math.cos(a) * r;
+    return within(x, z) ? [x, z] : null;
+  }
+  if (!scout) return null;
+  // nobody yet: ahead of you, from side to side
+  if (Math.abs(game.me.v) > 3) S.order.way = game.me.yaw + Math.PI;
+  const [x, z] = ahead(),
+    [wide, fast] = JOB.scout.sweep,
+    // several scouts share the ground between them
+    a = Math.sin(game.time * fast + m.ally * 1.6) * wide + Math.atan2(x - game.pos.x, z - game.pos.z),
+    r = Math.hypot(x - game.pos.x, z - game.pos.z),
+    X = game.pos.x + Math.sin(a) * r,
+    Z = game.pos.z + Math.cos(a) * r;
+  return within(X, Z) ? [X, Z] : [x, z];
 };
 const paint = () => {
   const some = mechs.some(m => m.ally);
@@ -68,8 +132,8 @@ const paint = () => {
 };
 const set = what => {
   const was = S.order.what;
-  S.order = { what, tgt: null, who: null, way: aim.y + Math.PI, told: new Set() };
-  if (ORDER[what].scout) S.order.who = best(team());
+  S.order = { what, tgt: null, who: null, way: aim.y + Math.PI };
+  if (ORDER[what].scout) S.order.who = team().find(m => m.job === 'scout') ?? best(team());
   for (const m of team())
     if (m.ai) {
       // where each of them stands now, for holding, and a fresh look at where to go
@@ -147,4 +211,18 @@ addEventListener('keydown', e => {
   if (k) give(k);
 });
 
-export { ahead, give, hushed, order, scoutSees, scouting, orderStep, paint as paintOrders, set as setOrder };
+export {
+  ahead,
+  berth,
+  give,
+  hushed,
+  order,
+  scoutSees,
+  scouting,
+  shy,
+  station,
+  jams,
+  orderStep,
+  paint as paintOrders,
+  set as setOrder,
+};
