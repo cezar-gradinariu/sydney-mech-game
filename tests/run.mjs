@@ -78,6 +78,7 @@ const open = async (options = {}) => {
   const page = await context.newPage();
   // a picture or a page can take two minutes where there is no graphics card, with other parts running beside it
   page.setDefaultTimeout(180000);
+  page.setDefaultNavigationTimeout(360000);
   const errors = [];
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
   // stop the live loop: the tests step the game by hand
@@ -6556,6 +6557,8 @@ const ewar = async () => {
     const g = __g;
     g.send('goanna', g.me.p.x + 60, g.me.p.z - 260);
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    // a lucky shot would take it out of the picture
+    g.ewar.drones[0].hp.CT = 1e6;
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' }));
     g.aim.p = 0.45;
     for (let i = 0; i < 45; i++) g.step(1 / 30);
@@ -6728,8 +6731,9 @@ const parts = {
   levels,
   jobsCity: jobs('sydney'),
   jobsBush: jobs('outback'),
-  jobsFront,
+  // the three long ones go to different machines on GitHub
   jobsReef: jobs('reef'),
+  jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
   wilds,
