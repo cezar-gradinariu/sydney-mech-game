@@ -61,7 +61,7 @@ New Year's Eve in the harbour is for the joy of it. The fireworks light the figh
 
 What to do is always on the screen: what you must, what you may, and how each is going. A named enemy is only listed once you have met them.
 
-Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
+Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast, broken concrete in the Rust yards. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 

@@ -6,7 +6,7 @@ import { S, game, mechs, note, ours, title } from './state.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
 import { mesh } from './geometry.js';
-import { near, terrain } from './collision.js';
+import { cast, near, terrain } from './collision.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot, sparks } from './effects.js';
 import { GIANT, hot, poseGiant } from './giants.js';
 import { free } from './mechs.js';
@@ -229,6 +229,32 @@ const stamp = (m, dt) => {
   }
   game.shake = Math.max(game.shake, clamp(1.3 - m.p.distanceTo(game.pos) / 120, 0, 1));
 };
+// what it can't knock down it goes round: along it, until the way to you is clear, and the other way if that leads
+// nowhere. The way to walk
+const skirt = (m, want, d, dt) => {
+  const A = m.ai;
+  if (!A.skirt) return want;
+  const Q = A.skirt;
+  if ((Q.t -= dt) <= 0) {
+    Q.t = 0.5;
+    const dir = V(-Math.sin(want), 0, -Math.cos(want)),
+      open = [-14, 14].every(o =>
+        [6, 26].every(
+          h => !cast(V(m.p.x - dir.z * o, m.p.y + h, m.p.z + dir.x * o), dir, Math.min(d, 90)).hit?.s,
+        ),
+      );
+    Q.open = open ? Q.open + 1 : 0;
+    // stuck in a corner
+    Q.still = Math.hypot(m.p.x - Q.x, m.p.z - Q.z) < 1.5 ? Q.still + 1 : 0;
+    Object.assign(Q, { x: m.p.x, z: m.p.z });
+    if (Q.still > 14) Object.assign(Q, { side: -Q.side, still: 0 });
+    if (Q.open > 2) {
+      A.skirt = null;
+      return want;
+    }
+  }
+  return want + Q.side * 1.75;
+};
 const walkDevil = (m, dt) => {
   const K = m.boss,
     A = m.ai,
@@ -239,13 +265,17 @@ const walkDevil = (m, dt) => {
     want = Math.atan2(-dx, -dz),
     armed = Object.keys(K.guns).some(s => m.hp[s] > 0),
     legs = m.legs.filter(l => m.hp[l.key] > 0).length,
-    rel = wrap(want - m.yaw);
+    rel = wrap(skirt(m, want, d, dt) - m.yaw);
   // each leg it loses slows it down. With no guns left it comes for you
   m.bonus = (legs / 6) * (armed ? 1 : 1.5);
   if (!m.down) {
     const keep = armed && A.see ? K.range : 0,
       go = m.stamp != null || d < keep || d < 20 ? 0 : 1;
     const r = move(m, Math.abs(rel) < 0.9 ? go : go * 0.3, clamp(-rel * 2, -1, 1) * (legs / 6), false, dt);
+    // held up for a second by something that stays up
+    A.held = r.hit && Math.abs(m.v) < 3 && go ? (A.held || 0) + dt : 0;
+    if (A.held > 1 && !A.skirt)
+      A.skirt = { side: Math.random() < 0.5 ? 1 : -1, t: 0.5, open: 0, still: 0, x: m.p.x, z: m.p.z };
     if (r.hit)
       for (const s of [...near(m.p.x, m.p.z)])
         if (!s.dead && Math.hypot(s.x - m.p.x, s.z - m.p.z) < Math.hypot(s.w, s.d) + 14)

@@ -231,3 +231,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: the pictures of the squad are drawn once, not live.** Five mechs in five moving windows would cost five times the drawing. They are built, beaten up, drawn with the same ink on a sheet of their own, and taken apart. All stand at nearly the same distance, so a Saltie looks bigger than a Quokka.
 
 **2026-12-27: Sunny only suggests what is worth its price and its risk.** Each point of skill counts by what the pilot is there to do, less the chance of being sick or remembering nothing, and less what it cost. So some pilots get no suggestion, and nothing is given until you say so.
+
+**2026-12-27: Tall timber lost most of its height.** The river cuts through the middle, so with tall hills everything near it was the bottom of a valley, and that is where you start. The hills are about a third as high now, and the start is raised to their usual height.
+
+**2026-12-27: nothing in the Rust yards falls down.** The halls are walls, roofs and lintels that shots stop at, open at both ends and in the middle of each side so that nobody gets shut in. Breaking them would need a hundred kinds of wreckage. Because the Thorny Devil can't break them either, it learnt to walk round what holds it up.
+
+**2026-12-27: the half-built mechs are the game's own.** Each is built by the same code as a mech that fights, with parts left off, then rusted and joined to its neighbours in one shape. So new mechs turn up there by adding a name, and some four hundred of them are cheap to draw. None of them has pink on it, because pink means somebody who shoots at you.

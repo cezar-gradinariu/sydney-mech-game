@@ -9,6 +9,7 @@ import { S, aim, game } from './state.js';
 import { MAP } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
+import { yardMap } from './yards.js';
 import { roads } from './roads.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
@@ -21,7 +22,7 @@ import { mates } from './squad.js';
 // a square round the whole playing area. The harbour is drawn from its outlines, the wild places dot by dot
 const HALF = MAP.edge * 1.2,
   MID = [-50, 100],
-  N = MAP.city ? 1600 : 640,
+  N = MAP.city ? 1600 : MAP.id === 'yards' ? 1000 : 640,
   // dots to the metre
   K = N / (HALF * 2),
   X = x => (x - MID[0] + HALF) * K,
@@ -115,6 +116,11 @@ land.width = land.height = N;
 
 {
   const c = land.getContext('2d');
+  // halls, railway and concrete in the works
+  for (const [x, z, w, d, colour] of yardMap()) {
+    c.fillStyle = colour;
+    c.fillRect(X(x - w / 2), Y(z - d / 2), Math.max(1, w * K), Math.max(1, d * K));
+  }
   c.strokeStyle = MAP.city ? pale(TINT.road, 0.45) : pale(TINT.road, 0.1);
   c.lineWidth = 9 * K;
   c.lineJoin = c.lineCap = 'round';
