@@ -3,7 +3,7 @@ import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
 import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, SEC, TURRET, WP } from './balance.js';
-import { C, hiding, ink, scene } from './ink.js';
+import { C, ink, own, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
@@ -48,7 +48,7 @@ const ownPaint = m => {
   m.uHide = { value: 0 };
   m.root.traverse(o => {
     if (!o.isMesh) return;
-    if (!had.has(o.material)) had.set(o.material, hiding(o.material, m.uHide));
+    if (!had.has(o.material)) had.set(o.material, own(o.material, { uHide: m.uHide }));
     o.material = had.get(o.material);
   });
 };

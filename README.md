@@ -59,7 +59,9 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The campaign's voices | `src/voices.js`, recorded with `tools/voice/cast.py` |
 | The campaign's story: people, missions, talk, endings                    | `src/tide.js`, told in one go in `docs/story.md`                                                     |
 | Enemy pilots with a name: talking, breaking off, being let go            | `RIVAL` in `src/balance.js`, `src/rivals.js`; who they are is in `src/tide.js`                       |
-| The campaign's pilots: skills, experience, wounds, the academy, recruits             | `CREW` in `src/balance.js`, `src/crew.js`                                                            |
+| The campaign's pilots: skills, experience, wounds, the academy, recruits             | `CREW` and `TRADE` in `src/balance.js`, `src/crew.js`                                                |
+| Who helped to destroy an enemy                                           | `HELP` in `src/balance.js`, `src/assists.js`                                                         |
+| The squad side by side after a fight, and its pictures                   | `src/report.js`, `src/pictures.js`                                                                   |
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
 | The campaign's odd jobs | `JOBS` in `src/tide.js`, `board` in `COMPANY` in `src/balance.js` |
@@ -70,6 +72,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Hiding, ambushes, jamming on both sides, and scanning drones | `EWAR` and `MOD` in `src/balance.js`, `src/ewar.js` |
 | Drone swarms | `HORNET` and `WP.hornet` in `src/balance.js`, `src/hornets.js` |
 | What a pilot does in a fight: scout, jam, guard and so on | `JOB` in `src/balance.js`, `src/orders.js`, `src/enemies.js` |
+| Lists whose lines have a card beside them | `src/picker.js` |
 | Guns that jam | `JAM` in `src/balance.js`, `src/weapons.js` |
 | Silt and foam on the water | `SILT` in `src/balance.js`, `src/silt.js`, painted by the sea in `src/ink.js` |
 | Rare guns, and what pilots take | `RARE` and `STIM` in `src/balance.js`, sold in `src/deals.js` |

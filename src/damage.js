@@ -15,6 +15,7 @@ import { lines, mission } from './missions.js';
 import { level } from './level.js';
 import { ambush, drones, hitDrone } from './ewar.js';
 import { hitHornet, hornets } from './hornets.js';
+import { thank } from './assists.js';
 
 /* ---------- damage ---------- */
 const DOLL = {
@@ -99,6 +100,7 @@ const skulls = () => {
 const score = (by, m, head) => {
   // what is left of it, for whoever comes to pick it over. `head`: finished by a shot to the head
   S.wrecks.push({ kind: m.kind, sl: { ...m.sl }, hp: { ...m.hp }, cm: m.cm, mod: m.mod, head });
+  thank(m, by);
   if (by?.ally) {
     G1.squad++;
     by.kills++;
@@ -126,10 +128,16 @@ const cripple = (m, hp) => {
 };
 // `by` is who did it, if anybody, and `head` says the shot hit the cockpit
 const hurt = (m, sec, d, by, head) => {
-  const L = level();
+  const L = level(),
+    was = armour(m);
   // how hard the game is: their shots do more or less, and so do yours
   wound(m, sec, ours(m) ? (by && !ours(by) ? d * L.dmg : d) : d / L.armour, by, head);
+  // for the report: only what there was to lose
+  const lost = was - armour(m);
+  if (ours(m)) m.took = (m.took || 0) + lost;
+  else if (by && ours(by)) by.did = (by.did || 0) + lost;
 };
+const armour = m => Object.values(m.hp).reduce((a, n) => a + Math.max(0, n), 0);
 const wound = (m, sec, d, by, head) => {
   if (!m.alive) return;
   if (m.hornet) return hitHornet(m, d);

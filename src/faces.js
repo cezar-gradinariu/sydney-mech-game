@@ -87,4 +87,11 @@ ${line('M32 28L30.500 34L33 34.500', 1.5)}${look.beard === 'full' ? '' : line('M
 ${front}${COLLAR[look.collar] || ''}${['beard', 'glasses', 'mark', 'hat'].map(k => EXTRA[k][look[k]] || '').join('')}</svg>`;
 };
 
-export { face };
+// you, who nobody has ever drawn: a helmet with the visor down
+const helmet = () => `<svg class="face" viewBox="0 0 64 72" role="img" aria-label="You">
+${blot('M4 72Q6 54 24 50L32 54L40 50Q58 54 60 72Z', '#4c7657', 'opacity=".55"')}${line('M4 72Q6 54 24 50M40 50Q58 54 60 72', 2.4)}
+${blot('M15 30Q13 7 32 6Q51 7 49 30L47 43Q44 51 32 52Q20 51 17 43Z', '#4c7657')}${blot('M38 7Q51 11 48 32L45 45Q42 50 36 51Q45 34 38 7Z', INK, 'opacity=".25"')}${line('M15 30Q13 7 32 6Q51 7 49 30L47 43Q44 51 32 52Q20 51 17 43Z')}
+${blot('M19 25Q32 19 45 25L44 36Q32 41 20 36Z')}${line('M24 27Q28 25 33 25', 2, 'style="stroke:#f5f5f4"')}
+${line('M27 45h10M29 48h6', 1.6)}${line('M32 6V17', 1.6)}</svg>`;
+
+export { face, helmet };

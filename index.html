@@ -58,6 +58,12 @@
         ><button class="ln" id="sqb">Back</button>
       </div>
     </div>
+    <dialog id="aar" aria-labelledby="aarh">
+      <h2 id="aarh" tabindex="-1">After the fight</h2>
+      <p id="aarp"></p>
+      <div id="aarb"></div>
+      <button class="go" id="aarx">Go on</button>
+    </dialog>
     <section id="base" aria-label="Campaign" hidden>
       <header id="bhead">
         <h2 id="bname"></h2>
@@ -345,6 +351,7 @@
       <p id="cost"></p>
       <button class="go" id="tobase" hidden>Back to base</button
       ><button class="go" id="again">Fight again</button
+      ><button class="go alt" id="squadrep">Squad report</button
       ><button id="chg" class="ln" style="align-self: flex-start">Change mech or weapons</button>
       <p id="cred2" style="order: 9; font-size: 13px; color: var(--grey); margin: 14px 0 0">
         Voices: VITS model, VCTK Corpus, University of Edinburgh (CC BY 4.0)
@@ -496,5 +503,7 @@
       );
     </script>
     <script type="module" src="./src/main.js"></script>
+    <ul id="pick" role="listbox" tabindex="-1" hidden></ul>
+    <div id="jtip" role="tooltip" hidden></div>
   </body>
 </html>

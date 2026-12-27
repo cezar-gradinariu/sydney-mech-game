@@ -2162,6 +2162,178 @@ h2 {
   box-shadow: 0 4px 16px #18181866;
   line-height: 1.3;
 }
+/* what a pilot's job means, over the list it is picked from */
+#jtip {
+  position: fixed;
+  z-index: 30;
+  width: min(340px, calc(100vw - 12px));
+  padding: 9px 14px 11px;
+  pointer-events: none;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 14px 10px 16px 9px;
+  box-shadow: 0 4px 16px #18181844;
+  font-size: 15px;
+  line-height: 1.35;
+}
+#jtip[hidden] {
+  display: none;
+}
+#jtip > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  font-size: 19px;
+}
+#jtip .mi {
+  width: 28px;
+  height: 32px;
+  fill: var(--green);
+}
+#jtip p {
+  margin: 3px 0;
+}
+#jtip em {
+  font-style: normal;
+  color: var(--green);
+}
+#jtip .warn {
+  color: var(--pink);
+}
+#jtip .free {
+  color: var(--green);
+}
+/* a mech's layout: its outline, with the guns where they are, and everything in it by name */
+.plan {
+  display: flex;
+  gap: 14px;
+  margin: 6px 0;
+}
+.plan > svg {
+  flex: none;
+  width: 124px;
+  height: 140px;
+}
+.plan > svg > path {
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  fill: #a9c4b0;
+}
+.plan > svg > .low {
+  fill: #e6b3c3;
+}
+.plan > svg > .gone {
+  fill: #fff;
+  stroke: #a9a9a7;
+  stroke-dasharray: 3 3;
+}
+.plan circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.plan circle + .ic {
+  color: #a63d2f;
+}
+.plan ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan li {
+  margin-bottom: 3px;
+  line-height: 1.2;
+}
+.plan small {
+  display: block;
+  font-size: 13px;
+  color: var(--grey);
+}
+.plan li span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  font-size: 14px;
+  color: var(--g);
+}
+.plan li .ic {
+  width: 15px;
+  height: 15px;
+}
+/* the list itself */
+#pick {
+  position: fixed;
+  z-index: 29;
+  overflow: auto;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 12px 16px 10px 14px;
+  box-shadow: 0 6px 22px #18181855;
+  outline: 0;
+  font-size: 16px;
+}
+#pick[hidden] {
+  display: none;
+}
+#pick li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#pick li.at {
+  background: #dfe7e0;
+}
+#pick [aria-selected='true'] span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#pick [aria-disabled] {
+  color: var(--grey);
+  cursor: default;
+}
+#pick .mi {
+  flex: none;
+  width: 26px;
+  height: 30px;
+  fill: var(--green);
+}
+#pick span {
+  flex: 1;
+}
+#pick small {
+  display: block;
+  max-width: 400px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--grey);
+}
+#pick span small {
+  text-decoration: none;
+}
+#pick i {
+  font-style: normal;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#pick .yes {
+  color: var(--green);
+}
+#pick .no {
+  color: var(--pink);
+}
 #tip h3 {
   display: flex;
   align-items: center;
@@ -3394,4 +3566,188 @@ em.bad {
   #lesson .face {
     display: none;
   }
+}
+
+/* ---------- the squad after a fight, side by side ---------- */
+#base.wide {
+  padding-block: 10px 0;
+}
+#base.wide > * {
+  max-width: 1500px;
+}
+#base.wide #bhead h2 {
+  font-size: 28px;
+}
+#base.wide h3 {
+  font-size: 22px;
+  margin: 6px 0 4px;
+}
+#aar {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  border: 0;
+  margin: 0;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--paper);
+  padding: clamp(12px, 2vw, 26px);
+}
+#aar h2:focus {
+  outline: 0;
+}
+#aar > p {
+  margin: 0 0 8px;
+}
+#aar h2 {
+  font-size: clamp(26px, 3.4vw, 40px);
+}
+.line {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(172px, 330px));
+  grid-template-rows: auto auto auto auto 1fr;
+  gap: 0 12px;
+  justify-content: safe center;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+/* each row starts at the same height in all of them */
+#base .after,
+.after {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 5;
+  align-items: start;
+  min-width: 0;
+  padding: 8px 10px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 18px 12px 20px 10px;
+  scroll-snap-align: start;
+}
+.after.wreck {
+  border-color: var(--pink);
+}
+.after header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 64px;
+}
+.after .face {
+  flex: none;
+  width: 50px;
+  height: 56px;
+}
+.after h4,
+#base .after h4 {
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.1;
+  margin: 0;
+}
+.after header small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--green);
+}
+#base .after .news {
+  font-size: 14px;
+  line-height: 1.2;
+  margin: 3px 0 0;
+}
+.after figure {
+  margin: 4px 0 0;
+}
+.shot {
+  aspect-ratio: 480 / 384;
+}
+.shot canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.after figcaption {
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.after dl {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.after dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  padding: 1px 0;
+}
+.after dt {
+  color: var(--grey);
+}
+.after dd {
+  margin: 0;
+  text-align: right;
+}
+.after .bar {
+  display: block;
+  grid-column: 1 / -1;
+  height: 6px;
+}
+.after .bar i {
+  display: block;
+  background: var(--green);
+}
+.after .bar.low i {
+  background: var(--pink);
+}
+#base .after .gone,
+.after .gone {
+  font-size: 14px;
+  line-height: 1.25;
+  margin: 5px 0 0;
+}
+.after .got {
+  padding-top: 6px;
+  line-height: 1.25;
+}
+.after .got b {
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--green);
+}
+.after .got small {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.after .got em {
+  font-style: normal;
+  color: var(--green);
+}
+.sums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 26px;
+  position: sticky;
+  bottom: 0;
+  margin: 6px 0 0;
+  padding: 6px 0 10px;
+  background: var(--paper);
+}
+.sums .go {
+  margin: 0;
+}
+.sums b {
+  font-weight: 400;
+  color: var(--green);
+}
+#base .trade {
+  color: var(--green);
+  margin: 0;
 }

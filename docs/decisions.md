@@ -217,3 +217,15 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: scouts and jammers count in full when the enemy is made to match.** They don't shoot, so the rest of you have more to do. What they give in return is knowing where everybody is, or worse aim on the other side.
 
 **2026-12-27: the campaign stays out of Broken ground.** The great guns took whole squads and the player with them, and in a campaign those losses stay. A single mission costs nothing to lose, so the place is still there. `COMPANY.never` lists such places.
+
+**2026-12-27: the lists of mechs and jobs are our own, on top of the browser's.** The browser's lists can't show anything beside a line. The real one stays underneath and keeps the value, and a phone still opens its own, which names whoever has a mech in the same words. A mech that is taken can still be picked, and the page says it is driven twice, as before.
+
+**2026-12-27: finding an enemy counts when a scout was the only one to see it for three seconds.** Whoever destroys an enemy nearly always sees it at the end, so asking that nobody else did would never pay. It counts for scouts, jammers, a hidden Bandicoot and drones, not for a gunner who happens to be first round the corner.
+
+**2026-12-27: a jammed enemy is worth less than half of a found one.** In 30 battles played by the autopilot nearly every enemy went down inside the jammer. At 5 each a jammer earned about 130 a battle and a gunner 30 to 65. At 2 it earns about 65, as much as a scout.
+
+**2026-12-27: a pilot's cap and level count every point, wherever it came from.** Steps used to leave out what the academy taught, so money could have gone round a cap of 21. A point lost to a long rest makes the next one cheaper again.
+
+**2026-12-27: of skills that are equally good, the one that got there first names the pilot.** Otherwise everybody with enough threes would end up with the same name, and a new point could rename somebody for no reason they could see.
+
+**2026-12-27: the pictures of the squad are drawn once, not live.** Five mechs in five moving windows would cost five times the drawing. They are built, beaten up, drawn with the same ink on a sheet of their own, and taken apart. All stand at nearly the same distance, so a Saltie looks bigger than a Quokka.

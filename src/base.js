@@ -15,6 +15,7 @@ import {
   SEC,
   SQUAD,
   STIM,
+  TRADE,
   WEATHER,
   WP,
 } from './balance.js';
@@ -59,6 +60,7 @@ import {
   rare,
   refit,
   restore,
+  single,
   rewind,
   salvage,
   save,
@@ -77,6 +79,9 @@ import {
   inFight,
   knows,
   due,
+  full as topped,
+  points,
+  trade,
   fee,
   hire,
   learn,
@@ -118,7 +123,9 @@ import { hello, play, setPause, showKeys } from './controls.js';
 import { openBay } from './bay.js';
 import { BIN, about, bars, gives, size, stamp, versus, versusLine } from './fitting.js';
 import { icon as drawing } from './icons.js';
+import { explain } from './picker.js';
 import { DOLL, hurt } from './damage.js';
+import { AREAS, hang, squadReport } from './report.js';
 import { wasTaught } from './lesson.js';
 import { ac, sound } from './sound.js';
 import { VO } from './radio.js';
@@ -413,7 +420,7 @@ const readyPage = () => {
       'You',
       'mine',
       options(
-        C.d.mechs.map(q => [q.id, label(q)]),
+        C.d.mechs.map(q => [q.id, label(q) + taken(q, 'mine')]),
         mine.id,
       ),
       mine,
@@ -427,7 +434,10 @@ const readyPage = () => {
         row(
           p.name,
           `p${p.id}`,
-          options([['', 'Nothing to drive'], ...C.d.mechs.map(q => [q.id, label(q)])], p.mech ?? ''),
+          options(
+            [['', 'Nothing to drive'], ...C.d.mechs.map(q => [q.id, label(q) + taken(q, `p${p.id}`)])],
+            p.mech ?? '',
+          ),
           p.in ? byId(p.mech) : null,
           `<label class="tick"><input type="checkbox" data-in="${p.id}"${p.in ? ' checked' : ''}${byId(p.mech) && (p.in || !full) ? '' : ' disabled'}> Comes along</label>`,
           wellness(p) === 'light' ? (p.in ? `${how(p)} Going out like this makes it worse.` : how(p)) : '',
@@ -463,16 +473,96 @@ const arms = m => {
     '.'
   );
 };
-const AREAS = {
-  HD: 'head',
-  CT: 'core',
-  LT: 'left torso',
-  RT: 'right torso',
-  LA: 'left arm',
-  RA: 'right arm',
-  LL: 'left leg',
-  RL: 'right leg',
+// who takes a mech out this time: `mine` is you, and a pilot goes by the name of their list
+const drivers = m => [
+  ...(myMech().id === m.id ? [['mine', 'you']] : []),
+  ...C.d.pilots.filter(p => p.in && ready(p) && p.mech === m.id).map(p => [`p${p.id}`, p.name]),
+];
+const others = (m, sel) =>
+  drivers(m)
+    .filter(([id]) => id !== sel)
+    .map(([, n]) => n);
+const taken = (m, sel) => {
+  const l = others(m, sel);
+  return l.length ? `, with ${l.join(' and ')}` : '';
 };
+const STYLE = {
+  brawl: ['Brawler', 'gets close and hits hard'],
+  skirmish: ['Skirmisher', 'circles at middle distance'],
+  standoff: ['Long range', 'keeps away and shoots from far off'],
+};
+const style = m =>
+  KIND[m.k].camo ? ['Ambusher', 'hides, and strikes from close by'] : STYLE[sizeUp({ ...m, f: 'std' }).role];
+// the middle of each section on the outline
+const SPOT = {
+  HD: [40, 11],
+  CT: [40, 31],
+  LT: [22, 28],
+  RT: [58, 28],
+  LA: [9, 37],
+  RA: [71, 37],
+  LL: [28, 67],
+  RL: [52, 67],
+};
+// what is in each section, guns first, as [part, how many]
+const layout = m =>
+  fitted(m, k => {
+    const l = {},
+      put = (s, p, n = 1) => (l[s] ??= []).push([p, n]);
+    for (const s of KIND[k].slots) if (HG.lo[k][s] !== 'none') put(s, 'w:' + HG.lo[k][s]);
+    if (HG.eng[k] !== 'none') put('CT', 'e:' + HG.eng[k]);
+    if (HG.lo[k].CM !== 'none') for (const p of single('c:' + HG.lo[k].CM)) put('CT', p);
+    for (const [s, q] of Object.entries(HG.mod[k])) for (const x in q) if (q[x]) put(s, 'm:' + x, q[x]);
+    return l;
+  });
+// a mech at a glance: how it fights, what is where, and what state it is in
+const mechCard = (m, sel) => {
+  const l = layout(m),
+    k = health(m),
+    [n, does] = style(m),
+    stop = grounded(m),
+    who = others(m, sel),
+    group = p => BIN.find(([, , its]) => its.includes(p))?.[0] ?? 'w',
+    state = s => (m.hp[s] <= 0 ? 'gone' : m.hp[s] < 0.5 ? 'low' : 'ok');
+  return `<b>${icon(m.k)}${label(m)}</b><p><em>${n}</em>: ${does}. ${sizeUp({ ...m, f: 'std' }).speed} km/h, ${Math.round(k * 100)}% armour.</p>
+    <div class="plan"><svg viewBox="2 4 76 86" aria-hidden="true">${SEC.filter(s => DOLL[s])
+      .map(s => `<path class="${state(s)}" d="${DOLL[s]}"/>`)
+      .join('')}${Object.entries(l)
+      .filter(([s, [[p]]]) => p[0] === 'w' && SPOT[s])
+      .map(([s, [[p]]]) => {
+        const [x, y] = SPOT[s];
+        return `<circle cx="${x}" cy="${y}" r="7.5"/>${drawing(p).replace('<svg', `<svg x="${x - 5}" y="${y - 5}" width="10" height="10"`)}`;
+      })
+      .join('')}</svg><ul>${['RA', 'LA', 'RT', 'LT', 'HD', 'CT', 'HP', 'RL', 'LL']
+      .filter(s => l[s])
+      .map(
+        s =>
+          `<li><small>${cap(AREAS[s] ?? 'hips')}${m.hp[s] <= 0 ? ', gone' : ''}</small>${l[s]
+            .map(
+              ([p, c]) =>
+                `<span class="g-${group(p)}">${drawing(p)}${part(p).n}${c > 1 ? ` ×\u00a0${c}` : ''}</span>`,
+            )
+            .join('')}</li>`,
+      )
+      .join('')}</ul></div>
+    ${stop ? `<p class="warn">Can’t go: ${stop[0].toLowerCase()}${stop.slice(1)}.</p>` : ''}
+    <p class="${who.length ? 'warn' : 'free'}">${who.length ? `Taken: ${who.join(' and ')} ${who[0] === 'you' || who.length > 1 ? 'have' : 'has'} it this time.` : 'Free to use.'}</p>`;
+};
+explain('#base [data-sel]', {
+  row: (v, l) => {
+    const m = v && byId(+v);
+    if (!m) return '<span>Nothing to drive</span>';
+    const { sel } = l.dataset,
+      who = others(m, sel),
+      own = drivers(m).some(([id]) => id === sel),
+      stop = grounded(m);
+    return `${icon(m.k)}<span>${label(m)}<small>${style(m)[0]}, ${Math.round(health(m) * 100)}% armour. ${arms(m)}</small></span><i class="${who.length || stop ? 'no' : 'yes'}">${who.length ? `With ${who.join(' and ')}` : stop ? 'Can’t go' : own ? 'Picked' : 'Free'}</i>`;
+  },
+  card: (v, l) => {
+    const m = v && byId(+v);
+    return m ? mechCard(m, l.dataset.sel) : '';
+  },
+});
 const machine = (m, tail) => {
   const k = health(m),
     gone = SEC.filter(s => m.hp[s] <= 0).map(s => AREAS[s]);
@@ -494,8 +584,18 @@ const HOW = {
 const how = p => HOW[wellness(p)](p);
 const dots = n =>
   `<span class="dots" role="img" aria-label="${n} of ${CREW.top}">${'●'.repeat(n)}${'○'.repeat(CREW.top - n)}</span>`;
+// what they are called: how far they have come, and what they are good at
+const title = p => {
+  const t = trade(p);
+  const r = rank(p);
+  return t === TRADE.none ? `${r}, no trade yet` : `${r === 'Legend' ? 'Legendary' : r} ${t.toLowerCase()}`;
+};
+const why = p => {
+  const l = SKILLS.filter(s => p.skills?.[s]).sort((a, b) => p.skills[b] - p.skills[a]);
+  return `${points(p)} of ${CREW.cap} points. ${l.length ? `Knows ${l.map(s => `${CREW.skills[s].n.toLowerCase()} ${p.skills[s]}`).join(', ')}` : 'Knows nothing yet'}`;
+};
 const person = (p, more, acts = '') =>
-  `<article class="mech pilot${p.due && due(p) ? ' ready' : ''}">${face({ look: p.look, n: p.name ?? p.n })}<div><h4>${p.name ?? p.n}${p.due && due(p) ? `<b class="badge">${many(due(p), 'point', 'points')} to use</b>` : ''}</h4><p class="meta">${esc(p.about ?? '')}</p>${more}<div class="acts">${acts}</div></div></article>`;
+  `<article class="mech pilot${p.due && due(p) ? ' ready' : ''}">${face({ look: p.look, n: p.name ?? p.n })}<div><h4>${p.name ?? p.n}${p.due && due(p) ? `<b class="badge">${many(due(p), 'point', 'points')} to use</b>` : ''}</h4><p class="trade" title="${esc(why(p))}">${title(p)}</p><p class="meta">${esc(p.about ?? '')}</p>${more}<div class="acts">${acts}</div></div></article>`;
 const skills = (p, tail = () => '') =>
   `<ul class="skills">${SKILLS.map(s => `<li title="${CREW.skills[s].d}">${CREW.skills[s].n} ${dots(p.skills?.[s] ?? 0)}${tail(s)}</li>`).join('')}</ul>`;
 // the mechs they have got to know
@@ -509,7 +609,7 @@ const mastery = p => {
 };
 // how far they have come
 const record = p =>
-  `<div class="xp"><b>${rank(p)}</b><small>${p.xp} of ${need(p)} experience. ${many(p.fights, 'fight', 'fights')}, ${many(p.kills, 'kill', 'kills')}</small>${bar(p.xp / need(p), 'good')}${mastery(p)}</div>`;
+  `<div class="xp"><b>${points(p)} of ${CREW.cap} points</b><small>${topped(p) ? 'As good as anybody gets' : `${p.xp} of ${need(p)} experience for the next`}. ${many(p.fights, 'fight', 'fights')}, ${many(p.kills, 'kill', 'kills')}${p.assists ? `, ${many(p.assists, 'assist', 'assists')}` : ''}</small>${bar(topped(p) ? 1 : p.xp / need(p), 'good')}${mastery(p)}</div>`;
 // a point of skill they have earned, and what to use it on
 // points used since this page was opened, by pilot and skill. Until you leave it they can be taken back
 let used = {};
@@ -562,7 +662,7 @@ const crewPage = () => {
           record(p) +
           (due(p) || undone(p) ? choice : skills)(p, s => {
             const no = noClass(p, s);
-            return p.skills[s] >= CREW.top || wellness(p) !== 'fit'
+            return p.skills[s] >= CREW.top || topped(p) || wellness(p) !== 'fit'
               ? ''
               : btn(
                   `train:${p.id}:${s}`,
@@ -637,18 +737,24 @@ const AFTER = {
   sick: 'shaking, seeing double, and out of sorts for a few days',
   fog: 'they remember getting in and getting out, and nothing between',
 };
+// where it came from
+const earned = ({ fought, won, kills, n, found, finds, jammed, jams, astray, unseen }) =>
+  [
+    fought && `${fought} for the fight`,
+    won && `${won} for winning`,
+    kills && `${kills} for ${many(n, 'kill', 'kills')}`,
+    found && `${found} for ${finds} found`,
+    jammed && `${jammed} for ${jams} jammed`,
+    astray && `${astray} for missiles thrown off`,
+    unseen && `${unseen} for not being caught`,
+  ].filter(Boolean);
 // what the fight taught them, and the point it may have made
 const lessons = q => {
   const p = q.xp && C.d.pilots.find(o => o.id === q.id),
     took = q.stim && STIM[q.stim]?.n;
   if (!p) return '';
-  const { all, fought, won, kills, n, up } = q.xp,
-    why = [
-      fought && `${fought} for the fight`,
-      won && `${won} for winning`,
-      kills && `${kills} for ${many(n, 'kill', 'kills')}`,
-    ].filter(Boolean);
-  return `${took ? `<p class="${q.bad ? 'warn' : 'meta'}">${took}: ${AFTER[q.bad] ?? 'no harm done'}.</p>` : ''}<p class="meta">${all ? `${all} experience: ${why.join(', ')}.` : 'No experience from this one.'}</p>${record(p)}${up && (due(p) || undone(p)) ? choice(p) : ''}`;
+  const { all, up } = q.xp;
+  return `${took ? `<p class="${q.bad ? 'warn' : 'meta'}">${took}: ${AFTER[q.bad] ?? 'no harm done'}.</p>` : ''}<p class="meta">${all ? `${all} experience: ${earned(q.xp).join(', ')}.` : q.xp.top ? 'Nothing left to learn.' : 'No experience from this one.'}</p>${record(p)}${up && (due(p) || undone(p)) ? choice(p) : ''}`;
 };
 // parts in the same groups and colours as the bay, the lightest first. l: [part, how many], `act` the button for one,
 // and `at` a name for the shelf when there are two on the page
@@ -843,14 +949,47 @@ const FATE = {
   chased: 'Got away with your shots in their back. They will remember it.',
   again: 'Still out there.',
 };
+// first the squad, side by side, and then the money and the talking
+const squadPage = () => {
+  const R = C.d.result;
+  return `<h3>${headline(R)}</h3>${squadReport(
+    R.squad,
+    q => {
+      const c = R.crew[q.crew],
+        p = c && C.d.pilots.find(o => o.id === c.id);
+      if (!c) return { title: q.name === 'You' ? 'In command' : 'A friend' };
+      const X = c.xp;
+      return {
+        look: c.look,
+        title: p ? title(p) : '',
+        news: c.what
+          ? `<p class="news${c.what === 'dead' || c.what === 'grave' ? ' warn' : ''}">${SHORT[c.what]}</p>`
+          : '',
+        xp: !X
+          ? ''
+          : `<div class="got"><b>${X.all ? `+${X.all} experience` : X.top ? 'Nothing left to learn' : 'No experience'}</b>${
+              p ? bar(topped(p) ? 1 : p.xp / need(p), 'good') : ''
+            }<small>${X.all ? `${cap(earned(X).join(', '))}.` : ''}${X.up ? ` <em>${many(X.up, 'new point', 'new points')} of skill.</em>` : ''}${X.rank ? ` <em>Now ${X.rank === 'Elite' ? 'one of the elite' : `${/^[AE]/.test(X.rank) ? 'an' : 'a'} ${X.rank.toLowerCase()}`}.</em>` : ''}</small></div>`,
+      };
+    },
+    btn('looked', 'What it earned', 'class="go"'),
+  )}`;
+};
+const SHORT = {
+  dead: 'Didn’t come home',
+  grave: 'Badly hurt',
+  light: 'Bruised',
+  out: 'Out without a scratch',
+};
+const headline = R => `${esc(R.n)}: ${R.won ? 'done' : R.how === 'left' ? 'you walked away' : 'lost'}`;
 const resultPage = () => {
   const R = C.d.result,
     key = `${R.id}/${R.won ? 'won' : 'lost'}`,
     t = R.story ? talk(lines(key), key) : { out: '', open: null },
     sum = R.lines.reduce((a, [, n]) => a + n, 0);
-  return `<h3>${esc(R.n)}: ${R.won ? 'done' : R.how === 'left' ? 'you walked away' : 'lost'}</h3>
+  return `<h3>${headline(R)}</h3>
     <table class="books">${R.lines.map(([w, n]) => `<tr><td>${esc(w)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`).join('')}<tr class="sum"><td>In the end</td><td class="${sum < 0 ? 'out' : ''}">${cash(sum)}</td></tr></table>
-    ${R.mechs.map(q => (byId(q.id) ? `<p class="hurt">${icon(byId(q.id).k)}<span>${q.name === 'You' ? 'Your' : `${q.name}’s`} ${KIND[byId(q.id).k].name}: ${q.wreck ? 'dragged home, a wreck' : `${Math.round(q.after * 100)}% armour left`}</span></p>` : '')).join('')}
+    ${R.squad ? '' : R.mechs.map(q => (byId(q.id) ? `<p class="hurt">${icon(byId(q.id).k)}<span>${q.name === 'You' ? 'Your' : `${q.name}’s`} ${KIND[byId(q.id).k].name}: ${q.wreck ? 'dragged home, a wreck' : `${Math.round(q.after * 100)}% armour left`}</span></p>` : '')).join('')}${R.squad ? btn('look', 'The squad again', 'class="ln"') : ''}
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
     ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<div><p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p>${lessons(q)}</div></div>`).join('')}
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
@@ -913,13 +1052,18 @@ const paint = top => {
     )
     .join('');
   lineup = [];
+  const squad = d?.result?.squad && !d.result.looked;
+  $('base').classList.toggle('wide', !!squad);
   $('bbody').innerHTML = !d
     ? newPage()
     : d.result
-      ? resultPage()
+      ? squad
+        ? squadPage()
+        : resultPage()
       : { work: workPage, mechs: mechPage, crew: crewPage, sick: sickPage, lab: labPage, books: bookPage }[
           page
         ]();
+  if (squad) hang(d.result.squad, $('bbody'));
   $('base').scrollTop = top ? 0 : at;
   place();
   // a new page stops whoever was speaking on the last one
@@ -1084,6 +1228,15 @@ const go = {
     return null;
   },
   save: p => void salvage(p),
+  looked: () => {
+    C.d.result.looked = true;
+    save();
+    return true;
+  },
+  look: () => {
+    C.d.result.looked = false;
+    return true;
+  },
   on: () => {
     C.d.result = null;
     page = 'work';
@@ -1265,13 +1418,13 @@ const report = w => {
   const how = !w ? (S.quit ? 'left' : 'lost') : S.fort?.state === 'cleared' ? 'cleared' : 'won';
   S.quit = false;
   debrief(how);
-  $('again').hidden = $('chg').hidden = $('more').hidden = true;
+  $('again').hidden = $('chg').hidden = $('more').hidden = $('squadrep').hidden = true;
   $('tobase').hidden = false;
   $('tobase').focus({ preventScroll: true });
 };
 $('tobase').onclick = () => {
   $('tobase').hidden = true;
-  $('again').hidden = $('chg').hidden = false;
+  $('again').hidden = $('chg').hidden = $('squadrep').hidden = false;
   toHangar();
 };
 // out of the cockpit, and the mech goes up. Getting out in one piece is in evac.js

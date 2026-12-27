@@ -90,9 +90,18 @@ const jammed = m => {
 };
 // what shouts can be heard: a jammer of theirs is on your map while it runs
 const loud = m => !!m.jamOn && m.p.distanceTo(game.pos) < EWAR.foe.heard;
-// whether missiles fired at `t` lose their way: jammed, by `lost`, or drawn off by its pilot's decoys
-const misled = (t, lost = 0) => {
-  if (Math.random() < lost) return true;
+// whether missiles `by` fires at `t` lose their way: jammed, by `lost`, or drawn off by its pilot's decoys. Whoever
+// jams best there has it to their credit
+const misled = (t, lost = 0, by = null) => {
+  if (Math.random() < lost) {
+    if (by && ours(t)) {
+      const o = mechs
+        .filter(o => o.jamOn && o.alive && ours(o) && o.p.distanceTo(by.p) < EWAR.jam.range)
+        .sort((a, b) => strength(b) - strength(a))[0];
+      if (o) o.astray = (o.astray || 0) + 1;
+    }
+    return true;
+  }
   if (!(Math.random() < skill(t, 'decoy') * CREW.skills.decoy.k)) return false;
   // a handful of flares goes up
   const { x, y, z } = t.hs[0].w;
@@ -213,9 +222,12 @@ const hitDrone = (d, n) => {
   d.hp.CT -= n;
   if (d.hp.CT <= 0) drop(d, true);
 };
-// how far a drone sees: weather and dark count, and so do leaves
+// how far a drone sees: weather and dark count, and so do leaves. `overhead`: which of ours see somebody
 const reach = () => EWAR.drone.see * (theirSight() / SIGHT.range);
-const overhead = m => drones.some(d => d.alive && ours(d) && clearTo(d, m, reach()));
+const overhead = m => {
+  const l = drones.filter(d => d.alive && ours(d) && clearTo(d, m, reach()));
+  return l.length > 0 && l;
+};
 // the drone somebody would rather shoot at, if any: each makes up its mind once
 const sport = m => {
   if (m.boss) return null;
