@@ -8,6 +8,7 @@ import { C, OCHRE, TINT, VIOLET, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { nearB } from './city.js';
 import './wild.js';
+import { paved } from './yards.js';
 import { byBridge } from './works.js';
 import { toRoad } from './roads.js';
 import { blaze, emit, smoke, soot, wood } from './effects.js';
@@ -212,6 +213,7 @@ if (MAP.city) {
   const clear = (x, z, r) =>
     sd(x, z) > 9 &&
     !byBridge(x, z, r) &&
+    !paved(x, z, r / 2) &&
     toRoad(x, z) > ROAD.wide[MAP.id] + r / 3 &&
     far(x - MAP.start[0], z - MAP.start[1]) > 34 &&
     far(x - MAP.fort[0], z - MAP.fort[1]) > 125 &&

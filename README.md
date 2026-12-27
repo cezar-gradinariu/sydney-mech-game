@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield and a coral coast, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast and a rusty mech works, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -87,6 +87,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |
 | Engines, plating, heat sinks and other parts                             | `ENGINE`, `PLATING` and `MOD` in `src/balance.js`, `src/kit.js`                                      |
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                                                |
+| Rust yards: halls, cranes, trains and half-built mechs | `YARDS` in `src/balance.js`, `src/yards.js`, `src/hulks.js` |
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
@@ -115,7 +116,7 @@ Waves: each has several line-ups to pick from. `f` mechs, `call` the opening rad
 
 Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, leg and hip motors in `ACTUATOR`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 
-Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback`, `#mountains`, `#front` or `#reef` to the address to open one directly. `TREES` is how trees break and burn.
+Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback`, `#mountains`, `#front`, `#reef` or `#yards` to the address to open one directly. `TREES` is how trees break and burn.
 
 Seeing: `WEATHER`, `NIGHT` and `SIGHT` set how far everyone sees and how long a contact is tracked.
 

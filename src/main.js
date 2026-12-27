@@ -3,7 +3,7 @@ import { figures } from './compare.js';
 import { showNow, showSites } from './fireworks.js';
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { CROWD, ENGINE, KIND, PLACE, PLATING, ROAD, ROLE, WAVES, WP } from './balance.js';
+import { CROWD, ENGINE, KIND, PLACE, PLATING, ROAD, ROLE, WAVES, WP, YARDS } from './balance.js';
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
@@ -30,6 +30,7 @@ import { falling, hitSolid, kill } from './demolition.js';
 import { ac, master, snd } from './sound.js';
 import './weapon-models.js';
 import { pose } from './mechs.js';
+import './hulks.js';
 import { BANK } from './radio-bank.js';
 import { ambience } from './ambience.js';
 import { lessonStep, skipLesson } from './lesson.js';
@@ -268,6 +269,7 @@ window.__g = {
   place,
   kill,
   solids,
+  YARDS,
   hurt,
   ground,
   deckAt,

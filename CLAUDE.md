@@ -1,6 +1,6 @@
 # Working on Sumi mech
 
-A three.js mech game set in Sydney Harbour and five wilder places. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
+A three.js mech game set in Sydney Harbour and six wilder ones. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
 
 ## Rules for the look
 
@@ -11,7 +11,7 @@ A three.js mech game set in Sydney Harbour and five wilder places. Plain JavaScr
   - green on machines and markings: you, your squad and good news
   - yellow smoke: behind missiles only
   - white to yellow, orange, red and then black: anything hot or burning, in that order as it cools
-  - in the mech bay only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
+  - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
   - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
 - The page itself stays paper, ink, pink and green.
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.

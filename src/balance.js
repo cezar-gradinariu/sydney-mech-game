@@ -678,7 +678,8 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 // start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
 // heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
 // fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
-// tanks on the nearest flat ground to each x, z. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
+// tanks on the nearest flat ground to each x, z. level: how high the ground is at the fortress and where you start, 9
+// unless it says so. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
     n: 'Sydney Harbour',
@@ -700,8 +701,9 @@ const PLACE = {
   },
   forest: {
     n: 'Tall timber',
-    d: 'Hills of gum trees. They hide you, stop shells, burn and fall. The river flats are deep mud.',
+    d: 'Rolling country under gum trees. They hide you, stop shells, burn and fall. The river flats are deep mud.',
     start: [300, 450],
+    level: 21,
     edge: 1300,
     // the edge of the village, and the middle bridge
     fuel: [
@@ -802,6 +804,173 @@ const PLACE = {
     huts: [400, 130, 8],
     fort: [-140, -620],
   },
+  yards: {
+    n: 'Rust yards',
+    d: 'A mech works, long closed. Halls to fight through, dead cranes and trains, and machines nobody finished. The biggest place of all.',
+    start: [0, 620],
+    level: 4,
+    edge: 2150,
+    // by the workers' houses, and by the first bridge
+    fuel: [
+      [-400, 1160],
+      [1050, -70],
+    ],
+    bridges: [
+      [980, 90],
+      [980, -640],
+      [980, 900],
+    ],
+    cool: 0.95,
+    grav: 1,
+    trees: 1300,
+    scrub: 900,
+    rocks: 0,
+    huts: [-330, 1230, 9],
+    fort: [0, -560],
+  },
+};
+// the Rust yards. Most rows start with x and z of the middle. flat: metres from the middle of the map that are level.
+// heaps: spoil, with how wide and how high. tracks: x of each railway line, all of which run north and south.
+// sidings: z, and x from and to. halls: length, width, height, 1 if it runs north and south, 1 if a siding runs in.
+// bays: rows of cradles in the open, with length and width. aprons: concrete. gantries: span, height, 1 if turned,
+// and 1 if something hangs from it. jibs: height, reach, which way, 1 if broken. trains: which track, z of the first
+// wagon, and the wagons, - being a gap. giants: which mech, how many times life size, and what it lacks. chimneys and
+// coolers: height, and radius at the foot. pipes: from x, z to x, z. litter: how many piles of scrap, crates and stray
+// wagons. holes: the share of roof that has fallen in
+const YARDS = {
+  flat: 1350,
+  heaps: [
+    [-800, 1400, 170, 36],
+    [-1370, 960, 130, 28],
+    [1420, 760, 180, 40],
+    [1330, -980, 160, 34],
+    [-1560, -160, 190, 42],
+    [620, 1560, 140, 28],
+    [-640, -1560, 170, 34],
+    [-1750, 760, 210, 48],
+    [1700, 120, 170, 38],
+  ],
+  tracks: [330, 343, 356, 369, 382, -1110],
+  sidings: [
+    [440, 70, 330],
+    [-20, 70, 330],
+    [820, 382, 740],
+    [980, 382, 740],
+    [-1150, -60, 330],
+  ],
+  halls: [
+    // both sides of the avenue you start on
+    [-180, 450, 180, 96, 46],
+    [-180, 290, 180, 96, 40],
+    [-180, -40, 180, 100, 50],
+    [180, 440, 180, 96, 44, 0, 1],
+    [180, 130, 180, 96, 40],
+    [180, -20, 180, 100, 48, 0, 1],
+    // the great hall
+    [-960, -560, 330, 176, 88, 1],
+    [-520, -720, 200, 100, 46, 1],
+    // east of the railway
+    [560, 330, 190, 96, 42, 1],
+    [700, 330, 190, 90, 38, 1],
+    [600, 820, 200, 90, 40, 0, 1],
+    [600, 980, 200, 90, 40, 0, 1],
+    [600, -420, 190, 100, 48],
+    // north
+    [120, -1150, 200, 100, 44, 0, 1],
+    [-180, -1330, 190, 96, 40],
+    // over the water, and out west
+    [1330, -160, 220, 110, 52],
+    [1330, 150, 200, 100, 42],
+    [-1330, 420, 220, 110, 50, 1],
+    [-1420, -900, 200, 100, 44],
+    [80, 1480, 200, 96, 40],
+    [-560, 860, 200, 96, 42],
+    [-760, -1080, 210, 100, 46],
+    [620, 1290, 200, 96, 42, 1],
+    [1360, 440, 200, 100, 44, 1],
+    [720, -1180, 210, 100, 46],
+    [-1500, 60, 200, 96, 40],
+    [-1360, 1330, 200, 96, 40, 1],
+    [1540, -640, 200, 100, 46, 1],
+    [-420, 1640, 200, 96, 40],
+    [-900, -1660, 200, 96, 44, 1],
+  ],
+  bays: [
+    [-180, 130, 180, 84],
+    [180, 286, 180, 84],
+    [180, -170, 180, 84],
+    [-420, 200, 60, 90],
+    [620, 60, 200, 90],
+    [-860, 640, 240, 90],
+  ],
+  aprons: [
+    [0, 130, 120, 1080],
+    [-640, 200, 250, 560],
+    [850, 130, 150, 900],
+    [-700, -560, 160, 420],
+    [620, -720, 330, 330],
+  ],
+  gantries: [
+    [0, 40, 136, 84],
+    [0, 350, 136, 72],
+    [-640, 60, 170, 104, 0, 1],
+    [-640, 340, 170, 96, 0, 1],
+    [860, 330, 120, 62, 1],
+    [356, -560, 96, 58],
+    [356, 640, 96, 58],
+  ],
+  jibs: [
+    [905, -260, 62, 78, 0.3],
+    [905, -60, 70, 84, 2.7],
+    [905, 520, 66, 80, -0.5],
+    [905, 700, 58, 74, 1.9, 1],
+    [-470, 480, 72, 84, 2.4],
+    [-820, 200, 78, 90, 0.2],
+    [-700, -420, 74, 86, 1.2],
+    [-900, 960, 60, 76, 0.7, 1],
+    [1130, 360, 64, 80, 2.9],
+    [-330, -1000, 60, 74, 0.9, 1],
+    [500, -1050, 66, 80, 2.2],
+  ],
+  trains: [
+    [0, -330, 'loco box box flat - open open'],
+    [0, 250, 'flat flat box - tank tank loco'],
+    [1, -900, 'loco loco open open open open box'],
+    [2, 40, 'loco tank tank tank - - box box flat'],
+    [2, 900, 'open open flat loco'],
+    [3, -520, 'box flat flat - box open'],
+    [4, 180, 'loco flat open open box - box'],
+    [4, 1130, 'tank tank box loco'],
+    [1, 1350, 'loco box flat flat open'],
+    [3, -1500, 'loco box box tank tank open flat'],
+    [5, -500, 'loco loco flat flat flat - box box'],
+    [5, 180, 'open open tank tank - open loco'],
+    [5, 900, 'box box flat'],
+  ],
+  giants: [
+    [-640, 60, 'cassowary', 3.6, ['LA', 'HD', 'RT']],
+    [-640, 340, 'saltie', 3.4, ['RA', 'LA']],
+    [-960, -480, 'pelican', 3.6, ['HD', 'RA']],
+    [-960, -640, 'goanna', 3.8, ['top']],
+  ],
+  chimneys: [
+    [470, -640, 120, 8],
+    [500, -700, 104, 7],
+    [470, -760, 132, 9],
+    [-330, -300, 92, 7],
+    [1440, -300, 110, 8],
+  ],
+  coolers: [
+    [640, -640, 92, 42],
+    [700, -800, 100, 46],
+  ],
+  pipes: [
+    [500, -560, 760, -250],
+    [-420, -420, -420, 60],
+    [-1180, -300, -1180, 260],
+  ],
+  litter: 260,
+  holes: 0.2,
 };
 // broken ground. lines: trenches across it, as z, and which side they face. belts: mines, from one z to another, as
 // many as `n`, with ways through at the `gaps`, `lane` metres wide. ridge: where it climbs to the enemy's guns, and how
@@ -2415,8 +2584,8 @@ const SIGHT = {
 // each one along that they can climb. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
-  out: { forest: 5, outback: 5, mountains: 5, reef: 8 },
-  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4, reef: 4.4 },
+  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6 },
+  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4, reef: 4.4, yards: 5 },
   steep: 0.3,
   step: 12,
   lane: 2.2,
@@ -2434,10 +2603,10 @@ const LIFE = {
   flocks: 5,
   flock: 7,
   birdsGone: 16,
-  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8 },
+  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8, yards: 8 },
   carFlee: 30,
-  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0, reef: 26 },
-  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0 },
+  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0, reef: 26, yards: 16 },
+  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3 },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -2577,6 +2746,8 @@ const AMBIENCE = {
     mountains: [300, 2.6, 2.4, 9],
     front: [240, 1.8, 1.6, 12],
     reef: [280, 0.6, 1.4, 15],
+    // it whistles through the girders
+    yards: [310, 2.2, 1.7, 10],
   },
 };
 
@@ -2586,6 +2757,7 @@ export {
   BREACH,
   EVAC,
   FRONT,
+  YARDS,
   MINE,
   SHELL,
   JAM,

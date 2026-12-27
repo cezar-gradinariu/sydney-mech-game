@@ -8,6 +8,7 @@ import { beams, block, boxG, mesh, solid } from './geometry.js';
 import './landmarks.js';
 import { byBridge, stockFuel } from './works.js';
 import { digIn } from './trenches.js';
+import { buildYards } from './yards.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
 // boulders match the ground they came from: rusty sandstone, mossy river stone, or bare granite
@@ -137,6 +138,7 @@ if (!MAP.city) {
     mesh(new T.ConeGeometry(9, 4, 4).rotateY(Math.PI / 4), mDark, [hx, y + 42, hz]);
     solid(hx, hz, 12, 12, 0, y - 2, y + 40);
   } else if (MAP.id === 'front') digIn();
+  else if (MAP.id === 'yards') buildYards();
   else if (MAP.light) {
     // a lighthouse on the cape, and a jetty out over the lagoon
     const [lx, lz] = MAP.light,

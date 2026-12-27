@@ -1640,6 +1640,7 @@ const wild = where => async () => {
     mountains: [20, 23],
     front: [14, 18],
     reef: [10, 14],
+    yards: [14, 18],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -4483,7 +4484,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,mountains,outback,reef,sydney' &&
+    r.places === 'forest,mountains,outback,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -6649,9 +6650,172 @@ const traffic =
     }
   };
 
+// Tall timber rolls gently, and you don't begin at the bottom of anything
+const lie = async () => {
+  const { page, errors } = await open({ url: `${url}#forest` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      [sx, sz] = g.MAP.start,
+      l = [];
+    let steep = 0;
+    for (let x = -1300; x <= 1200; x += 25)
+      for (let z = -1150; z <= 1350; z += 25) {
+        if (g.sd(x, z) < 20) continue;
+        const h = g.terrain(x, z);
+        l.push([h, Math.hypot(x - sx, z - sz)]);
+        steep = Math.max(steep, Math.hypot(g.terrain(x + 12, z) - h, g.terrain(x, z + 12) - h) / 12);
+      }
+    const all = l.map(q => q[0]).sort((a, b) => a - b),
+      near = l.filter(q => q[1] < 450).map(q => q[0]),
+      here = g.terrain(sx, sz);
+    return {
+      lift: Math.round(all[(all.length * 0.98) | 0] - all[(all.length * 0.02) | 0]),
+      here: Math.round(here),
+      above: Math.round((near.filter(h => h > here + 8).length / near.length) * 100),
+      steep: Math.round(steep * 100) / 100,
+    };
+  });
+  check(
+    'Tall timber is rolling country, and you start level with it',
+    r.lift < 32 && r.above < 12 && r.steep < 0.5 && !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// the Rust yards: into a hall, under its roof, hunted in there, and a giant that has to find a way round
+const works = async () => {
+  const { page, errors } = await open({ url: `${url}#yards` });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { me, keys } = g,
+      out = {},
+      [hx, hz, long] = g.YARDS.halls[0],
+      put = (m, x, z, yaw) => {
+        m.p.set(x, g.ground(x, z, 9), z);
+        Object.assign(m, { yaw, ty: yaw, v: 0, vy: 0, air: false });
+      };
+    g.S.next = 1e9;
+    out.halls = g.YARDS.halls.length;
+    // in from the avenue, all the way through and out at the back
+    put(me, hx + long / 2 + 40, hz, Math.PI / 2);
+    g.aim.y = Math.PI / 2;
+    keys.KeyW = 1;
+    let t = 0;
+    for (; t < 30 * 60 && me.p.x > hx - long / 2 - 25; t++) g.step(1 / 30);
+    keys.KeyW = 0;
+    out.through = [Math.round(t / 30), Math.round(Math.abs(me.p.z - hz))];
+    // a jump in the middle ends at the roof, and nobody is thrown outside
+    put(me, hx + 20, hz, Math.PI / 2);
+    let top = 0;
+    for (let i = 0; i < 150; i++) {
+      keys.Space = i < 100 ? 1 : 0;
+      me.fuel = 1;
+      g.step(1 / 30);
+      top = Math.max(top, me.p.y);
+    }
+    keys.Space = 0;
+    out.jump = [Math.round(top), Math.round(Math.hypot(me.p.x - hx - 20, me.p.z - hz))];
+    out.under = g.ground(hx + 20, hz, 9) < 9;
+    // from above, a roof is something to stand on. The first bay that still has one
+    out.on = g.solids.filter(s => s.roof && !s.dead).some(s => g.ground(s.x, s.z, s.y1 + 1) === s.y1);
+    // out of sight in a hall: do they come in?
+    const hunt = (kind, secs) => {
+      for (const m of g.mechs) if (m !== me) m.alive = false;
+      put(me, hx, hz, 0);
+      const m = g.send(kind, hx - 40, hz - 420);
+      let near = 1e9,
+        seen = 0;
+      for (let i = 0; i < secs * 30; i++) {
+        Object.assign(me.hp, me.max);
+        me.heat = 0;
+        me.v = 0;
+        g.step(1 / 30);
+        near = Math.min(near, m.p.distanceTo(me.p));
+        if (m.ai.see) seen++;
+      }
+      return [Math.round(near), Math.round(seen / 30)];
+    };
+    out.hunt = ['magpie', 'goanna', 'cassowary'].map(k => hunt(k, 120));
+    // every mount of a half-built mech, and everything else that stands here, is on dry ground
+    out.wet = g.solids.filter(s => !s.deck && g.sd(s.x, s.z) < 2).length;
+    // nothing solid stands on the way in
+    out.clear = g.solids.filter(s => !s.roof && Math.abs(s.x) < 40 && s.z > -300 && s.z < 700).length;
+    out.trees = g.trees.filter(t =>
+      g.YARDS.halls.some(([x, z, l, w, , turn]) => {
+        const [a, b] = turn ? [w, l] : [l, w];
+        return Math.abs(t.x - x) < a / 2 && Math.abs(t.z - z) < b / 2;
+      }),
+    ).length;
+    return out;
+  });
+  await page.evaluate(() => {
+    const g = __g,
+      [x, z] = g.YARDS.halls[6];
+    g.toHangar();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.me.p.set(x, g.terrain(x, z), z + 150);
+    g.me.yaw = g.me.ty = g.aim.y = 0;
+    for (let i = 0; i < 20; i++) g.step(1 / 30);
+    for (const i of ['hud', 'keys']) if (document.getElementById(i)) document.getElementById(i).hidden = true;
+    g.draw();
+  });
+  await page.screenshot({ path: new URL('works-hall.png', shots).pathname });
+  check(
+    'you can walk into the halls and fight there',
+    r.halls >= 20 &&
+      r.through[0] < 30 &&
+      r.through[1] < 12 &&
+      r.jump[0] > 14 &&
+      r.jump[0] < 50 &&
+      r.jump[1] < 3 &&
+      r.under &&
+      r.on &&
+      r.hunt.every(([near, seen]) => near < 260 && seen > 4) &&
+      !r.wet &&
+      !r.clear &&
+      !r.trees &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  const d = await page.evaluate(() => {
+    const g = __g,
+      go = kind => {
+        g.toHangar();
+        g.WANT.mission = kind;
+        document.getElementById('go').click();
+        const [x, z] = g.YARDS.halls[0];
+        g.step(1 / 30);
+        // the hall is between you
+        const m = g.S.boss?.m ?? g.mechs.find(m => m.boss);
+        g.me.p.set(x, 7, z + 90);
+        m.p.x = x;
+        m.p.z = z - 260;
+        let near = 1e9;
+        // in sight, it keeps its distance and shoots
+        for (let i = 0; i < 30 * 170 && !(near < 160 && m.ai?.see); i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.p.set(x, 7, z + 90);
+          g.me.v = 0;
+          g.me.heat = 0;
+          g.step(1 / 30);
+          near = Math.min(near, Math.hypot(m.p.x - g.me.p.x, m.p.z - g.me.p.z));
+        }
+        return Math.round(near);
+      };
+    return [go('devil'), go('fox')];
+  });
+  check(
+    'the giants find their way round a hall',
+    d[0] < 200 && d[1] < 160 && !errors.length,
+    errors[0] || d.join(),
+  );
+};
+
 // no hut stands in the ground, and none in another
 const homes = async () => {
-  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef']) {
+  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards']) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
@@ -7280,6 +7444,9 @@ const parts = {
   outback: wild('outback'),
   mountains: wild('mountains'),
   reef: wild('reef'),
+  yards: wild('yards'),
+  works,
+  lie,
   sight,
   extras,
   combat,
@@ -7287,7 +7454,7 @@ const parts = {
   homes,
   searching,
   roadsCity: traffic('sydney'),
-  roadsWild: traffic('forest', 'outback', 'mountains', 'reef'),
+  roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

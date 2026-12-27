@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, PLACE } from './balance.js';
+import { FRONT, PLACE, YARDS } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world
 const chosen = () => {
@@ -124,7 +124,7 @@ const SHAPE = {
       ),
     ],
     high: (x, z, d) => {
-      const h = Math.pow(fb(x * 0.0024 + 5, z * 0.0024 + 1), 1.5) * 150 + fb(x * 0.009, z * 0.009) * 16;
+      const h = Math.pow(fb(x * 0.0024 + 5, z * 0.0024 + 1), 1.5) * 40 + fb(x * 0.009, z * 0.009) * 9;
       return h * sm(10, 260, d);
     },
     green: (x, z) => clamp(0.35 + fb(x * 0.006 + 20, z * 0.006) * 1.1, 0, 1),
@@ -207,9 +207,34 @@ const SHAPE = {
     // mangrove mud along the creek
     mud: (x, z) => sm(46, 14, creek(x, z)) * sm(-10, 20, shore(x, z)),
   },
+  yards: {
+    // a canal, and a flooded pit out west
+    water: [
+      river(
+        [
+          [980, -4200],
+          [980, 4200],
+        ],
+        30,
+      ),
+      lake(-1250, -1350, 130, 80),
+    ],
+    high: (x, z, d) => {
+      const r = Math.hypot(x + 50, z - 100),
+        // the railway runs level all the way
+        line = sm(50, 200, Math.abs(x - 356)),
+        q = (ns(x * 0.015, z * 0.015) - 0.5) * 0.5;
+      let h = LEVEL + (fb(x * 0.004 + 9, z * 0.004) - 0.4) * 70 * sm(YARDS.flat, YARDS.flat + 700, r) * line;
+      for (const [a, b, w, t] of YARDS.heaps) h += t * sm(1, 0.12, Math.hypot(x - a, z - b) / w + q) * line;
+      return Math.max(1, h) * sm(2, 60, d);
+    },
+    green: (x, z) => clamp(fb(x * 0.009 + 4, z * 0.009 + 17) * 1.9 - 0.75, 0, 0.75),
+    // oily puddles
+    mud: (x, z) => sm(0.77, 0.83, fb(x * 0.018 + 21, z * 0.018 + 5)),
+  },
 };
 // level ground for the fortress and the landing zone
-const LEVEL = 9;
+const LEVEL = MAP.level ?? 9;
 const shape = (x, z) => {
   const s = SHAPE[MAP.id];
   const d = Math.min(...s.water.map(f => f(x, z)));

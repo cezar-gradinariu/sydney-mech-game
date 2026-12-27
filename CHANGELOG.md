@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A seventh place, and the biggest: the **Rust yards**, a mech works that closed long ago. Thirty halls you can walk and fight through, gantry cranes over giants nobody finished, rows of half-built mechs in their cradles, railway lines with old trains on them, chimneys, cooling towers, a canal and a lot of scrap. A roof hides you from drones and stops a jump. Any mission for the wilds can be played there, and odd jobs in the campaign can send you there
+- **Tall timber** is rolling country now, with a third of the climbing, and you start on level ground, not at the bottom of a valley
+- The Thorny Devil walks round what it can't knock down
 - **Sunny’s biscuit tin** takes far less room before a fight. Drag a biscuit onto a pilot, from one pilot to another, or back into the tin. Or press one and then the pilot. Pink rings mark the risky ones, and a line says what whatever you point at would do for that pilot. Sunny suggests who should have what, and why, from their job, their mech and the risk. One button does as Sunny would
 - **The squad after a fight, side by side.** Every mech is drawn as it came home, burnt, scraped and with parts missing, under its pilot. Below it are the damage it did and took, kills and assists, the armour left, what it lost, what the repairs cost, and the experience its pilot got and what for. The sums are at the bottom. It comes up by itself after every battle. Single missions show it without money and experience, and have a button to see it again
 - **Pilots earn experience for helping**, not only for kills. An enemy that a scout or their drone found, and somebody else finished, is worth 5, and one they jammed is worth 2. Missiles their jammer throws off are worth 1 a volley, 10 at most, and a scout or jammer whom the enemy hardly ever saw gets 10 more. The list of your squad counts assists during the fight

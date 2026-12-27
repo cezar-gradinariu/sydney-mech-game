@@ -116,6 +116,20 @@ const TINT = {
     shallow: '#5fd0c0',
     leaves: ['#4a8f3e', '#6ea648', '#2f7a4c'],
   },
+  yards: {
+    zenith: '#6a93ad',
+    horizon: '#ecd0a6',
+    ground: '#93806c',
+    grass: '#97914f',
+    rock: '#7c5a46',
+    mud: '#4d4138',
+    sand: '#b9946a',
+    dirt: '#5e4434',
+    road: '#75706a',
+    deep: '#3a5a55',
+    shallow: '#86885e',
+    leaves: ['#7d8248', '#94884a', '#5f7046'],
+  },
 }[MAP.id];
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);

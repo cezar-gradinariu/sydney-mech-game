@@ -17,6 +17,17 @@ import { say } from './radio.js';
 
 /* ---------- walking, wading, jumping ---------- */
 const AS_BUILT = { spd: 1, acc: 1, turn: 1 };
+// a roof over your head stops a jump, unless you are too tall to have got under it. Then it is a wall
+const bump = (m, s, ht) => {
+  if (s.y0 - (m.g ?? 0) < ht || m.p.y + 3.6 >= s.y1) return false;
+  const dx = m.p.x - s.x,
+    dz = m.p.z - s.z;
+  if (Math.abs(dx * s.c - dz * s.s) < s.w && Math.abs(dx * s.s + dz * s.c) < s.d && m.p.y + ht > s.y0) {
+    m.p.y = s.y0 - ht;
+    m.vy = Math.min(m.vy, 0);
+  }
+  return true;
+};
 const move = (m, th, turn, jump, dt) => {
   const K = m.K,
     // actuators, or how lively an enemy pilot is
@@ -73,6 +84,7 @@ const move = (m, th, turn, jump, dt) => {
   const r = 3.4 * sc,
     ht = 13 * sc;
   for (const s of near(m.p.x, m.p.z)) {
+    if (s.roof && bump(m, s, ht)) continue;
     if (s.dead || s.deck || s.y1 <= m.p.y + 3.6 || s.y0 >= m.p.y + ht) continue;
     const dx = m.p.x - s.x,
       dz = m.p.z - s.z,
