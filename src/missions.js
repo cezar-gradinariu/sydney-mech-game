@@ -11,8 +11,10 @@
 //   goal      a point to be led to, or nothing
 //   map       draws on the map
 //   clear     takes away what it brought
+//   time      the only time of day for it
+//   open      more of them may come, so nobody calls the last one the last
 //   won, lost   [title at the end, what Harbour Control says], and `tale`, one more line for the end screen
-import { BOSS, CONVOY, FORT, GUARD, SEARCH, WAVES } from './balance.js';
+import { BOSS, CONVOY, FORT, GUARD, LAMPS, RETREAT, SEARCH, TRUCKS, WAVES } from './balance.js';
 import { MAP } from './maps.js';
 import { S, game } from './state.js';
 import { WANT } from './weather.js';
@@ -21,6 +23,9 @@ import { clearFort, fortGoal, fortMap, fortStep, fortWords } from './fort.js';
 import { bossStep, bossWords, clearBoss } from './bosses.js';
 import { clearGuard, guardMap, guardStep, guardTale, guardWords } from './guard.js';
 import { clearSearch, searchGoal, searchStep, searchTale, searchWords } from './search.js';
+import { clearTrucks, trucksGoal, trucksMap, trucksStep, trucksTale, trucksWords } from './trucks.js';
+import { clearLamps, lampsGoal, lampsStep, lampsWords } from './lamps.js';
+import { clearRetreat, retreatGoal, retreatMap, retreatStep, retreatWords } from './retreat.js';
 import { clearConvoy, convoyGoal, convoyMap, convoyStep, convoyTale, convoyWords } from './convoy.js';
 
 const PINT = "Cracking work, lad. First pint's on me.",
@@ -116,6 +121,50 @@ const MISSIONS = {
     clear: () => clearSearch(),
     tale: () => searchTale(),
     won: () => ['Search over', ALL],
+  },
+  trucks: {
+    n: 'Stop the trucks',
+    wild: true,
+    brief: `Five trucks are taking the raiders their supplies, with mechs beside them. The road passes close to you. Stop at least ${TRUCKS.need} before they get away.`,
+    foes: count =>
+      `about ${mechs(count(mission().escort ?? TRUCKS.escort))} beside the trucks, and more if they call for help`,
+    open: true,
+    step: dt => trucksStep(dt),
+    words: left => trucksWords(left),
+    goal: () => trucksGoal(),
+    map: (...a) => trucksMap(...a),
+    clear: () => clearTrucks(),
+    tale: () => trucksTale(),
+    won: () => ['The trucks are stopped', `The trucks are stopped. ${PINT}`],
+    lost: () => ['The trucks got away', 'Too many got through. Come home, lad.'],
+  },
+  lamps: {
+    n: 'Put out the lights',
+    time: 'dark',
+    brief:
+      'A camp in the dark, and three lamps that light it up. Break the lamps and its guards can hardly see you. If they do see you, they call for help: the more lamps are lit, the more of them come. Night vision is N.',
+    foes: count =>
+      `about ${mechs(count((mission().guards ?? LAMPS.guards).flat()))} on guard, and more if they see you`,
+    open: true,
+    step: dt => lampsStep(dt),
+    words: left => lampsWords(left),
+    goal: () => lampsGoal(),
+    clear: () => clearLamps(),
+    won: () => ['Lights out', `Lights oot. ${PINT}`],
+  },
+  retreat: {
+    n: 'Get out alive',
+    brief:
+      'There are too many of them, and they keep coming. Don’t try to win. Follow the green arrow to the flag, and hold out there until the ramp is up.',
+    foes: count =>
+      `groups of about ${mechs(count((mission().groups ?? RETREAT.groups)[1]))}, one after another`,
+    open: true,
+    step: dt => retreatStep(dt),
+    words: left => retreatWords(left),
+    goal: () => retreatGoal(),
+    map: (...a) => retreatMap(...a),
+    clear: () => clearRetreat(),
+    won: () => ['You got away', `Ramp's up. We're away! ${PINT}`],
   },
   fort: {
     n: 'Take the fortress',

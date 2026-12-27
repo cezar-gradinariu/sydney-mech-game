@@ -105,4 +105,4 @@ const searchWords = left => {
 };
 const searchTale = () => (Q ? `${Q.i} of ${Q.at.length} places searched.` : '');
 
-export { clearSearch, searchGoal, searchStep, searchTale, searchWords };
+export { open as openGround, clearSearch, searchGoal, searchStep, searchTale, searchWords };

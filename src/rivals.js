@@ -13,7 +13,8 @@ import { $, tmp } from './core.js';
 import { KIND, RIVAL } from './balance.js';
 import { S, game, mechs, note } from './state.js';
 import { cam } from './ink.js';
-import { say } from './radio.js';
+import { VO, say } from './radio.js';
+import { voice } from './voices.js';
 import { face } from './faces.js';
 import { free, mats } from './mechs.js';
 import { known } from './contacts.js';
@@ -37,7 +38,13 @@ const hail = (r, what) => {
 };
 const hailStep = dt => {
   // not on top of a title
-  if ((talking -= dt) > 0 || game.titleTime > 0 || (!queue.length && talking <= -0.5)) return;
+  if (
+    (talking -= dt) > 0 ||
+    game.titleTime > 0 ||
+    (VO.on && VO.cur && queue.length && talking > -RIVAL.wait) ||
+    (!queue.length && talking <= -0.5)
+  )
+    return;
   const next = queue.shift();
   $('hail').hidden = !next;
   if (!next) return;
@@ -46,7 +53,8 @@ const hailStep = dt => {
   $('hail').innerHTML = `${face(r.p)}<p><b></b><br><span></span></p>`;
   $('hail').querySelector('b').textContent = r.n;
   $('hail').querySelector('span').textContent = text;
-  talking = RIVAL.talk[0] + text.length * RIVAL.talk[1];
+  // as long as it takes to read, or to say
+  talking = Math.max(RIVAL.talk[0] + text.length * RIVAL.talk[1], voice(r.id, text, { radio: true }) + 0.6);
 };
 
 /* ---------- coming ---------- */
@@ -190,6 +198,7 @@ const clearRivals = () => {
   talking = 0;
   speaker = null;
   $('hail').hidden = true;
+  voice(null);
   $('names').innerHTML = '';
 };
 

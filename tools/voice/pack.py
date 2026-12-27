@@ -1,6 +1,7 @@
 """Joins the clips into assets/radio.mp3 and writes src/radio-bank.js, which says where each line sits."""
 
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -26,7 +27,7 @@ for i, text in enumerate(lines):
 (ROOT / "assets").mkdir(exist_ok=True)
 with tempfile.NamedTemporaryFile(suffix=".wav") as tape:
     sf.write(tape.name, np.concatenate(pieces), RATE)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tape.name, "-b:a", "40k", "-ac", "1", str(ROOT / "assets" / "radio.mp3")], check=True)
+    subprocess.run([os.environ.get("FFMPEG", "ffmpeg"), "-v", "error", "-y", "-i", tape.name, "-b:a", "40k", "-ac", "1", str(ROOT / "assets" / "radio.mp3")], check=True)
 
 rows = "".join(f"  {json.dumps(text, ensure_ascii=False)}: {json.dumps(where)},\n" for text, where in bank.items())
 (ROOT / "src" / "radio-bank.js").write_text(

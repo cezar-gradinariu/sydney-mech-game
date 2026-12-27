@@ -27,6 +27,9 @@ import './weapon-models.js';
 import { pose } from './mechs.js';
 import { BANK } from './radio-bank.js';
 import { ambience } from './ambience.js';
+import { lessonStep, skipLesson } from './lesson.js';
+import { CAST, talking, voice } from './voices.js';
+import { level } from './level.js';
 import { VO, loadTape, say, setRadio, tape } from './radio.js';
 import { hurt, waterBlast } from './damage.js';
 import { fireW, msl, shotStep, shots } from './weapons.js';
@@ -60,6 +63,10 @@ import { craters, dig } from './craters.js';
 import { clods } from './effects.js';
 import './brief.js';
 import { closeBase, openBase, resume } from './base.js';
+import { STORY } from './tide.js';
+import { BIN } from './fitting.js';
+import { callEvac, evacGoal } from './evac.js';
+import { murk } from './silt.js';
 import * as company from './company.js';
 import * as crew from './crew.js';
 import * as deals from './deals.js';
@@ -85,14 +92,23 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  CAST,
+  level,
+  lessonStep,
+  skipLesson,
+  talking,
+  voice,
   MISSIONS,
   mission,
   plan: () => game.plan,
   company,
+  STORY,
+  U,
   crew,
   deals,
   order,
   openBase,
+  BIN,
   closeBase,
   onSpan,
   cast,
@@ -234,6 +250,9 @@ window.__g = {
   fireW,
   shotStep,
   waterBlast,
+  callEvac,
+  evacGoal,
+  murk,
   boom,
   get zoom() {
     return game.zoom;

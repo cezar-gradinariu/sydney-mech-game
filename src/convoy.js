@@ -1,7 +1,8 @@
 // The escort mission: ferries that need you beside them, and the ambushes waiting on their way.
 import * as T from 'three';
 import { R1, V, clamp, lerp } from './core.js';
-import { CONVOY } from './balance.js';
+import { CONVOY, SILT } from './balance.js';
+import { stir } from './silt.js';
 import { S, game, mechs, note, title } from './state.js';
 import { waveH } from './ink.js';
 import { ferries } from './landmarks.js';
@@ -64,7 +65,11 @@ const sail = (m, dt) => {
   if (m.s > L) p.addScaledVector(d, m.s - L);
   m.yaw = Math.atan2(-d.x, -d.z);
   m.p.set(p.x, Math.max(0, waveH(p.x, p.z, game.time) * 0.3), p.z);
-  const { g } = m.f;
+  const { g } = m.f,
+    went = Math.hypot(m.p.x - g.position.x, m.p.z - g.position.z),
+    [r, silt, foam] = SILT.ship;
+  // its wake
+  if (went < 20) stir(p.x - d.x * 12, p.z - d.z * 12, r, silt * went, foam * went);
   g.position.copy(m.p);
   g.rotation.set(0, m.yaw, 0);
   if (!m.alive) {

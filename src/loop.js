@@ -41,12 +41,15 @@ import { think } from './enemies.js';
 import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
 import { fireStep, veil } from './trees.js';
+import { evacStep } from './evac.js';
+import { siltStep } from './silt.js';
 import { mates, squadTally } from './squad.js';
 import { orderStep } from './orders.js';
 import { contactStep, known } from './contacts.js';
 import { job, mission } from './missions.js';
 import { report } from './base.js';
 import { rivalStep } from './rivals.js';
+import { lessonStep } from './lesson.js';
 import { dieGiant } from './bosses.js';
 import { weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
@@ -121,8 +124,9 @@ function step(dt) {
   }
   for (const m of mechs) {
     for (const k in m.cd) m.cd[k] -= dt;
+    for (const k in m.jam) m.jam[k] -= dt;
     if (m !== game.me && m.alive) {
-      if (playing && !m.ship) think(m, dt);
+      if (playing && !m.ship && !m.still) think(m, dt);
     }
     if (m.ship) continue;
     if (m.boss && !m.alive && m.die < 3) dieGiant(m, dt);
@@ -267,7 +271,12 @@ function step(dt) {
       if (wait && !shot && game.noteTime <= 0) note('Hold the ring on a target to lock');
     }
     rivalStep(dt);
+    lessonStep(dt);
     mission().step(dt);
+    if (evacStep(dt)) {
+      S.quit = true;
+      return finish(false);
+    }
     if (S.fin && (S.fin -= dt) <= 0) {
       S.fin = 0;
       finish(!S.failed);
@@ -285,6 +294,7 @@ function step(dt) {
   run(sparks, dt);
   run(clods, dt);
   craterStep(dt);
+  siltStep(dt);
   U.uBlast.value.w *= Math.exp(-dt * 7);
   run(spray, dt);
   run(soot, dt);
@@ -314,7 +324,7 @@ const finish = w => {
   // nobody walks on the spot
   for (const m of mechs) m.v = m.turning = 0;
   const M = mission(),
-    [how, words] = w ? M.won() : S.failed ? M.lost() : [S.quit ? 'You walk away' : 'Mech down'],
+    [how, words] = w ? M.won() : S.failed ? M.lost() : [S.quit ? 'You got out' : 'Mech down'],
     waves = job() === 'waves';
   if (words) say('ctl', words, 3, w ? 'win' : 'lost', 1);
   game.noteTime = 0;

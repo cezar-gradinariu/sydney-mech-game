@@ -192,6 +192,9 @@ h2 {
   color: var(--grey);
   min-height: 2.7em;
 }
+#brief label:last-child {
+  grid-column: 1 / -1;
+}
 #brief label {
   font-size: 14px;
   color: var(--grey);
@@ -619,6 +622,48 @@ h2 {
   text-align: right;
   white-space: nowrap;
 }
+/* in the campaign: whether you own it */
+#bin .it > b {
+  grid-column: 2/-1;
+  font-weight: 400;
+  font-size: 14px;
+}
+#bin .it > b.own {
+  color: var(--green);
+}
+#bay .it.held > b {
+  color: var(--paper);
+}
+/* what a part on the mech will cost, over its corner */
+#cards .cost {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 15px;
+}
+#cards .buy .bd {
+  padding-right: 50px;
+}
+#cards .cost s {
+  text-decoration: none;
+}
+/* no room for the price on a small card. The list has it */
+#cards.slim .cost s {
+  display: none;
+}
+#cards.slim .buy .bd {
+  padding-right: 18px;
+}
+#cards .buy em {
+  display: none;
+}
 /* the slots it takes, as little boxes */
 #bin i {
   display: inline-flex;
@@ -1024,6 +1069,7 @@ h2 {
 }
 #brow {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   align-items: center;
   margin-top: 8px;
@@ -1031,6 +1077,22 @@ h2 {
 }
 #wt {
   flex: none;
+}
+/* in the campaign, three buttons share the row */
+.camp #brow {
+  gap: 8px 12px;
+}
+.camp #brow .go {
+  font-size: 17px;
+  padding: 8px 16px 10px;
+}
+#wbill {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+#wbill.short {
+  color: var(--pink);
 }
 #bc {
   grid-column: 2;
@@ -1334,6 +1396,9 @@ h2 {
 .w.off {
   color: #8a8a8a;
   text-decoration: line-through;
+}
+.w.stuck span {
+  color: var(--pink);
 }
 .w b {
   font-weight: 400;
@@ -2129,6 +2194,53 @@ h2 {
   font-size: 18px;
   line-height: 1.3;
 }
+#lesson {
+  left: 50%;
+  top: clamp(124px, 17vh, 160px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(600px, 94vw);
+  background: #f5f5f4e6;
+  padding: 8px 12px 8px 10px;
+  border-radius: 14px 18px 12px 20px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+#lesson[hidden] {
+  display: none;
+}
+#lesson .face {
+  display: block;
+  width: 48px;
+  height: 54px;
+}
+#lesson p {
+  flex: 1;
+  margin: 0;
+}
+#lesson b {
+  font-weight: 400;
+}
+#lesson b,
+#lkey {
+  color: var(--green);
+}
+#lnum {
+  font-size: 14px;
+  color: var(--grey);
+}
+#lkey {
+  display: block;
+  font-size: 16px;
+}
+#lskip {
+  flex: none;
+  pointer-events: auto;
+  text-decoration: underline;
+}
 #hail .face {
   flex: none;
   width: 48px;
@@ -2470,6 +2582,312 @@ h2 {
   gap: 0 14px;
   min-height: 34px;
 }
+/* what Sunny has under the counter */
+.counter {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+.counter li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1.5px solid #cfcfcd;
+  padding: 7px 0;
+  line-height: 1.25;
+}
+.counter span {
+  flex: 1;
+}
+.counter small {
+  display: block;
+  font-size: 15px;
+  color: var(--grey);
+}
+.counter .ic {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.counter button {
+  flex: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* what isn't standard: a stamp in its group's colour, a wash behind it, and a double edge on the mech's cards */
+mark {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px 1px;
+  border-radius: 5px 8px 4px 7px;
+  background: var(--g);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+#base .shelf mark,
+#bin mark {
+  margin: 2px 6px 2px 0;
+}
+#base li.rare {
+  padding-left: 8px;
+  border-left: 5px solid var(--g);
+  border-radius: 7px 4px 8px 5px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--g) 24%, var(--paper)), transparent);
+}
+#bin .rare {
+  border-width: 3px;
+  background: color-mix(in srgb, var(--g) 30%, var(--paper));
+}
+#cards .rare {
+  box-shadow:
+    inset 0 0 0 1.5px var(--paper),
+    inset 0 0 0 3px var(--g);
+  background: color-mix(in srgb, var(--g) 30%, var(--paper));
+}
+#bay .it.held mark {
+  background: var(--paper);
+  color: var(--g);
+}
+/* a rare gun beside the ordinary one */
+.versus {
+  margin-top: 7px;
+  border-top: 1.5px solid var(--g);
+}
+.versus em,
+.counter small em {
+  font-style: normal;
+  white-space: nowrap;
+}
+#base .versus b,
+#tip .versus b {
+  white-space: nowrap;
+}
+.versus em {
+  display: inline-block;
+  min-width: 46px;
+  text-align: right;
+}
+em.good {
+  color: var(--green);
+}
+em.bad {
+  color: var(--pink);
+}
+/* a mech that could be put together, and which of its pieces are here */
+.kit ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 4px 0 6px;
+  padding: 0;
+}
+.kit li {
+  border: 2px dashed #8a8a8a;
+  border-radius: 9px 7px 10px 6px;
+  padding: 0 9px;
+  font-size: 15px;
+  color: var(--grey);
+}
+.kit .got {
+  border: 2px solid var(--green);
+  color: var(--green);
+}
+.g-f {
+  --g: var(--ink);
+}
+.shelf .mi {
+  flex: none;
+  width: 24px;
+  height: 28px;
+}
+/* parts in the store: a block for each group, as many side by side as fit */
+.shelf {
+  columns: 250px;
+  column-gap: 26px;
+  margin: 8px 0 4px;
+}
+.shelf section {
+  break-inside: avoid;
+  margin-bottom: 14px;
+}
+.shelf h4 {
+  margin: 0 0 3px;
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--g);
+  border-bottom: 2px solid var(--g);
+}
+.shelf h4 small {
+  float: right;
+}
+.shelf ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.shelf li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 17px;
+  line-height: 1.15;
+}
+.shelf span {
+  flex: 1;
+}
+.shelf .it {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 17px;
+  line-height: 1.15;
+  text-align: left;
+  text-decoration: none;
+  padding: 0;
+}
+.shelf .on .it span,
+.shelf .it:hover span {
+  color: var(--g);
+}
+.shelf .cost {
+  color: var(--ink);
+  font-size: 15px;
+}
+/* all about one part, lying over the page under its row */
+#bbody {
+  position: relative;
+}
+.spec {
+  position: absolute;
+  z-index: 2;
+  padding: 9px 14px 12px;
+  background: var(--paper);
+  border: 2.5px solid var(--g);
+  border-radius: 14px 10px 16px 9px;
+  box-shadow: 0 4px 16px #18181866;
+  line-height: 1.3;
+}
+#base .spec h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--g);
+}
+.spec .ic,
+.spec .mi {
+  flex: none;
+  width: 26px;
+  height: 28px;
+}
+.spec p {
+  margin: 3px 0 5px;
+  font-size: 15px;
+}
+.spec ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--grey);
+}
+.spec li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.spec b {
+  font-weight: 400;
+  color: var(--ink);
+}
+.spec .wb b {
+  float: right;
+}
+/* which pieces of a mech you have */
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 8px;
+}
+.profile svg {
+  flex: none;
+  width: 88px;
+  height: 100px;
+}
+.profile path {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  fill: #fff;
+}
+.profile path.got {
+  fill: #4b5057;
+}
+.profile path.new {
+  fill: var(--green);
+  animation: gap 1.6s ease-in-out infinite alternate;
+}
+.profile ul {
+  flex: 1;
+}
+.profile .new,
+.profile .new b {
+  color: var(--green);
+}
+@keyframes gap {
+  to {
+    fill: #b9d3c0;
+  }
+}
+/* a pilot's experience */
+.xp {
+  max-width: 420px;
+  margin: 4px 0 8px;
+}
+.xp b {
+  font-weight: 400;
+  font-size: 18px;
+  margin-right: 10px;
+}
+.xp small {
+  font-size: 15px;
+  color: var(--grey);
+}
+.xp .bar {
+  display: block;
+  margin-top: 3px;
+}
+.xp .bar i {
+  background: var(--green);
+}
+#base .earned {
+  color: var(--green);
+  margin: 4px 0;
+}
+.shelf b {
+  font-weight: 400;
+  color: var(--green);
+}
+.shelf span small {
+  display: block;
+  font-size: 13px;
+  color: var(--grey);
+}
+.shelf button {
+  flex: none;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0 2px;
+}
 .books {
   border-collapse: collapse;
   width: 100%;
@@ -2497,7 +2915,7 @@ h2 {
   height: 36px;
 }
 /* in the bay, for one mech of the company's */
-.camp :is(#mechs, #prevm, #nextm, #bgo) {
+.camp :is(#mechs, #prevm, #nextm, #bgo, #bback) {
   display: none;
 }
 @media (max-width: 620px) {
@@ -2517,5 +2935,27 @@ h2 {
   }
   .hand :is(select, small) {
     grid-column: 1 / -1;
+  }
+}
+/* a phone on its side */
+@media (max-height: 460px) and (min-width: 640px) {
+  #brief {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #brief label:last-child {
+    grid-column: auto;
+  }
+  /* between the panel and the map, above the sight */
+  #lesson {
+    left: 240px;
+    right: 162px;
+    top: 10px;
+    width: auto;
+    transform: none;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  #lesson .face {
+    display: none;
   }
 }

@@ -15,6 +15,9 @@
 //   rivals   named pilots who turn up: who, when (at: the number of a wave or a group, or `flag` once you carry the
 //            fort's), if what, and `leaves` for one who has not come to fight
 //   guests   who fights beside you, and if what
+//   side     can be left out. until: the mission after which it is too late
+//   eased    flags that make it easier, and by how much: a share of the enemy's armour
+//   teach    Nan teaches you while you fight, unless you would rather not. See `lesson`
 //   sets     flags for how it ended: won, lost, or a way of winning the mission has of its own
 
 const PEOPLE = {
@@ -201,6 +204,7 @@ const MISSIONS = [
   {
     id: 'raid',
     act: 1,
+    teach: 1,
     n: 'No markings',
     place: 'sydney',
     kind: 'waves',
@@ -440,6 +444,39 @@ const MISSIONS = [
     ],
   },
   {
+    id: 'trucks',
+    act: 2,
+    side: 1,
+    n: 'Nine days of fuel',
+    place: 'outback',
+    kind: 'trucks',
+    pay: 380,
+    days: 4,
+    after: ['depot'],
+    until: 'missing',
+    brief:
+      'Every machine Voss owns drinks fuel, and all of it comes down one road in five trucks. Stop them, and her next raid will have to walk.',
+    talk: [
+      [
+        'wren',
+        'The fuel truck I followed has four friends. They all leave on the same morning, by the same road.',
+      ],
+      ['dot', 'You’re not to scratch the fuel. I could run the ship till spring on that.'],
+      ['wren', 'They’ll call for help as soon as you say hello. So say it loudly, and say it once.'],
+    ],
+    won: [
+      ['dot', 'I got three barrels out before it all went up. I smell wonderful.'],
+      [
+        'wren',
+        'She’s rationing. Half of her pilots are playing cards. When she does come, she’ll come thin.',
+      ],
+    ],
+    lost: [
+      ['wren', 'They got through. I’m told the drivers were given a bonus. And a cake.'],
+      ['fergus', 'Then she’s all the fuel she wants, and she knows we want it too.'],
+    ],
+  },
+  {
     id: 'twins',
     act: 2,
     n: 'The road through the trees',
@@ -611,6 +648,7 @@ const MISSIONS = [
     now: 1,
     bare: 1,
     armour: 0.85,
+    eased: { trucksWon: 0.9 },
     brief: 'The ship is burning. There is no time to repair anything. Go as you are.',
     with: {
       waves: [
@@ -649,6 +687,75 @@ const MISSIONS = [
     fine: 200,
   },
   {
+    id: 'lamps',
+    act: 3,
+    side: 1,
+    n: 'Lights out',
+    place: 'mountains',
+    kind: 'lamps',
+    time: 'night',
+    pay: 340,
+    days: 3,
+    after: ['strike'],
+    until: 'fox',
+    brief:
+      'Voss’s gunship is mended at night, under three great lamps, above the snow line. Mechanics can’t mend what they can’t see.',
+    talk: [
+      ['priya', 'It is mended every night. It has to be. I did tell them the engines were too good.'],
+      ['dot', 'So it can’t fly if nobody can find the spanner.'],
+      ['priya', 'Yes. Three lamps. I chose the bulbs.'],
+      ['nan', 'Go in slow. Go in dark. And if somebody shouts, stop being slow.'],
+    ],
+    won: [
+      [
+        'priya',
+        'They are mending it with torches in their teeth. I know those people. They will put a panel on backwards.',
+      ],
+      ['dot', 'I’ve put a panel on backwards. It’s never the panel you think.'],
+    ],
+    lost: [
+      ['priya', 'They have more lamps now. I am sorry. I should not have chosen such good bulbs.'],
+      ['nan', 'Well, they know somebody’s coming. We’ll have to be somebody worse than they expect.'],
+    ],
+  },
+  {
+    id: 'leaving',
+    act: 3,
+    side: 1,
+    n: 'Last out of Tallwood',
+    place: 'forest',
+    kind: 'retreat',
+    pay: 360,
+    days: 4,
+    after: ['strike'],
+    brief:
+      'Voss is sending everything at Tallwood, to show the coast how it’s done. The town is walking out tonight. Somebody has to be what the raiders chase instead.',
+    talk: [
+      [
+        'mayor',
+        'We can’t hold it. I’ve counted what’s on the ridge, twice. I ran out of fingers both times.',
+      ],
+      [
+        'mayor',
+        'The children are going by the creek. If something large and loud went the other way, I’d be grateful.',
+      ],
+      ['nan', 'This isn’t a fight. You’re the bait. Bait that stops to argue gets eaten.'],
+      [
+        'fergus',
+        'The ship will be at the green flag with the ramp down. Don’t be a hero. I can’t afford one.',
+      ],
+    ],
+    won: [
+      ['mayor', 'All of us. Every one. Even the dog that bites.'],
+      ['mayor', 'We’ve nowhere to live and we’ve never been so pleased. When you need us, you just ring.'],
+      ['nan', 'I’ve seen people win battles and do less.'],
+    ],
+    lost: [
+      ['mayor', 'They turned round when you went down. We got most of the way to the creek.'],
+      ['fergus', 'They’re out, the ones who could run. Tallwood’s a car park now.'],
+    ],
+  },
+  {
     id: 'fox',
     act: 3,
     n: 'Something with wings',
@@ -658,6 +765,7 @@ const MISSIONS = [
     days: 4,
     after: ['strike'],
     armour: 0.95,
+    eased: { lampsWon: 0.88 },
     brief:
       'Voss’s gunship keeps the mountain towns quiet. It is hangared above the snow line, and tonight it will be looking for you.',
     talk: [
@@ -733,6 +841,7 @@ const MISSIONS = [
     after: ['fox', 'records'],
     last: 1,
     armour: 1.1,
+    eased: { leavingWon: 0.93 },
     brief:
       'Voss is bringing everything she has left to the bridge where you said no to her. So is everybody who ever rang you for help.',
     talk: [
@@ -741,7 +850,16 @@ const MISSIONS = [
         'nan',
         'I’ve run machines on this harbour for forty years. I’ve never seen the shore this full. They’ve come to watch you.',
       ],
-      ['dot', 'They’ve come to help, you old misery. Tallwood sent a truck of sandwiches.'],
+      [
+        'dot',
+        'They’ve come to help, you old misery. Tallwood sent a truck of sandwiches.',
+        { if: '!leavingWon' },
+      ],
+      [
+        'dot',
+        'They’ve come to help, you old misery. Tallwood’s here. All of it. They’ve brought axes.',
+        { if: 'leavingWon' },
+      ],
       [
         'sparrow',
         'Is this where … I’ve brought Joss’s mech back. I’d like to stay in it, if that’s all right. Just for today.',
@@ -799,7 +917,10 @@ const MISSIONS = [
   },
 ];
 
-// always on offer, so nobody is ever stuck. `grim` is the line of enemies for each act
+// Odd jobs. The one with `here` is always on offer, where you are, so nobody is ever stuck. The rest take turns.
+//   from     the first act it turns up in. in: the only places for it. wild: anywhere but the city. time: always then
+//   known    rivals you have met may turn up
+//   waves    lines of enemies for each act, or `with`, for each act, for a mission of another kind
 const JOBS = [
   {
     id: 'watch',
@@ -847,7 +968,269 @@ const JOBS = [
       ],
     },
   },
+  {
+    id: 'trucking',
+    // not in the first act, nor in the city
+    from: 2,
+    wild: 1,
+    n: 'Repossession',
+    pay: 260,
+    days: 3,
+    kind: 'trucks',
+    brief:
+      'Five trucks, not paid for since March. The owner would like them back, and isn’t fussy about how many pieces.',
+    with: {
+      2: { escort: ['dingo', 'magpie'], more: ['goanna', 'dingo'] },
+      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['echidna', 'dingo'] },
+    },
+  },
+  {
+    id: 'fence',
+    wild: 1,
+    n: 'Somebody else’s fence',
+    pay: 240,
+    days: 3,
+    kind: 'town',
+    brief:
+      'A town has clubbed together for one night’s peace. They counted the money out in coins, and then counted it again.',
+    with: {
+      1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
+      2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['echidna', 'goanna', 'dingo'] }]] },
+    },
+  },
+  {
+    id: 'lost',
+    wild: 1,
+    n: 'Lost property',
+    pay: 210,
+    days: 2,
+    kind: 'search',
+    brief:
+      'A surveyor walked off into the scrub with the only copy of the map. His wife would like him back. The map is extra.',
+    with: {
+      1: { groups: [['magpie'], ['dingo', 'magpie'], ['goanna', 'dingo']] },
+      2: {
+        groups: [
+          ['dingo', 'magpie'],
+          ['goanna', 'dingo'],
+          ['kookaburra', 'goanna'],
+        ],
+      },
+      3: {
+        groups: [
+          ['goanna', 'magpie'],
+          ['echidna', 'dingo'],
+          ['cassowary', 'dingo'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'ferry',
+    in: ['sydney'],
+    n: 'The late ferry',
+    pay: 200,
+    days: 2,
+    kind: 'ferries',
+    brief:
+      'Four boats, one tide, and somebody on the north shore who doesn’t care for boats. Paid again for each one that gets there.',
+    with: {
+      1: { groups: [['magpie'], ['dingo', 'magpie'], ['goanna'], ['goanna', 'dingo']] },
+      2: {
+        groups: [
+          ['dingo', 'magpie'],
+          ['goanna', 'magpie'],
+          ['kookaburra', 'dingo'],
+          ['echidna', 'magpie'],
+        ],
+      },
+      3: {
+        groups: [
+          ['goanna', 'dingo'],
+          ['kookaburra', 'dingo'],
+          ['echidna', 'magpie'],
+          ['cassowary', 'dingo'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'hill',
+    n: 'Somebody on the hill',
+    pay: 190,
+    days: 2,
+    brief:
+      'They sit a long way off and shoot the tops off chimneys. The council has written to them twice. Go and be the third letter.',
+    waves: {
+      1: [['kookaburra'], ['kookaburra', 'magpie']],
+      2: [
+        ['kookaburra', 'magpie'],
+        ['kookaburra', 'kookaburra'],
+      ],
+      3: [
+        ['kookaburra', 'kookaburra'],
+        ['kookaburra', 'kookaburra', 'echidna'],
+      ],
+    },
+  },
+  {
+    id: 'pests',
+    n: 'Pest control',
+    pay: 170,
+    days: 1,
+    brief: 'Small, quick, and into everything. There were four on Monday. The client has stopped counting.',
+    waves: {
+      1: [
+        ['magpie', 'magpie'],
+        ['magpie', 'dingo', 'magpie'],
+      ],
+      2: [
+        ['magpie', 'dingo', 'magpie'],
+        ['dingo', 'dingo', 'magpie'],
+      ],
+      3: [
+        ['magpie', 'dingo', 'magpie', 'magpie'],
+        ['dingo', 'dingo', 'dingo', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'big',
+    from: 2,
+    n: 'One big one',
+    pay: 270,
+    days: 2,
+    brief:
+      'Only one of them, says the client. He says it quickly, and looks at his boots, and asks to be paid back if you die.',
+    waves: { 2: [['cassowary']], 3: [['cassowary', 'cassowary']] },
+  },
+  {
+    id: 'toll',
+    from: 2,
+    in: ['sydney'],
+    n: 'Toll collectors',
+    pay: 270,
+    days: 2,
+    kind: 'bridge',
+    brief: 'Somebody means to charge for crossing the Harbour Bridge, or else for there not being one.',
+    with: {
+      2: {
+        waves: [
+          [{ f: ['dingo', 'magpie'] }],
+          [{ f: ['goanna', 'dingo'] }],
+          [{ f: ['kookaburra', 'goanna'] }],
+        ],
+      },
+      3: {
+        waves: [
+          [{ f: ['goanna', 'dingo'] }],
+          [{ f: ['echidna', 'dingo'] }],
+          [{ f: ['cassowary', 'goanna'] }],
+        ],
+      },
+    },
+  },
+  {
+    id: 'eviction',
+    from: 2,
+    n: 'Eviction notice',
+    pay: 330,
+    days: 3,
+    kind: 'fort',
+    brief:
+      'Raiders have moved into an old fort and had their post sent on. The owner has a piece of paper. You are the envelope.',
+    with: {
+      2: { guard: [['dingo'], ['goanna', 'kookaburra']], turrets: 3 },
+      3: { guard: [['dingo', 'magpie'], ['goanna', 'kookaburra'], ['echidna']], turrets: 4 },
+    },
+  },
+  {
+    id: 'dark',
+    from: 2,
+    n: 'Bad for the moths',
+    pay: 240,
+    days: 2,
+    kind: 'lamps',
+    time: 'dark',
+    brief:
+      'Three great lamps on a hill, and nobody for miles can sleep. The last man who complained was seen very clearly.',
+    with: {
+      2: { guards: [['dingo'], ['goanna'], ['magpie']], more: [['dingo'], ['goanna'], ['magpie']] },
+      3: {
+        guards: [['dingo', 'magpie'], ['goanna'], ['dingo']],
+        more: [['dingo'], ['goanna', 'magpie'], ['goanna']],
+      },
+    },
+  },
+  {
+    id: 'hare',
+    from: 2,
+    n: 'The hare',
+    pay: 230,
+    days: 2,
+    kind: 'retreat',
+    brief:
+      'A payroll is going north by the back road. You are going south by the front one, with a large box marked PAYROLL.',
+    with: {
+      2: {
+        groups: [
+          ['magpie', 'dingo'],
+          ['dingo', 'dingo'],
+          ['goanna', 'magpie'],
+        ],
+        ahead: ['dingo'],
+      },
+      3: {},
+    },
+  },
 ];
+
+// The first lesson, over the radio. id: what has to be done, from lesson.js. say: what is said, and key: which button
+// it is, or `touch` on a screen without any
+const LESSON = {
+  who: 'nan',
+  steps: [
+    {
+      id: 'walk',
+      say: 'Nan here. Nobody’s coming yet. Your legs go one way and your body goes another. Walk about a bit.',
+      key: 'W and S walk, A and D turn the legs',
+      touch: 'Left thumb walks and turns',
+    },
+    {
+      id: 'aim',
+      say: 'Now look round without turning your legs. You can walk one way and shoot another. That’s most of the job.',
+      key: 'Move the mouse, or use the arrow keys',
+      touch: 'Right thumb aims',
+    },
+    {
+      id: 'heat',
+      say: 'Shoot something that isn’t mine. Keep at it, and watch the heat climb.',
+      key: 'Left and right mouse buttons, or F and E. Heat is at the bottom left',
+      touch: 'Hold the weapon buttons. Heat is at the bottom left',
+    },
+    {
+      id: 'cool',
+      say: 'Stop. Stand still and let it cool. If it fills up, she shuts down, and you sit there blind like a pudding.',
+      key: 'Let go of everything. Standing in water cools faster',
+    },
+    {
+      id: 'legs',
+      say: 'Here they come. Don’t shoot at the middle. Take a leg off, and it can’t get away or get close.',
+      key: 'Aim low. The small figure over your target shows what is left of it',
+    },
+    {
+      id: 'orders',
+      say: 'You’ve got a friend with you, so use them. Look at one of the enemy and tell your friend to attack it.',
+      key: 'Press 3 to attack your target, 1 to call them back',
+      touch: 'Orders are under your squad’s names, at the top left',
+    },
+    {
+      id: 'end',
+      say: 'That’s all I’ve got. The rest you learn by being shot at. Off you go.',
+    },
+  ],
+};
 
 // the first one whose flag is set is how it ends
 const ENDINGS = [
@@ -1097,12 +1480,13 @@ const STORY = {
   n: 'The Long Tide',
   company: 'Harbour Control',
   about:
-    'Twelve missions, a leaking ship and more debt than money. You lead the last independent company on the harbour. Somebody is selling protection to every town on the coast, and somebody is making sure they need it.',
+    'Fifteen missions, a leaking ship and more debt than money. You lead the last independent company on the harbour. Somebody is selling protection to every town on the coast, and somebody is making sure they need it.',
   people: PEOPLE,
   missions: MISSIONS,
   rivals: RIVALS,
   epilogue: EPILOGUE,
   helpers: HELPERS,
+  lesson: LESSON,
   jobs: JOBS,
   endings: ENDINGS,
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing

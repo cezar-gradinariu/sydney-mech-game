@@ -293,4 +293,4 @@ const fortMap = (mc, X, Y, cx, cy) => {
   mc.stroke();
 };
 
-export { flagOn, mHome, breach, clearFort, fortGoal, fortMap, fortStep, fortWords, startFort };
+export { flagOn, mHome, mRing, breach, clearFort, fortGoal, fortMap, fortStep, fortWords, startFort };

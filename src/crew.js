@@ -1,13 +1,13 @@
 // The company's pilots: what they are good at, how they get hurt, and what the doctor and the academy can do. Nothing
 // here draws anything (see base.js). The numbers are CREW in balance.js.
-import { CREW } from './balance.js';
+import { CREW, LEVEL, STIM } from './balance.js';
 import { STORY } from './tide.js';
 import { C, pay, save } from './company.js';
 import { smuggle } from './deals.js';
 
 const SKILLS = Object.keys(CREW.skills);
-const pick = l => l[(Math.random() * l.length) | 0];
 const none = () => Object.fromEntries(SKILLS.map(s => [s, 0]));
+const known = p => Object.values(p.skills ?? {}).reduce((a, n) => a + n, 0);
 // a pilot of the company, from somebody in the story
 const pilot = p => ({
   id: C.d.next++,
@@ -18,17 +18,27 @@ const pilot = p => ({
   mech: null,
   in: false,
   fights: 0,
+  ...fresh(p),
 });
+// xp: towards the next step. step: how many they have taken, and what they knew before counts. due: points they have
+// earned and not used
+const fresh = p => ({ xp: 0, step: known(p), due: 0, kills: 0 });
 // a campaign saved before pilots had skills
 const catchUp = () => {
   C.d.fallen ??= [];
   C.d.pilots.forEach(p => {
-    if (p.skills) return;
-    const { look, about, skills } = STORY.crew.find(q => q.n === p.name) ?? STORY.crew[0];
-    Object.assign(p, { look, about, skills: { ...none(), ...skills }, fights: 0 });
+    if (!p.skills) {
+      const { look, about, skills } = STORY.crew.find(q => q.n === p.name) ?? STORY.crew[0];
+      Object.assign(p, { look, about, skills: { ...none(), ...skills }, fights: 0 });
+    }
+    // or before they had experience
+    if (p.xp == null) Object.assign(p, fresh(p));
   });
   if (!C.d.recruits) freshFaces();
-  if (!C.d.counter) smuggle();
+  if (!C.d.counter || !C.d.stims) {
+    C.d.stims ??= {};
+    smuggle();
+  }
   // and before anybody was introduced
   for (const id in C.d.done) C.d.flags[id + 'Met'] = 1;
 };
@@ -42,9 +52,24 @@ const state = p => {
   return p.ill || 'training';
 };
 const ready = p => ['fit', 'light'].includes(state(p));
-// what they are worth in a fight: being hurt costs a point of everything
+// what they are worth in a fight: being hurt costs a point of everything, and what Sunny sells adds some, even beyond
+// the top
 const inFight = p =>
-  Object.fromEntries(SKILLS.map(s => [s, Math.max(0, p.skills[s] - (state(p) === 'light' ? 1 : 0))]));
+  Object.fromEntries(
+    SKILLS.map(s => [
+      s,
+      Math.max(0, p.skills[s] - (state(p) === 'light' ? 1 : 0)) + (STIM[p.stim]?.up[s] ?? 0),
+    ]),
+  );
+// how many of something there are for `p`, beside what the others have been given
+const doses = (k, p) => (C.d.stims[k] || 0) - C.d.pilots.filter(q => q !== p && q.stim === k).length;
+const dose = (p, k) => {
+  if (k && doses(k, p) < 1) return false;
+  if (k) p.stim = k;
+  else delete p.stim;
+  save();
+  return true;
+};
 // time heals
 const heal = () => {
   for (const p of C.d.pilots) if (p.ill !== 'grave' && !daysLeft(p)) delete p.ill;
@@ -57,9 +82,9 @@ const lose = (p, how) => {
 };
 // what the fight did to a pilot. `down`: their mech was destroyed. `left`: the armour it came home with, from 0 to 1.
 // Says what happened, or nothing
-const wounds = (p, down, left, won) => {
+const wounds = (p, down, left) => {
   const H = CREW.hurt,
-    hurt = state(p) === 'light' ? H.again : 1,
+    hurt = (state(p) === 'light' ? H.again : 1) * (LEVEL[C.d.level] ?? LEVEL.normal).hurt,
     roll = Math.random();
   p.fights++;
   if (down) {
@@ -77,14 +102,54 @@ const wounds = (p, down, left, won) => {
     return 'out';
   }
   if (left < H.battered && roll < H.knock * hurt) return scratch(p);
-  // a fight you come home from teaches you something, now and then
-  const more = SKILLS.filter(s => p.skills[s] < CREW.top);
-  if (won && more.length && Math.random() < CREW.learn) {
-    const s = pick(more);
-    p.skills[s]++;
-    return s;
-  }
   return null;
+};
+// what they took is used up, and may have its price. `what` the fight did to them. Says how it went wrong, or nothing
+const comeDown = (p, what) => {
+  const k = p.stim,
+    D = STIM[k];
+  if (!D) return null;
+  delete p.stim;
+  if (!--C.d.stims[k]) delete C.d.stims[k];
+  // somebody worse off won't notice
+  if (what === 'dead' || what === 'grave' || !(Math.random() < (D.risk ?? 0))) return null;
+  if (D.bad === 'sick') {
+    if (what === 'light') return null;
+    scratch(p);
+  }
+  return D.bad;
+};
+/* ---------- experience ---------- */
+const need = p => CREW.xp.first + CREW.xp.more * p.step,
+  // points to use now. There may be nothing left to learn
+  due = p => Math.min(p.due, SKILLS.length * CREW.top - known(p)),
+  rank = p => CREW.ranks.findLast(([n]) => p.step >= n)[1];
+// what a fight taught somebody who came home. Whoever walked away only has their kills to show for it. Says what they
+// got, and how many points that made
+const gain = (p, kills, how, fog) => {
+  const { fought, won, kill } = CREW.xp,
+    stayed = how !== 'left',
+    got = { fought: stayed ? fought : 0, won: stayed && how !== 'lost' ? won : 0, kills: kills * kill },
+    // `fog`: they remember none of it
+    all = fog ? 0 : got.fought + got.won + got.kills;
+  let up = 0;
+  p.kills += kills;
+  p.xp += all;
+  while (p.xp >= need(p)) {
+    p.xp -= need(p);
+    p.step++;
+    p.due++;
+    up++;
+  }
+  return { ...got, all, n: kills, up };
+};
+// a point used
+const learn = (p, s) => {
+  if (due(p) < 1 || !(p.skills[s] < CREW.top)) return false;
+  p.skills[s]++;
+  p.due--;
+  save();
+  return true;
 };
 const scratch = p => {
   const [a, b] = CREW.hurt.days;
@@ -168,18 +233,26 @@ const letGo = p => {
 export {
   SKILLS,
   catchUp,
+  comeDown,
   daysLeft,
+  dose,
+  doses,
+  due,
   fee,
   freshFaces,
+  gain,
   heal,
   hire,
   inFight,
+  learn,
   letGo,
   long,
+  need,
   noClass,
   operate,
   pilot,
   price as lesson,
+  rank,
   ready,
   recruits,
   rest,

@@ -30,9 +30,11 @@ const packed = {
     ],
   ],
   'radio.js': [[`fetch('assets/radio.mp3')`, `fetch(TAPE)`]],
+  'voices.js': [[`fetch('assets/cast.mp3')`, `fetch(CAST_TAPE)`]],
 };
 const imports = {
   'radio.js': `import TAPE from '../assets/radio.mp3';\n`,
+  'voices.js': `import CAST_TAPE from '../assets/cast.mp3';\n`,
 };
 
 const pack = {
@@ -40,7 +42,7 @@ const pack = {
   setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: at(`node_modules/${three}`) }));
     b.onResolve({ filter: /^packed:/ }, a => ({ path: at(`node_modules/${a.path.slice(7)}`) }));
-    b.onLoad({ filter: /[\\/]src[\\/](physics|radio)\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](physics|radio|voices)\.js$/ }, a => {
       const name = a.path.split(/[\\/]/).pop();
       const code = packed[name].reduce(
         (text, [from, to]) => swap(text, from, to, `src/${name}`),

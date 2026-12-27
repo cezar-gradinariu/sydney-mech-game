@@ -2,6 +2,7 @@
 import { $, clamp, lerp } from './core.js';
 import { TINT } from './ink.js';
 import { RADAR } from './balance.js';
+import { evacMap } from './evac.js';
 import { S, aim, game } from './state.js';
 import { MAP } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
@@ -115,7 +116,7 @@ const mc = $('map').getContext('2d'),
 // each mech's outline, the same as on the buttons in the bay
 const shapes = {};
 const shape = m => {
-  const k = m.K.fixed ? 'turret' : m.kind;
+  const k = m.K.fixed && !m.still ? 'turret' : m.kind;
   return (shapes[k] ??= new Path2D(document.querySelector(`#i-${k} path`).getAttribute('d')));
 };
 // px: how big it is. Things further off than the map reaches sit at its edge, smaller, in the direction they are
@@ -238,6 +239,7 @@ const paintMap = (seen, lost) => {
     mc.stroke();
   }
   mission().map?.(mc, at, to, cx, cy);
+  evacMap(mc, cx, cy);
   if (lost && hint.t > 0) {
     mc.beginPath();
     mc.arc(cx(hint.x), cy(hint.z), hint.r * Z, 0, 7);

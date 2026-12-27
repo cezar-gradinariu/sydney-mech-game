@@ -102,7 +102,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-27: a lost story mission is not played again.** The story goes on from the loss, with other words and less money. Only the last mission can be fought again, because after it there is nothing left to go on to.
 
-**2026-12-27: people in the story are read, not heard.** Only Harbour Control has a recorded voice. A dozen more would make the single file several times bigger.
+**2026-12-27: people in the story have voices, and only the story's lines do.** They were text at first, because of the size. At a low bit rate 14 minutes add 3.4 MB. Short remarks with names or numbers in them, and the endings, are still only read: they change from game to game or can't be recorded ahead.
 
 **2026-12-27: a pilot with a name takes somebody's place.** They come instead of the enemy closest to them in weight, not on top of the wave, so the story doesn't make the missions harder by itself.
 
@@ -116,6 +116,14 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-27: four skills, three points each, and each does one thing.** More would be a spreadsheet. Skills only count in the campaign, so a squad picked on the start screen plays as before.
 
+**2026-12-27: walking away means walking.** The pause menu used to take you home from any fight for nothing. Now you reach a flag, or eject and lose the mech. Single missions still have the quick way to the hangar, because nothing is at stake there.
+
+**2026-12-27: lasers never jam.** They are the hottest guns, so heat already holds them back. The others now have a reason to stay cool too.
+
+**2026-12-27: rare guns are kinds of gun, not levels of quality.** A better number on the same gun would make every other one a waste. Each has a price of its own in heat, weight, loading or jams. They only exist in the campaign.
+
+**2026-12-27: experience buys the same four skills, and you choose which.** It was a chance of one in four after a win, which nobody could see or plan for. What a pilot knew before the first fight counts as steps already taken, so a skilled recruit needs more for the next one than a green one. Walking away earns only what they shot down, so starting a fight and leaving is no school.
+
 **2026-12-27: every catch is told before you sign.** Even page nine: Sunny only says not to read it, but says so while you can still choose another contract. A cost nobody could have seen coming is only a random fine.
 
 **2026-12-27: Wren does one thing for each job, and never on the last night.** Otherwise the answer is always to buy everything.
@@ -123,3 +131,27 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: Priya arrives after the Thorny Devil, not before the Flying Fox.** Her prototypes need a few missions to be useful in. What she worked on for Voss still comes out before the Fox.
 
 **2026-12-27: repairs cost twice what they first did.** In autopilot games damage took about a tenth of a mission's pay, so nobody had to choose between mending and buying. Now a win still pays well, and a loss can leave you poorer. `npm run balance -- --mission c:raid` shows what is left after repairs, as `money`.
+
+**2026-12-27: difficulty changes the enemy, not you.** Your mech weighs, heats and shoots the same on every level, so what you learn on Easy is still true on Hard. Hard was first a quarter more damage, which a squad hardly ever survived in autopilot games.
+
+**2026-12-27: a campaign keeps the difficulty it was begun with until you change it in the Books.** The start screen's choice is for single missions.
+
+**2026-12-27: the enemy waits while Nan teaches.** The first wave comes when the lesson is over or skipped. A step you don't manage is given up on after 45 seconds, so nobody gets stuck in it.
+
+**2026-12-27: trucks and lamps are enemies that don't fight.** That way aiming, damage, locks and the squad's orders work on them with no code of their own.
+
+**2026-12-27: in the dark, it is who stands in the light that counts.** Guards see well when you are near a lamp, wherever they are themselves. The light on the ground shows how near that is.
+
+**2026-12-27: a retreat is easier with a squad.** The raiders shoot at whoever is closest, and squadmates take some of it. Making up for that would only punish bringing them.
+
+**2026-12-27: tests pretend to take the mouse.** Chrome holds the real one even without a window, so whoever was at the computer lost it for as long as the tests ran.
+
+**2026-12-27: in the campaign the bay has no Back.** Back used to pay for whatever had changed, without asking. Now you agree to the bill or cancel, and Escape only leaves when nothing has changed. In single missions parts are free, so the bay still saves as you go.
+
+**2026-12-27: raiders' mechs come apart into pieces of yours.** A Goanna walks on a Currawong's frame, a Dingo on a Quoll's, and so on (`FRAME`). Their own kinds have no bay, slots or weight limit, so a captured one couldn't be fitted out. The Quokka, Pelican and Saltie have no raider on their frame, and are only for sale.
+
+**2026-12-27: a mech is four pieces, not eight sections.** With eight, most of what you carried home would be the third left arm. A missing piece can be made for half as much again, so nobody waits for ever for the last one.
+
+**2026-12-27: an empty mech sells for less.** Selling used to pay by weight, whatever was inside, so pieces bolted together would have been worth more than their price.
+
+**2026-12-27: the moon in the campaign follows the days.** 29 and a half of them from full to full, growing from the left as it does in Sydney. A thin moon gives no light. Putting out the lamps always happens on a night without one, or the darkness would hide nobody.

@@ -3,12 +3,13 @@ import { $, clamp, tmp, wrap } from './core.js';
 import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
 import { blankMap, paintMap } from './minimap.js';
-import { CM, FLARE, WP } from './balance.js';
+import { CM, FLARE, JAM, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
 import { words } from './weather.js';
 import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
+import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
 
 /* ---------- instruments ---------- */
@@ -48,7 +49,7 @@ const hud = dt => {
     }
   }
   // with nobody in sight, point to where they were last heard, or to what the mission wants next
-  const goal = !dark && mission().goal?.();
+  const goal = !dark && (evacGoal() ?? (leaving() ? null : mission().goal?.()));
   if (!dark && (n || goal || (alive.length && hint.t > 0))) {
     if (goal) tmp.set(goal[0], game.pos.y + 6, goal[1]);
     else if (n) tmp.copy(n.hs[0].w);
@@ -86,16 +87,17 @@ const hud = dt => {
           ? 'Area clear'
           : 'Contacts closing';
     }
+    if (leaving()) $('lf').textContent = evacWords();
     if (dark) $('lf').textContent = 'Sensors down';
     $('wx').textContent = words();
     paintDoll(dolls.me, game.me);
     if (t?.alive) {
       // a giant has a panel of its own, with its distance on the left
-      $('td').style.display = t.boss ? 'none' : '';
-      if (!t.boss) paintDoll(dolls.foe, t);
+      $('td').style.display = t.boss || t.still ? 'none' : '';
+      if (!t.boss && !t.still) paintDoll(dolls.foe, t);
       $('tn').textContent = t.boss
         ? ''
-        : `${t.rival ? `${t.pilot}, ` : ''}${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${Math.round(t.p.distanceTo(game.pos))} m`;
+        : `${t.rival ? `${t.pilot}, ` : ''}${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${t.still ? `${Math.ceil((t.hp.CT / t.max.CT) * 100)}% left, ` : ''}${Math.round(t.p.distanceTo(game.pos))} m`;
     }
     $('cone').setAttribute(
       'stroke',
@@ -110,10 +112,16 @@ const hud = dt => {
       if (w === 'none') continue;
       const e = $('w-' + sl),
         ok = game.me.hp[sl] > 0;
+      const stuck = ok && game.me.jam?.[sl] > 0;
       e.classList.toggle('off', !ok);
-      e.lastChild.firstChild.style.transform = `scaleX(${ok ? clamp(1 - game.me.cd[sl] / WP[w].cd, 0, 1) : 0})`;
+      if (e.classList.contains('stuck') !== stuck) {
+        e.classList.toggle('stuck', stuck);
+        e.firstChild.textContent = stuck ? 'Jammed' : WP[w].n;
+      }
+      e.lastChild.firstChild.style.transform = `scaleX(${!ok ? 0 : stuck ? 1 - game.me.jam[sl] / JAM.clear : clamp(1 - game.me.cd[sl] / WP[w].cd, 0, 1)})`;
       const b = $({ RA: 'bC', LA: 'bL', LT: 'bM', RT: 'bM' }[sl]);
-      if (sl !== 'RT' || game.me.sl.LT === 'none') b.style.opacity = ok && game.me.cd[sl] <= 0 ? 1 : 0.45;
+      if (sl !== 'RT' || game.me.sl.LT === 'none')
+        b.style.opacity = ok && !stuck && game.me.cd[sl] <= 0 ? 1 : 0.45;
     }
     if (CM[game.me.cm].flares) {
       const k = clamp(1 - game.me.cd.fl / FLARE.cd, 0, 1);

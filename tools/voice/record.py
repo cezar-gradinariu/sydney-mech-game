@@ -7,6 +7,7 @@ Needs ffmpeg, the packages in requirements.txt, and two model folders in tools/v
 """
 
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -19,6 +20,8 @@ import soundfile as sf
 HERE = Path(__file__).parent
 VOICE = HERE / "models" / "vits-vctk"
 EARS = HERE / "models" / "sherpa-onnx-whisper-tiny.en"
+# where ffmpeg is, if it is not on the path
+FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 SPEAKER = 61  # VCTK speaker p237, a man from Fife
 TAKES = 9  # tries per line; the clearest one is kept
 
@@ -39,6 +42,8 @@ SAY = {
     "cannae": "k ˈ æ n e ɪ",
     "dinnae": "d ˈ ɪ n e ɪ",
     "wee": "w ˈ i ː",
+    "pint's": "p ˈ a ɪ n t s",
+    "ramp's": "ɹ ˈ æ m p s",
     "yin's": "j ˈ ɪ n z",
     "gunship": "ɡ ˈ ʌ n ʃ ɪ p",
     "aye": "ˈ a ɪ",
@@ -115,7 +120,7 @@ def over_the_radio(sound, rate, out):
     chain = f"asetrate={int(rate * deeper)},aresample=24000,atempo={1.05 / deeper:.4f},{trim},{trim},{RADIO}"
     with tempfile.NamedTemporaryFile(suffix=".wav") as raw:
         sf.write(raw.name, sound, rate)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw.name, "-af", chain, "-ar", "24000", "-ac", "1", "-sample_fmt", "s16", str(out)], check=True)
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-i", raw.name, "-af", chain, "-ar", "24000", "-ac", "1", "-sample_fmt", "s16", str(out)], check=True)
 
 
 def main():

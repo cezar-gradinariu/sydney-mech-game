@@ -52,11 +52,21 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                                               |
 | Every mission: its name, brief, steps, and what its end says             | `src/missions.js`                                                                                    |
 | Guarding a bridge or a town, escorting the ferries, searching            | `GUARD`, `CONVOY` and `SEARCH` in `src/balance.js`, `src/guard.js`, `src/convoy.js`, `src/search.js` |
+| Stopping trucks, putting out lamps, getting out alive | `TRUCKS`, `LAMPS` and `RETREAT` in `src/balance.js`, `src/trucks.js`, `src/lamps.js`, `src/retreat.js`; the trucks and lamps themselves are in `src/still.js` |
+| Difficulty | `LEVEL` in `src/balance.js`, `src/level.js` |
+| Nan's first lesson: its words, and what counts as done | `LESSON` in `src/tide.js` and in `src/balance.js`, `src/lesson.js` |
+| The campaign's voices | `src/voices.js`, recorded with `tools/voice/cast.py` |
 | The campaign's story: people, missions, talk, endings                    | `src/tide.js`, told in one go in `docs/story.md`                                                     |
 | Enemy pilots with a name: talking, breaking off, being let go            | `RIVAL` in `src/balance.js`, `src/rivals.js`; who they are is in `src/tide.js`                       |
-| The campaign's pilots: skills, wounds, the academy, recruits             | `CREW` in `src/balance.js`, `src/crew.js`                                                            |
+| The campaign's pilots: skills, experience, wounds, the academy, recruits             | `CREW` in `src/balance.js`, `src/crew.js`                                                            |
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
+| The campaign's odd jobs | `JOBS` in `src/tide.js`, `board` in `COMPANY` in `src/balance.js` |
+| Calling a fight off | `EVAC` in `src/balance.js`, `src/evac.js` |
+| Guns that jam | `JAM` in `src/balance.js`, `src/weapons.js` |
+| Silt and foam on the water | `SILT` in `src/balance.js`, `src/silt.js`, painted by the sea in `src/ink.js` |
+| Rare guns, and what pilots take | `RARE` and `STIM` in `src/balance.js`, sold in `src/deals.js` |
+| Salvage, and mechs from pieces | `salvage` in `COMPANY` and `FRAME` in `src/balance.js`, `src/company.js` |
 | The campaign's screens, and everybody's portrait                         | `src/base.js`, `src/faces.js`                                                                        |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
@@ -66,6 +76,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                                                |
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
+| The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
 | Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
 | Who can see whom                                                         | `src/contacts.js`                                                                                    |
 | The start screen's choices                                               | `src/brief.js`                                                                                       |
@@ -103,7 +114,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all nine mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
+An autopilot plays all nine mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm run format` tidies the code.
 
@@ -115,7 +126,7 @@ An autopilot plays all nine mechs, opens the bay, knocks down a tower, checks th
 npm run balance -- --mission devil --squad 0,2,4 --place sydney
 ```
 
-All the options are at the top of `tools/balance.mjs`. `--set` tries out a number without changing the file.
+`--level hard` plays at another difficulty. All the options are at the top of `tools/balance.mjs`. `--set` tries out a number without changing the file.
 
 ## Put it online
 
@@ -131,4 +142,4 @@ On GitHub, open Settings, then Pages, choose **Deploy from a branch**, and pick 
 
 To release: update the version in `package.json` and `CHANGELOG.md`, then `git tag v1.1.0` and `git push --tags`. Fixes raise the last number, new features the middle one.
 
-New radio lines: see `tools/voice/README.md`.
+New radio lines, and new lines for the people in the campaign: see `tools/voice/README.md`.

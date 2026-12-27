@@ -24,6 +24,9 @@ import {
   setMech,
   used,
 } from './hangar.js';
+import { fitDeal } from './base.js';
+import { copy, paste } from './layouts.js';
+import { price } from './company.js';
 import { B, buildBay, paintInfo, setX, view2 } from './bay.js';
 
 /* ---------- the sections, and what each one takes ---------- */
@@ -134,11 +137,17 @@ const partner = (it, s, from = H.from) =>
   s !== from && within(s).find(on => swaps(it, on) && !refuse(it, s, from, on));
 // plating is held by its place in the core, but lies in every section
 const stays = (it, from, to) => !!to && !!from && (to === from || (it[0] === 'p' && SEC.includes(to)));
+// a rare gun can't be ordered: there are only those you own, and none outside a campaign
+const rare = it => it[0] === 'w' && !!what(it).of,
+  toHand = it => !rare(it) || !!fitDeal()?.store[it],
+  // the mark on everything that isn’t standard
+  stamp = it => (rare(it) ? '<mark>Rare</mark>' : '');
 // why it won't go in right now. `on` is the part it would replace
 const refuse = (it, to, from = H.from, on) => {
   const k = HG.kind,
     no = wrong(it, to);
   if (no) return no;
+  if (it[0] === 'w' && !from && !toHand(it)) return `There isn’t another ${nameOf(it)}.`;
   if (it[0] === 'c' && has(id(it))) return 'Already fitted.';
   if ('ep'.includes(it[0]) && inCore(it)) return 'Already fitted.';
   if (it === 'a:spd' && legHas(k, to)) return `The ${low(to)} already has one.`;
@@ -625,12 +634,12 @@ const topSpeed = eng => {
   return Math.round(KIND[k].spd * quick(k) * (1 + HG.ac[k].spd * ACTUATOR.spd) * push(k, 'spd', eng) * 3.6);
 };
 // a part, as tall as the slots it takes
-const chip = (it, s) => {
+const chip = (it, s, cost) => {
   const n = size(it),
     v = gives(it, s);
-  return `<button class="it g-${GROUP[it]}" style="--n:${n}" data-it="${it}" data-from="${it[0] === 'p' ? 'CT' : s}" aria-label="${nameOf(it)}, ${low(s)}, ${slots(n)}, ${v.join(', ')}. Pick up"><span class="bd">${icon(it)}<span>${SHORT[it] || nameOf(it)}</span><em>${v[0].replace(/ (\S{4,})$/, '<s> $1</s>')}</em><small>${v.map(q => `<q>${q}</q>`).join(' ')}</small></span></button>`;
+  return `<button class="it g-${GROUP[it]}${cost ? ' buy' : ''}${rare(it) ? ' rare' : ''}" style="--n:${n}" data-it="${it}" data-from="${it[0] === 'p' ? 'CT' : s}" aria-label="${nameOf(it)}${rare(it) ? ', rare' : ''}, ${low(s)}, ${slots(n)}, ${v.join(', ')}${cost ? `, to buy for $${cost}k` : ''}. Pick up"><span class="bd">${icon(it)}<span>${SHORT[it] || nameOf(it)}</span><em>${v[0].replace(/ (\S{4,})$/, '<s> $1</s>')}</em><small>${v.map(q => `<q>${q}</q>`).join(' ')}</small></span>${cost ? `<b class="cost">$<s>${cost}k</s></b>` : ''}</button>`;
 };
-const card = s => {
+const card = (s, fresh) => {
   const k = HG.kind,
     room = KIND[k].room[s],
     n = plates(s),
@@ -651,7 +660,7 @@ const card = s => {
   return `<div class="sec" data-sec="${s}"><div class="pl">${skin ? step(-1, '−', 'Less', !n) : ''}${head}${skin ? step(1, '+', 'More', n >= PLATE.max * 2) : ''}</div><div class="in">${within(
     s,
   )
-    .map(it => chip(it, s))
+    .map((it, i) => chip(it, s, fresh?.[s]?.[i]))
     .join(
       '',
     )}${Array.from({ length: Math.max(0, left) }, (_, i) => (!i && s === 'CT' && HG.eng[k] === 'none' ? '<div class="fr need">Needs an engine</div>' : '<div class="fr"></div>')).join('')}</div></div>`;
@@ -681,13 +690,14 @@ const line = it => {
   return D.s;
 };
 const what2 = it => (it[0] === 'a' ? null : what(it));
-const row = it => {
+const own = ([c, t], mark) => `<b class="${c}">${mark}${t}</b>`;
+const row = (it, deal) => {
   const to = AREA[drawer] ? [drawer] : Object.keys(AREA),
     on = 'ep'.includes(it[0]) && inCore(it),
     no = !on && !to.some(s => !refuse(it, s, null) || partner(it, s, null)),
     n = size(it),
     z = `<i>${'<u></u>'.repeat(n)}</i>${n}${it[0] === 'p' ? ' each' : n > 4 ? '' : n > 1 ? ' slots' : ' slot'}`;
-  return `<button class="it g-${GROUP[it]}${on ? ' on' : ''}${no ? ' full' : ''}" data-it="${it}">${icon(it)}<span>${nameOf(it)}</span><em>${heavy(it)}</em><small>${line(it)}</small><small>${on ? 'Fitted' : z}</small></button>`;
+  return `<button class="it g-${GROUP[it]}${on ? ' on' : ''}${no ? ' full' : ''}${rare(it) ? ' rare' : ''}" data-it="${it}">${icon(it)}<span>${nameOf(it)}</span><em>${heavy(it)}</em><small>${line(it)}</small><small>${on ? 'Fitted' : z}</small>${deal ? own(deal.owned(it), stamp(it)) : ''}</button>`;
 };
 const paintBin = () => {
   untip();
@@ -696,21 +706,54 @@ const paintBin = () => {
     ([l, n, , it]) =>
       `<button class="g-${l}" data-tab="${l}" aria-pressed="${l === drawer}">${icon(it)}${n}</button>`,
   ).join('');
-  const seen = new Set(),
+  const deal = fitDeal(),
+    // rare guns are only shown to whoever has one
+    mine = it => !rare(it) || toHand(it) || KIND[HG.kind].slots.some(q => HG.lo[HG.kind][q] === id(it)),
+    seen = new Set(),
     groups = s
-      ? BIN.map(([l, n, its]) => [n, its.filter(it => !wrong(it, s) && !seen.has(it) && seen.add(it))])
-      : BIN.filter(q => q[0] === drawer).map(q => [q[1], q[2]]);
+      ? BIN.map(([l, n, its]) => [
+          n,
+          its.filter(it => mine(it) && !wrong(it, s) && !seen.has(it) && seen.add(it)),
+        ])
+      : BIN.filter(q => q[0] === drawer).map(q => [q[1], q[2].filter(mine)]);
   $('bin').innerHTML =
     (s ? `<p>Fits the ${low(s)}: ${used(HG.kind, s)} of ${slots(KIND[HG.kind].room[s])} used</p>` : '') +
     groups
       .filter(g => g[1].length)
-      .map(([n, its]) => (s ? `<h3>${n}</h3>` : '') + `<div>${its.map(row).join('')}</div>`)
+      .map(([n, its]) => (s ? `<h3>${n}</h3>` : '') + `<div>${its.map(it => row(it, deal)).join('')}</div>`)
       .join('');
 };
+// the parts that would have to be bought: for each section, the price of each thing in it, or nothing. A part that was
+// there when the mech came in is never the one
+const toBuy = () => {
+  const deal = fitDeal();
+  if (!deal?.cost) return null;
+  const k = HG.kind,
+    now = copy(k),
+    left = { ...deal.buying };
+  paste(k, deal.had);
+  const had = Object.fromEntries(Object.keys(AREA).map(s => [s, within(s)]));
+  paste(k, now);
+  return Object.fromEntries(
+    Object.keys(AREA).map(s => [
+      s,
+      within(s).map(it => {
+        const i = had[s].indexOf(it);
+        if (i >= 0) return void had[s].splice(i, 1);
+        if (!left[it]) return;
+        left[it]--;
+        return price(it);
+      }),
+    ]),
+  );
+};
 const paintFit = () => {
+  const fresh = toBuy();
   // a repaint replaces the buttons, so the keyboard keeps its place by section
   const at = document.activeElement?.closest?.('.sec')?.dataset.sec;
-  $('cards').innerHTML = Object.keys(AREA).map(card).join('');
+  $('cards').innerHTML = Object.keys(AREA)
+    .map(s => card(s, fresh))
+    .join('');
   if (at) $('cards').querySelector(`[data-sec=${at}] .sh`).focus({ preventScroll: true });
   paintBin();
   mark();
@@ -738,6 +781,56 @@ const bars = it => {
   const hit = D.dmg * (D.cnt || 1);
   return `<div class="wb">${bar('Damage', nf(hit), hit / 120)}${bar('Damage/sec', nf(hit / D.cd), hit / D.cd / 68)}${bar('Range', RNG[id(it)][1], RNG[id(it)][0] / 1500)}${bar('Reload', nf(D.cd) + ' s', D.cd / 8)}${bar('Heat', nf(D.heat), D.heat / 24, 1)}${bar('Heat/sec', nf(D.heat / D.cd), D.heat / D.cd / 8, 1)}</div>`;
 };
+
+// a rare gun beside the ordinary one it is made from: what differs, from what to what, and whether that is good.
+// more: 1 when more of it is better
+const AGAINST = [
+  ['Damage', 1, D => D.dmg * (D.cnt || 1), ''],
+  ['Damage/sec', 1, D => (D.dmg * (D.cnt || 1)) / D.cd, ''],
+  ['Full damage to', 1, D => D.fa?.[0], ' m'],
+  ['Range', 1, (D, w) => RNG[w][0], ' m'],
+  ['Shot speed', 1, D => D.v, ' m/s'],
+  ['Spread', -1, D => D.cone ?? D.sp],
+  ['Reload', -1, D => D.cd, ' s'],
+  ['Heat', -1, D => D.heat, ''],
+  ['Heat/sec', -1, D => D.heat / D.cd, ''],
+  ['Weight', -1, D => D.t, ' t'],
+  ['Risk of a jam', -1, D => D.jam ?? 1],
+];
+// finer than elsewhere, so that the figures agree with the percentage beside them
+const fine = v => +v.toFixed(v < 2 ? 2 : v < 100 ? 1 : 0);
+const against = it => {
+  const w = id(it),
+    of = WP[w].of;
+  return AGAINST.flatMap(([n, more, get, unit]) => {
+    const a = get(WP[of], of),
+      b = get(WP[w], w),
+      by = Math.round((b / a - 1) * 100);
+    return by
+      ? [
+          {
+            n,
+            good: by * more > 0,
+            by: `${by > 0 ? '+' : '−'}${Math.abs(by)}%`,
+            is: unit == null ? '' : `${fine(a)} to ${fine(b)}${unit}`,
+          },
+        ]
+      : [];
+  });
+};
+const versus = it =>
+  rare(it)
+    ? `<div class="versus"><p>Against the standard ${WP[what(it).of].n}:</p><ul>${against(it)
+        .map(q => `<li>${q.n}<b>${q.is} <em class="${q.good ? 'good' : 'bad'}">${q.by}</em></b></li>`)
+        .join('')}</ul></div>`
+    : '';
+// the same in one line
+const versusLine = it =>
+  rare(it)
+    ? `<small>Against the standard ${WP[what(it).of].n}: ${against(it)
+        .map(q => `<em class="${q.good ? 'good' : 'bad'}">${q.n.toLowerCase()} ${q.by}</em>`)
+        .join(', ')}</small>`
+    : '';
 
 // everything about a part, for the note beside it
 const totals = () => {
@@ -787,12 +880,14 @@ const details = (it, s) => {
       .map(n => `<li>${n}<b>${now[n][0]} to ${then[n][0]}${now[n][1]}</b></li>`)
       .join('');
   }
-  const facts = [
-    ['Slots', p ? `${size(it)} in each section` : size(it)],
-    [p ? 'Changes weight by' : 'Weight', heavy(it)],
-    ...('wep'.includes(it[0]) ? [] : [['Gives', gives(it, s).join(', ')]]),
-  ];
-  return `<h3>${icon(it)}${nameOf(it)}</h3><p>${about(it)}</p><ul>${facts.map(([n, v]) => `<li>${n}<b>${v}</b></li>`).join('')}</ul>${bars(it)}${diff && `<p>${s ? 'Without it:' : 'If you fit it:'}</p><ul>${diff}</ul>`}`;
+  const deal = !s && fitDeal(),
+    facts = [
+      ['Slots', p ? `${size(it)} in each section` : size(it)],
+      [p ? 'Changes weight by' : 'Weight', heavy(it)],
+      ...('wep'.includes(it[0]) ? [] : [['Gives', gives(it, s).join(', ')]]),
+      ...(deal ? [['Yours?', deal.owned(it)[1]]] : []),
+    ];
+  return `<h3>${icon(it)}${nameOf(it)}${stamp(it)}</h3><p>${about(it)}</p><ul>${facts.map(([n, v]) => `<li>${n}<b>${v}</b></li>`).join('')}</ul>${versus(it) || bars(it)}${diff && `<p>${s ? 'Without it:' : 'If you fit it:'}</p><ul>${diff}</ul>`}`;
 };
 
 /* ---------- the cards make the shape of a mech, each one over its own section ---------- */
@@ -877,6 +972,7 @@ const resting = () => {
 
 export {
   AREA,
+  BIN,
   DOES,
   H,
   HALL,
@@ -884,6 +980,7 @@ export {
   bars,
   figure,
   fitKey,
+  gives,
   hint,
   nameOf as partName,
   paintFit,
@@ -893,5 +990,9 @@ export {
   release,
   resting,
   secOf,
+  size,
   spot,
+  stamp,
+  versus,
+  versusLine,
 };
