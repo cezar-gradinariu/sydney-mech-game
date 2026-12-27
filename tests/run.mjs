@@ -76,7 +76,7 @@ const open = async (options = {}) => {
   const context = await browser.newContext({ viewport: { width: 1200, height: 700 }, ...options.context });
   opened.getStore().push(context);
   const page = await context.newPage();
-  // a picture can take a minute where there is no graphics card, with other parts running beside it
+  // a picture or a page can take two minutes where there is no graphics card, with other parts running beside it
   page.setDefaultTimeout(180000);
   const errors = [];
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
@@ -103,8 +103,8 @@ const open = async (options = {}) => {
       });
     },
   );
-  await page.goto(options.url || url, { timeout: 90000 });
-  await page.waitForFunction('window.__ready', null, { timeout: 90000 });
+  await page.goto(options.url || url, { timeout: 180000 });
+  await page.waitForFunction('window.__ready', null, { timeout: 180000 });
   return { page, errors };
 };
 
