@@ -5956,6 +5956,8 @@ const ewar = async () => {
     // somebody too far off for anyone to see: up goes a drone, towards them
     for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
     g.S.next = 1e9;
+    // they may have used theirs in the fight, so each starts again with a full set
+    for (const m of l) m.drones = null;
     const o = g.send('goanna', g.me.p.x + 900, g.me.p.z);
     o.ai.home = [o.p.x, o.p.z];
     for (let i = 0; i < 30 * 8 && !(out.up > 0); i++) {
