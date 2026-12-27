@@ -5522,7 +5522,12 @@ const parts = {
   phone,
 };
 const wanted = process.argv.slice(2);
-const queue = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));
+// SHARE=2/3 runs the second third of them, so that several computers can split the work
+const [share, shares] = (process.env.SHARE || '1/1').split('/').map(Number);
+if (!(share >= 1 && share <= shares)) throw new Error(`SHARE should look like 2/3, not ${process.env.SHARE}`);
+const queue = Object.entries(parts)
+  .filter(([name]) => !wanted.length || wanted.includes(name))
+  .filter((_, i) => i % shares === share - 1);
 const worker = async () => {
   for (let next; (next = queue.shift());) {
     const mine = [];

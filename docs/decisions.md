@@ -189,3 +189,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: a squadmate in a Bandicoot decides for itself when to jam.** It hides until somebody nearby is looking, and then jams. An order for it would have been a sixth key for one mech.
 
 **2026-12-27: ten skills, and two of the three for electronic warfare work in any mech.** Electronics is worth nothing without a jammer or a drone, so points in it were wasted on most pilots. Stealth and Decoys count whatever they drive. Tilly and Wes swapped what they knew for a point of one, so nobody costs more to sign.
+
+**2026-12-27: GitHub runs the tests on three machines, a third on each.** On one slow machine they no longer fitted into 20 minutes. The check `test`, which `main` asks for, only passes when all three parts did.
