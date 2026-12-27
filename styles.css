@@ -2180,22 +2180,26 @@ h2 {
 #jtip[hidden] {
   display: none;
 }
-#jtip > b {
+#jtip > b,
+.bench > b {
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 400;
   font-size: 19px;
 }
-#jtip .mi {
+#jtip .mi,
+.bench .mi {
   width: 28px;
   height: 32px;
   fill: var(--green);
 }
-#jtip p {
+#jtip p,
+#base .bench p {
   margin: 3px 0;
 }
-#jtip em {
+#jtip em,
+.bench em {
   font-style: normal;
   color: var(--green);
 }
@@ -2942,6 +2946,378 @@ h2 {
 }
 .job > button {
   margin-top: 6px;
+}
+/* a job: what sort it is and what it pays, then what the client says, then what there is to do */
+#base .sort {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 6px;
+  padding-bottom: 5px;
+  border-bottom: 1.5px dashed #8a8a8a;
+}
+.sort .ic {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--ink);
+}
+.sort b {
+  flex: 1;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.1;
+}
+.sort span {
+  font-size: 20px;
+  color: var(--green);
+}
+.job .brief {
+  color: var(--grey);
+}
+.task b {
+  font-weight: 400;
+  color: var(--green);
+}
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  margin: 8px 0;
+}
+.jobs .job {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 9px 14px 11px;
+}
+#base .jobs p {
+  font-size: 16px;
+  line-height: 1.3;
+}
+#base .jobs .meta {
+  font-size: 15px;
+}
+/* the last line pushes the button down, so that they are level */
+.jobs .job > button {
+  align-self: flex-start;
+  margin-top: auto;
+  min-height: 40px;
+  padding-block: 3px;
+}
+.jobs .job > .meta:last-of-type {
+  margin-bottom: 8px;
+}
+/* the slip: a tile for every mech, and the one you pressed in full beside them */
+.boards .say {
+  grid-template-columns: 46px 1fr;
+  margin: 6px 0;
+}
+.boards .face {
+  width: 46px;
+  height: 52px;
+}
+.dot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+}
+.dot .say {
+  flex: 1 1 320px;
+}
+.slip {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  grid-template-rows: auto 1fr;
+  gap: 8px 14px;
+  align-items: start;
+}
+.slip > .bench {
+  grid-area: 1 / 2 / 3 / 3;
+  position: sticky;
+  top: 0;
+}
+.slip .shelf {
+  columns: 225px;
+  column-gap: 22px;
+  margin-top: 4px;
+  letter-spacing: 0.3px;
+}
+.slip .shelf section {
+  margin-bottom: 8px;
+}
+.slip .shelf :is(li, .it, button) {
+  min-height: 36px;
+  font-size: 16px;
+}
+.slip .shelf li > button:last-child {
+  font-size: 15px;
+}
+#base .slip .stock > .meta {
+  margin: 4px 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.bots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.bot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 21px 6px 4px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-decoration: none;
+  border: 2px solid #a9a9a7;
+  border-radius: 14px 10px 16px 9px;
+}
+.bot[aria-pressed='true'] {
+  border-color: var(--green);
+  background: #e6eee8;
+}
+.bot.down .mi {
+  fill: #a9a9a7;
+}
+.bot b {
+  font-weight: 400;
+  font-size: 17px;
+}
+.bot small {
+  font-size: 13px;
+  color: var(--grey);
+}
+.bot .bar {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin: 4px 0 3px;
+}
+.bot .bar i {
+  display: block;
+  background: var(--green);
+}
+.bot .bar.low i {
+  background: var(--pink);
+}
+/* who drives it */
+.bot > i {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  padding: 0 6px;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--paper);
+  background: var(--green);
+  border-radius: 8px;
+}
+.bench {
+  padding: 7px 14px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 18px 12px 20px 10px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+#base .bench .meta {
+  font-size: 15px;
+}
+.bench .acts {
+  gap: 0 14px;
+  letter-spacing: 0.5px;
+}
+.bench .acts button {
+  min-height: 34px;
+}
+.stalls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-top: 2px;
+  border-bottom: 2px solid var(--ink);
+}
+.stalls button {
+  padding: 0 9px;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  text-decoration: none;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 12px 9px 0 0;
+}
+.stalls button[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.stalls small {
+  font-size: 14px;
+  color: var(--green);
+}
+.stalls [aria-pressed='true'] small {
+  color: inherit;
+}
+/* the crew: a face for each, and one of them in full with every skill on a line */
+.slip.crew {
+  grid-template-columns: 1fr 660px;
+}
+.crew > .stock {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+.bot.pilot {
+  justify-content: flex-start;
+}
+.bot.pilot .face {
+  width: 50px;
+  height: 56px;
+}
+.bot.pilot .bar {
+  margin-top: auto;
+}
+.bot.pilot b + small:nth-last-child(2) {
+  margin-bottom: auto;
+}
+.bot > .badge {
+  margin: 0;
+}
+.who-is {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 12px;
+}
+#base .file p {
+  margin: 1px 0;
+}
+.file .xp {
+  max-width: none;
+  margin: 3px 0;
+}
+.learned {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.learned li {
+  display: grid;
+  grid-template-columns: 94px 48px 1fr 65px;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 31px;
+  padding: 0 4px;
+  letter-spacing: 0.2px;
+  border-top: 1.5px solid #dcdcda;
+}
+.learned.school li {
+  grid-template-columns: 94px 48px 1fr 65px 146px;
+}
+.learned li > button {
+  min-height: 30px;
+  padding: 0;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-align: right;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.learned b {
+  font-weight: 400;
+}
+.learned small {
+  font-size: 13px;
+  line-height: 1.15;
+  color: var(--grey);
+}
+.learned .steps {
+  margin: 0;
+}
+.learned .pick {
+  background: #e6eee8;
+  box-shadow: inset 4px 0 0 var(--green);
+  padding-left: 9px;
+}
+.kits,
+.wares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 8px 16px;
+}
+.counter.wares li {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.counter.wares span {
+  flex-basis: calc(100% - 40px);
+}
+.counter.wares button {
+  margin-left: auto;
+}
+.kit {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 12px;
+  padding: 7px 12px;
+  border: 2px solid #a9a9a7;
+  border-radius: 14px 10px 16px 9px;
+}
+@media (min-width: 760px) {
+  /* one job by itself: its button beside it */
+  .jobs .job:only-child {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 20px;
+  }
+  .jobs .job:only-child > * {
+    grid-column: 1;
+  }
+  .jobs .job:only-child > .sort {
+    grid-column: 1 / -1;
+  }
+  .jobs .job:only-child > button {
+    grid-area: 2 / 2 / 6 / 3;
+    align-self: center;
+    margin: 0;
+  }
+}
+@media (max-width: 900px) {
+  .slip {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+  .slip > .bench {
+    grid-area: auto;
+    position: static;
+  }
+  .slip.crew {
+    grid-template-columns: 1fr;
+  }
+  .crew > .stock {
+    grid-area: auto;
+  }
+}
+@media (max-width: 620px) {
+  .learned li,
+  .learned.school li {
+    grid-template-columns: 94px 46px 1fr auto;
+    padding-block: 3px;
+  }
+  .learned small {
+    grid-area: 2 / 1 / 3 / 4;
+  }
+  .learned .steps:empty {
+    display: none;
+  }
+  .learned li > button {
+    grid-area: 2 / 4 / 3 / 5;
+  }
+  .bots {
+    grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+    gap: 6px;
+  }
 }
 .mech {
   display: grid;
@@ -3715,6 +4091,22 @@ em.bad {
 }
 
 /* ---------- the squad after a fight, side by side ---------- */
+#base.boards {
+  padding-block: 10px;
+}
+#base.boards > * {
+  max-width: 1180px;
+}
+#base.boards #bhead h2 {
+  font-size: 28px;
+}
+#base.boards #btabs {
+  margin-block: 5px 2px;
+}
+#base.boards h3 {
+  font-size: 22px;
+  margin: 8px 0 2px;
+}
 #base.wide {
   padding-block: 10px 0;
 }

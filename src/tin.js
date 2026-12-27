@@ -4,7 +4,7 @@ import { $, cap, clamp } from './core.js';
 import { ADVICE, CREW, JOB, KIND, STIM } from './balance.js';
 import { STORY } from './tide.js';
 import { C, byId } from './company.js';
-import { SKILLS, dose, doses, full, inFight, ready } from './crew.js';
+import { SKILLS, dose, doses, due, full, inFight, ready } from './crew.js';
 import { figures } from './compare.js';
 import { sizeUp } from './squad.js';
 import { face } from './faces.js';
@@ -45,22 +45,34 @@ const danger = k => {
 };
 
 /* ---------- what Sunny would do ---------- */
-// how much this pilot has to gain, in this mech and with this job, after the price and the risk. Also the skill that
-// counts most
-const value = (p, k) => {
+// what a point of each skill is worth to this pilot, in this mech and with this job
+const wants = p => {
   const m = byId(p.mech),
     { job, role } = sizeUp({ ...m, f: 'std', j: p.job }),
     likes = ADVICE.likes[job] ?? ADVICE.likes[role],
     F = figures(`own:${m.id}`),
     // 0 for guns the mech can cool, 1 for those that make twice as much heat
-    hot = clamp(F.hot / Math.max(0.1, F.run) - 1, 0, 1),
+    hot = clamp(F.hot / Math.max(0.1, F.run) - 1, 0, 1);
+  return s => (likes[s] ?? 0) * (s === 'cool' ? hot : 1);
+};
+// the skill they should learn next, and why. Nothing for somebody without a mech
+const next = p => {
+  if (full(p) && !due(p)) return null;
+  if (!byId(p.mech)) return null;
+  const want = wants(p),
+    s = SKILLS.filter(s => p.skills[s] < CREW.top).sort((a, b) => want(b) - want(a))[0];
+  return s && want(s) > 0 ? { s, why: reason({ p, for: s }) } : null;
+};
+// how much a dose is worth to them, after the price and the risk. Also the skill that counts most
+const value = (p, k) => {
+  const want = wants(p),
     D = STIM[k],
     // nobody loses experience who has nothing left to learn
     dread = D.bad === 'fog' && full(p) ? 0 : (ADVICE.dread[D.bad] ?? 0) * (D.risk ?? 0),
     gains = lift(p, k).map(({ s, from, to }) => {
       const top = 1 / CREW.skills[s].k,
         more = Math.min(top, to) - Math.min(top, from);
-      return [s, more * (likes[s] ?? 0) * (s === 'cool' ? hot : 1)];
+      return [s, more * want(s)];
     });
   return {
     p,
@@ -287,4 +299,4 @@ const openTin = (root, repaint) => {
   });
 };
 
-export { advice, openTin, tin };
+export { advice, next, openTin, tin };

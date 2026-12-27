@@ -3956,6 +3956,7 @@ const compared = async () => {
     c.C.d.mechs.push(q);
     g.openBase();
     document.querySelector('[data-act="page:mechs"]').click();
+    document.querySelector('[data-act="mech:900"]').click();
     document.querySelector('[data-act="compare:900"]').click();
     return [g.figures('own:900'), g.figures('own:' + m.id)].map(f => [Math.round(f.armour), f.dps]);
   });
@@ -4521,7 +4522,12 @@ const jobs = place => async () => {
         for (const m of C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
         C.d.board = { day: C.d.day, jobs: [{ id: j.id, place, weather: 'clear', time: j.time ?? 'night' }] };
         g.openBase();
-        const said = [...document.querySelectorAll('.chore .meta')].pop()?.textContent ?? 'undefined';
+        // the card says what sort of mission it is and what there is to do
+        const said =
+          document.querySelector('.chore .sort b')?.textContent &&
+          document.querySelector('.chore .task')?.textContent
+            ? document.querySelector('.chore').textContent
+            : 'undefined';
         if (/undefined|NaN/.test(said)) bad.push(`${j.id}: ${said}`);
         take(chores(place)[0]);
         C.d.teach = false;
@@ -4665,6 +4671,7 @@ const jobs = place => async () => {
   await act('save:e:wallaby');
   await act('on');
   await act('page:mechs');
+  await act('stall:kits');
   await page.evaluate(() => document.querySelector('.kit').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL(`campaign-pieces-${place}.png`, shots).pathname });
   await act('assemble:currawong');
@@ -4938,6 +4945,7 @@ const campaign = async () => {
     __g.company.save();
   });
   await act('page:mechs');
+  await act(`mech:${after.mechs[0].id}`);
   await act(`mend:${after.mechs[0].id}`);
   await act(`fit:${after.mechs[0].id}`);
   const before = await state();
@@ -5404,7 +5412,9 @@ const pilots = async () => {
     return [b.skills.aim, b.due, document.querySelectorAll('.pilot.ready').length].join();
   });
   await act(`train:${await id('Bluey')}:dodge`);
-  await act(`hire:${await page.evaluate(() => __g.crew.recruits()[0].n)}`);
+  const keen = await page.evaluate(() => __g.crew.recruits()[0].n);
+  await act(`mate:${keen}`);
+  await act(`hire:${keen}`);
   await page.screenshot({ path: new URL('campaign-crew.png', shots).pathname });
   // nobody in class or in bed goes out, and skills count once they do
   const f = await page.evaluate(() => {
@@ -5733,6 +5743,7 @@ const shop = async () => {
     return { id: m.id, no, kept, none: bill(m, { ...m, fit: to('longarm') }).none.join() };
   });
   await act('page:mechs');
+  await act('stall:port');
   await page.evaluate(() => document.querySelector('.shop').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL('campaign-shop.png', shots).pathname });
   for (const p of ['w:mg', 'w:mg', 'w:longarm']) await act(`order:${p}`);
@@ -5796,6 +5807,119 @@ const shop = async () => {
     errors[0] || JSON.stringify([odds, r, bought, bay, later]),
   );
 };
+// the company's mechs, its crew and its work, each on about one screen
+const slip = async () => {
+  const { page, errors } = await open({
+      url: `${url}#sydney`,
+      context: { viewport: { width: 1280, height: 720 } },
+    }),
+    act = a => page.click(`[data-act="${a}"]`),
+    tall = () => page.evaluate(() => document.getElementById('base').scrollHeight),
+    text = q => page.textContent(q);
+  await page.click('#camp');
+  await act('new');
+  // seven mechs, three of them hurt, and money for the first two
+  const ids = await page.evaluate(() => {
+    const { C, freshFit, mending } = __g.company,
+      { d } = C;
+    ['bandicoot', 'brolga', 'saltie', 'wombat'].forEach(k =>
+      d.mechs.push({
+        id: d.next++,
+        k,
+        fit: freshFit(k),
+        hp: Object.fromEntries(Object.keys(d.mechs[0].hp).map(s => [s, 1])),
+      }),
+    );
+    const [mine, crew] = d.mechs,
+      wreck = d.mechs.at(-1);
+    mine.hp.LA = 0.5;
+    crew.hp.LA = 0.5;
+    wreck.hp.CT = 0;
+    d.money = mending(mine) + mending(crew) + 1;
+    d.store = { 'w:laser': 2, 'm:sink': 4, 'f:brolga:legs': 1 };
+    d.counter = ['s:ice'];
+    d.flags.raidMet = 1;
+    __g.openBase();
+    return { mine: mine.id, crew: crew.id, wreck: wreck.id, yard: d.yard[0].id };
+  });
+  const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.job .sort b').length)];
+  await page.screenshot({ path: new URL('campaign-work.png', shots).pathname });
+  await act('page:mechs');
+  const says = await text('#bbody .dot');
+  await page.screenshot({ path: new URL('campaign-slip.png', shots).pathname });
+  await act('mendall');
+  const mended = await page.evaluate(ids => {
+    const { C, mending } = __g.company;
+    return [ids.mine, ids.crew, ids.wreck].map(i => mending(C.d.mechs.find(m => m.id === i)) > 0).join();
+  }, ids);
+  // any of them in full, and those for sale beside our own
+  await act(`mech:${ids.wreck}`);
+  const full = [await text('.bench'), await page.evaluate(() => document.activeElement.dataset.act)];
+  const high = [];
+  for (const s of ['store', 'kits', 'port', 'counter', 'yard']) {
+    await act(`stall:${s}`);
+    high.push(await tall());
+  }
+  await act(`mech:${ids.yard}`);
+  full.push(await page.evaluate(id => !!document.querySelector(`.bench [data-act="buy:${id}"]`), ids.yard));
+  // the crew: a full one, somebody with points, and what Nan would choose for them
+  const team = await page.evaluate(() => {
+    const { C } = __g.company,
+      { d } = C;
+    while (d.pilots.length < 7)
+      d.pilots.push({ ...structuredClone(d.pilots[1]), id: d.next++, name: `Extra ${d.pilots.length}` });
+    d.pilots[2].due = 1;
+    Object.assign(d.pilots[2], { mech: d.mechs[3].id, job: 'jam' });
+    __g.openBase();
+    return d.pilots.map(p => p.id);
+  });
+  await act('page:crew');
+  // the one with a point first. Their job is jamming, so electronics
+  const crew = [await tall(), await text('.bench h4'), await text('.learned .pick b')];
+  await page.screenshot({ path: new URL('campaign-crew-full.png', shots).pathname });
+  await act(`learn:${team[2]}:ew`);
+  // nobody else jumps in when the last point is used, and it can be taken back after a look at another
+  crew.push(await text('.bench h4'));
+  await act(`mate:${team[0]}`);
+  await act(`mate:${team[2]}`);
+  await act(`unlearn:${team[2]}:ew`);
+  crew.push(await page.evaluate(i => __g.company.C.d.pilots.find(p => p.id === i).due, team[2]));
+  await page.setViewportSize({ width: 390, height: 844 });
+  crew.push(
+    await page.evaluate(() => {
+      const b = document.getElementById('base');
+      return b.scrollWidth <= b.clientWidth;
+    }),
+  );
+  await page.screenshot({ path: new URL('campaign-crew-phone.png', shots).pathname });
+  await act('page:mechs');
+  // on a phone the one you press comes into view
+  await page.setViewportSize({ width: 390, height: 844 });
+  await act(`mech:${ids.mine}`);
+  const phone = await page.evaluate(() => {
+    const r = document.querySelector('.bench').getBoundingClientRect(),
+      b = document.getElementById('base');
+    return r.top >= -1 && r.bottom <= innerHeight + 1 && b.scrollWidth <= b.clientWidth;
+  });
+  await page.screenshot({ path: new URL('campaign-slip-phone.png', shots).pathname });
+  check(
+    'the company’s mechs, crew and work fit on about a screen each, and jobs say what sort they are',
+    work[0] <= 830 &&
+      work[1] >= 4 &&
+      says.includes('I’d start with the Currawong and Wagtail') &&
+      mended === 'false,false,true' &&
+      full[0].includes('Wombat') &&
+      full[0].includes('Can’t go') &&
+      full[1] === `mech:${ids.wreck}` &&
+      full[2] &&
+      high.every(h => h <= 800) &&
+      crew[0] <= 830 &&
+      crew.slice(1).join() === 'Macca,Electronics,Macca,1,true' &&
+      phone &&
+      !errors.length,
+    errors[0] || JSON.stringify([work, says, mended, full, high, crew, phone]),
+  );
+};
 // rare guns and things for pilots, under Sunny's counter
 const counter = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -5815,6 +5939,7 @@ const counter = async () => {
     C.d.shop.items = C.d.shop.items.filter(p => !__g.company.rare(p));
   });
   await act('page:mechs');
+  await act('stall:counter');
   await page.evaluate(() => document.querySelector('.counter').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL('campaign-counter.png', shots).pathname });
   // rare guns are stamped, and nothing else is
@@ -5835,6 +5960,7 @@ const counter = async () => {
   ];
   for (const p of ['w:longarm', 's:ice', 's:drops']) await act(`counter:${p}`);
   await page.evaluate(() => (__g.company.C.d.store['w:laser'] = 1));
+  await act('stall:store');
   await act('spec:w:longarm');
   marked.push(await page.evaluate(() => document.querySelectorAll('.shelf .rare mark, .spec mark').length));
   marked.push(await page.evaluate(() => document.querySelectorAll('.shelf mark').length));
@@ -5852,6 +5978,7 @@ const counter = async () => {
   });
   // into the bay with it: one can be fitted, and not a second
   const mine = await page.evaluate(() => __g.company.C.d.mechs.find(m => m.k === 'currawong').id);
+  await act(`mech:${mine}`);
   await act(`fit:${mine}`);
   marked.push(await marks());
   await page.evaluate(() => {
@@ -6726,7 +6853,8 @@ const works = async () => {
       const m = g.send(kind, hx - 40, hz - 420);
       let near = 1e9,
         seen = 0;
-      for (let i = 0; i < secs * 30; i++) {
+      // until they have come and looked for five seconds: how long the slow ones take is luck
+      for (let i = 0; i < secs * 30 && !(near < 259 && seen >= 150); i++) {
         Object.assign(me.hp, me.max);
         me.heat = 0;
         me.v = 0;
@@ -6736,7 +6864,7 @@ const works = async () => {
       }
       return [Math.round(near), Math.round(seen / 30)];
     };
-    out.hunt = ['magpie', 'goanna', 'cassowary'].map(k => hunt(k, 120));
+    out.hunt = ['magpie', 'goanna', 'cassowary'].map(k => hunt(k, 240));
     // every mount of a half-built mech, and everything else that stands here, is on dry ground
     out.wet = g.solids.filter(s => !s.deck && g.sd(s.x, s.z) < 2).length;
     // nothing solid stands on the way in
@@ -6794,7 +6922,7 @@ const works = async () => {
         m.p.z = z - 260;
         let near = 1e9;
         // in sight, it keeps its distance and shoots
-        for (let i = 0; i < 30 * 170 && !(near < 160 && m.ai?.see); i++) {
+        for (let i = 0; i < 30 * 300 && !(near < 160 && m.ai?.see); i++) {
           Object.assign(g.me.hp, g.me.max);
           g.me.p.set(x, 7, z + 90);
           g.me.v = 0;
@@ -7428,6 +7556,7 @@ const parts = {
   deals,
   shop,
   counter,
+  slip,
   biscuits,
   wayOut,
   endings,

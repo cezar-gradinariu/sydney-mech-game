@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The company’s mechs on one screen.** Every mech is a small tile with its armour, its pilot and what it needs. Press one to see it in full beside them, with its guns in place and the damage marked. The store, mechs in pieces, parts for sale, Sunny’s counter and mechs for sale are tabs below, one open at a time
+- **Repair what we can:** when there isn’t money for every repair, Dot starts with your mech, then those with a pilot
+- **The crew on one screen.** A tile with a face for every pilot and everybody looking for work. Press one to see them in full: each skill on a line, with what it does for them now, + for a point, and what the academy asks. Nan picks the skill that suits their job and their mech best
+- **Jobs say what they are.** Each card on the board starts with the sort of mission, such as Assault, Stealth or Escort, and has a plain line about what to do. The client’s own words are still there. Odd jobs stand side by side
 - A seventh place, and the biggest: the **Rust yards**, a mech works that closed long ago. Thirty halls you can walk and fight through, gantry cranes over giants nobody finished, rows of half-built mechs in their cradles, railway lines with old trains on them, chimneys, cooling towers, a canal and a lot of scrap. A roof hides you from drones and stops a jump. Any mission for the wilds can be played there, and odd jobs in the campaign can send you there
 - **Tall timber** is rolling country now, with a third of the climbing, and you start on level ground, not at the bottom of a valley
 - The Thorny Devil walks round what it can't knock down
