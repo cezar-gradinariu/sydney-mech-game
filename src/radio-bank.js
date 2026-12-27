@@ -302,6 +302,14 @@ const BANK = {
   "They're jamming us, lad. Find that Frogmouth.": [733.727, 2.003],
   "There's a drone above ye. Shoot it doon.": [735.949, 2.19],
   "Drones, a whole swarm of them! Shoot them doon!": [738.359, 2.243],
+  "Thylacine, this is Harbour Control. Weapons free. Give them what for, lad.": [740.822, 3.762],
+  "Thylacine is doon. I say again, Thylacine is doon.": [744.803, 3.04],
+  "Yabby, this is Harbour Control. Weapons free. Give them what for, lad.": [748.063, 3.71],
+  "Yabby is doon. I say again, Yabby is doon.": [751.993, 2.505],
+  "Albatross, this is Harbour Control. Weapons free. Give them what for, lad.": [754.718, 3.625],
+  "Albatross is doon. I say again, Albatross is doon.": [758.563, 2.83],
+  "Perentie, this is Harbour Control. Weapons free. Give them what for, lad.": [761.613, 3.582],
+  "Perentie is doon. I say again, Perentie is doon.": [765.415, 2.536],
 };
 
 export { BANK };

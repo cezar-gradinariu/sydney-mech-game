@@ -237,3 +237,19 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: nothing in the Rust yards falls down.** The halls are walls, roofs and lintels that shots stop at, open at both ends and in the middle of each side so that nobody gets shut in. Breaking them would need a hundred kinds of wreckage. Because the Thorny Devil can't break them either, it learnt to walk round what holds it up.
 
 **2026-12-27: the half-built mechs are the game's own.** Each is built by the same code as a mech that fights, with parts left off, then rusted and joined to its neighbours in one shape. So new mechs turn up there by adding a name, and some four hundred of them are cheap to draw. None of them has pink on it, because pink means somebody who shoots at you.
+
+**2026-12-28: the regions on the map have colours of their own.** Four washes, blue, rust, ochre and pink, are used on the map and the Factions page only. The raiders keep the enemy's pink, because that is what they are until they like you. `CLAUDE.md` lists the exception.
+
+**2026-12-28: Tall timber moved to Tasmania in name only.** The place is as it was. Its forest suits the island, and a map with nothing on Tasmania would look wrong.
+
+**2026-12-28: the story's missions don't change what factions think.** You can't choose not to play them, so being punished for them would be unfair. Only odd jobs, prices and ambushes depend on standing.
+
+**2026-12-28: the easy job is always on the board, even from somebody who despises you.** Otherwise a company with no money and no friends would be stuck.
+
+**2026-12-28: a faction's pilot is worth nothing to anybody.** There is no bounty on them, they always walk home, and they come back. Being hated should cost something, not pay.
+
+**2026-12-28: the airship can't be shot and stops no shots.** It is there at the start, when nobody has come yet, and at the end, when what matters is getting to the flag. Losing it in a fight would end a campaign for a reason you can't see coming.
+
+**2026-12-28: missions with a ship and a ramp keep them.** The airship comes when you call a fight off. The retreat, the plans and the wire each have their own way out, already written and recorded.
+
+**2026-12-28: one thing is built at a time, and days only pass with work.** So what to build first is a choice, and there is no button to wait.

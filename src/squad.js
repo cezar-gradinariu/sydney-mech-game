@@ -272,7 +272,7 @@ explain('[data-job], [data-of=j]', {
   row: v => `<span>${JOB[v].n}</span>`,
   card: v => (JOB[v] ? `<b>${JOB[v].n}</b>${JOB[v].d}${v === 'jam' ? ' It takes a jammer.' : ''}` : ''),
 });
-const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
+const MINE = Object.keys(KIND).filter(k => KIND[k].mine && !KIND[k].by),
   DOES = { brawl: 'goes in close', skirmish: 'circles', standoff: 'keeps its distance' };
 $('sqr').innerHTML = SQUAD.pilots
   .map(

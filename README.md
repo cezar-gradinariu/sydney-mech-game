@@ -65,6 +65,10 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The squad side by side after a fight, and its pictures                   | `src/report.js`, `src/pictures.js`                                                                   |
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
+| The campaign's map: the coast, places, whose land it is | `ATLAS` in `src/balance.js`, `src/atlas.js` |
+| The four factions: standing, prices, ambushes, what they sell | `FACTION` in `src/balance.js`, `FACTIONS` in `src/tide.js`, `src/factions.js` |
+| Headquarters and what is built on the airship, and how long jobs take | `HOME` in `src/balance.js`, `ROOMS` in `src/tide.js`, `src/home.js` |
+| The airship you see before and after a fight | `AIRSHIP` in `src/balance.js`, `src/airship.js` |
 | What sort of mission a job is, and what to do, on the campaign's cards | `type` and `task` in `src/missions.js` |
 | The campaign's odd jobs | `JOBS` in `src/tide.js`, `board` in `COMPANY` in `src/balance.js` |
 | Through the wire: its targets, guns and reserves | `BREACH` and `SHELL` in `src/balance.js`, `src/breach.js`, `src/shells.js`; the guns and targets themselves are in `src/still.js` |
@@ -84,7 +88,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
-| Shapes of the six later mechs                                            | `src/chassis.js`                                                                                     |
+| Shapes of the ten later mechs                                            | `src/chassis.js`                                                                                     |
 | Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |
 | Engines, plating, heat sinks and other parts                             | `ENGINE`, `PLATING` and `MOD` in `src/balance.js`, `src/kit.js`                                      |
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                                                |

@@ -27,6 +27,10 @@ TAKES = 9  # tries per line; the clearest one is kept
 
 # How to say words the model doesn't know, or that he says his own way
 SAY = {
+    "thylacine": "θ ˈ a ɪ l ə s ˌ a ɪ n",
+    "yabby": "j ˈ æ b i",
+    "albatross": "ˈ æ l b ə t ɹ ˌ ɔ s",
+    "perentie": "p ɚ ɹ ˈ ɛ n t i",
     "wagtail": "w ˈ æ ɡ t e ɪ l",
     "bunyip": "b ˈ ʌ n j ɪ p",
     "quokka": "k w ˈ ɔ k ə",

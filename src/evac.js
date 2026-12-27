@@ -1,7 +1,10 @@
-// Calling it off: a green flag a good way from you and from the enemy, and a ramp to wait for. Anybody may come after
-// you until it's up. What it means for a campaign is in base.js.
+// Calling it off: a green flag a good way from you and from the enemy, and an airship to hoist you up. Anybody
+// may come after you until it has. What it means for a campaign is in base.js.
 import * as T from 'three';
 import { EVAC } from './balance.js';
+import { C } from './company.js';
+import { worth } from './home.js';
+import { fetch } from './airship.js';
 import { MAP } from './maps.js';
 import { S, foes, game, note, title } from './state.js';
 import { scene } from './ink.js';
@@ -16,23 +19,26 @@ import { give } from './orders.js';
 import { mates } from './squad.js';
 
 let E = null;
+// the company's airship can be made quicker at it
+const hoist = () => (C.on && C.d ? worth('hoist') : [EVAC.hold, EVAC.far]);
 const left = () => Math.hypot(game.pos.x - E.at[0], game.pos.z - E.at[1]);
 // this mission is a way out already
 const canEvac = () => S.mode === 'play' && !S.dead && !S.fin && !E && job() !== 'retreat' && !homeward();
 // all round you, the place that is furthest from them, and neither next door nor over the horizon
 const pick = () => {
   const { x, z } = game.pos,
+    far = hoist()[1],
     l = foes();
   let best = null,
     most = -1e9;
   for (let i = 0; i < EVAC.looks; i++) {
     const a = (i / EVAC.looks) * 6.283,
-      at = openGround(x + Math.sin(a) * EVAC.far, z + Math.cos(a) * EVAC.far),
+      at = openGround(x + Math.sin(a) * far, z + Math.cos(a) * far),
       d = Math.hypot(at[0] - x, at[1] - z),
-      safe = Math.min(EVAC.far * 2, ...l.map(m => Math.hypot(m.p.x - at[0], m.p.z - at[1]))),
+      safe = Math.min(far * 2, ...l.map(m => Math.hypot(m.p.x - at[0], m.p.z - at[1]))),
       // off the map, there is no level ground to be had
       out = Math.max(0, Math.hypot(at[0] + 50, at[1] - 100) - MAP.edge * 0.9),
-      k = safe - Math.abs(d - EVAC.far) * 2 - out * 4;
+      k = safe - Math.abs(d - far) * 2 - out * 4;
     if (k > most) [best, most] = [at, k];
   }
   return best;
@@ -48,7 +54,8 @@ const callEvac = () => {
   clearTrees(...at, EVAC.zone + 8);
   mark.position.set(at[0], terrain(...at) + 0.9, at[1]);
   scene.add(mark);
-  E = { at, mark, hold: EVAC.hold };
+  E = { at, mark, hold: hoist()[0] };
+  fetch(at);
   title('<span lang="ja">離脱</span>', 'Get to the green flag');
   snd.horn();
   // nobody is left holding a hill
@@ -60,7 +67,7 @@ const evacStep = dt => {
   if (!E || S.fin || S.dead) return false;
   if (left() > EVAC.zone || game.me.air) return false;
   E.hold -= dt;
-  if (game.noteTime <= 0) note(`Ramp up in ${Math.ceil(Math.max(0, E.hold))}`);
+  if (game.noteTime <= 0) note(`Hoisted up in ${Math.ceil(Math.max(0, E.hold))}`);
   return E.hold <= 0;
 };
 const clearEvac = () => {
@@ -81,7 +88,7 @@ const evacGoal = () => (E && left() > EVAC.zone ? E.at : null),
     return [
       ['Get to the green flag', there || up ? 'done' : S.dead ? 'lost' : 'now'],
       [
-        `Wait for the ramp${E.hold > 0 ? `: ${Math.ceil(E.hold)} s` : ''}`,
+        `Wait for the hoist${E.hold > 0 ? `: ${Math.ceil(E.hold)} s` : ''}`,
         up ? 'done' : S.dead ? 'lost' : there ? 'now' : 'next',
       ],
     ];

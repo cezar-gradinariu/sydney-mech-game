@@ -4,6 +4,7 @@ import { CREW, LEVEL, STIM, TRADE } from './balance.js';
 import { STORY } from './tide.js';
 import { C, pay, restock, save } from './company.js';
 import { smuggle } from './deals.js';
+import { classes, mates, step, worth } from './home.js';
 
 const SKILLS = Object.keys(CREW.skills);
 const none = () => Object.fromEntries(SKILLS.map(s => [s, 0]));
@@ -95,12 +96,14 @@ const wounds = (p, down, left) => {
     hurt = (state(p) === 'light' ? H.again : 1) * (LEVEL[C.d.level] ?? LEVEL.normal).hurt,
     roll = Math.random();
   p.fights++;
+  // somebody starts on them before they are home
+  const bad = hurt * worth('berth');
   if (down) {
-    if (roll < H.dead * hurt) {
+    if (roll < H.dead * bad) {
       lose(p, 'in battle');
       return 'dead';
     }
-    if (roll < (H.dead + H.grave) * hurt) {
+    if (roll < (H.dead + H.grave) * bad) {
       p.ill = 'grave';
       p.in = false;
       delete p.until;
@@ -216,7 +219,8 @@ const scratch = p => {
   const [a, b] = CREW.hurt.days;
   p.ill = 'light';
   // counted from when they are home again
-  p.until = C.d.day + (C.d.going?.days ?? 0) + a + ((Math.random() * (b - a + 1)) | 0);
+  p.until =
+    C.d.day + (C.d.going?.days ?? 0) + Math.max(1, a + ((Math.random() * (b - a + 1)) | 0) - step('ward'));
   return 'light';
 };
 
@@ -224,7 +228,7 @@ const scratch = p => {
 // rest is safe, slow, and costs them something. The operation is quick and dear, and may go wrong
 const rest = p => {
   p.ill = 'rest';
-  p.until = C.d.day + CREW.rest.days;
+  p.until = C.d.day + worth('ward');
   const best = SKILLS.reduce((a, s) => (p.skills[s] > p.skills[a] ? s : a));
   if (p.skills[best]) {
     p.skills[best]--;
@@ -249,7 +253,7 @@ const operate = p => {
 
 /* ---------- the academy ---------- */
 const price = (p, s) => CREW.train.cost * (p.skills[s] + 1),
-  long = (p, s) => CREW.train.days * (p.skills[s] + 1);
+  long = (p, s) => Math.max(1, CREW.train.days * (p.skills[s] + 1) - worth('hall'));
 const inClass = () => C.d.pilots.filter(p => state(p) === 'training').length;
 // why not, or nothing
 const noClass = (p, s) =>
@@ -257,7 +261,7 @@ const noClass = (p, s) =>
     ? 'Not now'
     : p.skills[s] >= CREW.top || full(p)
       ? 'Nothing left to learn'
-      : inClass() >= CREW.train.places
+      : inClass() >= classes()
         ? 'The class is full'
         : price(p, s) > C.d.money
           ? 'Too dear'
@@ -285,7 +289,7 @@ const fee = p =>
   CREW.hire.fee + CREW.hire.point * Object.values({ ...none(), ...p.skills }).reduce((a, n) => a + n, 0);
 const recruits = () => C.d.recruits.map(n => STORY.recruits.find(p => p.n === n)).filter(Boolean);
 const hire = p => {
-  if (C.d.pilots.length >= CREW.most || fee(p) > C.d.money) return false;
+  if (C.d.pilots.length >= mates() || fee(p) > C.d.money) return false;
   pay(-fee(p), `Signed up: ${p.n}`);
   C.d.recruits = C.d.recruits.filter(n => n !== p.n);
   C.d.pilots.push(pilot(p));

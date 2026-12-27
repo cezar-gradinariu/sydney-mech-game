@@ -42,6 +42,11 @@ CAST = {
     "mai": (49, 1.05, 1.06),  # p335, New Zealand
     "sparrow": (67, 1.05, 1.04),  # p229, southern England
     "mayor": (28, 0.9, 0.95),  # p326, Sydney
+    # the pilots of the four factions
+    "portAce": (11, 0.9, 0.92),  # p374, Australia
+    "rustAce": (92, 1.03, 1.06),  # p295, Dublin
+    "mineAce": (60, 0.92, 0.93),  # p360, New Jersey
+    "raidAce": (34, 1.0, 1.03),  # p323, Pretoria
 }
 
 record.SAY.update({
@@ -108,8 +113,10 @@ def old():
     if not TAPE.exists() or not BANK.exists():
         return {}
     tape = TAPE.read_bytes()
-    rows = re.findall(r"^  (\".*\"): (\[.*\]),$", BANK.read_text(encoding="utf-8"), re.M)
-    return {json.loads(k): tape[at : at + size] for k, (at, size, _) in ((k, json.loads(v)) for k, v in rows)}
+    # asked of Node.js, since the formatter may have wrapped its lines
+    ask = "import(process.argv[1]).then(m => console.log(JSON.stringify(m.CAST)))"
+    rows = json.loads(subprocess.run(["node", "-e", ask, BANK.as_uri()], check=True, capture_output=True, text=True).stdout)
+    return {k: tape[at : at + size] for k, (at, size, _) in rows.items()}
 
 
 def main():

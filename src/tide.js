@@ -926,6 +926,7 @@ const MISSIONS = [
 const JOBS = [
   {
     id: 'watch',
+    by: 'port',
     n: 'Night watchman',
     pay: 110,
     days: 1,
@@ -946,6 +947,7 @@ const JOBS = [
   },
   {
     id: 'bounty',
+    by: 'port',
     // rivals you have met may turn up
     known: 1,
     n: 'Bounty on raiders',
@@ -972,6 +974,7 @@ const JOBS = [
   },
   {
     id: 'trucking',
+    by: 'rust',
     // not in the first act, nor in the city
     from: 2,
     wild: 1,
@@ -988,6 +991,7 @@ const JOBS = [
   },
   {
     id: 'fence',
+    by: 'port',
     wild: 1,
     n: 'Somebody else’s fence',
     pay: 240,
@@ -1003,8 +1007,9 @@ const JOBS = [
   },
   {
     id: 'lost',
+    by: 'mine',
     wild: 1,
-    n: 'Lost property',
+    n: 'Overdue',
     pay: 210,
     days: 2,
     kind: 'search',
@@ -1030,6 +1035,7 @@ const JOBS = [
   },
   {
     id: 'ferry',
+    by: 'port',
     in: ['sydney'],
     n: 'The late ferry',
     pay: 200,
@@ -1059,6 +1065,7 @@ const JOBS = [
   },
   {
     id: 'hill',
+    by: 'port',
     n: 'Somebody on the hill',
     pay: 190,
     days: 2,
@@ -1078,6 +1085,7 @@ const JOBS = [
   },
   {
     id: 'pests',
+    by: 'rust',
     n: 'Pest control',
     pay: 170,
     days: 1,
@@ -1099,6 +1107,7 @@ const JOBS = [
   },
   {
     id: 'static',
+    by: 'mine',
     from: 2,
     n: 'Nothing on the radio',
     pay: 260,
@@ -1119,6 +1128,7 @@ const JOBS = [
   },
   {
     id: 'hornets',
+    by: 'mine',
     from: 2,
     n: 'Not his bees',
     pay: 270,
@@ -1136,6 +1146,7 @@ const JOBS = [
   },
   {
     id: 'peeping',
+    by: 'mine',
     from: 2,
     wild: 1,
     n: 'Something over the fence',
@@ -1151,6 +1162,7 @@ const JOBS = [
   },
   {
     id: 'big',
+    by: 'rust',
     from: 2,
     n: 'One big one',
     pay: 270,
@@ -1161,6 +1173,7 @@ const JOBS = [
   },
   {
     id: 'toll',
+    by: 'port',
     from: 2,
     in: ['sydney'],
     n: 'Toll collectors',
@@ -1187,6 +1200,7 @@ const JOBS = [
   },
   {
     id: 'eviction',
+    by: 'rust',
     from: 2,
     n: 'Eviction notice',
     pay: 330,
@@ -1201,6 +1215,7 @@ const JOBS = [
   },
   {
     id: 'dark',
+    by: 'rust',
     from: 2,
     n: 'Bad for the moths',
     pay: 240,
@@ -1219,6 +1234,7 @@ const JOBS = [
   },
   {
     id: 'homework',
+    by: 'mine',
     from: 2,
     wild: 1,
     n: 'Somebody else’s homework',
@@ -1246,6 +1262,7 @@ const JOBS = [
   },
   {
     id: 'keeper',
+    by: 'port',
     in: ['reef'],
     n: 'The keeper’s complaint',
     pay: 225,
@@ -1270,6 +1287,7 @@ const JOBS = [
   },
   {
     id: 'bottle',
+    by: 'port',
     from: 2,
     in: ['reef'],
     n: 'Message in a bottle',
@@ -1292,6 +1310,7 @@ const JOBS = [
   },
   {
     id: 'recipe',
+    by: 'raid',
     wild: 1,
     n: 'The secret recipe',
     pay: 215,
@@ -1316,6 +1335,7 @@ const JOBS = [
   },
   {
     id: 'hare',
+    by: 'mine',
     from: 2,
     n: 'The hare',
     pay: 230,
@@ -1337,6 +1357,7 @@ const JOBS = [
   },
   {
     id: 'market',
+    by: 'raid',
     here: 1,
     n: 'Market day',
     pay: 115,
@@ -1357,6 +1378,7 @@ const JOBS = [
   },
   {
     id: 'early',
+    by: 'mine',
     here: 1,
     n: 'Too early for this',
     pay: 105,
@@ -1371,6 +1393,7 @@ const JOBS = [
   },
   {
     id: 'scrap',
+    by: 'rust',
     here: 1,
     n: 'A dispute over scrap',
     pay: 120,
@@ -1385,6 +1408,7 @@ const JOBS = [
   },
   {
     id: 'fog',
+    by: 'port',
     weather: 'fog',
     time: 'day',
     n: 'Lost in the wash',
@@ -1406,6 +1430,7 @@ const JOBS = [
   },
   {
     id: 'wet',
+    by: 'mine',
     weather: 'rain',
     time: 'dark',
     n: 'Wet work',
@@ -1430,6 +1455,7 @@ const JOBS = [
   },
   {
     id: 'brothers',
+    by: 'raid',
     n: 'Three brothers',
     pay: 240,
     days: 2,
@@ -1443,6 +1469,7 @@ const JOBS = [
   },
   {
     id: 'wine',
+    by: 'raid',
     wild: 1,
     kind: 'trucks',
     n: 'Somebody else’s wine',
@@ -1458,6 +1485,7 @@ const JOBS = [
   },
   {
     id: 'housecall',
+    by: 'raid',
     wild: 1,
     kind: 'search',
     n: 'House call',
@@ -1485,6 +1513,7 @@ const JOBS = [
   },
   {
     id: 'payday',
+    by: 'raid',
     kind: 'retreat',
     n: 'The long way home',
     pay: 210,
@@ -1506,6 +1535,7 @@ const JOBS = [
   },
   {
     id: 'bees',
+    by: 'rust',
     n: 'Bees',
     pay: 185,
     days: 1,
@@ -1527,6 +1557,7 @@ const JOBS = [
   },
   {
     id: 'fireworks',
+    by: 'rust',
     n: 'Fireworks',
     pay: 235,
     days: 2,
@@ -1546,6 +1577,7 @@ const JOBS = [
   },
   {
     id: 'spares',
+    by: 'rust',
     from: 2,
     bare: 1,
     n: 'No spares',
@@ -1568,6 +1600,7 @@ const JOBS = [
   },
   {
     id: 'fete',
+    by: 'port',
     wild: 1,
     kind: 'town',
     n: 'Village fete',
@@ -1583,6 +1616,7 @@ const JOBS = [
   },
   {
     id: 'outing',
+    by: 'port',
     in: ['sydney'],
     kind: 'ferries',
     n: 'School outing',
@@ -1605,6 +1639,7 @@ const JOBS = [
   },
   {
     id: 'neighbours',
+    by: 'raid',
     kind: 'lamps',
     time: 'dark',
     n: 'The neighbours’ lamps',
@@ -1623,6 +1658,7 @@ const JOBS = [
   },
   {
     id: 'lodgers',
+    by: 'port',
     from: 2,
     wild: 1,
     kind: 'fort',
@@ -1638,6 +1674,7 @@ const JOBS = [
   },
   {
     id: 'thorn',
+    by: 'mine',
     from: 3,
     kind: 'devil',
     n: 'A thorny matter',
@@ -1651,6 +1688,7 @@ const JOBS = [
   },
   {
     id: 'kite',
+    by: 'raid',
     from: 3,
     kind: 'fox',
     n: 'Somebody’s kite',
@@ -1660,6 +1698,191 @@ const JOBS = [
       'It’s up there again, says the caller, and it has engines. It took the weathercock on Tuesday and the roof on Thursday.',
     with: {
       3: {},
+    },
+  },
+  {
+    id: 'quiet',
+    by: 'raid',
+    n: 'A quiet word',
+    pay: 200,
+    days: 2,
+    brief:
+      'Some people who used to be raiders would like to stop. Some people who still are would rather they didn’t. Stand between them.',
+    waves: {
+      1: [['dingo'], ['dingo', 'magpie']],
+      2: [
+        ['dingo', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'goanna', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'luggage',
+    by: 'raid',
+    from: 2,
+    wild: 1,
+    n: 'Lost luggage',
+    pay: 250,
+    days: 3,
+    kind: 'trucks',
+    brief: 'Five trucks of confiscated goods. The client would like it known that he confiscated them first.',
+    with: {
+      2: { escort: ['dingo', 'magpie'], more: ['goanna', 'dingo'] },
+      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['kookaburra', 'dingo'] },
+    },
+  },
+  {
+    id: 'wake',
+    by: 'raid',
+    wild: 1,
+    n: 'A decent send-off',
+    pay: 235,
+    days: 3,
+    kind: 'town',
+    brief:
+      'Everybody at the funeral is armed, and so was the deceased. Keep the neighbours out until the singing stops.',
+    with: {
+      1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
+      2: { waves: [[{ f: ['goanna', 'magpie'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['cassowary', 'dingo'] }]] },
+    },
+  },
+  {
+    id: 'crusher',
+    by: 'rust',
+    in: ['yards'],
+    n: 'Mind the crusher',
+    pay: 225,
+    days: 2,
+    brief:
+      'Somebody is stealing the Rust yards, a wall at a time. The client only noticed when it began to rain on his lunch.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['echidna', 'dingo'],
+      ],
+      3: [
+        ['echidna', 'goanna'],
+        ['cassowary', 'goanna', 'dingo'],
+      ],
+    },
+  },
+  {
+    id: 'shift',
+    by: 'mine',
+    in: ['outback', 'mountains'],
+    n: 'The night shift',
+    pay: 225,
+    days: 2,
+    time: 'dark',
+    brief:
+      'The night shift says there are lights in the old workings. The day shift says it’s the night shift. Management would like it to be nobody.',
+    waves: {
+      1: [
+        ['magpie', 'magpie'],
+        ['goanna', 'magpie'],
+      ],
+      2: [
+        ['dingo', 'dingo'],
+        ['goanna', 'kookaburra'],
+      ],
+      3: [
+        ['goanna', 'dingo', 'magpie'],
+        ['echidna', 'kookaburra', 'dingo'],
+      ],
+    },
+  },
+  // a way back, for a faction that will have nothing else to do with you. They pay next to nothing
+  {
+    id: 'sorryPort',
+    by: 'port',
+    peace: 1,
+    n: 'Swabbing the deck',
+    pay: 40,
+    days: 2,
+    brief:
+      'The Port Trust has not forgiven you. It has, however, got something unpleasant tied up at its wharf, and has thought of you.',
+    waves: {
+      1: [['dingo'], ['goanna', 'magpie']],
+      2: [
+        ['dingo', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['echidna', 'dingo', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'sorryRust',
+    by: 'rust',
+    peace: 1,
+    n: 'Sweeping up',
+    pay: 40,
+    days: 2,
+    brief:
+      'The Ironmongers say sorry is a word, and words are cheap. Getting rid of whoever is in shed nine is not.',
+    waves: {
+      1: [['dingo'], ['goanna', 'magpie']],
+      2: [
+        ['dingo', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['echidna', 'dingo', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'sorryMine',
+    by: 'mine',
+    peace: 1,
+    n: 'Community service',
+    pay: 40,
+    days: 2,
+    brief:
+      'Red Range has a form for people like you. Box one says “unpaid”. Box two says “dangerous”. There is no box three.',
+    waves: {
+      1: [['dingo'], ['goanna', 'magpie']],
+      2: [
+        ['dingo', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['echidna', 'dingo', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'sorryRaid',
+    by: 'raid',
+    peace: 1,
+    n: 'No hard feelings',
+    pay: 40,
+    days: 2,
+    brief:
+      'The Stragglers will let it go, if you do them one small favour and don’t ask what is in the shed.',
+    waves: {
+      1: [['dingo'], ['goanna', 'magpie']],
+      2: [
+        ['dingo', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['echidna', 'dingo', 'magpie'],
+      ],
     },
   },
 ];
@@ -1973,6 +2196,256 @@ const HELPERS = {
   },
 };
 
+// Who hires you for odd jobs, and lets smaller people hire you through them. rival: who they can't stand. sells: what the
+// company buys from them. says: what whoever speaks for them has to say, from despised to trusted. ace: the pilot they
+// send when they despise you, with the same data as in RIVALS. These lines have no recordings
+const FACTIONS = {
+  port: {
+    n: 'The Port Trust',
+    s: 'Port Trust',
+    d: 'Wharves, pilots, ferries and the coast from Sydney to the reef. It runs on tides and paperwork.',
+    rival: 'raid',
+    sells: 'Parts for sale at the port',
+    p: { n: 'Iris Blackwood', job: 'Harbour master', look: { hair: 'bun', brow: 'heavy', collar: 'high' } },
+    says: [
+      'Your berth has been given to a dredger. The dredger is better company.',
+      'I have a folder about you. It used to be thinner.',
+      'Pay your harbour dues and don’t scratch the paint. We’ll see.',
+      'You’re on the tide table now. That’s as near as I come to a compliment.',
+      'If it floats, it’s ours. If it’s ours, you can have a good price on it.',
+    ],
+    ace: {
+      n: 'Dunmore',
+      job: 'Port Trust pilot',
+      look: { hair: 'short', hat: 'cap', beard: 'full' },
+      k: 'pelican',
+      armour: 0.9,
+      skill: 0.85,
+      breaks: 0.4,
+      fits: {
+        first: {
+          n: 'two storms',
+          LA: 'mg',
+          RA: 'llaser',
+          LT: 'missile',
+          RT: 'missile',
+          range: 300,
+          role: 'standoff',
+        },
+      },
+      lines: {
+        first: 'Dunmore, Port Trust. You’ve got unpaid dues, and I’ve got two racks of reminders.',
+        again: 'Second notice.',
+        jab: 'That’s coming out of your deposit.',
+        breaks: 'I’m not paid to sink with it. Hauling off.',
+        down: 'She’s going down. Mind the wake.',
+      },
+    },
+  },
+  rust: {
+    n: 'The Ironmongers',
+    s: 'Ironmongers',
+    d: 'Salvagers from the Rust yards. They break up anything that stands still, and some things that don’t.',
+    rival: 'mine',
+    sells: 'Mechs for sale',
+    p: { n: 'Gus Petrakis', job: 'Breaker of mechs', look: { hair: 'bald', beard: 'full', mark: 'smudge' } },
+    says: [
+      'I’d buy you for scrap, but I’d want to be paid to take you.',
+      'You dropped something of ours. From quite high up.',
+      'Everything’s for sale. Some of it even walks.',
+      'You bring things back in big pieces. We notice that sort of thing.',
+      'Family price. Don’t tell the family.',
+    ],
+    ace: {
+      n: 'Tink',
+      job: 'Ironmonger',
+      look: { hair: 'messy', glasses: 'round', mark: 'smudge' },
+      k: 'wombat',
+      armour: 0.95,
+      skill: 0.95,
+      breaks: 0.3,
+      fits: {
+        first: { n: 'close work', RA: 'flak', LA: 'mg', LT: 'llaser', range: 45, role: 'brawl' },
+      },
+      lines: {
+        first: 'That’s a nice machine. I’ve already sold the legs.',
+        again: 'Still walking? I promised somebody that arm.',
+        jab: 'I’ll have that. Ta.',
+        breaks: 'Right, that’s cost me more than you’re worth.',
+        down: 'Don’t scrap it! I know where everything is!',
+      },
+    },
+  },
+  mine: {
+    n: 'Red Range Mining',
+    s: 'Red Range',
+    d: 'Iron, dams and drills, from the Red centre to the High country. Your armour plate comes from them, and so do the bills.',
+    rival: 'rust',
+    sells: 'Steel for repairs',
+    p: { n: 'Celia Thorne', job: 'Site manager', look: { hair: 'bob', glasses: 'square', collar: 'high' } },
+    says: [
+      'You’re a line in the risk register. In red.',
+      'We’ve had to rename a safety course after you.',
+      'Hard hats past this point. I don’t care how big the mech is.',
+      'You finished on time. Nobody finishes on time. I’ve had it framed.',
+      'You get the steel at cost. My cost, not theirs.',
+    ],
+    ace: {
+      n: 'Boyd Marsh',
+      job: 'Red Range security',
+      look: { hair: 'slick', beard: 'moustache', brow: 'heavy' },
+      k: 'echidna',
+      armour: 1,
+      skill: 0.9,
+      breaks: 0.35,
+      fits: {
+        first: { n: 'site security', RA: 'cannon', LA: 'laser', LT: 'missile', range: 180, role: 'skirmish' },
+      },
+      lines: {
+        first: 'You’re trespassing. I don’t know on what yet, but I’ll find out.',
+        again: 'You were asked to leave. That was me, asking.',
+        jab: 'That’s an incident. I’ll need a form.',
+        breaks: 'Site’s closed. I’m closing it.',
+        down: 'This is going in the report.',
+      },
+    },
+  },
+  raid: {
+    n: 'The Stragglers',
+    s: 'Stragglers',
+    d: 'Raiders with nobody’s name on them, in the hills of Tasmania. They aren’t Voss’s, and are tired of being asked.',
+    rival: 'port',
+    sells: 'What Sunny has under the counter',
+    p: { n: 'Kit Moran', job: 'Speaks for the raiders', look: { hair: 'long', mark: 'scar', brow: 'light' } },
+    says: [
+      'We voted on you. It was the shortest meeting we’ve had.',
+      'There’s a song about you now. You wouldn’t like the chorus.',
+      'We’re not raiders. We’re late for work that isn’t ours.',
+      'Somebody left you a cake. It’s safe. Mostly.',
+      'You’ve got a chair by the fire. Don’t ask whose it was.',
+    ],
+    ace: {
+      n: 'Ash',
+      job: 'Straggler',
+      look: { hair: 'spike', mark: 'scar', collar: 'high' },
+      k: 'quoll',
+      armour: 1.05,
+      skill: 0.8,
+      breaks: 0.4,
+      fits: {
+        first: {
+          n: 'hit and run',
+          RA: 'mg',
+          LA: 'laser',
+          LT: 'llaser',
+          RT: 'llaser',
+          range: 95,
+          role: 'brawl',
+        },
+      },
+      lines: {
+        first: 'Remember us? We remember you. We’ve got it written on a wall.',
+        again: 'Me again. I said I’d see you home.',
+        jab: 'Finders keepers!',
+        breaks: 'Going, going, gone.',
+        down: 'Worth it!',
+      },
+    },
+  },
+};
+// The rooms at headquarters and on the airship. who: whose room it is. does: what a step gives, with what comes to in
+// place of the #
+const ROOMS = {
+  shop: {
+    n: 'Workshop',
+    who: 'dot',
+    d: 'Cranes, a forge and somewhere dry to swear.',
+    does: 'Repairs cost # less',
+    say: 'A crane that goes up AND down. I could cry.',
+  },
+  hall: {
+    n: 'Academy hall',
+    who: 'nan',
+    d: 'Desks, a blackboard and half a cockpit.',
+    does: '# at the academy at once, and lessons take # less',
+    say: 'A roof. We’ll have to teach them about rain separately.',
+  },
+  bunks: {
+    n: 'Bunkhouse',
+    who: 'fergus',
+    d: 'More beds, and a stove that works.',
+    does: 'Room for #',
+    say: 'More beds. That’s more mouths, mind.',
+  },
+  ward: {
+    n: 'Ward',
+    who: 'pham',
+    d: 'Quiet, clean sheets, and a door that shuts.',
+    does: 'Rest takes # and bruises heal # sooner',
+    say: 'A door that shuts. Thank you. Now go away and let them sleep.',
+  },
+  radio: {
+    n: 'Radio room',
+    who: 'wren',
+    d: 'A taller mast, and somebody awake at night.',
+    does: '# on the map every day',
+    say: 'I can hear Darwin now. Darwin is very dull.',
+  },
+  lab: {
+    n: 'Laboratory wing',
+    who: 'priya',
+    d: 'Thicker walls, for everybody’s sake.',
+    does: 'Prototypes cost # less and take # less',
+    say: 'The walls are much thicker. I asked for that. Do not ask why.',
+  },
+  store: {
+    n: 'Storehouse',
+    who: 'sunny',
+    d: 'Shelves, a counter and a man who knows a man.',
+    does: 'You get # of the price when you sell, and the port has # for sale',
+    say: 'Shelves! Do you know what people pay for a thing that’s been on a shelf?',
+  },
+  engine: {
+    n: 'Engines',
+    who: 'dot',
+    d: 'Two more propellers and a tailwind.',
+    does: 'Jobs of # or more take a day less',
+    say: 'She pulls like a tram now. A nice tram.',
+  },
+  hoist: {
+    n: 'Hoist',
+    who: 'dot',
+    d: 'Stronger winches, to have you away sooner when it goes wrong.',
+    does: 'Calling a fight off: # to the flag, and up in #',
+    say: 'Up in no time. Down’s always been quick.',
+  },
+  bay: {
+    n: 'Repair cradle',
+    who: 'dot',
+    d: 'Dot’s people start on the armour before you are home.',
+    does: 'Mends # of the damage on the way home, for nothing',
+    say: 'We can weld on the way home. Nobody look down.',
+  },
+  hold: {
+    n: 'Hold',
+    who: 'sunny',
+    d: 'Room for more of what they left lying about.',
+    does: 'Carry # home from the wrecks',
+    say: 'A bigger hold. I’ve never been so moved by an empty room.',
+  },
+  berth: {
+    n: 'Sick berth',
+    who: 'pham',
+    d: 'A surgeon’s table and somebody to hold the lamp.',
+    does: 'Pilots who are shot down are killed or badly hurt # less often',
+    say: 'I can start on them in the air. It matters more than you would think.',
+  },
+};
+const SHIP = {
+  n: 'The Shearwater',
+  d: 'An old survey airship. Your whole squad hangs under it, and nobody has ever counted the patches.',
+};
+
 const STORY = {
   id: 'tide',
   n: 'The Long Tide',
@@ -1986,6 +2459,9 @@ const STORY = {
   helpers: HELPERS,
   lesson: LESSON,
   jobs: JOBS,
+  factions: FACTIONS,
+  rooms: ROOMS,
+  ship: SHIP,
   endings: ENDINGS,
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing
   crew: CREW,

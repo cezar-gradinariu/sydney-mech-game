@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A map to pick jobs from.** The Work page is an ink-wash map of Australia. Every job is a pin on its place, with its sort of mission and its pay, and the story's own are bigger. Press one to see it in full beside the map, with a line from where you are and the days it takes. On a phone the map is small and the jobs are tiles under it. There are more odd jobs a day, spread over the country, and Tall timber is in Tasmania
+- **Four factions:** the Port Trust, the Ironmongers of the Rust yards, Red Range Mining, and the Stragglers, who are raiders on nobody's payroll. Every odd job is for one of them. Win it and they like you better, while whoever can't stand them likes you less, and the job shows both before you take it. Friends pay more and sell cheaper. Those who despise you have no work for you, charge more and send their own pilot after you, until you make peace with a job or with money
+- **Things only a faction sells**, once it trusts you: a gun and something for pilots from each, and at the very top a mech of its own. They are the Thylacine (50 t), the Yabby (60 t), the Albatross (70 t) and the Perentie (85 t)
+- **Headquarters.** Seven rooms on the slip, each to be built in two steps for money and days: cheaper repairs, quicker lessons, more pilots, a better sick bay, more odd jobs, quicker prototypes and better sales
+- **The Shearwater**, the company's airship. It sets you down, flies off, and comes to hoist you out when you call a fight off. Jobs where it already is take a day less. Five things on it can be made better: engines, hoist, repairs on the way home, the hold and a sick berth
+- **Sick bay, Laboratory and Books on one screen each**, in the style of the other pages: a tile for every bed and prototype with one of them in full, and the money drawn as a line
+- Nine more odd jobs, four of them ways to make peace
 - **The company’s mechs on one screen.** Every mech is a small tile with its armour, its pilot and what it needs. Press one to see it in full beside them, with its guns in place and the damage marked. The store, mechs in pieces, parts for sale, Sunny’s counter and mechs for sale are tabs below, one open at a time
 - **Repair what we can:** when there isn’t money for every repair, Dot starts with your mech, then those with a pilot
 - **The crew on one screen.** A tile with a face for every pilot and everybody looking for work. Press one to see them in full: each skill on a line, with what it does for them now, + for a point, and what the academy asks. Nan picks the skill that suits their job and their mech best

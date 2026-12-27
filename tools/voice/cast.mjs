@@ -10,6 +10,8 @@ for (const m of STORY.missions)
       else for (const [, , back] of q.ask) if (back) add(...back);
     }
 for (const [id, R] of Object.entries(STORY.rivals)) for (const t of Object.values(R.lines)) add(id, t);
+for (const [f, q] of Object.entries(STORY.factions))
+  for (const t of Object.values(q.ace.lines)) add(`${f}Ace`, t);
 const { sunny, wren, priya } = STORY.helpers;
 for (const t of [sunny.hello, sunny.plain, sunny.nine, sunny.counter]) add('sunny', t);
 for (const c of Object.values(sunny.clauses)) add('sunny', c.say);

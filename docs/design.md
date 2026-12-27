@@ -21,6 +21,13 @@ Yours come in three classes. No two should win the same way.
 - **Bunyip** (90 t) wins by standing in the right place. It can't get out of trouble quickly.
 - **Saltie** (100 t) carries the most of everything and is the slowest.
 
+Four more belong to factions, and are sold only to a friend:
+
+- **Thylacine** (50 t) is as quick as a light mech and as thin. It bites and is gone.
+- **Yabby** (60 t) gets close and stays there, all claws.
+- **Albatross** (70 t) jumps further than anything near its weight, and is thin when it lands.
+- **Perentie** (85 t) runs cool and takes its time.
+
 Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away and back off when crowded. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear. The Frogmouth hides, and helps the others to hurt you: find it first.
 
 ## The squad
@@ -82,7 +89,12 @@ Fifteen missions, three of them only if you want them, told in `docs/story.md`, 
 - How you fight decides what you can carry home. Whatever a mech has in it can be salvaged, and enough pieces make another mech.
 - The board of odd jobs changes every day, and always has one that anybody can do.
 - A job's title and brief may be a joke, so the board also names the sort of mission and says plainly what to do.
-- The Work, Mechs and Crew pages take about one screen each. What isn't needed at once is behind a tab or a press.
+- Every page of the campaign takes about one screen. What isn't needed at once is behind a tab or a press.
+- Where a job is matters: the map shows it, and near is quicker than far.
+- Working for somebody annoys somebody else, and you see who before you agree. No faction is the right one, and there is always a way back from being despised.
+- What a faction sells is different, not stronger. Its own mech is a reward for the look of it and for a new way to fight.
+- What standing you have never blocks the story.
+- Whatever you build at headquarters or on the airship does one thing you will notice, and says it in numbers before you pay.
 - A side mission makes the next big one easier, and is never needed.
 - Everything in the story can be read. Voices are extra, and off until you ask for them.
 - The first mission teaches the controls by using them, and can be skipped at any moment.
