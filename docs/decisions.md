@@ -195,3 +195,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: roads are only paint.** Mechs walk no faster on them, and craters don't break them. The enemy's trucks wear a track of their own, because their way has to pass near you, and it goes when they do.
 
 **2026-12-27: where to go is drawn over the hills, not only in the world.** A flag alone was lost among trees and slopes, and the arrow went away as soon as you looked the right way. Up on the arrow is now always ahead and down is always behind.
+
+**2026-12-27: GitHub runs the tests on three machines, a third on each.** On one slow machine they no longer fitted into 20 minutes. The check `test`, which `main` asks for, only passes when all three parts did.
