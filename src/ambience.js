@@ -226,4 +226,9 @@ $('amb').onclick = () => {
 };
 label();
 
-export { ambience, ambienceTick, startAmbience };
+// something far off that belongs to the place, as loud as the rest of it
+const distant = f => {
+  if (ambience && on) through(ambience.out, f);
+};
+
+export { distant, ambience, ambienceTick, startAmbience };

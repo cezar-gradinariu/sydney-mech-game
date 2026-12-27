@@ -113,6 +113,19 @@ const gone = r => {
   mechs.splice(mechs.indexOf(r.m), 1);
   if (S.tgt === r.m) S.tgt = null;
 };
+// only those you have met in this fight, and who came to fight
+const rivalAims = () =>
+  all()
+    .filter(r => r.m && !r.leaves)
+    .map(r => [
+      r.how === 'spared'
+        ? `Beat ${r.n}: you let them go`
+        : r.how === 'chased'
+          ? `Beat ${r.n}: they got away`
+          : `Beat ${r.n}`,
+      !r.how ? 'now' : r.how === 'chased' ? 'lost' : 'done',
+      'also',
+    ]);
 const rivalStep = dt => {
   hailStep(dt);
   if (!all().length) return;
@@ -202,4 +215,4 @@ const clearRivals = () => {
   $('names').innerHTML = '';
 };
 
-export { bring, clearRivals, coming, instead, rivalStep };
+export { rivalAims, bring, clearRivals, coming, instead, rivalStep };

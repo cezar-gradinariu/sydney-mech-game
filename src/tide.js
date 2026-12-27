@@ -917,7 +917,9 @@ const MISSIONS = [
   },
 ];
 
-// Odd jobs. The one with `here` is always on offer, where you are, so nobody is ever stuck. The rest take turns.
+// Odd jobs. One of those with `here` is always on offer, where you are and never hard, so nobody is ever stuck. The
+// rest take turns, and those nobody has seen for longest come first.
+//   weather  always then. bare: no repairs between waves
 //   from     the first act it turns up in. in: the only places for it. wild: anywhere but the city. time: always then
 //   known    rivals you have met may turn up
 //   waves    lines of enemies for each act, or `with`, for each act, for a mission of another kind
@@ -1184,6 +1186,388 @@ const JOBS = [
       3: {},
     },
   },
+  {
+    id: 'market',
+    here: 1,
+    n: 'Market day',
+    pay: 115,
+    days: 1,
+    brief:
+      'Forty stalls, one road in, and somebody who thinks a mech counts as a queue. Stand at the end of it and look expensive.',
+    waves: {
+      1: [['magpie'], ['magpie', 'magpie']],
+      2: [
+        ['magpie', 'magpie'],
+        ['dingo', 'magpie', 'magpie'],
+      ],
+      3: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'early',
+    here: 1,
+    n: 'Too early for this',
+    pay: 105,
+    days: 1,
+    brief:
+      'They come at dawn, one at a time, because none of them will wait for the others. Bring something hot in a flask.',
+    waves: {
+      1: [['dingo'], ['magpie'], ['dingo']],
+      2: [['dingo'], ['goanna'], ['dingo']],
+      3: [['goanna'], ['dingo', 'dingo'], ['goanna']],
+    },
+  },
+  {
+    id: 'scrap',
+    here: 1,
+    n: 'A dispute over scrap',
+    pay: 120,
+    days: 1,
+    brief:
+      'Two yards say it’s theirs. One of them has hired somebody. The other one has hired you, and hopes you cost more.',
+    waves: {
+      1: [['dingo'], ['dingo', 'magpie']],
+      2: [['goanna'], ['goanna', 'magpie']],
+      3: [['kookaburra'], ['goanna', 'goanna']],
+    },
+  },
+  {
+    id: 'breach',
+    in: ['front'],
+    kind: 'breach',
+    n: 'Through the wire',
+    pay: 390,
+    days: 3,
+    brief:
+      'A parcel for the other side of Broken ground: three things to break, on the way to a flag. The post office has declined.',
+    with: {
+      1: {
+        guns: 1,
+        clock: 330,
+        pickets: [['magpie'], ['dingo']],
+        guards: [['magpie'], ['dingo'], ['magpie']],
+        spare: [['magpie', 'dingo']],
+      },
+      2: {
+        guns: 2,
+        clock: 300,
+        pickets: [['dingo', 'magpie'], ['dingo']],
+        guards: [['goanna'], ['magpie'], ['dingo'], ['magpie']],
+        spare: [
+          ['dingo', 'magpie'],
+          ['goanna', 'magpie'],
+        ],
+      },
+      3: {},
+    },
+  },
+  {
+    id: 'noise',
+    from: 2,
+    in: ['front'],
+    kind: 'breach',
+    n: 'A noise complaint',
+    pay: 370,
+    days: 3,
+    brief:
+      'Three great guns on a ridge, and they start at four every morning. The village has written. The village is getting smaller.',
+    with: {
+      2: {
+        aim: 'guns',
+        guns: 2,
+        clock: 330,
+        pickets: [['dingo', 'magpie'], ['dingo']],
+        guards: [['goanna'], ['dingo', 'magpie']],
+        spare: [
+          ['dingo', 'magpie'],
+          ['goanna', 'magpie'],
+        ],
+      },
+      3: { aim: 'guns', clock: 330, guards: [['goanna'], ['dingo', 'magpie'], ['kookaburra']] },
+    },
+  },
+  {
+    id: 'fog',
+    weather: 'fog',
+    time: 'day',
+    n: 'Lost in the wash',
+    pay: 200,
+    days: 2,
+    brief:
+      'Something is moving about in the fog. The harbour pilot says it’s cows. The harbour pilot has moved inland.',
+    waves: {
+      1: [['dingo'], ['dingo', 'magpie']],
+      2: [
+        ['dingo', 'dingo'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['dingo', 'dingo', 'magpie'],
+        ['goanna', 'goanna'],
+      ],
+    },
+  },
+  {
+    id: 'wet',
+    weather: 'rain',
+    time: 'dark',
+    n: 'Wet work',
+    pay: 215,
+    days: 2,
+    brief:
+      'It will rain, it will be dark, and they will be late. The client is paying by the hour and has asked you to hurry.',
+    waves: {
+      1: [
+        ['magpie', 'magpie'],
+        ['dingo', 'magpie'],
+      ],
+      2: [
+        ['goanna', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['echidna', 'goanna'],
+      ],
+    },
+  },
+  {
+    id: 'brothers',
+    n: 'Three brothers',
+    pay: 240,
+    days: 2,
+    brief:
+      'They fell out over a will. Each has said he will only fight alone. Get to the end of the family and there is a farm in it for somebody.',
+    waves: {
+      1: [['dingo'], ['dingo'], ['goanna']],
+      2: [['goanna'], ['goanna'], ['echidna']],
+      3: [['goanna', 'magpie'], ['echidna'], ['cassowary']],
+    },
+  },
+  {
+    id: 'wine',
+    wild: 1,
+    kind: 'trucks',
+    n: 'Somebody else’s wine',
+    pay: 225,
+    days: 2,
+    brief:
+      'Five trucks of a very good year, going to people who will put ice in it. The vineyard would sooner see it spilt.',
+    with: {
+      1: { escort: ['magpie', 'dingo'], more: ['dingo'] },
+      2: { escort: ['dingo', 'dingo', 'magpie'], more: ['goanna', 'magpie'] },
+      3: { escort: ['kookaburra', 'dingo', 'dingo'], more: ['goanna', 'goanna'] },
+    },
+  },
+  {
+    id: 'housecall',
+    wild: 1,
+    kind: 'search',
+    n: 'House call',
+    pay: 220,
+    days: 2,
+    brief:
+      'A doctor went out to a birth and hasn’t come back. It was twins, so she may only be busy. Look anyway.',
+    with: {
+      1: { groups: [['dingo'], ['magpie', 'magpie'], ['dingo', 'dingo']] },
+      2: {
+        groups: [
+          ['dingo', 'dingo'],
+          ['goanna', 'magpie'],
+          ['goanna', 'dingo'],
+        ],
+      },
+      3: {
+        groups: [
+          ['kookaburra', 'magpie'],
+          ['goanna', 'dingo'],
+          ['echidna', 'goanna'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'payday',
+    kind: 'retreat',
+    n: 'The long way home',
+    pay: 210,
+    days: 2,
+    brief:
+      'You will be carrying a hen in a box. Don’t ask about the hen. Everybody else will, and not politely.',
+    with: {
+      1: { groups: [['magpie'], ['dingo'], ['magpie', 'dingo']], ahead: ['magpie'] },
+      2: { groups: [['dingo', 'magpie'], ['goanna'], ['dingo', 'dingo']], ahead: ['dingo'] },
+      3: {
+        groups: [
+          ['goanna', 'magpie'],
+          ['dingo', 'dingo'],
+          ['echidna', 'dingo'],
+        ],
+        ahead: ['goanna'],
+      },
+    },
+  },
+  {
+    id: 'bees',
+    n: 'Bees',
+    pay: 185,
+    days: 1,
+    brief: 'That’s what it says on the form. Under “how many” it says “yes”.',
+    waves: {
+      1: [
+        ['magpie', 'magpie'],
+        ['magpie', 'magpie', 'magpie'],
+      ],
+      2: [
+        ['magpie', 'magpie', 'magpie'],
+        ['magpie', 'magpie', 'magpie', 'magpie'],
+      ],
+      3: [
+        ['magpie', 'magpie', 'magpie', 'magpie'],
+        ['dingo', 'magpie', 'magpie', 'magpie', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'fireworks',
+    n: 'Fireworks',
+    pay: 235,
+    days: 2,
+    brief:
+      'All of theirs carry missiles, and it is somebody’s birthday. Find out whose and bring them home before the candles.',
+    waves: {
+      1: [['goanna'], ['goanna', 'magpie']],
+      2: [
+        ['goanna', 'goanna'],
+        ['echidna', 'magpie'],
+      ],
+      3: [
+        ['goanna', 'goanna'],
+        ['echidna', 'goanna', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'spares',
+    from: 2,
+    bare: 1,
+    n: 'No spares',
+    pay: 290,
+    days: 2,
+    brief:
+      'There’s nobody to mend you out there, and nothing to do it with. What you come with is what you have. Come with plenty.',
+    waves: {
+      2: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'dingo'],
+        ['echidna', 'goanna'],
+      ],
+    },
+  },
+  {
+    id: 'fete',
+    wild: 1,
+    kind: 'town',
+    n: 'Village fete',
+    pay: 230,
+    days: 2,
+    brief:
+      'There will be cakes. There will also be raiders, because somebody put it on a poster. Mind the marquee.',
+    with: {
+      1: { waves: [[{ f: ['magpie', 'magpie'] }], [{ f: ['dingo', 'magpie'] }]] },
+      2: { waves: [[{ f: ['dingo', 'magpie', 'magpie'] }], [{ f: ['goanna', 'dingo'] }]] },
+      3: { waves: [[{ f: ['dingo', 'dingo', 'magpie'] }], [{ f: ['kookaburra', 'goanna'] }]] },
+    },
+  },
+  {
+    id: 'outing',
+    in: ['sydney'],
+    kind: 'ferries',
+    n: 'School outing',
+    pay: 230,
+    days: 2,
+    brief:
+      'Four ferries, two hundred children, and one teacher who has stopped counting. He says any number near two hundred will do.',
+    with: {
+      1: { groups: [['magpie'], ['magpie', 'magpie'], ['dingo'], ['dingo', 'magpie']] },
+      2: { groups: [['dingo', 'magpie'], ['goanna'], ['dingo', 'dingo'], ['goanna', 'magpie']] },
+      3: {
+        groups: [
+          ['goanna', 'magpie'],
+          ['dingo', 'dingo', 'magpie'],
+          ['kookaburra', 'dingo'],
+          ['echidna', 'dingo'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'neighbours',
+    kind: 'lamps',
+    time: 'dark',
+    n: 'The neighbours’ lamps',
+    pay: 235,
+    days: 2,
+    brief:
+      'Somebody has put three great lamps up, and calls it security. Nobody has asked what they are so secure about.',
+    with: {
+      1: { guards: [['magpie'], ['dingo'], ['magpie']], more: [['magpie'], ['dingo'], ['magpie']] },
+      2: { guards: [['dingo'], ['dingo', 'magpie'], ['magpie']], more: [['dingo'], ['dingo'], ['goanna']] },
+      3: {
+        guards: [['goanna'], ['dingo', 'magpie'], ['kookaburra']],
+        more: [['goanna'], ['dingo', 'dingo'], ['goanna']],
+      },
+    },
+  },
+  {
+    id: 'lodgers',
+    from: 2,
+    wild: 1,
+    kind: 'fort',
+    n: 'Paying guests',
+    pay: 340,
+    days: 3,
+    brief:
+      'They took the old fort for a fortnight, two years ago. There is a bill. There is also a wall, and some people on it.',
+    with: {
+      2: { guard: [['magpie', 'dingo'], ['goanna']], turrets: 4 },
+      3: { guard: [['goanna', 'kookaburra'], ['echidna'], ['dingo', 'magpie']], turrets: 5 },
+    },
+  },
+  {
+    id: 'thorn',
+    from: 3,
+    kind: 'devil',
+    n: 'A thorny matter',
+    pay: 420,
+    days: 3,
+    brief:
+      'Six legs, four guns, and it’s asleep in somebody’s barley. He only wants the barley. You can keep what’s left of the legs.',
+    with: {
+      3: {},
+    },
+  },
+  {
+    id: 'kite',
+    from: 3,
+    kind: 'fox',
+    n: 'Somebody’s kite',
+    pay: 420,
+    days: 3,
+    brief:
+      'It’s up there again, says the caller, and it has engines. It took the weathercock on Tuesday and the roof on Thursday.',
+    with: {
+      3: {},
+    },
+  },
 ];
 
 // The first lesson, over the radio. id: what has to be done, from lesson.js. say: what is said, and key: which button
@@ -1318,7 +1702,7 @@ const RECRUITS = [
     n: 'Bronte',
     about: 'Flew crop dusters until there were no crops.',
     look: { hair: 'wave', mark: 'scar' },
-    skills: { dodge: 1, aim: 1 },
+    skills: { eyes: 2 },
   },
   {
     n: 'Davo',
@@ -1336,7 +1720,7 @@ const RECRUITS = [
     n: 'Marnie',
     about: 'Shears two hundred a day. Says mechs kick less.',
     look: { hair: 'messy', brow: 'heavy' },
-    skills: { cool: 1, dodge: 1 },
+    skills: { load: 2 },
   },
   {
     n: 'Percy',
@@ -1360,7 +1744,7 @@ const RECRUITS = [
     n: 'Ada',
     about: 'Built her own machine out of a hay baler. It walked. Once.',
     look: { hair: 'bob', glasses: 'round', mark: 'smudge' },
-    skills: { cool: 1, aim: 1 },
+    skills: { guns: 2 },
   },
 ];
 

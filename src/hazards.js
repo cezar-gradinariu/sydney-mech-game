@@ -1,6 +1,7 @@
 // What a fight does to bridges and fuel tanks, and what they do back.
 import { R1, V, clamp } from './core.js';
-import { FUEL, SPAN } from './balance.js';
+import { BLAST, FRONT, FUEL, SPAN } from './balance.js';
+import { craters, dig } from './craters.js';
 import { game, mechs, note } from './state.js';
 import { MAP } from './maps.js';
 import { sd, terrain } from './geography.js';
@@ -10,6 +11,8 @@ import { hitSolid } from './demolition.js';
 import { blastTrees } from './trees.js';
 import { hurt } from './damage.js';
 import { snd } from './sound.js';
+import { mineStep, relay, setOff } from './mines.js';
+import { hush, shellStep } from './shells.js';
 import { onSpan, showTank, spans, tanks } from './works.js';
 
 /* ---------- bridges ---------- */
@@ -131,6 +134,31 @@ const spanStep = dt => {
   }
 };
 
+/* ---------- blasts ---------- */
+// what a big one does to everybody and everything near it, whoever set it off. D: reach, dmg, heat, walls and trees, as
+// in FUEL. True if you were in it
+const shock = (t, D, by, skip) => {
+  let mine = false;
+  for (const m of mechs) {
+    const d = Math.hypot(m.p.x - t.x, m.p.z - t.z) - 3 * m.K.sc;
+    if (!m.alive || d > D.reach) continue;
+    const k = 1 - Math.max(0, d) / D.reach;
+    for (const q of m.still ? ['CT'] : ['LL', 'RL', 'LT', 'RT', 'CT'])
+      hurt(m, q, D.dmg * k * (q === 'CT' ? 0.7 : 1), by);
+    m.v *= 0.4;
+    if (m !== game.me) continue;
+    m.heat = Math.min(99, m.heat + D.heat * k);
+    mine = true;
+  }
+  blastTrees(V(t.x, (t.y ?? terrain(t.x, t.z)) + 2, t.z), D.trees, 'missile');
+  for (const o of [...near(t.x, t.z)]) {
+    const d = Math.hypot(o.x - t.x, o.z - t.z);
+    if (o !== skip && !o.dead && d < D.reach)
+      hitSolid(o, D.walls * (1 - d / D.reach), V(o.x - t.x, 0, o.z - t.z), by);
+  }
+  setOff(t, D.reach * 0.5, by);
+  return mine;
+};
 /* ---------- fuel ---------- */
 const lit = [];
 // one goes up a moment after another, so a group rolls rather than bangs
@@ -156,23 +184,7 @@ const blow = (s, by) => {
   fling(p, 22, 24, 0.6, STEEL, 0.5);
   snd.boom(p, 1.7);
   game.shake = Math.max(game.shake, clamp(1.2 - p.distanceTo(game.pos) / 150, 0, 1));
-  for (const m of mechs) {
-    const d = Math.hypot(m.p.x - t.x, m.p.z - t.z) - 3 * m.K.sc;
-    if (!m.alive || d > FUEL.reach) continue;
-    const k = 1 - Math.max(0, d) / FUEL.reach;
-    for (const q of ['LL', 'RL', 'LT', 'RT', 'CT']) hurt(m, q, FUEL.dmg * k * (q === 'CT' ? 0.7 : 1), by);
-    m.v *= 0.4;
-    if (m === game.me) {
-      m.heat = Math.min(99, m.heat + FUEL.heat * k);
-      note('Fuel tank. Keep clear of them');
-    }
-  }
-  blastTrees(p, FUEL.trees, 'missile');
-  for (const o of [...near(t.x, t.z)]) {
-    const d = Math.hypot(o.x - t.x, o.z - t.z);
-    if (o !== s && !o.dead && d < FUEL.reach)
-      hitSolid(o, FUEL.walls * (1 - d / FUEL.reach), V(o.x - t.x, 0, o.z - t.z), by);
-  }
+  if (shock(t, FUEL, by, s)) note('Fuel tank. Keep clear of them');
 };
 const fuelStep = dt => {
   for (let i = lit.length - 1; i >= 0; i--)
@@ -185,10 +197,28 @@ const fuelStep = dt => {
 const hazardStep = dt => {
   spanStep(dt);
   fuelStep(dt);
+  mineStep(dt);
+  shellStep(dt);
+};
+// broken ground was broken before you came. The same holes each time, and none of them smoking
+const scar = () => {
+  if (MAP.id !== 'front') return;
+  const [from, to] = FRONT.wide;
+  for (let i = 0; i < FRONT.scars; i++) {
+    const k = (i * 0.618) % 1,
+      x = from + k * (to - from),
+      z = -260 + ((i * 0.377) % 1) * 1130;
+    if (Math.hypot(x - MAP.start[0], z - MAP.start[1]) < 50) continue;
+    dig(x, z, 3.5 + ((i * 7) % 6));
+  }
+  for (const c of craters) c.t = BLAST.smoulder;
 };
 // everything as it was, for a new game
 const rebuild = () => {
   dropping.length = lit.length = 0;
+  relay();
+  scar();
+  hush();
   for (const b of spans) {
     b.strain = 0;
     b.told = false;
@@ -213,4 +243,4 @@ const rebuild = () => {
   });
 };
 
-export { hazardStep, light as igniteFuel, rebuild, strike };
+export { hazardStep, light as igniteFuel, rebuild, shock, strike };

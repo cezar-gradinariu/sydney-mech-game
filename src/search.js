@@ -103,6 +103,15 @@ const searchWords = left => {
     left.length ? `${left.length} hostile${left.length > 1 ? 's' : ''} about` : 'Nobody about',
   ];
 };
+const searchAims = () => {
+  if (!Q) return [];
+  const n = Q.at.length,
+    all = Q.i >= n;
+  return [
+    [`Search ${n} places: ${Q.i} of ${n}`, all ? 'done' : 'now'],
+    ['Destroy whoever is waiting', all ? 'now' : 'next'],
+  ];
+};
 const searchTale = () => (Q ? `${Q.i} of ${Q.at.length} places searched.` : '');
 
-export { open as openGround, clearSearch, searchGoal, searchStep, searchTale, searchWords };
+export { searchAims, open as openGround, clearSearch, searchGoal, searchStep, searchTale, searchWords };

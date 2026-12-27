@@ -575,7 +575,8 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 /* ---------- places ---------- */
 // start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
 // heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
-// fort: where the fortress stands. fuel: groups of tanks. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
+// fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
+// tanks on the nearest flat ground to each x, z. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
     n: 'Sydney Harbour',
@@ -583,7 +584,14 @@ const PLACE = {
     start: [330, 130, 1.02],
     menu: [34, 122],
     edge: 1750,
-    fuel: 12,
+    // wharves: Circular Quay, Walsh Bay, the navy at Garden Island, Blues Point and Neutral Bay
+    fuel: [
+      [-492, 340],
+      [-804, -152],
+      [1020, 424],
+      [-1116, -884],
+      [300, -1340],
+    ],
     cool: 1,
     grav: 1,
     fort: [-40, 680],
@@ -593,7 +601,11 @@ const PLACE = {
     d: 'Hills of gum trees. They hide you, stop shells, burn and fall. The river flats are deep mud.',
     start: [300, 450],
     edge: 1300,
-    fuel: 10,
+    // the edge of the village, and the middle bridge
+    fuel: [
+      [350, 600],
+      [190, -30],
+    ],
     bridges: [
       [150, -100],
       [-420, -100],
@@ -612,7 +624,11 @@ const PLACE = {
     d: 'Sand, tablelands and long views. The heat is the enemy: mechs cool slowly here.',
     start: [200, 180],
     edge: 1500,
-    fuel: 12,
+    // either side of the homestead
+    fuel: [
+      [250, 0],
+      [430, 60],
+    ],
     cool: 0.6,
     grav: 1,
     trees: 420,
@@ -626,7 +642,11 @@ const PLACE = {
     d: 'Steep ridges around a valley lake. Climbing is slow, the air is cold, and height wins.',
     start: [-200, 60],
     edge: 1450,
-    fuel: 9,
+    // the edge of the village, and the first bridge
+    fuel: [
+      [140, 170],
+      [180, -170],
+    ],
     bridges: [
       [180, -250],
       [560, -200],
@@ -640,6 +660,113 @@ const PLACE = {
     huts: [60, 150, 9],
     fort: [700, 230],
   },
+  front: {
+    n: 'Broken ground',
+    d: 'Nobody’s land for two years: craters, wire, dead trees and mines. Watch where you put your feet.',
+    start: [-50, 980],
+    edge: 1300,
+    // behind your own line, by the village that was
+    fuel: [
+      [-330, 830],
+      [-560, 700],
+    ],
+    cool: 0.95,
+    grav: 1,
+    trees: 900,
+    scrub: 500,
+    rocks: 60,
+    huts: [-450, 800, 8],
+    fort: [300, -120],
+  },
+};
+// broken ground. lines: trenches across it, as z, and which side they face. belts: mines, from one z to another, as
+// many as `n`, with ways through at the `gaps`, `lane` metres wide. ridge: where it climbs to the enemy's guns, and how
+// high. scars: craters that were there before you came
+const FRONT = {
+  wide: [-900, 800],
+  lines: [
+    [790, 1],
+    [430, -1],
+    [60, -1],
+  ],
+  belts: [
+    { z: [520, 640], n: 78, gaps: [-610, -90, 420] },
+    { z: [150, 270], n: 78, gaps: [-330, 120, 600] },
+  ],
+  lane: 46,
+  ridge: { from: -330, to: -500, high: 44 },
+  scars: 44,
+};
+// a mine. near: metres at which it feels your feet. legs and rest: damage to each leg and to the rest of you. reach: of
+// the blast. Another blast sets it off at half that blast's reach. show: how far off your map knows of it, and `scanner` with one
+// fitted. warn: how close one must be before you are told
+const MINE = {
+  near: 5.2,
+  size: 1.9,
+  reach: 13,
+  legs: 26,
+  rest: 9,
+  show: 150,
+  scanner: 320,
+  warn: 45,
+  again: 25,
+};
+// the enemy's great guns, and what falls out of the sky. hp: about what a 40 t mech of theirs takes. every: seconds
+// between shots from one gun, give or take a third. fly: seconds a shell is in the air, and `warn` how many of them
+// you can see where it will land. least: closer than this a gun can't hit you. stray: metres it misses by, and `wild`
+// the share of shells meant for nobody. lead: how much of your walk it reckons with. reach, dmg, walls, trees and heat:
+// the blast, worst in the middle. quake: how hard the ground shakes there, metres in which that fades, and the least
+// of it within `felt` metres
+const SHELL = {
+  hp: 130,
+  each: 0.3,
+  every: 15,
+  first: 14,
+  fly: 5,
+  warn: 4,
+  least: 120,
+  stray: 34,
+  wild: 0.3,
+  lead: 0.8,
+  size: 4.2,
+  reach: 30,
+  dmg: 58,
+  walls: 160,
+  trees: 90,
+  heat: 14,
+  quake: { most: 2.2, fade: 110, least: 0.16, felt: 700, last: 1.5 },
+};
+// through the wire. targets: what to destroy, and about where. guns: up on the ridge. ring: mines round each gun, and
+// how far out. clock: seconds until their reserves come, a group every `every` seconds while there are fewer than
+// `most` of them about. out: the way home, `zone` metres across the middle to its edge, `hold` seconds until the ramp
+// is up. pickets: in their trenches. guards: beside each target, then each gun. spare: who comes when the clock runs out
+const BREACH = {
+  targets: [
+    ['mast', -430, -40],
+    ['dump', 10, -190],
+    ['post', 420, 20],
+  ],
+  hp: { mast: 90, dump: 90, post: 190 },
+  guns: [
+    [-420, -600],
+    [20, -660],
+    [440, -580],
+  ],
+  ring: { n: 9, from: 46, to: 80 },
+  clock: 300,
+  every: 38,
+  most: 5,
+  out: [-50, -900],
+  zone: 24,
+  hold: 12,
+  near: 40,
+  pickets: [['magpie'], ['dingo']],
+  guards: [['goanna'], ['magpie'], ['dingo'], ['magpie'], ['dingo'], ['magpie']],
+  spare: [
+    ['dingo', 'magpie'],
+    ['goanna', 'dingo'],
+    ['echidna', 'magpie'],
+  ],
 };
 // each wave is one of these, chosen at random. `call` opens it on the radio, so it must be recorded
 const WAVES = [
@@ -910,14 +1037,17 @@ const COMPANY = {
   mech: 8.5,
   sell: 0.5,
   haggle: 0.18,
+  // what the chandler sells. days: until it is all different. guns: kinds of weapon. share: of the engines, of the
+  // extras and of the countermeasures there are. rare: the chance that one rare gun is among it
+  shop: { days: 4, guns: 3, share: 0.2, rare: 0.02 },
   // mechs for sale at any time, and days until there are others
   yard: { n: 3, days: 6 },
   // after a win: how many things are worth taking from the wrecks, how many of those are pieces of mechs, how many you
   // can carry, and scrap by weight for each wreck. engine and extra: chance that a wreck still has one. core: chance
   // that the middle of a mech can be used, when it wasn't finished off with a shot to the head
   salvage: { most: 10, frames: 4, picks: 3, scrap: 0.2, engine: 0.5, extra: 0.6, core: 0.3 },
-  // odd jobs on the board each day, beside the watchman's
-  board: 3,
+  // odd jobs on the board each day, beside the easy one
+  board: 2,
   // a lost mission still pays this share, and each ferry that gets through is worth this much
   half: 0.3,
   ferry: 25,
@@ -927,16 +1057,53 @@ const COMPANY = {
 //   dodge    dodges sooner, and takes less from each hit
 //   cool     less heat from each shot, so more shots
 //   orders   does what it is told sooner: without it, it takes `slow` seconds
+//   guns     its guns jam less often
+//   load     loads its guns sooner
+//   eyes     sees further
+// does: what that comes to in a fight, with the share in place of the #
 // xp: experience for a fight they stayed in, more if it was won, and for each kill. A point of skill costs `first`, and
 // `more` on top for each step they have taken already. ranks: the steps at which they are called something else
 const CREW = {
   most: 7,
   top: 3,
   skills: {
-    aim: { n: 'Aim', d: 'Shoots straighter', k: 0.14 },
-    dodge: { n: 'Dodging', d: 'Dodges sooner, and takes less from each hit', k: 0.07 },
-    cool: { n: 'Heat', d: 'Makes less heat, so it can shoot more often', k: 0.14 },
-    orders: { n: 'Orders', d: 'Does what you say at once, not when it suits', k: 0.33 },
+    aim: { n: 'Aim', d: 'Shoots straighter', does: 'shots stray # less', k: 0.14 },
+    dodge: {
+      n: 'Dodging',
+      d: 'Dodges sooner, and takes less from each hit',
+      does: 'each hit does # less',
+      k: 0.07,
+    },
+    cool: {
+      n: 'Heat',
+      d: 'Makes less heat, so it can shoot more often',
+      does: 'guns make # less heat',
+      k: 0.14,
+    },
+    orders: {
+      n: 'Orders',
+      d: 'Does what you say at once, not when it suits',
+      does: 'obeys # sooner',
+      k: 0.33,
+    },
+    guns: {
+      n: 'Gun care',
+      d: 'Hot or damaged guns jam a quarter less often for each point',
+      does: 'guns jam # less often',
+      k: 0.25,
+    },
+    load: {
+      n: 'Loading',
+      d: 'Loads every gun 5% faster for each point, and so runs a little hotter',
+      does: 'guns load in # less time',
+      k: 0.05,
+    },
+    eyes: {
+      n: 'Spotting',
+      d: 'Sees enemies 10% further off for each point, and puts them on your map',
+      does: 'sees # further',
+      k: 0.1,
+    },
   },
   slow: 3,
   xp: { fought: 10, won: 20, kill: 10, first: 100, more: 20 },
@@ -970,7 +1137,7 @@ const SPY = {
 };
 // Sunny's contracts. pay: share of the usual if you win and keep to them, and `or` if you don't. picks: more parts from
 // the wrecks. nine: one contract in so many has something on page nine, and what it costs. counter: parts sold under
-// it, and their share of the price, rare guns at the full price, and things for pilots
+// it, and their share of the price, the chance of a rare gun, at the full price, and things for pilots
 const DEAL = {
   kinds: {
     nofee: { pay: 1.45 },
@@ -981,7 +1148,7 @@ const DEAL = {
     finders: { pay: 0.75, picks: 3 },
   },
   nine: { one: 4, cost: 45 },
-  counter: { n: 2, k: 0.6, rare: 1, stims: 2 },
+  counter: { n: 2, k: 0.6, rare: 0.02, stims: 2 },
 };
 // Priya's prototypes, one of each. heat: from your guns. dmg: yours. cut: what gets through to you. aim: how far shots
 // at you stray. spd: your top speed. lock: seconds to lock missiles. bare: field repairs do nothing for it. All are
@@ -1049,7 +1216,7 @@ const STIM = {
   bushfire: {
     n: 'Bushfire',
     cost: 55,
-    up: { aim: 1, dodge: 1, cool: 1, orders: 1 },
+    up: { aim: 1, dodge: 1, cool: 1, orders: 1, guns: 1, load: 1, eyes: 1 },
     risk: 0.45,
     bad: 'sick',
     d: '1 more point of everything for one fight. 45 in 100 are out of sorts for days afterwards.',
@@ -1668,6 +1835,40 @@ const NIGHT = {
   least: 0.12,
   desert: 1.35,
 };
+// fireworks on New Year's Eve. most: stars at once. sites: where they go up from, on the water, none nearer than `near`
+// metres, and the share of them `ahead` of you. high: metres up, reached in `rise` seconds. wide: metres a second at
+// which they burst. gap: seconds between two. Every `every` seconds comes a grand moment of `grand` seconds, with the
+// bridge in it: `curtain` sparks a second off the deck, and fans off the arch, whose feet and rise are `arch`. heard:
+// metres in which the sound fades. sight: how much further everybody sees by it, and pale: how thin it makes the dark
+const SHOW = {
+  most: 4200,
+  sites: [
+    [-120, -380],
+    [160, -430],
+    [420, -330],
+    [700, -420],
+    [980, -300],
+    [-420, -480],
+    [-640, -520],
+    [-820, -620],
+    [330, 60],
+  ],
+  near: 260,
+  ahead: 0.75,
+  high: [190, 330],
+  rise: 1.7,
+  wide: [130, 200],
+  // how thick a star is, before distance makes it thicker
+  star: 2.1,
+  gap: [0.35, 1.3],
+  every: 70,
+  grand: 14,
+  curtain: 340,
+  arch: [64, 70],
+  heard: 900,
+  sight: 1.15,
+  pale: 0.6,
+};
 // range: metres in clear daylight. track: seconds you keep a contact after losing sight of it. After `hint` seconds
 // with no contact, the map shows a rough area of hintSize metres for hintFor seconds. glare: what night vision
 // leaves you by day. heat: thermal range in any weather, less in rain and over hot sand. change: chance that
@@ -1693,10 +1894,10 @@ const LIFE = {
   flocks: 5,
   flock: 7,
   birdsGone: 16,
-  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9 },
+  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0 },
   carFlee: 30,
-  people: { sydney: 90, forest: 12, outback: 12, mountains: 22 },
-  roos: { forest: 4, outback: 7, mountains: 3 },
+  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0 },
+  roos: { forest: 4, outback: 7, mountains: 3, front: 0 },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -1726,7 +1927,7 @@ const SPAN = {
   crush: 30,
 };
 // a fuel tank: damage it takes, how far its blast reaches, what it does to each part of a mech, to buildings and to
-// trees, the heat it adds, seconds until the next one goes up, and the least distance between groups
+// trees, the heat it adds, and seconds until the next one goes up
 const FUEL = {
   hp: 22,
   size: 4.6,
@@ -1736,7 +1937,6 @@ const FUEL = {
   trees: 60,
   heat: 45,
   chain: 0.28,
-  apart: 150,
 };
 const BLAST = { crater: 3.3, widest: 11, craters: 140, smoulder: 14, bits: 900, lie: 45, rough: 0.5 };
 /* ---------- wear ---------- */
@@ -1834,11 +2034,17 @@ const AMBIENCE = {
     forest: [420, 0.5, 1.2, 19],
     outback: [330, 1.6, 1.8, 11],
     mountains: [300, 2.6, 2.4, 9],
+    front: [240, 1.8, 1.6, 12],
   },
 };
 
 export {
+  SHOW,
+  BREACH,
   EVAC,
+  FRONT,
+  MINE,
+  SHELL,
   JAM,
   SILT,
   STIM,

@@ -26,7 +26,7 @@ import {
 } from './hangar.js';
 import { fitDeal } from './base.js';
 import { copy, paste } from './layouts.js';
-import { price } from './company.js';
+import { C, price, sells } from './company.js';
 import { B, buildBay, paintInfo, setX, view2 } from './bay.js';
 
 /* ---------- the sections, and what each one takes ---------- */
@@ -137,9 +137,14 @@ const partner = (it, s, from = H.from) =>
   s !== from && within(s).find(on => swaps(it, on) && !refuse(it, s, from, on));
 // plating is held by its place in the core, but lies in every section
 const stays = (it, from, to) => !!to && !!from && (to === from || (it[0] === 'p' && SEC.includes(to)));
-// a rare gun can't be ordered: there are only those you own, and none outside a campaign
+// a rare gun can't be ordered: there are only those you own, and none outside a campaign. There, other parts are
+// yours, or for sale today, or not to be had. Armour and actuators are always there
 const rare = it => it[0] === 'w' && !!what(it).of,
-  toHand = it => !rare(it) || !!fitDeal()?.store[it],
+  toHand = it => {
+    if (!'wecm'.includes(it[0])) return true;
+    const deal = (rare(it) || C.on) && fitDeal();
+    return deal ? !!deal.store[it] || sells(it) : !rare(it);
+  },
   // the mark on everything that isn’t standard
   stamp = it => (rare(it) ? '<mark>Rare</mark>' : '');
 // why it won't go in right now. `on` is the part it would replace
@@ -147,9 +152,10 @@ const refuse = (it, to, from = H.from, on) => {
   const k = HG.kind,
     no = wrong(it, to);
   if (no) return no;
-  if (it[0] === 'w' && !from && !toHand(it)) return `There isn’t another ${nameOf(it)}.`;
   if (it[0] === 'c' && has(id(it))) return 'Already fitted.';
   if ('ep'.includes(it[0]) && inCore(it)) return 'Already fitted.';
+  if (!from && !toHand(it))
+    return rare(it) ? `There isn’t another ${nameOf(it)}.` : `${nameOf(it)}: nobody is selling one now.`;
   if (it === 'a:spd' && legHas(k, to)) return `The ${low(to)} already has one.`;
   if (it[0] === 'a' && to === 'HP' && HG.ac[k][id(it)] >= ACTUATOR.max)
     return 'The hips can’t take any more of those.';
@@ -637,7 +643,7 @@ const topSpeed = eng => {
 const chip = (it, s, cost) => {
   const n = size(it),
     v = gives(it, s);
-  return `<button class="it g-${GROUP[it]}${cost ? ' buy' : ''}${rare(it) ? ' rare' : ''}" style="--n:${n}" data-it="${it}" data-from="${it[0] === 'p' ? 'CT' : s}" aria-label="${nameOf(it)}${rare(it) ? ', rare' : ''}, ${low(s)}, ${slots(n)}, ${v.join(', ')}${cost ? `, to buy for $${cost}k` : ''}. Pick up"><span class="bd">${icon(it)}<span>${SHORT[it] || nameOf(it)}</span><em>${v[0].replace(/ (\S{4,})$/, '<s> $1</s>')}</em><small>${v.map(q => `<q>${q}</q>`).join(' ')}</small></span>${cost ? `<b class="cost">$<s>${cost}k</s></b>` : ''}</button>`;
+  return `<button class="it g-${GROUP[it]}${cost ? ' buy' : ''}${rare(it) ? ' rare' : ''}" style="--n:${n}" data-it="${it}" data-from="${it[0] === 'p' ? 'CT' : s}" aria-label="${nameOf(it)}${rare(it) ? ', rare' : ''}, ${low(s)}, ${slots(n)}, ${v.join(', ')}${cost > 0 ? `, to buy for $${cost}k` : cost ? ', not for sale now' : ''}. Pick up"><span class="bd">${icon(it)}<span>${SHORT[it] || nameOf(it)}</span><em>${v[0].replace(/ (\S{4,})$/, '<s> $1</s>')}</em><small>${v.map(q => `<q>${q}</q>`).join(' ')}</small></span>${cost > 0 ? `<b class="cost">$<s>${cost}k</s></b>` : cost ? '<b class="cost none">✕</b>' : ''}</button>`;
 };
 const card = (s, fresh) => {
   const k = HG.kind,
@@ -742,7 +748,8 @@ const toBuy = () => {
         if (i >= 0) return void had[s].splice(i, 1);
         if (!left[it]) return;
         left[it]--;
-        return price(it);
+        // crossed out if there is none to be had
+        return sells(it) ? price(it) : -1;
       }),
     ]),
   );

@@ -1,7 +1,7 @@
 // The choices on the start screen: where, what for, and in what weather.
 import { $ } from './core.js';
 import { LEVEL, PLACE, WEATHER } from './balance.js';
-import { WANT, settle, turn } from './weather.js';
+import { WANT, settle, turn, weather } from './weather.js';
 import { MAP, goTo } from './maps.js';
 import { MISSIONS, fits, job, mission } from './missions.js';
 
@@ -25,6 +25,9 @@ const brief = () => {
   $('olevel').title = LEVEL[WANT.level].d;
   // some are only done at night, whatever was asked for
   $('otime').disabled = !!mission().time;
+  // and the fireworks need a clear sky
+  $('oweather').disabled = weather.show;
+  $('oweather').value = weather.show ? 'clear' : WANT.weather;
 };
 const LISTS = {
   // only what can happen here
@@ -34,7 +37,13 @@ const LISTS = {
       .map(([k, m]) => [k, m.n]),
   ),
   weather: { ...Object.fromEntries(Object.entries(WEATHER).map(([k, w]) => [k, w.n])), random: 'Changing' },
-  time: { day: 'Day', night: 'Moonlit night', dark: 'Night, no moon', random: 'Any' },
+  time: {
+    day: 'Day',
+    night: 'Moonlit night',
+    dark: 'Night, no moon',
+    ...(MAP.city && { show: 'New Year’s Eve' }),
+    random: 'Any',
+  },
   level: Object.fromEntries(Object.entries(LEVEL).map(([k, l]) => [k, l.n])),
 };
 try {
@@ -53,4 +62,6 @@ for (const k in LISTS) {
     brief();
   };
 }
+turn(true);
+settle();
 brief();

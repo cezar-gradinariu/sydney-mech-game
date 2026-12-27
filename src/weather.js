@@ -2,19 +2,21 @@
 import { $, V, clamp, lerp } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { BLIND, NIGHT, SIGHT, WEATHER, MOD } from './balance.js';
+import { BLIND, NIGHT, SHOW, SIGHT, WEATHER, MOD } from './balance.js';
 import { kit } from './kit.js';
 import { mission } from './missions.js';
 import { U } from './ink.js';
 import { hiss } from './sound.js';
 
 // what was asked for on the start screen. mission is a name from missions.js, level one from LEVEL. `random` changes from wave to wave
-// time: day, night (with a moon), dark (without) or random. moon: its phase, if a campaign knows what day it is
+// time: day, night (with a moon), dark (without), show (New Year's Eve, only in the harbour) or random. moon: its phase, if a campaign knows what day it is
 const WANT = { mission: 'waves', weather: 'clear', time: 'day', level: 'normal', moon: null };
 // what it is like now. rain, murk and night run from 0 to 1 and take a while to change
 const sky = {
   kind: 'clear',
   dark: false,
+  // fireworks: see fireworks.js
+  show: false,
   rain: 0,
   murk: 0,
   night: 0,
@@ -38,16 +40,20 @@ let view = 'plain';
 const pick = o => Object.keys(o)[(Math.random() * Object.keys(o).length) | 0];
 // `first` at the start of a game, when everything random is chosen afresh
 const turn = first => {
-  if (WANT.weather !== 'random') sky.kind = WANT.weather;
-  else if (first || Math.random() < SIGHT.change) sky.kind = pick(WEATHER);
   // some things are only done at night
   let time = mission().time ?? WANT.time;
+  if (time === 'show' && !MAP.city) time = 'dark';
+  sky.show = time === 'show';
+  // nobody lets them off in the rain
+  if (sky.show) sky.kind = 'clear';
+  else if (WANT.weather !== 'random') sky.kind = WANT.weather;
+  else if (first || Math.random() < SIGHT.change) sky.kind = pick(WEATHER);
   if (time === 'random') {
     if (!first) return;
     time = ['day', 'day', 'night', 'dark'][(Math.random() * 4) | 0];
   }
   sky.dark = time !== 'day';
-  sky.phase = time === 'dark' ? 0 : (WANT.moon ?? 0.5);
+  sky.phase = time === 'dark' || sky.show ? 0 : (WANT.moon ?? 0.5);
   sky.moon = sky.dark ? shine(sky.phase) : 0;
 };
 const settle = () => ease(1e3);
@@ -66,7 +72,7 @@ const moonlight = () => sky.moon * (1 - 0.7 * sky.murk) * (1 - 0.6 * sky.rain);
 const eyes = night => {
   const w = WEATHER[sky.kind];
   // a moon helps everybody, but not through goggles
-  const lit = night === NIGHT.goggles ? 1 : lerp(1, NIGHT.moon, moonlight());
+  const lit = night === NIGHT.goggles ? 1 : sky.show ? SHOW.sight : lerp(1, NIGHT.moon, moonlight());
   return SIGHT.range * w.see * lerp(1, night * lit, sky.night);
 };
 // metres at which you can make out a mech, and at which they can
@@ -93,7 +99,9 @@ const setSight = v => {
 };
 const nextSight = () => setSight(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]);
 const words = () =>
-  [WEATHER[sky.kind].n, sky.dark && (sky.moon ? 'moonlight' : 'no moon')].filter(Boolean).join(', ');
+  [WEATHER[sky.kind].n, sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon')]
+    .filter(Boolean)
+    .join(', ');
 
 const weatherStep = dt => {
   ease(dt);
@@ -107,7 +115,8 @@ const weatherStep = dt => {
   U.uRain.value = inBay ? 0 : sky.rain;
   U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk;
   U.uFar.value = inBay ? 2500 : v === 'heat' ? 1500 : sky.far;
-  U.uDark.value = NIGHT.gloom * (v === 'plain' ? lerp(NIGHT.black, NIGHT.pale, moonlight()) : 3);
+  U.uDark.value =
+    NIGHT.gloom * (v === 'plain' ? lerp(NIGHT.black, NIGHT.pale, sky.show ? SHOW.pale : moonlight()) : 3);
   const out = S.mode === 'play' && game.me.alive && game.me.off > 0;
   U.uBlind.value = clamp(U.uBlind.value + dt * (out ? BLIND.go : -BLIND.back), 0, 1);
   document.body.classList.toggle('blind', out);

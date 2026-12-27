@@ -1,10 +1,12 @@
 // Start here. Loads everything and boots the game.
+import { figures } from './compare.js';
+import { showNow, showSites } from './fireworks.js';
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { CROWD, ENGINE, KIND, PLATING, ROLE, WAVES, WP } from './balance.js';
+import { CROWD, ENGINE, KIND, PLACE, PLATING, ROLE, WAVES, WP } from './balance.js';
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
-import { sd, terrain } from './geography.js';
+import { mud, sd, terrain } from './geography.js';
 import { R, U, cam } from './ink.js';
 import { solids } from './geometry.js';
 import { towers } from './city.js';
@@ -54,12 +56,14 @@ import {
 } from './hangar.js';
 import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
-import './enemies.js';
+import { sightOf } from './enemies.js';
 import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
 import { give, order } from './orders.js';
-import './hud.js';
+import { hud } from './hud.js';
 import { stains } from './wear.js';
 import { craters, dig } from './craters.js';
+import { mines, setOff } from './mines.js';
+import { lob, shells } from './shells.js';
 import { clods } from './effects.js';
 import './brief.js';
 import { closeBase, openBase, resume } from './base.js';
@@ -92,6 +96,18 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  figures,
+  showNow,
+  showSites,
+  sightOf,
+  PLACE,
+  game,
+  mines,
+  setOff,
+  lob,
+  shells,
+  hud,
+  mud,
   CAST,
   level,
   lessonStep,

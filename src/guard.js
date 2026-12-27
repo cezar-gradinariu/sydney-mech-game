@@ -7,7 +7,7 @@ import { spans } from './works.js';
 import { say } from './radio.js';
 import { strength } from './squad.js';
 import { lines } from './missions.js';
-import { waveStep } from './waves.js';
+import { waveAims, waveStep } from './waves.js';
 
 // a piece of it as something to shoot at: enough of a mech for a pilot to aim at it. `k` holds what is left of it, and
 // `at` is the solid that shots have to hit
@@ -101,6 +101,15 @@ const guardWords = left =>
         ? 'Area clear'
         : 'Contacts closing',
   ];
+const guardAims = () => {
+  if (!G) return [];
+  const n = standing();
+  return [
+    ...waveAims(),
+    [`Keep ${G.least} of ${G.marks.length} ${G.of} standing: ${n} left`, n < G.least ? 'lost' : 'keep'],
+    [`Don’t lose any ${G.of}`, n < G.marks.length ? 'lost' : 'keep', 'also'],
+  ];
+};
 // pieces under fire, in the colour of warnings
 const guardMap = (mc, X, Y, cx, cy) => {
   if (!G) return;
@@ -124,4 +133,4 @@ const guardMap = (mc, X, Y, cx, cy) => {
 };
 const guardTale = () => (G ? `${standing()} of ${G.marks.length} ${G.of} are standing.` : '');
 
-export { clearGuard, guardMap, guardStep, guardTale, guardWords };
+export { guardAims, clearGuard, guardMap, guardStep, guardTale, guardWords };

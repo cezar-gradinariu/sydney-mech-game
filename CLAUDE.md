@@ -1,6 +1,6 @@
 # Working on Sumi mech
 
-A three.js mech game set in Sydney Harbour and three wilder places. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
+A three.js mech game set in Sydney Harbour and four wilder places. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
 
 ## Rules for the look
 

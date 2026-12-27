@@ -119,10 +119,20 @@ const lampsWords = left => {
         : 'Nobody has seen you',
   ];
 };
+const lampsAims = () => {
+  if (!Q) return [];
+  const all = Q.lamps.length,
+    n = all - lit().length;
+  return [
+    [`Break the lamps: ${n} of ${all}`, n === all ? 'done' : 'now'],
+    ['Get away, or leave nobody on guard', n === all ? 'now' : 'next'],
+    ['Don’t raise the alarm', Q.alarm ? 'lost' : 'keep', 'also'],
+  ];
+};
 const lampsGoal = () => {
   if (!Q) return null;
   const l = lit().sort((a, b) => a.p.distanceTo(game.pos) - b.p.distanceTo(game.pos))[0];
   return l ? (l.p.distanceTo(game.pos) > 130 ? [l.p.x, l.p.z] : null) : MAP.start;
 };
 
-export { clearLamps, lampsGoal, lampsStep, lampsWords };
+export { lampsAims, clearLamps, lampsGoal, lampsStep, lampsWords };

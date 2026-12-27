@@ -10,6 +10,8 @@ import { towers } from './city.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
 import { spans, tanks } from './works.js';
+import { mineMap } from './mines.js';
+import { shellMap } from './shells.js';
 import { mates } from './squad.js';
 
 /* ---------- the land, drawn once ---------- */
@@ -238,6 +240,8 @@ const paintMap = (seen, lost) => {
     mc.fill();
     mc.stroke();
   }
+  shellMap(mc, at, to, Z);
+  mineMap(mc, at, to);
   mission().map?.(mc, at, to, cx, cy);
   evacMap(mc, cx, cy);
   if (lost && hint.t > 0) {

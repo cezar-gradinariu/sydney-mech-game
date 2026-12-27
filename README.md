@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback and the mountains, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback, the mountains and an old battlefield, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -62,6 +62,9 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
 | The campaign's odd jobs | `JOBS` in `src/tide.js`, `board` in `COMPANY` in `src/balance.js` |
+| Through the wire: its targets, guns and reserves | `BREACH` and `SHELL` in `src/balance.js`, `src/breach.js`, `src/shells.js`; the guns and targets themselves are in `src/still.js` |
+| Broken ground: trenches, wire and mines | `FRONT` and `MINE` in `src/balance.js`, `src/trenches.js`, `src/mines.js` |
+| The list of objectives | `aims` of each mission in `src/missions.js`, `src/aims.js` |
 | Calling a fight off | `EVAC` in `src/balance.js`, `src/evac.js` |
 | Guns that jam | `JAM` in `src/balance.js`, `src/weapons.js` |
 | Silt and foam on the water | `SILT` in `src/balance.js`, `src/silt.js`, painted by the sea in `src/ink.js` |
@@ -69,6 +72,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Salvage, and mechs from pieces | `salvage` in `COMPANY` and `FRAME` in `src/balance.js`, `src/company.js` |
 | The campaign's screens, and everybody's portrait                         | `src/base.js`, `src/faces.js`                                                                        |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
+| Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
 | Shapes of the six later mechs                                            | `src/chassis.js`                                                                                     |
 | Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |
@@ -77,6 +81,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
+| New Year's Eve | `SHOW` in `src/balance.js`, `src/fireworks.js` |
 | Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
 | Who can see whom                                                         | `src/contacts.js`                                                                                    |
 | The start screen's choices                                               | `src/brief.js`                                                                                       |
@@ -101,7 +106,7 @@ Waves: each has several line-ups to pick from. `f` mechs, `call` the opening rad
 
 Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, leg and hip motors in `ACTUATOR`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 
-Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback` or `#mountains` to the address to open one directly. `TREES` is how trees break and burn.
+Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback`, `#mountains` or `#front` to the address to open one directly. `TREES` is how trees break and burn.
 
 Seeing: `WEATHER`, `NIGHT` and `SIGHT` set how far everyone sees and how long a contact is tracked.
 

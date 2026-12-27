@@ -10,6 +10,7 @@ import { clearTrees } from './trees.js';
 import { snd } from './sound.js';
 import { flagOn, mHome, mRing } from './fort.js';
 import { job } from './missions.js';
+import { homeward } from './breach.js';
 import { openGround } from './search.js';
 import { give } from './orders.js';
 import { mates } from './squad.js';
@@ -17,7 +18,7 @@ import { mates } from './squad.js';
 let E = null;
 const left = () => Math.hypot(game.pos.x - E.at[0], game.pos.z - E.at[1]);
 // this mission is a way out already
-const canEvac = () => S.mode === 'play' && !S.dead && !S.fin && !E && job() !== 'retreat';
+const canEvac = () => S.mode === 'play' && !S.dead && !S.fin && !E && job() !== 'retreat' && !homeward();
 // all round you, the place that is furthest from them, and neither next door nor over the horizon
 const pick = () => {
   const { x, z } = game.pos,
@@ -73,6 +74,18 @@ const evacGoal = () => (E && left() > EVAC.zone ? E.at : null),
     (left() > EVAC.zone
       ? `Way out: ${Math.round(left())} m`
       : `Hold on: ${Math.ceil(Math.max(0, E.hold))} seconds`),
+  evacAims = () => {
+    if (!E) return [];
+    const there = left() <= EVAC.zone,
+      up = E.hold <= 0;
+    return [
+      ['Get to the green flag', there || up ? 'done' : S.dead ? 'lost' : 'now'],
+      [
+        `Wait for the ramp${E.hold > 0 ? `: ${Math.ceil(E.hold)} s` : ''}`,
+        up ? 'done' : S.dead ? 'lost' : there ? 'now' : 'next',
+      ],
+    ];
+  },
   evacMap = (mc, cx, cy) => {
     if (!E) return;
     mc.strokeStyle = '#4c7657';
@@ -83,4 +96,4 @@ const evacGoal = () => (E && left() > EVAC.zone ? E.at : null),
   },
   leaving = () => !!E;
 
-export { callEvac, canEvac, clearEvac, evacGoal, evacMap, evacStep, evacWords, leaving };
+export { evacAims, callEvac, canEvac, clearEvac, evacGoal, evacMap, evacStep, evacWords, leaving };

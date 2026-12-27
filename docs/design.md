@@ -39,10 +39,15 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Trucks:** stop three of five before they are away. They don't fight, but the longer you take, the more company they have.
 - **Lamps:** a camp at night. Darkness hides you and light gives you away, so going in quietly must be worth it, and going in loudly possible.
 - **Retreat:** get to the flag. You can't win by fighting, only by leaving.
+- **Through the wire:** over the mines, under the guns, three targets, and out. The guns must be hard to reach and easy to break, and every shell gives a warning you can act on.
 - **Giants:** the Thorny Devil walks and the Flying Fox flies. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
+
+New Year's Eve in the harbour is for the joy of it. The fireworks light the fight, but never hurt, block or mislead anybody.
+
+What to do is always on the screen: what you must, what you may, and how each is going. A named enemy is only listed once you have met them.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 

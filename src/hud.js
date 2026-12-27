@@ -9,9 +9,22 @@ import { hint, known, sightless } from './contacts.js';
 import { words } from './weather.js';
 import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
+import { paintAims } from './aims.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
 
+// how fast you walk, and which way your legs point beside where you look. deg: clockwise from there
+const paintGait = deg => {
+  const v = game.me.v * 3.6,
+    off = Math.abs(deg),
+    back = v < -1;
+  $('kmh').textContent = `${Math.round(Math.abs(v))} km/h${back ? ' back' : ''}`;
+  $('legw').textContent =
+    off < 8 ? 'Legs ahead' : off > 172 ? 'Legs behind' : `Legs ${off}° ${deg > 0 ? 'right' : 'left'}`;
+  // the arrow is where the next step goes
+  $('fwd').style.display = back ? 'none' : '';
+  $('rev').style.display = back ? '' : 'none';
+};
 /* ---------- instruments ---------- */
 const hud = dt => {
   const alive = foes(),
@@ -22,7 +35,7 @@ const hud = dt => {
   $('brk').setAttribute('transform', `scale(${(0.7 + game.stray * 60).toFixed(2)})`);
   $('lock').setAttribute('stroke-dasharray', `${S.lock * 100} 200`);
   const a = wrap(aim.y - game.me.yaw);
-  $('legs').setAttribute('transform', `rotate(${a * 57.3})`);
+  for (const i of ['legs', 'feet']) $(i).setAttribute('transform', `rotate(${a * 57.3})`);
   $('zm').textContent = game.zoom > 1 ? `${game.zoom}×` : '';
   $('scope').style.opacity = clamp((cam.zoom - 1) * 1.4, 0, 1);
   const t = S.tgt;
@@ -75,6 +88,7 @@ const hud = dt => {
   if ((game.hudTime -= dt) < 0) {
     game.hudTime = 0.12;
     bossHud();
+    paintAims();
     const now = mission().words?.(alive);
     if (now) [$('wv').textContent, $('lf').textContent] = now;
     else {
@@ -90,6 +104,7 @@ const hud = dt => {
     if (leaving()) $('lf').textContent = evacWords();
     if (dark) $('lf').textContent = 'Sensors down';
     $('wx').textContent = words();
+    paintGait(Math.round(a * 57.3));
     paintDoll(dolls.me, game.me);
     if (t?.alive) {
       // a giant has a panel of its own, with its distance on the left

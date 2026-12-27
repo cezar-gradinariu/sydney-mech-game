@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { PLACE } from './balance.js';
+import { FRONT, PLACE } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world
 const chosen = () => {
@@ -79,6 +79,12 @@ const MESAS = [
   [-150, 420, 40, 38],
   [520, 420, 52, 46],
 ];
+// metres up or down for each one walked in the forest's hills
+const steep = (x, z, d) => {
+  const { high } = SHAPE.forest,
+    h = high(x, z, d);
+  return Math.hypot(high(x + 12, z, d) - h, high(x, z + 12, d) - h) / 12;
+};
 const SHAPE = {
   forest: {
     water: [
@@ -92,9 +98,11 @@ const SHAPE = {
       return h * sm(10, 260, d);
     },
     green: (x, z) => clamp(0.35 + fb(x * 0.006 + 20, z * 0.006) * 1.1, 0, 1),
-    // the river flats, and hollows that never dry out
-    mud: (x, z, d) =>
-      Math.max(sm(70, 25, d), sm(0.62, 0.7, fb(x * 0.007 + 40, z * 0.007 + 11)) * sm(520, 380, d)),
+    // the river flats, and here and there a small puddle in the hills, where the ground is level enough to hold water
+    mud: (x, z, d) => {
+      const puddle = sm(0.76, 0.82, fb(x * 0.02 + 40, z * 0.02 + 11));
+      return Math.max(sm(70, 25, d), puddle && puddle * sm(0.22, 0.12, steep(x, z, d)));
+    },
   },
   outback: {
     water: [lake(520, -250, 95, 46), lake(-560, 720, 70, 60)],
@@ -134,6 +142,22 @@ const SHAPE = {
     },
     green: (x, z) => clamp(0.15 + fb(x * 0.006, z * 0.006 + 30) * 0.9, 0, 1),
     mud: (x, z, d) => sm(34, 10, d) * 0.8,
+  },
+  front: {
+    // flooded hollows
+    water: [lake(-700, 300, 80, 44), lake(620, 560, 70, 52), lake(-190, 330, 46, 34)],
+    high: (x, z, d) => {
+      const { from, to, high } = FRONT.ridge,
+        // the ridge comes and goes a little, and three spurs run down from it
+        edge = (ns(x * 0.006 + 3, 7) - 0.5) * 90,
+        up = sm(from + edge, to + edge, z);
+      return (
+        (fb(x * 0.007, z * 0.007) * 13 + ns(x * 0.03, z * 0.03) * 3) * lerp(1, 0.45, up) * sm(5, 80, d) +
+        up * high
+      );
+    },
+    green: (x, z) => clamp(fb(x * 0.007 + 14, z * 0.007 + 2) * 1.5 - 0.35, 0, 0.8),
+    mud: (x, z, d) => sm(24, 6, d),
   },
 };
 // level ground for the fortress and the landing zone

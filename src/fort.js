@@ -250,6 +250,19 @@ const fortStep = dt => {
   }
 };
 /* ---------- on the panel ---------- */
+// two ways to win: at the end only the one you took is left
+const fortAims = () => {
+  const F = S.fort;
+  if (!F) return [];
+  const n = foes().length,
+    flag = [
+      ['Step on their flag', F.state === 'home' ? 'now' : 'done'],
+      ['Carry it to your landing zone', F.state === 'won' ? 'done' : F.state === 'home' ? 'next' : 'now'],
+    ];
+  if (F.state === 'won') return flag;
+  if (F.state === 'cleared') return [['Destroy every defender', 'done']];
+  return [...flag, [`Or destroy every defender: ${n} left`, 'now']];
+};
 const fortGoal = () => (S.fort?.state === 'carried' ? LZ : null);
 const fortWords = alive => {
   const F = S.fort,
@@ -293,4 +306,16 @@ const fortMap = (mc, X, Y, cx, cy) => {
   mc.stroke();
 };
 
-export { flagOn, mHome, mRing, breach, clearFort, fortGoal, fortMap, fortStep, fortWords, startFort };
+export {
+  fortAims,
+  flagOn,
+  mHome,
+  mRing,
+  breach,
+  clearFort,
+  fortGoal,
+  fortMap,
+  fortStep,
+  fortWords,
+  startFort,
+};

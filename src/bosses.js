@@ -556,9 +556,36 @@ const bossHud = () => {
     } else e.className = m.hp[s] <= 0 ? 'gone' : m.hp[s] < m.max[s] * 0.4 ? 'low' : '';
   }
 };
+const bossAims = () => {
+  const m = S.boss?.m;
+  if (!m) return [];
+  const all = Object.keys(m.boss.parts).filter(s => s !== 'CT').length,
+    n = lost(m),
+    { open } = m.boss;
+  return [
+    [`Destroy the ${m.K.name}`, m.alive ? 'now' : 'done'],
+    [
+      `Break ${open} of its ${all} parts to bare the hull: ${Math.min(n, open)} of ${open}`,
+      bare(m) >= 1 ? 'done' : 'now',
+      'also',
+    ],
+  ];
+};
 const bossWords = n => [
   S.boss.m.K.name,
   `${Math.round(S.boss.m.p.distanceTo(game.pos))} m away${n > 1 ? `, with ${n - 1} ${n === 2 ? 'other' : 'others'}` : ''}`,
 ];
 
-export { bare, bossHud, bossStep, bossWords, clearBoss, dieGiant, hitGiant, isGiant, lost, thinkGiant };
+export {
+  bossAims,
+  bare,
+  bossHud,
+  bossStep,
+  bossWords,
+  clearBoss,
+  dieGiant,
+  hitGiant,
+  isGiant,
+  lost,
+  thinkGiant,
+};

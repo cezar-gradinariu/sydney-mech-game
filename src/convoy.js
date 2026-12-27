@@ -199,6 +199,23 @@ const convoyWords = left => {
     left.length ? `${left.length} hostile${left.length > 1 ? 's' : ''} about` : 'Nobody about',
   ];
 };
+const convoyAims = () => {
+  if (!fleet.length) return [];
+  const n = through(),
+    { need } = CONVOY,
+    sunk = fleet.filter(m => !m.alive).length;
+  return [
+    [
+      `Get ${need} ferries through: ${Math.min(n, need)} of ${need}`,
+      n >= need ? 'done' : fleet.length - sunk < need ? 'lost' : 'now',
+    ],
+    [
+      `Get all ${fleet.length} through: ${n} of ${fleet.length}`,
+      sunk ? 'lost' : n === fleet.length ? 'done' : 'now',
+      'also',
+    ],
+  ];
+};
 const convoyGoal = () => {
   const m = lead();
   return m && Math.hypot(m.p.x - game.pos.x, m.p.z - game.pos.z) > 90 ? [m.p.x, m.p.z] : null;
@@ -245,6 +262,7 @@ const convoyTale = () => {
 };
 
 export {
+  convoyAims,
   through as convoyThrough,
   clearConvoy,
   convoyGoal,
