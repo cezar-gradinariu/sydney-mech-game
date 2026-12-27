@@ -207,6 +207,8 @@ const openTin = (root, repaint) => {
     drag = null;
   };
   root.addEventListener('pointerdown', e => {
+    // a new press, however soon after a drag
+    dragged = 0;
     const b = e.target.closest('[data-dose]:not(:disabled), .has [data-slot]');
     if (!b || e.button) return;
     const from = b.dataset.slot ? who(b.dataset.slot) : null;
@@ -253,7 +255,7 @@ const openTin = (root, repaint) => {
   addEventListener('pointercancel', stop);
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-dose], [data-seat], [data-tin]');
-    if (!b || performance.now() - dragged < 80) return;
+    if (!b || (dragged && performance.now() - dragged < 80)) return;
     const { dose: k, seat: id, tin: all } = b.dataset;
     if (k) {
       picked = picked === k ? null : k;

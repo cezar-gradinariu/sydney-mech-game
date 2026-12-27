@@ -2934,18 +2934,11 @@ h2 {
   gap: 8px 14px;
   margin: 14px 0;
 }
-.job,
 .mech {
   border: 2px solid var(--ink);
   border-radius: 18px 12px 20px 10px;
   padding: 12px 16px;
   margin: 12px 0;
-}
-.job.chore {
-  border-color: #8a8a8a;
-}
-.job > button {
-  margin-top: 6px;
 }
 /* a job: what sort it is and what it pays, then what the client says, then what there is to do */
 #base .sort {
@@ -2979,34 +2972,34 @@ h2 {
   font-weight: 400;
   color: var(--green);
 }
-.jobs {
+/* where, when, how long and against whom */
+.facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 12px;
-  margin: 8px 0;
+  grid-template-columns: 1fr auto;
+  gap: 3px 14px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
 }
-.jobs .job {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 9px 14px 11px;
+.facts li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 9px;
 }
-#base .jobs p {
-  font-size: 16px;
-  line-height: 1.3;
+.facts li:nth-child(n + 3) {
+  grid-column: 1 / -1;
 }
-#base .jobs .meta {
-  font-size: 15px;
+.facts .ic {
+  width: 20px;
+  height: 20px;
+  color: var(--ink);
 }
-/* the last line pushes the button down, so that they are level */
-.jobs .job > button {
-  align-self: flex-start;
-  margin-top: auto;
-  min-height: 40px;
-  padding-block: 3px;
+#base .job p {
+  margin: 4px 0;
 }
-.jobs .job > .meta:last-of-type {
-  margin-bottom: 8px;
+#base .job .foot {
+  margin: 8px 0 4px;
 }
 /* the slip: a tile for every mech, and the one you pressed in full beside them */
 .boards .say {
@@ -3264,26 +3257,123 @@ h2 {
   border: 2px solid #a9a9a7;
   border-radius: 14px 10px 16px 9px;
 }
-@media (min-width: 760px) {
-  /* one job by itself: its button beside it */
-  .jobs .job:only-child {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0 20px;
-  }
-  .jobs .job:only-child > * {
-    grid-column: 1;
-  }
-  .jobs .job:only-child > .sort {
-    grid-column: 1 / -1;
-  }
-  .jobs .job:only-child > button {
-    grid-area: 2 / 2 / 6 / 3;
-    align-self: center;
-    margin: 0;
-  }
+/* the board: a tile for every job, and one of them in full */
+.slip.board {
+  grid-template-columns: 1fr 470px;
+}
+.board .stock {
+  grid-row: 1 / 3;
+}
+.board .bots {
+  grid-template-columns: repeat(3, 1fr);
+}
+.board .bench {
+  font-size: 16px;
+}
+.bot.work {
+  padding: 9px 8px 7px;
+  text-align: center;
+}
+.bot.work .ic {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+.bot.work b + small {
+  margin-bottom: auto;
+}
+.bot.work span {
+  font-size: 17px;
+  color: var(--green);
+}
+/* before a job: what was agreed on one side, and who goes on the other */
+.slip.ready {
+  grid-template-columns: 390px 1fr;
+  grid-template-rows: none;
+}
+.terms > .bench {
+  margin-bottom: 8px;
+}
+#base .ready h3 {
+  margin: 4px 0 2px;
+}
+.ready h3 small {
+  margin-left: 8px;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  color: var(--grey);
+}
+.ready .say p {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.ready .deal {
+  margin: 4px 0;
+  line-height: 1.2;
+}
+.ready .deal b {
+  font-size: 17px;
+}
+.ready .deal small,
+.ready .counter small {
+  font-size: 14px;
+  letter-spacing: 0.3px;
+}
+.ready .favours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 0 14px;
+}
+.ready .favours li {
+  align-items: flex-start;
+  padding: 2px 0;
+}
+.ready .favours button {
+  min-height: 32px;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+}
+.ready .lid {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.ready .seats {
+  grid-template-columns: repeat(auto-fit, minmax(166px, 1fr));
+}
+.ready .seat {
+  grid-template-columns: 34px 1fr 40px;
+  column-gap: 5px;
+  padding-inline: 5px;
+  letter-spacing: 0;
+}
+.ready .seat .face {
+  width: 34px;
+  height: 39px;
+}
+.ready .slot {
+  width: 40px;
+}
+.hands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
 }
 @media (max-width: 900px) {
+  .slip.board,
+  .slip.ready {
+    grid-template-columns: 1fr;
+  }
+  .board .stock {
+    grid-row: auto;
+  }
+  /* the button comes last, under everybody who goes */
+  .terms {
+    display: contents;
+  }
+  .terms .off {
+    order: 1;
+  }
   .slip {
     grid-template-columns: 1fr;
     grid-template-rows: none;
@@ -3640,23 +3730,62 @@ h2 {
 }
 .hand {
   display: grid;
-  grid-template-columns: 84px 150px 1.4fr 1fr;
+  grid-template-columns: 36px 1fr 1fr;
   align-items: center;
-  gap: 0 12px;
-  border-top: 1.5px solid #cfcfcd;
-  padding: 6px 0;
+  align-content: start;
+  gap: 3px 6px;
+  padding: 5px 8px 6px;
+  border: 2px solid #cfcfcd;
+  border-radius: 14px 10px 16px 9px;
+}
+.hand:not(.in) {
+  grid-template-columns: 36px 66px 1fr auto;
+}
+.hand:not(.in) .tick {
+  order: 1;
+}
+.hand:not(.in) small {
+  order: 2;
+}
+.hand:not(.in) .mi,
+.hand small:empty {
+  display: none;
+}
+.hand.in {
+  border-color: var(--green);
+}
+.hand .face {
+  width: 34px;
+  height: 38px;
+}
+.hand .mi {
+  width: 36px;
+  height: 38px;
 }
 .hand b {
   font-weight: 400;
-  font-size: 19px;
+  font-size: 18px;
 }
-.hand small,
-.hand select:only-of-type {
-  grid-column: 3 / -1;
+.hand b:first-child {
+  grid-column: 1 / -1;
+  line-height: 38px;
+}
+.hand.in select:only-of-type {
+  grid-column: 2 / -1;
 }
 .hand small {
-  font-size: 15px;
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.25;
+  letter-spacing: 0.2px;
   color: var(--grey);
+}
+.hand .tick {
+  justify-self: end;
+  min-height: 38px;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
 }
 .hand select,
 .lab select {
@@ -3671,6 +3800,12 @@ h2 {
   border: 2px solid var(--ink);
   border-radius: 12px 16px 10px 14px;
   padding: 0 8px;
+}
+.hand select {
+  height: 38px;
+  padding: 0 0 0 4px;
+  font-size: 15px;
+  letter-spacing: 0;
 }
 .tick {
   display: flex;
@@ -4049,12 +4184,6 @@ em.bad {
   #bhead p {
     order: 1;
     flex-basis: 100%;
-  }
-  .hand {
-    grid-template-columns: 80px 1fr;
-  }
-  .hand :is(select, small) {
-    grid-column: 1 / -1;
   }
 }
 /* a phone on its side */
