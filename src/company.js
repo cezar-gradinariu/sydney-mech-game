@@ -25,12 +25,24 @@ import { HG, MINE, bare, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste } from './layouts.js';
 import { WANT, phaseOn, settle, turn } from './weather.js';
 import { reset, tape } from './waves.js';
-import { deploy, fitted, mates } from './squad.js';
+import { deploy, fitted, getUsedTo, mates } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { wasTaught } from './lesson.js';
 import { cripple } from './damage.js';
 import { morePicks, smuggle, tinker, tougher, wages } from './deals.js';
-import { catchUp, comeDown, freshFaces, gain, heal, inFight, pilot, ready, wounds } from './crew.js';
+import {
+  catchUp,
+  comeDown,
+  freshFaces,
+  flew,
+  gain,
+  heal,
+  inFight,
+  knows,
+  pilot,
+  ready,
+  wounds,
+} from './crew.js';
 
 const KEY = 'sumi-mech-campaign';
 // on: the campaign is what is being played. d: everything that is saved
@@ -116,7 +128,7 @@ const parts = m =>
   });
 // s: things for pilots, which are never on a mech or in the store
 const LISTS = { w: WP, c: CM, e: ENGINE, m: MOD, s: STIM },
-  rare = p => p[0] === 'w' && !!WP[p.slice(2)].of;
+  rare = p => 'wm'.includes(p[0]) && !!LISTS[p[0]][p.slice(2)].of;
 // a piece of a mech, as `f:currawong:legs`
 const piece = p => {
   const [, k, q] = p.split(':'),
@@ -279,6 +291,15 @@ const sellMech = m => {
   save();
 };
 // what the chandler has for the next few days
+// something there is only one of: a gun, or an extra
+const oneOff = () => {
+  const l = ['w', 'm'].flatMap(k =>
+    Object.keys(LISTS[k])
+      .filter(x => LISTS[k][x].of)
+      .map(x => `${k}:${x}`),
+  );
+  return l[(Math.random() * l.length) | 0];
+};
 const restock = () => {
   const { days, guns, share, rare: odds } = COMPANY.shop,
     some = (k, n, ok) =>
@@ -295,9 +316,9 @@ const restock = () => {
     items: [
       ...some('w', guns, x => WP[x].t && !WP[x].of),
       ...cut('e'),
-      ...cut('m'),
+      ...cut('m', x => !MOD[x].of),
       ...cut('c', x => x !== 'both' && CM[x].t),
-      ...some('w', Math.random() < odds ? 1 : 0, x => WP[x].of),
+      ...(Math.random() < odds ? [oneOff()] : []),
     ],
   };
 };
@@ -573,12 +594,21 @@ const launch = () => {
     foes: rivals(J),
   };
   game.team = [
-    ...team.map(({ p, m }) => ({ k: m.k, fit: m.fit, name: p.name, skills: inFight(p), m, p })),
+    ...team.map(({ p, m }) => ({
+      k: m.k,
+      fit: m.fit,
+      name: p.name,
+      skills: inFight(p),
+      knows: knows(p, m.k),
+      m,
+      p,
+    })),
     ...guests(J),
   ];
   HG.kind = me.k;
   paste(me.k, me.fit);
   setMech();
+  getUsedTo(game.me, knows(C.d, me.k));
   reset();
   turn(true);
   settle();
@@ -612,7 +642,7 @@ const pickings = wrecks => {
     if (!k) continue;
     if (CM[w.cm]?.t) things.push(...single('c:' + w.cm));
     if (Math.random() < engine) things.push('e:' + KIND[k].eng);
-    if (Math.random() < extra) things.push('m:' + any(Object.keys(MOD))[0]);
+    if (Math.random() < extra) things.push('m:' + any(Object.keys(MOD).filter(x => !MOD[x].only))[0]);
     for (const [q, F] of Object.entries(FRAME.parts))
       if (q === 'core' ? w.head || Math.random() < core : F.in.some(s => w.hp?.[s] > 0))
         pieces.push(`f:${k}:${q}`);
@@ -640,11 +670,13 @@ const debrief = how => {
     R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive });
   };
   put(myMech(), game.me, 'You');
+  if (how !== 'left') flew(C.d, myMech().k);
   mates.forEach((q, i) => team[i] && put(team[i].m, q.m, q.name));
   // the pilots, after the mechs: some of them won't be there when you turn round
   mates.forEach((q, i) => {
     const t = team[i];
     if (!t) return;
+    if (how !== 'left') flew(t.p, t.m.k);
     const what = wounds(t.p, !q.m.alive, t.m.loan ? 1 : health(t.m)),
       stim = t.p.stim,
       bad = comeDown(t.p, what),
@@ -763,6 +795,7 @@ export {
   load,
   mend,
   mending,
+  oneOff,
   mission as storyMission,
   myMech,
   offers,

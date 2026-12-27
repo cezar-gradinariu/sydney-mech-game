@@ -8,11 +8,12 @@ A slow, heavy walking machine around Sydney Harbour, drawn in ink, where positio
 
 ## Mechs
 
-Yours come in three classes, three to each. No two should win the same way.
+Yours come in three classes. No two should win the same way.
 
 - **Quokka** (20 t) has two small guns and is gone before they answer.
 - **Wagtail** (30 t) survives by moving. It loses any straight trade of fire.
 - **Quoll** (40 t) bites from close by with four small mounts, then slips away.
+- **Bandicoot** (40 t) wins by not being seen. It hides, or it jams, never both at once. In an open fight it is the weakest of all, and from behind the most dangerous for its weight.
 - **Brolga** (48 t) stands tall, sees far and snipes. It loses a brawl.
 - **Currawong** (55 t) is the all-rounder, and the one a new player starts with.
 - **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
@@ -44,6 +45,13 @@ You can fight alone or bring up to four others, each in any of your mechs.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
+
+## Electronic warfare
+
+- Hiding is never perfect. An enemy close enough always sees you, and whoever you shoot at knows where you are.
+- A jammer takes at most half of the enemy's aim. Beyond that, a fight stops being dangerous.
+- The drone is for everybody: what it sees, the whole team sees. It is easy to shoot down, and while they shoot at it they don't shoot at you.
+- Only the Bandicoot carries any of it, or every heavy mech would.
 
 New Year's Eve in the harbour is for the joy of it. The fireworks light the fight, but never hurt, block or mislead anybody.
 

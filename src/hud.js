@@ -10,6 +10,7 @@ import { words } from './weather.js';
 import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
 import { paintAims } from './aims.js';
+import { ewarHud } from './ewar.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
 
@@ -138,6 +139,7 @@ const hud = dt => {
       if (sl !== 'RT' || game.me.sl.LT === 'none')
         b.style.opacity = ok && !stuck && game.me.cd[sl] <= 0 ? 1 : 0.45;
     }
+    ewarHud();
     if (CM[game.me.cm].flares) {
       const k = clamp(1 - game.me.cd.fl / FLARE.cd, 0, 1);
       $('w-CM').lastChild.firstChild.style.transform = `scaleX(${k})`;

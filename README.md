@@ -66,6 +66,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Broken ground: trenches, wire and mines | `FRONT` and `MINE` in `src/balance.js`, `src/trenches.js`, `src/mines.js` |
 | The list of objectives | `aims` of each mission in `src/missions.js`, `src/aims.js` |
 | Calling a fight off | `EVAC` in `src/balance.js`, `src/evac.js` |
+| Hiding, ambushes, jamming the enemy's aim, and the scanning drone | `EWAR` and `MOD` in `src/balance.js`, `src/ewar.js` |
 | Guns that jam | `JAM` in `src/balance.js`, `src/weapons.js` |
 | Silt and foam on the water | `SILT` in `src/balance.js`, `src/silt.js`, painted by the sea in `src/ink.js` |
 | Rare guns, and what pilots take | `RARE` and `STIM` in `src/balance.js`, sold in `src/deals.js` |
@@ -119,7 +120,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all nine mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
+An autopilot plays all ten mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm run format` tidies the code.
 

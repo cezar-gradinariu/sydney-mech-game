@@ -78,7 +78,7 @@ const BIN = [
   ['p', 'Armour', [...all(PLATING, 'p:'), 'm:pad'], 'p:'],
   ['h', 'Sensors', ['m:optics', 'm:computer', 'm:scanner'], 'm:optics'],
   ['l', 'Moving', ['a:spd', 'a:acc', 'a:turn', 'm:jets', 'm:gyro'], 'a:spd'],
-  ['x', 'Support', ['c:flare', 'c:ams', 'm:loader'], 'c:flare'],
+  ['x', 'Support', ['c:flare', 'c:ams', 'm:loader', 'm:jammer', 'm:hush', 'm:drone'], 'c:flare'],
 ];
 const GROUP = Object.fromEntries(BIN.flatMap(([l, , its]) => its.map(it => [it, l])));
 const TABLE = { w: WP, c: CM, e: ENGINE, p: PLATING, m: MOD };
@@ -112,7 +112,8 @@ const wrong = (it, to) => {
   if (it[0] === 'p')
     return to !== 'CT' ? 'Drop plating on the core. It covers the whole mech from there.' : '';
   if (it[0] === 'm') {
-    const n = what(it).in;
+    const { in: n, only = k } = what(it);
+    if (only !== k) return `${nameOf(it)}: only the ${KIND[only].name} has the aerials for it.`;
     if (n.includes(to)) return '';
     const names = [
       ...new Set(
@@ -139,7 +140,7 @@ const partner = (it, s, from = H.from) =>
 const stays = (it, from, to) => !!to && !!from && (to === from || (it[0] === 'p' && SEC.includes(to)));
 // a rare gun can't be ordered: there are only those you own, and none outside a campaign. There, other parts are
 // yours, or for sale today, or not to be had. Armour and actuators are always there
-const rare = it => it[0] === 'w' && !!what(it).of,
+const rare = it => 'wm'.includes(it[0]) && !!what(it).of,
   toHand = it => {
     if (!'wecm'.includes(it[0])) return true;
     const deal = (rare(it) || C.on) && fitDeal();
@@ -603,6 +604,8 @@ const SHORT = {
   'm:loader': 'Loader',
   'm:jets': 'Booster',
   'm:gyro': 'Gyro',
+  'm:hush': 'Lyrebird',
+  'm:drone': 'Drones',
   'p:weave': 'Weave',
   'p:foam': 'Foam',
 };
@@ -633,6 +636,9 @@ const gives = (it, s) => {
     loader: [`${pc(D.cd - 1)} reload`],
     jets: [`${pc(D.lift)} jump`],
     gyro: [`${pc(D.move - 1)} shake`],
+    jammer: [`${pc(-(D.jam ?? 0))} their aim`],
+    hush: [`${pc(-(D.jam ?? 0))} their aim`],
+    drone: [`${D.launches} launches`],
   }[x];
 };
 const topSpeed = eng => {
@@ -714,7 +720,13 @@ const paintBin = () => {
   ).join('');
   const deal = fitDeal(),
     // rare guns are only shown to whoever has one
-    mine = it => !rare(it) || toHand(it) || KIND[HG.kind].slots.some(q => HG.lo[HG.kind][q] === id(it)),
+    // and what only another mech can carry isn't shown at all
+    mine = it =>
+      (what2(it)?.only ?? HG.kind) === HG.kind &&
+      (!rare(it) ||
+        toHand(it) ||
+        KIND[HG.kind].slots.some(q => HG.lo[HG.kind][q] === id(it)) ||
+        Object.values(HG.mod[HG.kind]).some(q => q[id(it)])),
     seen = new Set(),
     groups = s
       ? BIN.map(([l, n, its]) => [
@@ -807,6 +819,18 @@ const AGAINST = [
 // finer than elsewhere, so that the figures agree with the percentage beside them
 const fine = v => +v.toFixed(v < 2 ? 2 : v < 100 ? 1 : 0);
 const against = it => {
+  if (it[0] === 'm') {
+    const a = MOD[what(it).of].jam,
+      b = what(it).jam;
+    return [
+      {
+        n: 'Jamming',
+        good: true,
+        by: `+${Math.round((b / a - 1) * 100)}%`,
+        is: `${Math.round(a * 100)}% to ${Math.round(b * 100)}%`,
+      },
+    ];
+  }
   const w = id(it),
     of = WP[w].of;
   return AGAINST.flatMap(([n, more, get, unit]) => {
@@ -827,14 +851,14 @@ const against = it => {
 };
 const versus = it =>
   rare(it)
-    ? `<div class="versus"><p>Against the standard ${WP[what(it).of].n}:</p><ul>${against(it)
+    ? `<div class="versus"><p>Against the standard ${TABLE[it[0]][what(it).of].n}:</p><ul>${against(it)
         .map(q => `<li>${q.n}<b>${q.is} <em class="${q.good ? 'good' : 'bad'}">${q.by}</em></b></li>`)
         .join('')}</ul></div>`
     : '';
 // the same in one line
 const versusLine = it =>
   rare(it)
-    ? `<small>Against the standard ${WP[what(it).of].n}: ${against(it)
+    ? `<small>Against the standard ${TABLE[it[0]][what(it).of].n}: ${against(it)
         .map(q => `<em class="${q.good ? 'good' : 'bad'}">${q.n.toLowerCase()} ${q.by}</em>`)
         .join(', ')}</small>`
     : '';

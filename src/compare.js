@@ -1,7 +1,7 @@
 // Any two mechs side by side: yours, the company's, those in the yard, or the enemy's. The figures are worked out the
 // way a fight does, so what is better here is better there.
 import { $ } from './core.js';
-import { ARMOUR, CM, ENGINE, KIND, MOD, RNG, SEC, SIGHT, USUAL, WP } from './balance.js';
+import { ARMOUR, CM, ENGINE, EWAR, KIND, MOD, RNG, SEC, SIGHT, USUAL, WP } from './balance.js';
 import { S } from './state.js';
 import { HG, MINE, SLOT, cooling, lively, load, off, plate, quick, sight } from './hangar.js';
 import { fitted } from './squad.js';
@@ -49,6 +49,8 @@ const guns = (K, sl) => {
   };
 };
 const chassis = K => ({
+  // the nearest an enemy's eyes come to nothing: standing still, on a clear day
+  seen: SIGHT.range * (1 - (K.camo ?? 0) * EWAR.hide.still),
   t: K.t,
   size: K.sc * 100,
   mounts: K.slots.length,
@@ -115,6 +117,7 @@ const ROWS = [
   ['Slots for parts', 1, 'slots', v => nf(v)],
   ['Gun mounts', 1, 'mounts', v => nf(v), 'gun mounts'],
   ['Size, against a Currawong', -1, 'size', v => `${nf(v)}%`, 'being hard to hit'],
+  ['Seen from, standing still', -1, 'seen', v => `${nf(v)} m`, 'hiding'],
   ['Moving'],
   ['Top speed', 1, 'speed', v => `${nf(v)} km/h`, 'speed'],
   ['Nearly at top speed after', -1, 'start', v => `${nf(v, 1)} s`, 'getting going'],

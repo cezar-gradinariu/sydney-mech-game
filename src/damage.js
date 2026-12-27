@@ -13,6 +13,7 @@ import { hitGiant } from './bosses.js';
 import { hitShip } from './convoy.js';
 import { lines, mission } from './missions.js';
 import { level } from './level.js';
+import { ambush, drones, hitDrone } from './ewar.js';
 
 /* ---------- damage ---------- */
 const DOLL = {
@@ -130,6 +131,7 @@ const hurt = (m, sec, d, by, head) => {
 };
 const wound = (m, sec, d, by, head) => {
   if (!m.alive) return;
+  if (m.drone) return hitDrone(m, d);
   if (m.boss) return hitGiant(m, sec, d, by, head);
   if (m.ship) return hitShip(m, d);
   if (m === game.me) {
@@ -140,7 +142,7 @@ const wound = (m, sec, d, by, head) => {
     sec = 'CT';
     d *= 0.7;
   }
-  d *= m.proto?.cut ?? 1;
+  d *= (m.proto?.cut ?? 1) * ambush(m, by);
   if (m.skills) d *= 1 - m.skills.dodge * CREW.skills.dodge.k;
   // somebody running away remembers who shot at them
   if (m.ai?.flee && by && (by === game.me || (by.ally && S.order.tgt === m))) m.ai.shot = true;
@@ -249,13 +251,13 @@ const vsMech = (o, d, len, owner) => {
   let t = len,
     b = null;
   const foe = owner === game.me;
-  for (const m of mechs) {
+  for (const m of drones.length ? [...mechs, ...drones] : mechs) {
     // shots pass through friends
     if (!m.alive || ours(m) === ours(owner)) continue;
     const bx = m.p.x - o.x,
       bz = m.p.z - o.z,
       q = clamp(bx * d.x + bz * d.z, 0, len);
-    if (Math.hypot(bx - d.x * q, bz - d.z * q) > 12 * m.K.sc) continue;
+    if (!m.drone && Math.hypot(bx - d.x * q, bz - d.z * q) > 12 * m.K.sc) continue;
     for (const h of m.hs) {
       if ((h.sec === 'LA' || h.sec === 'RA') && m.arms[h.sec].off) continue;
       // what has come off a giant is gone

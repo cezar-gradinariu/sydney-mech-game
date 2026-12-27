@@ -2,6 +2,7 @@
 import { $, clamp, lerp } from './core.js';
 import { TINT } from './ink.js';
 import { RADAR } from './balance.js';
+import { droneMap } from './ewar.js';
 import { evacMap } from './evac.js';
 import { S, aim, game } from './state.js';
 import { MAP } from './maps.js';
@@ -243,6 +244,7 @@ const paintMap = (seen, lost) => {
   shellMap(mc, at, to, Z);
   mineMap(mc, at, to);
   mission().map?.(mc, at, to, cx, cy);
+  droneMap(mc, at, to, Z);
   evacMap(mc, cx, cy);
   if (lost && hint.t > 0) {
     mc.beginPath();

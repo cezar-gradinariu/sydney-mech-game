@@ -13,9 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # a third of the tests each, side by side
+  part:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1/3, 2/3, 3/3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,10 +31,19 @@ jobs:
       - run: npm run format:check
       - run: npx playwright install --with-deps chromium
       - run: npm test
+        env:
+          SHARE: ${{ matrix.share }}
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: shots
+          name: shots-${{ strategy.job-index }}
           path: tests/shots
           if-no-files-found: ignore
+  # the check that main asks for: it passes only if every part did
+  test:
+    runs-on: ubuntu-latest
+    needs: part
+    if: always()
+    steps:
+      - run: test "${{ needs.part.result }}" = success

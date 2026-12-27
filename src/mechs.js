@@ -3,7 +3,7 @@ import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
 import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, SEC, TURRET, WP } from './balance.js';
-import { C, ink, scene } from './ink.js';
+import { C, hiding, ink, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
@@ -42,6 +42,16 @@ const paint = k =>
   CHASSIS[k]
     ? mats[CHASSIS[k].a]
     : { wagtail: mats.mineL, bunyip: mats.mineD }[k] || (KIND[k].mine ? mats.mine : mats.foe);
+// a mech that can hide has paint of its own, which can take on the colours of the land
+const ownPaint = m => {
+  const had = new Map();
+  m.uHide = { value: 0 };
+  m.root.traverse(o => {
+    if (!o.isMesh) return;
+    if (!had.has(o.material)) had.set(o.material, hiding(o.material, m.uHide));
+    o.material = had.get(o.material);
+  });
+};
 // `lo` is what's fitted, `ar` the armour steps chosen for each section, and `inside` the engine, plating and extras
 const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) => {
   const K = KIND[kind],
@@ -284,6 +294,30 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     mesh(new T.CylinderGeometry(0.08, 0.08, 0.9, 6), f, [-0.5, 3.9, hz], 0, null, head);
     mesh(new T.CylinderGeometry(0.62, 0.2, 0.3, 12), b, [-0.5, 4.4, hz], 0, null, head).rotation.x = -1;
   }
+  // a mast on the shoulder that jams, and drones folded up in a rack
+  for (const [q, s] of [
+    ['LT', -1],
+    ['RT', 1],
+  ]) {
+    const at = [s * 2.15 * W, X ? 3.9 : 4.3];
+    if (mod[q]?.jammer || mod[q]?.hush) {
+      mesh(new T.CylinderGeometry(0.1, 0.16, 2, 6), f, [at[0], at[1] + 0.6, 0.4], 0, null, side[s]);
+      for (let i = 0; i < 3; i++)
+        mesh(
+          tg(1.5 - i * 0.35, 0.12, 0.5),
+          mod[q].hush ? mats.mineL : b,
+          [at[0], at[1] + 0.5 + i * 0.5, 0.4],
+          0,
+          null,
+          side[s],
+        );
+    }
+    if (mod[q]?.drone) {
+      mesh(tg(1.5, 0.5, 2.2, 0.9, 0.9), f, [at[0], at[1], 0.1], 0, null, side[s]);
+      for (const z of [-0.5, 0.6])
+        mesh(tg(1.1, 0.35, 0.8, 0.7, 0.7), b, [at[0], at[1] + 0.4, z], 0, null, side[s]);
+    }
+  }
   // heat sinks show as rows of fins
   const fins = (n, par, x, y, z) => {
     for (let i = 0; i < (n || 0) * 2; i++) mesh(tg(1.1, 0.09, 0.6), f, [x, y + i * 0.22, z], 0, null, par);
@@ -350,6 +384,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   // the cockpit. It sits in front of the core, so a shot has to come from ahead or above. Only yours has its own armour
   H1(K.mine ? 'HD' : 'CT', torso, 0, gy + 0.2, wag ? -3.3 : gz - 0.5, 0.95);
   m.hs.at(-1).head = true;
+  if (K.camo && !bay) ownPaint(m);
   m.disc = mesh(discG, discM, null, 0, [5 * K.sc, 1, 4.4 * K.sc]);
   return m;
 };

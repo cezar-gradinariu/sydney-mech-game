@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- A tenth mech, the **Bandicoot** (40 t): a quick scout with two small guns that wins by not being seen
+  - It takes on the colours of the ground and hides, best standing still or among trees. Firing, jumping, jamming or running hot gives it away for a while. The screen says how well hidden you are, and how many see you
+  - Within 40 metres it does two and a half times the damage from behind, or to somebody who hasn't noticed it
+  - A jammer, on J: enemies within 250 metres shoot worse at all of you, and some of their missiles lose their way. It takes 20% of their aim, more with skill, with experience and with the rare Lyrebird jammer, and never more than half
+  - Scanning drones, on B: two for each fight, 150 metres up for 30 seconds. The whole team knows what they see, and the enemy shoots at them
+- An eighth skill for pilots, **Electronics**: a stronger jammer, and drones that stay up longer. Oskar may turn up looking for work with two points of it
+- Two more skills for electronic warfare, useful in any mech. **Stealth**: enemies have to come 8% closer to see the pilot, for each point. **Decoys**: 15 in 100 of the missile salvoes fired at them lose their way, for each point. Tilly and Wes, who may turn up looking for work, each know a little of one
+- You and your pilots get to know the mechs you fight in, in three steps: steadier aim, quicker feet and a stronger jammer
+- Rare extras can turn up for sale in the campaign, like rare guns
+- “A word with Wren” says what each favour does before you choose, and again afterwards
 - Fixed: a pilot could be in the sick bay and on offer for a job at the same time. Those who can’t go are only named under “Who goes”, and the sick bay lists only them. Bruised pilots can still fight, so they stay on offer
 - Fixed: in the mech bay, “Currawong” ran out of its button
 - It is easy to see which pilots have points of skill to use: a green edge and a badge on the Crew page, and their names at the top. Give points with + beside the dots, and take them back with − until you leave the page

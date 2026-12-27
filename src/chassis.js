@@ -1,4 +1,4 @@
-// The shapes of your six later mechs. The Wagtail, the Currawong and the Bunyip are drawn in mechs.js with the enemies.
+// The shapes of your seven later mechs. The Wagtail, the Currawong and the Bunyip are drawn in mechs.js with the enemies.
 import * as T from 'three';
 import { V } from './core.js';
 import { mesh } from './geometry.js';
@@ -86,6 +86,51 @@ const CHASSIS = {
           [0, 0.4 + i * 0.3, 3 + i],
           [-0.28, 0, 0],
         );
+    },
+  },
+  // low and slim, with tall ears, a very long nose and aerials along its back
+  bandicoot: {
+    a: 'mineG',
+    b: 'mineD',
+    shell: [[2.1, 2.2, 4.2, 0.7, 0.75, 0.1], 1.7, -0.1],
+    nose: [[1.3, 1.2, 3.2, 0.5, 0.3, 0.2], 1.25, -3.4],
+    glass: [2.45, -1.9],
+    side: [1.3, 1.9, 3, 0.7, 0.65, 0.2],
+    pad: [1.3, 1, 2.3, 0.55, 0.6, 0.3],
+    leg: 0.8,
+    arm: 0.8,
+    back: [3.1, 1.6],
+    trim: add => {
+      add(ball(0.24), 'frame', [0, 0.95, -5.1], 'snout', [0, 0.3, -6]);
+      both(s => {
+        add(
+          tg(0.75, 2.4, 0.3, 0.45, 0.7),
+          'mineD',
+          [s * 0.75, 4, -0.7],
+          'ears',
+          [s * 1.2, 5.6, 0],
+          [0.3, 0, -s * 0.22],
+        );
+        // the pale bars across its flanks
+        for (let i = 0; i < 3; i++)
+          add(
+            tg(0.1, 1.5 - i * 0.2, 0.32, 1, 1, 0.3),
+            'mineL',
+            [s * (0.98 + i * 0.01), 1.75, 0.5 + i * 0.75],
+            'bars',
+            [s * 2.2, 2.4, 2],
+            [0, 0, s * 0.16],
+          );
+        add(
+          new T.CylinderGeometry(0.05, 0.09, 2.6, 6),
+          'frame',
+          [s * 0.5, 4.1, 1.5],
+          'whips',
+          [s * 1.4, 5, 2.6],
+          [0.5, 0, -s * 0.25],
+        );
+      });
+      add(tg(0.4, 0.4, 3.2, 0.6, 0.5), 'mineD', [0, 0.95, 3.4], 'tail', [0, 0, 4.4], [-0.2, 0, 0]);
     },
   },
   // tall and thin, with a long bill

@@ -79,6 +79,38 @@ const KIND = {
     def: { RA: 'mg', LA: 'laser', LT: 'llaser', RT: 'llaser', CM: 'flare' },
     desc: 'Light. Four small mounts on a fast chassis. Get in close, bite, and slip away.',
   },
+  // camo: it can hide, see EWAR. always: extras its ready-made layouts are built around
+  bandicoot: {
+    name: 'Bandicoot',
+    t: 40,
+    sc: 0.84,
+    hp: 0.58,
+    spd: 33,
+    turn: 2,
+    knee: -1,
+    w: 0.82,
+    leg: 0.96,
+    mine: 1,
+    camo: 1,
+    cool: 1.1,
+    acc: 3.5,
+    tors: 7.5,
+    jv: 1.35,
+    burn: 2.6,
+    re: 0.38,
+    base: 6.4,
+    need: 130,
+    room: { HD: 3, CT: 9, LT: 4, RT: 4, LA: 4, RA: 4, HP: 4, LL: 4, RL: 4 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 3 }, LT: { jammer: 1 }, RT: { drone: 1 } },
+    always: [
+      ['LT', 'jammer'],
+      ['RT', 'drone'],
+    ],
+    slots: ['RA', 'LA'],
+    def: { RA: 'mg', LA: 'llaser', CM: 'flare' },
+    desc: 'Light. A scout that hides, jams their aim and looks from above. Weak, except from behind.',
+  },
   brolga: {
     name: 'Brolga',
     t: 48,
@@ -1060,6 +1092,9 @@ const COMPANY = {
 //   guns     its guns jam less often
 //   load     loads its guns sooner
 //   eyes     sees further
+//   ew       jams more, and flies a drone for longer
+//   hide     is seen from less far, whatever it drives
+//   decoy    sends missiles the wrong way, whatever it drives
 // does: what that comes to in a fight, with the share in place of the #
 // xp: experience for a fight they stayed in, more if it was won, and for each kill. A point of skill costs `first`, and
 // `more` on top for each step they have taken already. ranks: the steps at which they are called something else
@@ -1104,7 +1139,28 @@ const CREW = {
       does: 'sees # further',
       k: 0.1,
     },
+    ew: {
+      n: 'Electronics',
+      d: 'Jams 5% more for each point, and keeps a drone up 3 seconds longer',
+      does: 'jams # more',
+      k: 0.05,
+    },
+    hide: {
+      n: 'Stealth',
+      d: 'In any mech, enemies have to come 8% closer to see it, for each point',
+      does: 'is seen from # less far',
+      k: 0.08,
+    },
+    decoy: {
+      n: 'Decoys',
+      d: 'In any mech, 15 in 100 of the missile salvoes fired at it lose their way, for each point',
+      does: 'throws off # of missile salvoes',
+      k: 0.15,
+    },
   },
+  // a pilot gets to know a kind of mech by fighting in it, and so do you. after: how many fights for each of the three
+  // steps. For each step: aim, less of the usual error. act, quicker to get going and to turn. jam, a stronger jammer
+  know: { after: [3, 8, 15], aim: 0.03, act: 0.03, jam: 0.025 },
   slow: 3,
   xp: { fought: 10, won: 20, kill: 10, first: 100, more: 20 },
   ranks: [
@@ -1216,7 +1272,7 @@ const STIM = {
   bushfire: {
     n: 'Bushfire',
     cost: 55,
-    up: { aim: 1, dodge: 1, cool: 1, orders: 1, guns: 1, load: 1, eyes: 1 },
+    up: { aim: 1, dodge: 1, cool: 1, orders: 1, guns: 1, load: 1, eyes: 1, ew: 1, hide: 1, decoy: 1 },
     risk: 0.45,
     bad: 'sick',
     d: '1 more point of everything for one fight. 45 in 100 are out of sorts for days afterwards.',
@@ -1646,6 +1702,89 @@ const MOD = {
     s: 'Aim well on the move',
     d: 'Running and jumping throw your aim off by 60% less.',
   },
+};
+// electronic warfare. only: the one mech with the aerials for them. of: a rare one, and what it is made from
+Object.assign(MOD, {
+  jammer: {
+    n: 'Jammer',
+    t: 2.5,
+    slots: 2,
+    max: 1,
+    in: ['LT', 'RT'],
+    only: 'bandicoot',
+    jam: 0.2,
+    s: 'Spoils their aim by 20%',
+    d: 'Enemies within 250 metres shoot worse at all of you, and some of their missiles lose their way. It makes heat, and you can’t hide while it runs. Skill, and knowing the mech, make it stronger. J turns it on and off.',
+  },
+  hush: {
+    of: 'jammer',
+    n: 'Lyrebird jammer',
+    rare: 2.6,
+    t: 2.5,
+    slots: 2,
+    max: 1,
+    in: ['LT', 'RT'],
+    only: 'bandicoot',
+    jam: 0.3,
+    s: 'Spoils their aim by 30%',
+    d: 'A jammer that plays their own signals back to them. Half as strong again as the ordinary one, and just as hot. J turns it on and off.',
+  },
+  drone: {
+    n: 'Scanning drones',
+    t: 2,
+    slots: 2,
+    max: 1,
+    in: ['LT', 'RT'],
+    only: 'bandicoot',
+    launches: 2,
+    life: 30,
+    s: 'Two drones, 30 seconds each',
+    d: 'Two for each fight. One flies 150 metres up for 30 seconds, and all of you know what it sees. It sees badly through trees and fog, and they will shoot at it. B sends it the way you look.',
+  },
+});
+// hide: the share of the usual distance taken off, standing still, at a slow walk and from `fast` (a share of top
+// speed) up. trees: more with one within `near` metres, and `most` of all. shot: seconds it shows after firing. hot:
+// the heat above which it can't hide. fade, show: how fast it goes and comes back, in shares a second.
+// ambush: `dmg` times the damage within `near` metres, from more than `behind` radians off where they look, or from
+// somebody they haven't noticed. gap: seconds between mentions.
+// jam: metres, the most it can ever take, heat a second, and the heat at which it stops.
+// drone: metres up, out from you and around, how it climbs, flies and turns, how far it sees, its armour and size.
+// skill: seconds longer for each point. sport: the share of the enemy that shoots at it, from `shot` metres, and `miss`
+// how much of their usual error they make. mate: what a squadmate goes by: heat to jam from, seconds without a sight of
+// anybody before the drone goes up, and how wrong its direction may be
+const EWAR = {
+  hide: {
+    still: 0.84,
+    walk: 0.72,
+    run: 0.2,
+    fast: 0.75,
+    trees: 0.07,
+    near: 13,
+    most: 0.91,
+    shot: 4,
+    hot: 65,
+    fade: 0.6,
+    show: 4,
+  },
+  ambush: { near: 40, behind: 1.9, dmg: 2.5, gap: 1.5 },
+  jam: { range: 250, most: 0.5, heat: 5, hot: 88 },
+  drone: {
+    high: 150,
+    out: 170,
+    climb: 45,
+    fast: 45,
+    slow: 22,
+    turn: 0.4,
+    see: 480,
+    hp: 10,
+    r: 3,
+    size: 1.7,
+    skill: 3,
+    sport: 0.4,
+    shot: 420,
+    miss: 0.25,
+  },
+  mate: { cool: 45, blind: 6, wild: 0.9 },
 };
 // ready-made layouts. arm, sh: weapons for arms and torsos, best first. eng: engine sizes above the usual. mod: extras,
 // most wanted first. first: shoulders get first call on the weight. cool: share of the weapons' heat the sinks should carry off
@@ -2080,6 +2219,7 @@ export {
   CROWD,
   ENDLESS,
   ENGINE,
+  EWAR,
   FLARE,
   FORT,
   FRAME,

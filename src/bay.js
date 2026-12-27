@@ -92,6 +92,8 @@ const FACT = {
   aerial: ['Radio aerial', 'Harbour Control’s line to you.'],
   ears: ['Ears', 'Aerials in disguise. They don’t hear a thing.'],
   snout: ['Nose', 'Always first round the corner.'],
+  bars: ['Bars', 'They break up its outline. The paint does the rest.'],
+  whips: ['Whip aerials', 'For listening, and for talking over everybody else.'],
   spots: ['Spots', 'Hand painted, by someone with time to spare.'],
   bill: ['Bill', 'All show. Nothing in it but wind.'],
   crest: ['Brow', 'Keeps the sun and the splinters off the glass.'],

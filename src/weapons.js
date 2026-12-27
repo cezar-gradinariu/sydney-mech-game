@@ -27,6 +27,7 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
 import { heard } from './enemies.js';
+import { reveal } from './ewar.js';
 import { startle } from './life.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
@@ -87,6 +88,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   k *= m.proto?.dmg ?? 1;
   jam(m, sl, D, m.cd[sl || w]);
   if (ours(m)) heard(m);
+  reveal(m);
   startle(m.p);
   heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat) * (1 - drill(m, 'cool')) * (m.proto?.heat ?? 1));
   const d = aim.clone().sub(o).normalize();

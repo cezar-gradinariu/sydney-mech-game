@@ -1,4 +1,5 @@
 // Spawning waves, repairs and starting over.
+import { clearEwar } from './ewar.js';
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
 import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
 import { clearEvac } from './evac.js';
@@ -223,6 +224,7 @@ const reset = () => {
   clearMissions();
   clearEvac();
   clearSilt();
+  clearEwar();
   clearShow();
   clearRivals();
   rebuild();

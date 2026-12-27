@@ -510,7 +510,8 @@ const bayAndFights = async () => {
   const tall = k => sizes.find(s => s[0] === k)[1];
   check(
     'the arrows change mech, and bigger ones fill more of the same bay',
-    sizes.map(s => s[0]).join() === 'wombat,pelican,bunyip,saltie,quokka,wagtail,quoll,brolga,currawong' &&
+    sizes.map(s => s[0]).join() ===
+      'wombat,pelican,bunyip,saltie,quokka,wagtail,quoll,bandicoot,brolga,currawong' &&
       tall('quokka') < tall('wagtail') - 10 &&
       tall('wagtail') < tall('currawong') - 25 &&
       tall('currawong') < tall('bunyip') - 25 &&
@@ -2808,7 +2809,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Currawong, 55 t,Brolga, 48 t' &&
-      first.options === 9 + 9 + 16 &&
+      first.options === 10 + 10 + 16 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Currawong is ahead most in .*\. The Brolga is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -4135,7 +4136,7 @@ const pilots = async () => {
       taught === `${before + 1},0,0` &&
       // aim, points, + and − on show, pilots marked
       steps.join(' ') ===
-        `${before},1,7,0,1,0 ${before + 1},0,0,1,0,0 ${before},1,7,0,1,0 ${before + 1},0,0,0,0,0` &&
+        `${before},1,10,0,1,0 ${before + 1},0,0,1,0,0 ${before},1,10,0,1,0 ${before + 1},0,0,0,0,0` &&
       where.join(' ') === 'Kez Kez You,Bluey,Macca,true' &&
       f.busy.join() === 'surgery,training' &&
       f.team === 4 &&
@@ -4146,7 +4147,7 @@ const pilots = async () => {
       f.heat < 0.7 &&
       f.jam === 'true,0.5,0' &&
       f.load === 0.85 &&
-      f.filled === '3330000' &&
+      f.filled === '3330000000' &&
       f.sees === 1.3 &&
       f.late === 'With me' &&
       f.then === 'Hold here' &&
@@ -4347,12 +4348,12 @@ const shop = async () => {
       few += l.length - plain.length;
       for (const p of plain) (sum[p[0]]++, seen.add(p));
     }
-    // each as a share of all there are: six engines, eight extras, two countermeasures
+    // each as a share of all there are: six engines, ten extras, two countermeasures
     return {
       guns,
       few: few / n,
       e: sum.e / n / 6,
-      m: sum.m / n / 8,
+      m: sum.m / n / 10,
       c: sum.c / n / 2,
       kinds: seen.size,
     };
@@ -4414,7 +4415,7 @@ const shop = async () => {
   check(
     'the port sells three kinds of gun and a fifth of the rest, a rare gun once in fifty, and the bay nothing else',
     odds.guns &&
-      odds.kinds === 24 &&
+      odds.kinds === 26 &&
       near(odds.e, 0.2, 0.02) &&
       near(odds.m, 0.2, 0.02) &&
       near(odds.c, 0.2, 0.03) &&
@@ -4636,6 +4637,10 @@ const deals = async () => {
   await act('page:work');
   await page.click('.deal:nth-of-type(2) input');
   const money = await page.evaluate(() => __g.company.C.d.money);
+  // each favour says what it does, with the figures the fight uses
+  const told = await page.$$eval('.favours small', l => l.map(q => q.textContent).join(' '));
+  await page.locator('.favours').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: new URL('campaign-wren.png', shots).pathname });
   await act('wren:count');
   await page.screenshot({ path: new URL('campaign-deals.png', shots).pathname, fullPage: true });
   const r = await page.evaluate(money => {
@@ -4684,6 +4689,7 @@ const deals = async () => {
   check(
     'Sunny’s contracts, Wren’s favours and Priya’s prototypes do what they say',
     early.join() === '0,0,false' &&
+      /which mechs.*13% less.*Keeps Halloran away.*12% more/.test(told) &&
       r.spent === 20 &&
       r.seen === 3 &&
       r.who === 'Halloran' &&
@@ -4694,7 +4700,7 @@ const deals = async () => {
       r.clean &&
       r.pay === '100,30,0,145,0,104,140,60,135,50,75,100' &&
       !errors.length,
-    errors[0] || JSON.stringify([early, r]),
+    errors[0] || JSON.stringify([early, told, r]),
   );
 };
 
@@ -5114,10 +5120,364 @@ const phone = async () => {
   );
 };
 
+// the Bandicoot: hiding, striking from behind, jamming, and the drone everybody sees through
+const ewar = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const pic = n => page.screenshot({ path: new URL(`${n}.png`, shots).pathname });
+  await page.click('#fit');
+  await page.click('[data-mech=bandicoot]');
+  await page.evaluate(() => {
+    for (let i = 0; i < 60; i++) __g.step(0.04);
+    __g.draw();
+  });
+  await pic('bandicoot-bay');
+  const bay = await page.evaluate(() => {
+    const g = __g,
+      parts = () => {
+        document.querySelector('[data-tab=x]').click();
+        return [...document.querySelectorAll('#bin .it')].map(e => e.dataset.it).join(' ');
+      },
+      out = { stop: g.unfit('bandicoot'), load: g.load('bandicoot'), parts: parts() };
+    document.querySelector('[data-mech=currawong]').click();
+    out.others = parts();
+    document.querySelector('[data-mech=bandicoot]').click();
+    return out;
+  });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      E = g.ewar,
+      out = {};
+    g.reset();
+    g.S.mode = 'play';
+    document.getElementById('hud').hidden = false;
+    document.getElementById('start').hidden = document.getElementById('bay').hidden = true;
+    g.S.wave = 9;
+    g.S.time = 99;
+    const m = g.me,
+      home = m.p.clone(),
+      foe = (far, face = Math.PI) => {
+        for (const o of g.mechs.splice(1)) g.scene?.remove(o.root);
+        const o = g.send('goanna', home.x, home.z - far);
+        o.p.set(home.x, g.ground(home.x, home.z - far, 99), home.z - far);
+        o.yaw = o.ty = face;
+        g.pose(o, 0);
+        return o;
+      },
+      back = () => {
+        m.p.copy(home);
+        Object.assign(m, { v: 0, heat: 0, off: 0, air: false });
+        Object.assign(m.hp, m.max);
+      };
+    // hiding: still, at a run, and after a shot
+    const hide = v => {
+      for (let i = 0; i < 90; i++) {
+        back();
+        m.v = v * m.K.spd;
+        E.ewarStep(1 / 30);
+      }
+      return +m.hide.toFixed(2);
+    };
+    out.hide = [hide(0), hide(0.3), hide(1)];
+    hide(0);
+    g.fireW(m, 'mg', home.clone().setZ(home.z - 50), null, 1, 0, 'RA');
+    E.ewarStep(1 / 4);
+    out.hide.push(+m.hide.toFixed(2));
+    // the same enemy at the same distance on open ground, looking for ten seconds
+    const looks = v => {
+      let n = 0;
+      m.shown = 0;
+      const o = foe(260);
+      for (let i = 0; i < 300; i++) {
+        back();
+        m.v = v * m.K.spd;
+        o.p.set(home.x, g.ground(home.x, home.z - 260, 99), home.z - 260);
+        E.ewarStep(1 / 30);
+        // it starts looking once you are out of sight
+        if (i > 60) g.think(o, 1 / 30);
+        if (o.ai.see) n++;
+      }
+      return n;
+    };
+    out.looks = [looks(0), looks(1)];
+    // the same shot from behind, from in front of somebody who knows you, and from too far away
+    const stab = (far, behind, knows) => {
+      const o = foe(far, behind ? 0 : Math.PI),
+        was = o.hp.CT;
+      o.ai.foe = m;
+      o.ai.mem = knows ? 5 : 0;
+      g.hurt(o, 'CT', 4, m);
+      return was - o.hp.CT;
+    };
+    const plain = stab(30, false, true);
+    out.stab = [stab(30, true, true), stab(30, false, false), stab(90, true, true)].map(
+      d => +(d / plain).toFixed(2),
+    );
+    // jamming: how much of what is shot at you still lands
+    const taken = on => {
+      // a good pilot who knows the mech, so that chance can't hide the difference
+      Object.assign(m, { skills: { ew: 3, dodge: 0, cool: 0, guns: 0, load: 0 }, knows: 3 });
+      let n = 0;
+      const o = foe(200);
+      for (const s in o.sl) o.sl[s] = 'none';
+      o.sl.RA = 'cannon';
+      for (let i = 0; i < 5000; i++) {
+        back();
+        m.jamOn = on;
+        o.p.set(home.x, g.ground(home.x, home.z - 200, 99), home.z - 200);
+        o.heat = 0;
+        o.ai.dodge = o.ai.back = o.ai.jump = 0;
+        g.pose(o, 0);
+        g.pose(m, 0);
+        o.ai.see = true;
+        o.ai.t = 1;
+        o.ai.mem = 9;
+        o.ai.foe = m;
+        g.think(o, 1 / 30);
+        for (const k in o.cd) o.cd[k] -= 1 / 30;
+        g.shotStep(1 / 30);
+        n += Object.keys(m.hp).reduce((a, s) => a + (m.hp[s] < m.max[s] ? 1 : 0), 0);
+      }
+      Object.assign(m, { jamOn: false, skills: null, knows: 0 });
+      return n;
+    };
+    out.taken = [taken(false), taken(true)];
+    const s0 = E.jamming(m);
+    Object.assign(m, { skills: { ew: 3 }, knows: 3 });
+    const s1 = E.jamming(m);
+    m.mod.LT = { hush: 1 };
+    out.jam = [s0, s1, E.jamming(m)].map(v => +v.toFixed(3));
+    m.mod.LT = { jammer: 1 };
+    Object.assign(m, { skills: null, knows: 0 });
+    // a pilot's own skills count without any of it: how far off they are seen, and salvoes sent astray
+    m.hide = 0;
+    m.skills = { hide: 3, decoy: 3 };
+    let gone = 0;
+    for (let i = 0; i < 4000; i++) if (E.misled(m)) gone++;
+    out.knack = [E.faint(m), gone / 4000];
+    m.skills = null;
+    out.knack.push(E.faint(m), E.misled(m));
+    // it runs hot, stops by itself, and goes with its shoulder
+    back();
+    out.on = E.switchJam(m);
+    for (let i = 0; i < 40; i++) E.ewarStep(1);
+    out.hot = [m.jamOn, Math.round(m.heat)];
+    back();
+    m.hp.LT = 0;
+    out.gone = E.switchJam(m, true);
+    back();
+    // the drone: two of them, one at a time
+    const o = foe(330);
+    out.flights = [E.launch(m, 0), E.launch(m, 0)];
+    const d = E.drones[0];
+    let far = 0,
+      ticks = 0;
+    // a wall of rock round you: only what flies can see it
+    const eyes = () => {
+      g.contactStep(0.3);
+      return [o.seen, o.above, o.track > 0].join();
+    };
+    while (d.alive && ticks++ < 2000) {
+      E.ewarStep(1 / 30);
+      far = Math.max(far, d.p.y - Math.max(0, g.terrain(d.p.x, d.p.z)));
+      if (ticks === 300) {
+        m.p.y -= 900;
+        m.hs.forEach(h => (h.w.y -= 900));
+        out.sees = eyes();
+        g.pose(m, 0);
+        back();
+        g.pose(m, 0);
+      }
+    }
+    out.flew = [Math.round(far), Math.round(ticks / 30)];
+    out.flights.push(E.launch(m, 0), E.drones.length);
+    const e = E.drones[0];
+    for (let i = 0; i < 200; i++) E.ewarStep(1 / 30);
+    e.sport.set(o, true);
+    for (const s in o.sl) o.sl[s] = 'none';
+    o.sl.RA = 'cannon';
+    let t = 0;
+    while (e.alive && t++ < 1500) {
+      o.hp.CT = o.max.CT;
+      o.heat = 0;
+      o.p.set(e.p.x + 200, g.ground(e.p.x + 200, e.p.z, 99), e.p.z);
+      for (const k in o.cd) o.cd[k] -= 1 / 30;
+      g.pose(o, 0);
+      g.think(o, 1 / 30);
+      g.shotStep(1 / 30);
+      E.ewarStep(1 / 30);
+    }
+    out.shot = [e.alive, e.hp.CT <= 0];
+    out.flights.push(E.launch(m, 0));
+    g.reset();
+    out.again = [E.launch(m, 0), E.drones.length];
+    g.reset();
+    out.clean = E.drones.length;
+    return out;
+  });
+  // pictures: out in the open at a run, then still, and the drone above
+  const shot = async (n, set) => {
+    await page.evaluate(set);
+    await pic(n);
+  };
+  await shot('bandicoot-run', () => {
+    const g = __g;
+    if (g.S.cock) g.setView();
+    g.keys.KeyW = 1;
+    for (let i = 0; i < 90; i++) g.step(1 / 30);
+    g.keys.KeyW = 0;
+    g.draw();
+  });
+  await shot('bandicoot-still', () => {
+    const g = __g;
+    for (let i = 0; i < 120; i++) g.step(1 / 30);
+    g.draw();
+  });
+  await shot('bandicoot-drone', () => {
+    const g = __g;
+    g.send('goanna', g.me.p.x + 60, g.me.p.z - 260);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' }));
+    g.aim.p = 0.45;
+    for (let i = 0; i < 45; i++) g.step(1 / 30);
+    g.draw();
+  });
+  const hud = await page.evaluate(() =>
+    [...document.querySelectorAll('.w.ew')].map(
+      e => e.firstChild.textContent + '|' + e.children[1].textContent,
+    ),
+  );
+  check(
+    'the Bandicoot hides, strikes from behind, jams and sends up drones',
+    !bay.stop &&
+      bay.load <= 40 &&
+      bay.parts === 'c:flare c:ams m:loader m:jammer m:drone' &&
+      bay.others === 'c:flare c:ams m:loader' &&
+      r.hide[0] > 0.8 &&
+      r.hide[1] > 0.45 &&
+      r.hide[2] < 0.25 &&
+      r.hide[3] < 0.05 &&
+      r.looks[0] === 0 &&
+      r.looks[1] > 100 &&
+      r.stab.join() === '2.5,2.5,1' &&
+      r.taken[1] < r.taken[0] * 0.8 &&
+      r.jam.join() === '0.2,0.425,0.5' &&
+      Math.abs(r.knack[0] - 0.76) < 0.001 &&
+      Math.abs(r.knack[1] - 0.45) < 0.04 &&
+      r.knack[2] === 1 &&
+      !r.knack[3] &&
+      r.on &&
+      !r.hot[0] &&
+      !r.gone &&
+      r.flights.join() === 'true,false,true,1,false' &&
+      r.sees === 'false,true,true' &&
+      Math.abs(r.flew[0] - 150) < 12 &&
+      r.flew[1] === 30 &&
+      r.shot.join() === 'false,true' &&
+      r.again.join() === 'true,1' &&
+      r.clean === 0 &&
+      hud.length === 3 &&
+      /^Jamming, 20%\|J$/.test(hud[1]) &&
+      /^Drone, 2\d s\|B$/.test(hud[2]) &&
+      !errors.length,
+    errors[0] || JSON.stringify([bay, r, hud]),
+  );
+  // two squadmates in one, left to themselves for a minute and a half
+  const mates = await page.evaluate(() => {
+    const g = __g,
+      E = g.ewar;
+    g.toHangar();
+    g.SQ.n = 2;
+    for (const q of g.SQ.list) Object.assign(q, { k: 'bandicoot', f: 'std' });
+    g.reset();
+    g.deploy();
+    g.S.mode = 'play';
+    const l = g.mates.map(q => q.m),
+      out = { jam: 0, hid: 0, up: 0, near: 999, role: l[0].fit.role };
+    for (let i = 0; i < 30 * 90; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      for (const m of l) Object.assign(m.hp, m.max);
+      g.step(1 / 30);
+      for (const m of l) {
+        if (m.jamOn) out.jam++;
+        if (m.hide > 0.4) out.hid++;
+        for (const o of g.mechs)
+          if (!o.ally && o !== g.me && o.alive) out.near = Math.min(out.near, o.p.distanceTo(m.p));
+      }
+      out.up = Math.max(out.up, E.drones.length);
+    }
+    out.near = Math.round(out.near);
+    out.kills = l.reduce((a, m) => a + m.kills, 0);
+    return out;
+  });
+  check(
+    'squadmates in a Bandicoot hide, jam and get in close by themselves',
+    mates.jam > 60 && mates.hid > 60 && mates.near < 60 && mates.role === 'brawl' && !errors.length,
+    errors[0] || JSON.stringify(mates),
+  );
+  // in a campaign you all get to know a mech by fighting in it, and a rare jammer is one of a kind
+  await page.evaluate(() => __g.toHangar());
+  const known = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c;
+    c.begin();
+    const p = C.d.pilots[0],
+      out = [g.crew.knows(p, 'wagtail')];
+    for (let i = 0; i < 8; i++) g.crew.flew(p, 'wagtail');
+    out.push(g.crew.knows(p, 'wagtail'), g.crew.knows(p, 'quoll'), g.crew.knows(C.d, 'wagtail'));
+    const odd = new Set();
+    for (let i = 0; i < 300; i++) odd.add(c.oneOff());
+    out.push(odd.has('m:hush'), odd.size, c.price('m:hush') > c.price('m:jammer') * 2);
+    return out.join();
+  });
+  check(
+    'pilots get to know a mech, and rare extras are one of a kind',
+    known === '0,2,0,0,true,9,true',
+    known,
+  );
+  const small = await open({
+    url: `${url}#outback`,
+    context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+  });
+  const over = await small.page.evaluate(() => {
+    const g = __g;
+    g.HG.kind = 'bandicoot';
+    g.setMech();
+    g.reset();
+    g.S.mode = 'play';
+    document.getElementById('hud').hidden = false;
+    document.getElementById('start').hidden = true;
+    g.step(0.03);
+    g.draw();
+    const l = [...document.querySelectorAll('#pad button')].filter(b => b.offsetWidth),
+      box = l.map(b => b.getBoundingClientRect()),
+      round = q => [q.left + q.width / 2, q.top + q.height / 2, q.width / 2];
+    return [
+      l.length,
+      l
+        .filter((b, i) =>
+          box.some((q, j) => {
+            if (i === j) return false;
+            const [x, y, r] = round(box[i]),
+              [X, Y, R] = round(q);
+            return Math.hypot(x - X, y - Y) < r + R - 1;
+          }),
+        )
+        .map(b => b.textContent),
+    ];
+  });
+  await small.page.screenshot({ path: new URL('bandicoot-phone.png', shots).pathname });
+  check(
+    'its buttons have a place of their own on a phone',
+    over[0] >= 6 && !over[1].length && !small.errors.length,
+    small.errors[0] || JSON.stringify(over),
+  );
+};
+
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
-  light: later(['quokka', 'quoll', 'brolga']),
+  light: later(['quokka', 'quoll', 'bandicoot', 'brolga']),
   heavy: later(['wombat', 'pelican', 'saltie']),
   ambience,
   squad,
@@ -5146,6 +5506,7 @@ const parts = {
   objectives,
   newYear,
   compared,
+  ewar,
   broken: wild('front'),
   forest: wild('forest'),
   outback: wild('outback'),
@@ -5161,7 +5522,12 @@ const parts = {
   phone,
 };
 const wanted = process.argv.slice(2);
-const queue = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));
+// SHARE=2/3 runs the second third of them, so that several computers can split the work
+const [share, shares] = (process.env.SHARE || '1/1').split('/').map(Number);
+if (!(share >= 1 && share <= shares)) throw new Error(`SHARE should look like 2/3, not ${process.env.SHARE}`);
+const queue = Object.entries(parts)
+  .filter(([name]) => !wanted.length || wanted.includes(name))
+  .filter((_, i) => i % shares === share - 1);
 const worker = async () => {
   for (let next; (next = queue.shift());) {
     const mine = [];

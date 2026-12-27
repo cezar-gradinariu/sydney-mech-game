@@ -69,7 +69,8 @@ const fitRole = (k, R) => {
   lo.CM = 'flare';
   // weight for weapons, once the extras and a couple of heat sinks are allowed for. Every mount gets its share, and
   // what one leaves over goes to the next
-  let left = spare(k) - R.mod.reduce((a, [, x]) => a + MOD[x].t, 0) - 2 * MOD.sink.t;
+  const mod = [...(K.always ?? []), ...R.mod];
+  let left = spare(k) - mod.reduce((a, [, x]) => a + MOD[x].t, 0) - 2 * MOD.sink.t;
   const pick = (s, most) => {
     lo[s] = R[s[1] === 'A' ? 'arm' : 'sh'].find(w => WP[w].t <= most && WP[w].slots <= K.room[s]) || 'none';
     left -= WP[lo[s]].t;
@@ -83,7 +84,7 @@ const fitRole = (k, R) => {
   // an empty mount is worth more than a heat sink
   left += 2 * MOD.sink.t;
   for (const s of order) if (lo[s] === 'none') pick(s, left);
-  for (const [s, x] of R.mod) add(k, s, x);
+  for (const [s, x] of mod) add(k, s, x);
   // enough heat sinks to fight on the run
   const hot = K.slots.reduce((a, s) => a + (WP[lo[s]].heat || 0) / (WP[lo[s]].cd || 1), 0) * R.cool;
   for (const s of ['CT', 'LT', 'RT', 'LL', 'RL', 'LA', 'RA'])
