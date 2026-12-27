@@ -4479,7 +4479,7 @@ const jobsFront = async () => {
       word,
       going: C.d.going,
       now: board().some(j => j.place === 'front'),
-      shown: document.querySelectorAll('.chore').length,
+      shown: document.querySelectorAll('.board .bots:last-of-type .bot').length,
       still: 'front' in __g.PLACE,
     };
   });
@@ -4522,11 +4522,12 @@ const jobs = place => async () => {
         for (const m of C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
         C.d.board = { day: C.d.day, jobs: [{ id: j.id, place, weather: 'clear', time: j.time ?? 'night' }] };
         g.openBase();
-        // the card says what sort of mission it is and what there is to do
+        // in full, it says what sort of mission it is and what there is to do
+        document.querySelector(`[data-act="job:${j.id}"]`).click();
         const said =
-          document.querySelector('.chore .sort b')?.textContent &&
-          document.querySelector('.chore .task')?.textContent
-            ? document.querySelector('.chore').textContent
+          document.querySelector('.bench .sort b')?.textContent &&
+          document.querySelector('.bench .task')?.textContent
+            ? document.querySelector('.bench').textContent
             : 'undefined';
         if (/undefined|NaN/.test(said)) bad.push(`${j.id}: ${said}`);
         take(chores(place)[0]);
@@ -4896,7 +4897,8 @@ const campaign = async () => {
   // out with a broken arm: it stays broken, whatever the field repairs do
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.chore [data-act^="chore:"]');
+  await page.click('.board .bots:last-of-type .bot');
+  await page.click('.bench [data-act^="chore:"]');
   await act('launch');
   const armless = await page.evaluate(() => {
     const g = __g,
@@ -4914,7 +4916,8 @@ const campaign = async () => {
   // getting out is a loss too, and the loan mech goes out when nothing else can
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.chore [data-act^="chore:"]');
+  await page.click('.board .bots:last-of-type .bot');
+  await page.click('.bench [data-act^="chore:"]');
   const grounded = await page.isDisabled('[data-act="launch"]');
   await page.selectOption('[data-sel="mine"]', { label: 'Quokka, 20 t, on loan' });
   await act('launch');
@@ -5094,6 +5097,7 @@ const campaign = async () => {
       const m = __g.company.offers()[0];
       return { id: m.id, place: m.place };
     });
+    await act(`job:${id}`);
     await act(`take:${id}`);
     if (await page.$('[data-act="told"]')) await act('told');
     if (await page.$('[data-act="travel"]')) {
@@ -5842,8 +5846,19 @@ const slip = async () => {
     __g.openBase();
     return { mine: mine.id, crew: crew.id, wreck: wreck.id, yard: d.yard[0].id };
   });
-  const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.job .sort b').length)];
+  const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.bot.work .ic').length)];
+  // press an odd job, and it is the one in full
+  const odd = page.locator('.bot.work').last();
+  work.push((await text('.bench .task')).length > 20, await odd.locator('small').first().textContent());
+  await odd.click();
+  work.push(await text('.bench h4'), await page.$$eval('.bench .facts li', l => l.length));
   await page.screenshot({ path: new URL('campaign-work.png', shots).pathname });
+  // taken, it shows who goes beside what was agreed, on about a screen
+  await page.click('.bench [data-act^="chore:"]');
+  if (await page.$('[data-act="told"]')) await act('told');
+  work.push(await tall(), await page.evaluate(() => document.querySelectorAll('.hand').length));
+  await page.screenshot({ path: new URL('campaign-before.png', shots).pathname });
+  await act('drop');
   await act('page:mechs');
   const says = await text('#bbody .dot');
   await page.screenshot({ path: new URL('campaign-slip.png', shots).pathname });
@@ -5906,6 +5921,11 @@ const slip = async () => {
     'the company’s mechs, crew and work fit on about a screen each, and jobs say what sort they are',
     work[0] <= 830 &&
       work[1] >= 4 &&
+      work[2] &&
+      work[3] === work[4] &&
+      work[5] === 4 &&
+      work[6] <= 830 &&
+      work[7] >= 4 &&
       says.includes('I’d start with the Currawong and Wagtail') &&
       mended === 'false,false,true' &&
       full[0].includes('Wombat') &&
@@ -6341,9 +6361,12 @@ const endings = async () => {
         g.openBase();
       }, flags);
       await act('page:work');
-      return page.$$eval('[data-act^="take:"]', l => l.map(b => b.dataset.act.slice(5)).join());
+      return page.$$eval('.stock .bots:first-of-type [data-act^="job:"]', l =>
+        l.map(b => b.dataset.act.slice(4)).join(),
+      );
     },
     fight = async (id, how) => {
+      await act(`job:${id}`);
       await act(`take:${id}`);
       await act('told');
       await act('launch');

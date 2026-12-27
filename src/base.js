@@ -210,7 +210,6 @@ const night = m => {
       ? ', by moonlight'
       : ', on a night with no moon';
 };
-const where = m => `${PLACE[m.place].n}. ${WEATHER[m.weather || 'clear'].n}${night(m)}.`;
 const enemy = m => {
   // counted for whoever is ready to go
   const was = [game.plan, game.team];
@@ -225,23 +224,39 @@ const enemy = m => {
   [game.plan, game.team] = was;
   return cap(text);
 };
-// what sort of mission it is comes first, and then whatever the client has to say about it
-const card = (m, action) => {
+const sort = m => (['devil', 'fox'].includes(m.kind) ? 'j:giant' : `j:${m.kind}`);
+const facts = m =>
+  `<ul class="facts">${[
+    ['place', PLACE[m.place].n],
+    ['days', days(m.days)],
+    [night(m) ? 'night' : m.weather || 'clear', WEATHER[m.weather || 'clear'].n + night(m)],
+    ['foe', enemy(m)],
+  ]
+    .map(([k, t]) => `<li>${drawing(`q:${k}`)}${t}</li>`)
+    .join('')}</ul>`;
+// a job in full. What sort of mission it is comes first, and then whatever the client has to say about it
+const poster = (m, acts) => {
   const M = { ...MISSIONS[m.kind], ...m.with };
-  return `<article class="job${m.job ? ' chore' : ''}">
-  <p class="sort">${drawing(['devil', 'fox'].includes(m.kind) ? 'j:giant' : `j:${m.kind}`)}<b>${M.type}</b><span>${cash(m.pay)}</span></p>
+  return `<section class="bench job" aria-label="${esc(m.n)}">
+  <p class="sort">${drawing(sort(m))}<b>${M.type}</b><span>${cash(m.pay)}</span></p>
   <h4>${esc(m.n)}</h4>
   <p class="brief">${esc(m.brief)}</p>
   <p class="task"><b>To do:</b> ${M.task(M)}</p>
-  <p class="meta">${days(m.days)}. ${where(m)} ${enemy(m)}.${m.side ? ' This one can be left alone, but it won’t wait for ever.' : ''}</p>${action}
-</article>`;
+  ${facts(m)}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
+</section>`;
 };
+// the job shown in full, out of all those on the board
+let looked = null;
+const jobTile = (m, on) =>
+  `<button class="bot work" data-act="job:${m.id}" aria-pressed="${m === on}">${drawing(sort(m))}<b>${{ ...MISSIONS[m.kind], ...m.with }.type}</b><small>${esc(m.n)}</small><span>${cash(m.pay)}</span><small>${PLACE[m.place].n}, ${days(m.days)}</small></button>`;
 const workPage = () => {
   if (C.d.over) return endPage();
   if (C.d.going) return readyPage();
   const l = offers(),
     side = chores(MAP.id),
-    urgent = l.some(m => m.now);
+    urgent = l.some(m => m.now),
+    on = [...l, ...side].find(m => m.id === looked) ?? l[0] ?? side[0],
+    tiles = l => `<div class="bots">${l.map(m => jobTile(m, on)).join('')}</div>`;
   return (
     `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
       urgent
@@ -251,12 +266,13 @@ const workPage = () => {
           : l.length > 1
             ? 'There’s more than one thing wants doing. Your choice which comes first.'
             : 'This is what’s on the board.'
-    }</p></div>` +
-    `<div class="jobs">${l.map(m => card(m, btn(`take:${m.id}`, 'Take it', 'class="go"'))).join('')}</div>` +
+    }</p></div>
+    <div class="slip board"><div class="stock">` +
+    (l.length ? `<h3>${l.length > 1 ? 'Main jobs' : 'Main job'}</h3>${tiles(l)}` : '') +
     (side.length
-      ? `<h3>Odd jobs</h3><p class="meta">New ones tomorrow. The first is always easy and close by, and the Quokka on loan is mended free. A day costs ${cash(costs())}.</p>` +
-        `<div class="jobs">${side.map(m => card(m, btn(`chore:${m.id}`, 'Take it', 'class="go alt"'))).join('')}</div>`
-      : '')
+      ? `<h3>Odd jobs</h3>${tiles(side)}<p class="meta">New ones tomorrow. The first is always easy and close by, and the Quokka on loan is mended free. A day costs ${cash(costs())}.</p>`
+      : '') +
+    `</div>${on ? poster(on, `<div class="foot">${btn(`${l.includes(on) ? 'take' : 'chore'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}</div>`
   );
 };
 // somebody of the company, and what they say
@@ -274,9 +290,9 @@ const contract = J => {
     first = !C.d.flags.signed,
     one = (k, n, d, pay) =>
       `<label class="deal"><input type="radio" name="deal" data-deal="${k}"${(now ?? '') === k ? ' checked' : ''}> <b>${n}</b> ${cash(pay)}<br><small>${d}</small></label>`;
-  return `<h3>The contract</h3>${speak('sunny', now ? (nine(J) ? H.nine : 'Signed. I kept a copy. I keep a copy of everything.') : first ? H.hello : H.plain)}
+  return `<section class="deals"><h3>The contract</h3>${speak('sunny', now ? (nine(J) ? H.nine : 'Signed. I kept a copy. I keep a copy of everything.') : first ? H.hello : H.plain)}
     ${one('', 'As it is', 'Paid if you win, and a little if you lose.', J.pay)}
-    ${l.map(k => one(k, H.clauses[k].n, H.clauses[k].say, Math.round(J.pay * DEAL.kinds[k].pay))).join('')}`;
+    ${l.map(k => one(k, H.clauses[k].n, H.clauses[k].say, Math.round(J.pay * DEAL.kinds[k].pay))).join('')}</section>`;
 };
 // what one of Wren's favours does to this job
 const does = (J, k) =>
@@ -292,7 +308,7 @@ const spying = J => {
   if (!l.length && !J.wren) return '';
   const { what, seen, who } = J.wren ?? {};
   const price = ({ cost }) => (cost < 0 ? `you get ${cash(-cost)}` : cash(cost));
-  return `<h3>A word with Wren</h3>${speak('wren', what ? H.asks[what].say : H.hello)}
+  return `<section class="wren"><h3>A word with Wren${what ? '' : ' <small>One favour for each job. It only changes this fight.</small>'}</h3>${speak('wren', what ? H.asks[what].say : H.hello)}
     ${
       seen
         ? `<ol class="store">${seen.map((q, i) => `<li>${i + 1}. ${q}</li>`).join('')}</ol><p class="meta">${who.length ? `And somebody you’ll want to know about: ${who.join(' and ')}. ` : ''}More of the same come if you bring friends.</p>`
@@ -301,9 +317,8 @@ const spying = J => {
     ${
       what
         ? `<p class="meta">${seen ? '' : `<b>${H.asks[what].n}.</b> ${does(J, what)} `}${H.after}</p>`
-        : `<p class="meta">Wren does one favour for each job. It only changes this fight.</p>
-    <ul class="counter favours">${l.map(k => `<li><span>${btn(`wren:${k}`, `${H.asks[k].n}, ${price(SPY[k])}`, SPY[k].cost > C.d.money ? 'disabled' : '')}<small>${does(J, k)}</small></span></li>`).join('')}</ul>`
-    }`;
+        : `<ul class="counter favours">${l.map(k => `<li><span>${btn(`wren:${k}`, `${H.asks[k].n}, ${price(SPY[k])}`, SPY[k].cost > C.d.money ? 'disabled' : '')}<small>${does(J, k)}</small></span></li>`).join('')}</ul>`
+    }</section>`;
 };
 const labPage = () => {
   const H = STORY.helpers.priya,
@@ -364,21 +379,35 @@ const readyPage = () => {
     const { job, jammer } = sizeUp({ ...m2, f: 'std', j: p.job });
     return [
       `<select data-job="${p.id}" aria-label="${p.name}’s job">${jobList(job, jammer)}</select>`,
-      ` ${cap(JOB[job].does)}.`,
+      job === 'own' ? '' : ` ${cap(JOB[job].does)}.`,
     ];
   };
   const row = (name, id, sel, m2, more, stay, who) => {
-    const [pick, does] = m2 && who !== C.d ? duty(who, m2) : ['', ''];
-    return `<div class="hand">
-      <b>${name}</b>${more}
-      <select data-sel="${id}" aria-label="${name}’s mech">${sel}</select>${pick}
-      <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}${trust(who, m2)}` : 'Stays home'}${does}</small></div>`;
+    const you = who === C.d;
+    const [pick, does] = m2 && !you ? duty(who, m2) : ['', ''];
+    return `<div class="hand${m2 ? ' in' : ''}">
+      ${you ? '' : face({ look: who.look, n: name })}<b>${name}</b>${more}
+      ${m2 ? icon(m2.k) : '<span class="mi"></span>'}<select data-sel="${id}" aria-label="${name}’s mech">${sel}</select>${pick}
+      <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}${trust(who, m2)}` : ''}${does}</small></div>`;
   };
-  return `${card(m, '')}
+  return `<div class="slip ready"><div class="terms">${poster(m, '')}
     ${contract(m)}
-    ${spying(m)}
-    <h3>Who goes</h3>
-    ${row(
+    <div class="off">${[
+      stop && `Your ${KIND[mine.k].name}: ${stop.toLowerCase()}`,
+      ...bad,
+      ...twice.map(p => `${p.name} has no mech of their own: somebody else is driving it`),
+    ]
+      .filter(Boolean)
+      .map(q => `<p class="warn">${q}.</p>`)
+      .join('')}
+    <div class="foot">${
+      far
+        ? btn('travel', `Travel to ${PLACE[m.place].n}`, 'class="go"')
+        : btn('launch', 'Power up', `class="go"${stop || bad.length || twice.length ? ' disabled' : ''}`)
+    }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div></div></div>
+    <div class="stock">${spying(m)}
+    <h3>Who goes <small>The more you bring, the more the enemy sends.</small></h3>
+    <div class="hands">${row(
       'You',
       'mine',
       options(
@@ -386,7 +415,7 @@ const readyPage = () => {
         mine.id,
       ),
       mine,
-      '<span></span>',
+      '',
       '',
       C.d,
     )}
@@ -401,29 +430,16 @@ const readyPage = () => {
             p.mech ?? '',
           ),
           p.in ? byId(p.mech) : null,
-          `<label class="tick"><input type="checkbox" data-in="${p.id}"${p.in ? ' checked' : ''}${byId(p.mech) && (p.in || !full) ? '' : ' disabled'}> Comes along</label>`,
+          `<label class="tick"><input type="checkbox" data-in="${p.id}"${p.in ? ' checked' : ''}${byId(p.mech) && (p.in || !full) ? '' : ' disabled'}> Goes</label>`,
           wellness(p) === 'light' ? (p.in ? `${how(p)} Going out like this makes it worse.` : how(p)) : '',
           p,
         ),
       )
-      .join('')}
+      .join('')}</div>
     ${absent.length ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${how(p)}`).join(' ')}</p>` : ''}
     ${tin()}
     ${m.teach ? `<label class="tick teach"><input type="checkbox" data-teach="1"${(C.d.teach ?? !wasTaught()) ? ' checked' : ''}> Nan teaches me the ropes on the radio. She can be skipped at any time.</label>` : ''}
-    <p class="meta">The more you bring, the more the enemy sends.</p>
-    ${[
-      stop && `Your ${KIND[mine.k].name}: ${stop.toLowerCase()}`,
-      ...bad,
-      ...twice.map(p => `${p.name} has no mech of their own: somebody else is driving it`),
-    ]
-      .filter(Boolean)
-      .map(q => `<p class="warn">${q}.</p>`)
-      .join('')}
-    <div class="foot">${
-      far
-        ? btn('travel', `Travel to ${PLACE[m.place].n}`, 'class="go"')
-        : btn('launch', 'Power up', `class="go"${stop || bad.length || twice.length ? ' disabled' : ''}`)
-    }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div>`;
+    </div></div>`;
 };
 const arms = m => {
   const l = fitted(m, k => KIND[k].slots.map(s => [s, HG.lo[k][s]])),
@@ -1121,7 +1137,10 @@ const paint = top => {
   // side by side where there is room for it
   $('base').classList.toggle(
     'boards',
-    !!d && !d.result && !d.over && (page === 'mechs' || page === 'crew' || (page === 'work' && !d.going)),
+    !!d &&
+      !d.result &&
+      !d.over &&
+      (page === 'mechs' || page === 'crew' || (page === 'work' && !(d.going?.talk && !d.told))),
   );
   $('bbody').innerHTML = !d
     ? newPage()
@@ -1229,6 +1248,9 @@ const go = {
   mendall: () => repairs().forEach(([m]) => mend(m)),
   mech: id => {
     chosen = +id;
+  },
+  job: id => {
+    looked = id;
   },
   mate: id => {
     mate = id;
@@ -1355,13 +1377,14 @@ $('base').addEventListener('click', e => {
   if (top === null) return;
   paint(top);
   // on a phone the mech in full can be off the screen
-  if (act === 'mech' || act === 'mate')
+  if (['mech', 'mate', 'job'].includes(act))
     document.querySelector('.bench').scrollIntoView({
       block: document.querySelector('.bench').offsetHeight > innerHeight ? 'start' : 'nearest',
     });
   // the button was drawn again, and the keyboard should still be on it
   const again = a => document.querySelector(`#base [data-act="${a}"]`);
-  if (['spec', 'mech', 'mate', 'stall'].includes(act)) again(b.dataset.act)?.focus({ preventScroll: true });
+  if (['spec', 'mech', 'mate', 'job', 'stall'].includes(act))
+    again(b.dataset.act)?.focus({ preventScroll: true });
   // the last point went, or came back: then on its other half
   if (/learn/.test(act))
     (again(b.dataset.act) ?? again(`${act === 'learn' ? 'un' : ''}learn:${rest.join(':')}`))?.focus({
