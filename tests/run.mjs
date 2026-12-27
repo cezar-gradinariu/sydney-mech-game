@@ -5222,6 +5222,8 @@ const wayOut = async () => {
   const later = await page.evaluate(([x, z]) => {
     for (let i = 0; i < 30 * 60; i++) {
       Object.assign(__g.me.hp, __g.me.max);
+      // nobody else wades through it meanwhile
+      for (const m of __g.mechs) if (m !== __g.me) m.alive = false;
       __g.step(1 / 30);
     }
     return __g.murk(x, z);
