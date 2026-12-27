@@ -12,6 +12,7 @@ import { terrain } from './collision.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { treesNear } from './trees.js';
+import { scouting } from './orders.js';
 import { boom, emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
 
@@ -255,11 +256,12 @@ const judge = (m, dt) => {
     need = l.some(o => o.ai?.see && o.p.distanceTo(m.p) < EWAR.jam.range);
   if (strength(m) && need !== !!m.jamOn && (!need || m.heat < E.cool)) switchJam(m, need);
   if (!left(m) || flying(m)) return;
-  // nobody knows where they are: have a look, roughly the right way
-  m.lost = l.length && !l.some(o => o.track > 0) ? (m.lost || 0) + 0.5 : 0;
-  if (m.lost < E.blind) return;
+  // half of them or more are out of sight: have a look, roughly the right way. A scout doesn't wait
+  const hidden = l.filter(o => !(o.track > 0) && !o.still);
+  m.lost = hidden.length && hidden.length * 2 >= l.length ? (m.lost || 0) + 0.5 : 0;
+  if (m.lost < (scouting(m) ? E.eager : E.blind)) return;
   m.lost = 0;
-  const o = l.reduce((a, q) => (q.p.distanceTo(m.p) < a.p.distanceTo(m.p) ? q : a));
+  const o = hidden.reduce((a, q) => (q.p.distanceTo(m.p) < a.p.distanceTo(m.p) ? q : a));
   launch(m, Math.atan2(m.p.x - o.p.x, m.p.z - o.p.z) + (Math.random() - 0.5) * E.wild);
 };
 const ewarStep = dt => {

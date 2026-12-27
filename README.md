@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback, the mountains and an old battlefield, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield and a coral coast, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -47,12 +47,13 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
 | Enemy and squadmate behaviour                                            | `src/enemies.js`                                                                                     |
 | Your squad: choosing it, and how the enemy grows                         | `SQUAD` and `CROWD` in `src/balance.js`, `src/squad.js`                                              |
-| Orders for the squad                                                     | `ORDER` in `src/balance.js`, `src/orders.js`                                                         |
+| Orders for the squad                                                     | `ORDER` and `SCOUT` in `src/balance.js`, `src/orders.js`                                                         |
 | The giants: numbers, shapes, how they fight                              | `BOSS` in `src/balance.js`, `src/giants.js`, `src/bosses.js`                                         |
 | The fortress mission, its walls, turrets and flag                        | `FORT` and `TURRET` in `src/balance.js`, `src/fort.js`                                               |
 | Every mission: its name, brief, steps, and what its end says             | `src/missions.js`                                                                                    |
 | Guarding a bridge or a town, escorting the ferries, searching            | `GUARD`, `CONVOY` and `SEARCH` in `src/balance.js`, `src/guard.js`, `src/convoy.js`, `src/search.js` |
 | Stopping trucks, putting out lamps, getting out alive | `TRUCKS`, `LAMPS` and `RETREAT` in `src/balance.js`, `src/trucks.js`, `src/lamps.js`, `src/retreat.js`; the trucks and lamps themselves are in `src/still.js` |
+| Stealing plans from radio masts in the dark | `PLANS` in `src/balance.js`, `src/plans.js` |
 | Difficulty | `LEVEL` in `src/balance.js`, `src/level.js` |
 | Nan's first lesson: its words, and what counts as done | `LESSON` in `src/tide.js` and in `src/balance.js`, `src/lesson.js` |
 | The campaign's voices | `src/voices.js`, recorded with `tools/voice/cast.py` |
@@ -72,7 +73,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Rare guns, and what pilots take | `RARE` and `STIM` in `src/balance.js`, sold in `src/deals.js` |
 | Salvage, and mechs from pieces | `salvage` in `COMPANY` and `FRAME` in `src/balance.js`, `src/company.js` |
 | The campaign's screens, and everybody's portrait                         | `src/base.js`, `src/faces.js`                                                                        |
-| Roads: where they run, how they are drawn, and the trucks' track | `ROAD` in `src/balance.js`, `src/roads.js`, `road` in `TINT` in `src/ink.js` |
+| Roads: where they run, how they are drawn, what they are worth, and the trucks' track | `ROAD` and `WALK` in `src/balance.js`, `src/roads.js`, `src/waves.js` for those who march on them, `road` in `TINT` in `src/ink.js` |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
@@ -108,7 +109,7 @@ Waves: each has several line-ups to pick from. `f` mechs, `call` the opening rad
 
 Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, leg and hip motors in `ACTUATOR`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 
-Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback`, `#mountains` or `#front` to the address to open one directly. `TREES` is how trees break and burn.
+Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback`, `#mountains`, `#front` or `#reef` to the address to open one directly. `TREES` is how trees break and burn.
 
 Seeing: `WEATHER`, `NIGHT` and `SIGHT` set how far everyone sees and how long a contact is tracked.
 

@@ -1,13 +1,13 @@
 // How the other pilots think: the enemy's, and your squad's.
 import { R1, clamp, wrap } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, EWAR, FORT, GUARD, MOD, PILOT, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, FORT, GUARD, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { ri, say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
-import { order } from './orders.js';
+import { ahead, hushed, order, scouting } from './orders.js';
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
@@ -21,6 +21,7 @@ const dodge = (m, dt) => {
     hp = Object.values(m.hp).reduce((a, b) => a + b, 0),
     hurt = hp < (A.hp ?? hp);
   A.hp = hp;
+  A.sore = hurt ? SCOUT.sore : (A.sore || 0) - dt;
   A.mad = hurt && m.ai.prey ? PILOT.prey.mad : (A.mad || 0) - dt;
   A.back = (A.back || 0) - dt;
   A.ev = (A.ev || 0) - dt;
@@ -71,7 +72,7 @@ const choose = (m, range) => {
 const prey = m => (m.ai?.prey && !(m.ai.mad > 0) ? m.ai.prey().filter(o => o.alive) : []);
 const rivals = m => {
   // the squad lets go whoever breaks off, unless you point at them
-  if (ours(m)) return foes().filter(o => !o.ai?.flee || o === S.order.tgt);
+  if (ours(m)) return foes().filter(o => (!o.ai?.flee && !o.leave) || o === S.order.tgt);
   const l = prey(m);
   return l.length ? l : mechs.filter(o => ours(o) && o.alive);
 };
@@ -79,6 +80,7 @@ const nearest = m =>
   rivals(m).reduce((a, o) => (!a || m.p.distanceTo(o.p) < m.p.distanceTo(a.p) ? o : a), null);
 // a squadmate's place beside you
 const post = m => {
+  if (scouting(m) && !(m.ai.sore > 0)) return ahead();
   if (order(m).hold) return (m.ai.stand ??= [m.p.x, m.p.z]);
   const [x, z] = SQUAD.spots[m.ally - 1].map(v => v * order(m).wide),
     a = game.me.yaw;
@@ -143,7 +145,7 @@ const think = (m, dt) => {
     } else if (m.ally) {
       // go after what the others can see
       const seen = foes()
-        .filter(o => o.track > 0 && o.p.distanceTo(game.pos) < told.leash * 2)
+        .filter(o => o.track > 0 && !o.leave && o.p.distanceTo(game.pos) < told.leash * 2)
         .sort((a, b) => m.p.distanceTo(a.p) - m.p.distanceTo(b.p))[0];
       if (seen && !(A.mem > 0)) {
         A.foe = seen;
@@ -171,10 +173,18 @@ const think = (m, dt) => {
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
     }
-    if (m.ally && (told.near || !(A.mem > 0) || apart > told.leash)) {
+    if (m.ally && (told.near || hushed(m) || !(A.mem > 0) || apart > told.leash)) {
       // back to your side, or to where they were told to stay
       [A.gx, A.gz] = spot;
       A.pick = 0;
+      // a scout that has found somebody keeps its distance
+      const by = scouting(m) && foes().filter(o => o.scouted && m.p.distanceTo(o.p) < SCOUT.keep);
+      if (by?.length) {
+        const o = by.reduce((a, q) => (m.p.distanceTo(q.p) < m.p.distanceTo(a.p) ? q : a)),
+          l = m.p.distanceTo(o.p) || 1;
+        A.gx = m.p.x + ((m.p.x - o.p.x) / l) * 60 + (game.pos.x - m.p.x) * 0.2;
+        A.gz = m.p.z + ((m.p.z - o.p.z) / l) * 60 + (game.pos.z - m.p.z) * 0.2;
+      }
     }
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
     // one on a bad leg is only slow, and a squadmate waiting in its place isn't stuck
@@ -190,6 +200,12 @@ const think = (m, dt) => {
         A.dy = m.yaw + (Math.random() < 0.5 ? 1.7 : -1.7);
       }
     }
+  }
+  if (A.path) {
+    // down the road, until they see somebody or come to the end of it
+    while (A.path.length && Math.hypot(A.path[0][0] - m.p.x, A.path[0][1] - m.p.z) < 16) A.path.shift();
+    if (A.mem > 0 || !A.path.length) A.path = null;
+    else [A.gx, A.gz] = A.path[0];
   }
   if (A.flee) {
     // straight away from you
@@ -235,6 +251,8 @@ const think = (m, dt) => {
   if (!T.alive || !game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
   // running, or holding fire out of good manners
   if (A.flee || A.calm > 0) return;
+  // a scout gives nothing away, and nor does anybody on a night when nobody should
+  if (!(A.sore > 0) && (hushed(m) || (scouting(m) && gap > SCOUT.fight))) return;
   if ((A.see || up) && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       // somebody's jammer, if they are near enough to it

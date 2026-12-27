@@ -11,7 +11,7 @@ import { R, U, cam, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { houses, towers } from './city.js';
 import './wild.js';
-import { roads, toRoad } from './roads.js';
+import { roads, toRoad, waysIn } from './roads.js';
 import { birds, cars, flocks, lifeStep, noise, walkers } from './life.js';
 import { boats, ferries } from './landmarks.js';
 import * as ewar from './ewar.js';
@@ -211,6 +211,7 @@ window.__g = {
   cars,
   roads,
   toRoad,
+  waysIn,
   ROAD,
   lifeStep,
   ferries,

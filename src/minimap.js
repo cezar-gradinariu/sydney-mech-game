@@ -38,6 +38,7 @@ land.width = land.height = N;
     // land lit from the north-west, with water, mud and green washed in
     const im = c.getImageData(0, 0, N, N),
       WATER = dots(TINT.deep, 0.35),
+      SHOAL = dots(TINT.shallow, 0.3),
       SOFT = dots(TINT.mud, 0.3),
       GRASS = dots(TINT.grass, 0.35),
       BARE = dots(TINT.ground, 0.4);
@@ -49,7 +50,9 @@ land.width = land.height = N;
           wet = sd(x, z) < 0,
           q = wet ? 0 : clamp((terrain(x + 12, z + 12) - terrain(x - 12, z - 12)) * 5, -70, 40),
           base = wet
-            ? WATER
+            ? MAP.beach && terrain(x, z) > -4
+              ? SHOAL
+              : WATER
             : MAP.snow && terrain(x, z) > MAP.snow
               ? [244, 244, 244]
               : mud(x, z) > 0.5

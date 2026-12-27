@@ -31,7 +31,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - A squad should be as hard as playing alone, only bigger. Whoever you bring, the enemy matches.
 - Squadmates are useful, not brilliant. They aim like the enemy does.
 - What the squad is made of should matter: somebody close, somebody far, and nobody left behind.
-- Orders are few, one key each, and never needed: left alone, the squad stays with you. An attack ends with its target.
+- Orders are few, one key each, and never needed: left alone, the squad stays with you. An attack ends with its target. A scout never starts a fight, and only one goes.
 
 ## Missions
 
@@ -39,6 +39,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Fortress:** go to them. Destroy everything, or take the flag and get it home. Both ways must stay possible in every mech.
 - **Trucks:** stop three of five before they are away. They don't fight, but the longer you take, the more company they have.
 - **Lamps:** a camp at night. Darkness hides you and light gives you away, so going in quietly must be worth it, and going in loudly possible.
+- **Steal the plans:** the one mission where not firing is the best way. Every guard must be possible to walk round, being seen must leave a chance to finish, and the squad never spoils it.
 - **Retreat:** get to the flag. You can't win by fighting, only by leaving.
 - **Through the wire:** over the mines, under the guns, three targets, and out. The guns must be hard to reach and easy to break, and every shell gives a warning you can act on.
 - **Giants:** the Thorny Devil walks and the Flying Fox flies. Take them apart: shooting at the hull from the start must be the slow way.
@@ -57,7 +58,7 @@ New Year's Eve in the harbour is for the joy of it. The fireworks light the figh
 
 What to do is always on the screen: what you must, what you may, and how each is going. A named enemy is only listed once you have met them.
 
-Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country. Broken ground has none, and no cars.
+Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 

@@ -1166,6 +1166,103 @@ const JOBS = [
     },
   },
   {
+    id: 'homework',
+    from: 2,
+    wild: 1,
+    n: 'Somebody else’s homework',
+    pay: 290,
+    days: 3,
+    kind: 'plans',
+    time: 'dark',
+    brief:
+      'Raiders write everything down, and keep it on three radio masts. The client would like to read it. The raiders would rather nobody did.',
+    with: {
+      2: {
+        guards: [['dingo'], ['magpie'], ['magpie']],
+        rounds: [['magpie'], ['dingo']],
+        more: [
+          ['dingo', 'magpie'],
+          ['goanna', 'magpie'],
+        ],
+      },
+      3: {
+        guards: [['goanna'], ['dingo'], ['kookaburra']],
+        rounds: [['dingo', 'magpie'], ['dingo']],
+        more: [['goanna', 'dingo'], ['echidna', 'dingo'], ['goanna']],
+      },
+    },
+  },
+  {
+    id: 'keeper',
+    in: ['reef'],
+    n: 'The keeper’s complaint',
+    pay: 225,
+    days: 2,
+    brief:
+      'Somebody keeps shooting at the lighthouse, because the light keeps them awake. The keeper says that is what it is for.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['magpie', 'magpie', 'dingo'],
+      ],
+      2: [
+        ['goanna', 'magpie'],
+        ['kookaburra', 'dingo', 'magpie'],
+      ],
+      3: [
+        ['goanna', 'dingo', 'magpie'],
+        ['echidna', 'goanna'],
+        ['cassowary', 'dingo'],
+      ],
+    },
+  },
+  {
+    id: 'bottle',
+    from: 2,
+    in: ['reef'],
+    n: 'Message in a bottle',
+    pay: 300,
+    days: 3,
+    kind: 'plans',
+    time: 'dark',
+    brief:
+      'The islands’ post has been read by strangers since June. The islanders would like to read the strangers’. Fair is fair.',
+    with: {
+      2: {
+        rounds: [['dingo'], ['magpie']],
+        more: [
+          ['dingo', 'dingo'],
+          ['goanna', 'magpie'],
+        ],
+      },
+      3: { guards: [['goanna'], ['dingo', 'magpie'], ['dingo']] },
+    },
+  },
+  {
+    id: 'recipe',
+    wild: 1,
+    n: 'The secret recipe',
+    pay: 215,
+    days: 2,
+    kind: 'plans',
+    time: 'dark',
+    brief:
+      'A bakery’s recipe has been stolen, and is being read out over the air, wrongly. Bring back the proper copy, and don’t wake anybody.',
+    with: {
+      1: {
+        guards: [['magpie'], ['magpie']],
+        rounds: [['dingo']],
+        more: [['magpie'], ['dingo', 'magpie']],
+      },
+      2: {
+        guards: [['dingo'], ['magpie']],
+        rounds: [['magpie'], ['magpie']],
+        more: [['dingo', 'magpie'], ['goanna']],
+      },
+      3: { rounds: [['dingo', 'dingo'], ['magpie']] },
+    },
+  },
+  {
     id: 'hare',
     from: 2,
     n: 'The hare',

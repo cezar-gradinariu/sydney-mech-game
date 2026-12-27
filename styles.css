@@ -1404,6 +1404,20 @@ h2 {
   #cmpt small {
     display: block;
   }
+  /* one under the other, so that long names fit */
+  #cmpp {
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+  }
+  #cmpp label:last-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #cmpswap {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
 }
 /* what to do, and how it's going */
 #aims,

@@ -85,6 +85,36 @@ const steep = (x, z, d) => {
     h = high(x, z, d);
   return Math.hypot(high(x + 12, z, d) - h, high(x, z + 12, d) - h) / 12;
 };
+// the coral coast: sea to the north, hills to the south, and islands between. Metres inland, or less than nothing at sea
+const isle = (cx, cz, a, b) => (x, z) =>
+  (1 - Math.hypot((x - cx) / a, (z - cz) / b)) * Math.min(a, b) + (ns(x * 0.01, z * 0.01) - 0.5) * 60;
+const ISLES = [
+    // the big one, and a cape that is part of the shore
+    isle(-140, -620, 370, 280),
+    isle(770, -150, 200, 160),
+    isle(420, -560, 120, 90),
+    isle(-810, -430, 160, 110),
+    isle(230, -1040, 140, 100),
+    isle(900, -800, 180, 130),
+    isle(-680, -1000, 190, 130),
+  ],
+  shore = (x, z) =>
+    Math.max(
+      z + 60 - Math.sin(x * 0.0042 + 0.6) * 70 - (ns(x * 0.006 + 11, z * 0.006) - 0.5) * 90,
+      ...ISLES.map(f => f(x, z)),
+    ),
+  creek = river(
+    [
+      [-430, -260],
+      [-470, 150],
+      [-560, 420],
+      [-440, 760],
+      [-520, 1200],
+      [-700, 1900],
+      [-600, 4200],
+    ],
+    28,
+  );
 const SHAPE = {
   forest: {
     water: [
@@ -159,6 +189,24 @@ const SHAPE = {
     green: (x, z) => clamp(fb(x * 0.007 + 14, z * 0.007 + 2) * 1.5 - 0.35, 0, 0.8),
     mud: (x, z, d) => sm(24, 6, d),
   },
+  reef: {
+    water: [shore, creek],
+    high: (x, z, d) =>
+      (Math.pow(fb(x * 0.0026 + 15, z * 0.0026 + 3), 1.6) * 210 * sm(90, 620, shore(x, z)) +
+        fb(x * 0.01, z * 0.01) * 10) *
+      sm(4, 90, d),
+    // a lagoon you can walk across, with sandbars, a few deep holes, and the open sea beyond
+    bed: (x, z, d) => {
+      const s = shore(x, z);
+      if (s > 0) return Math.max(-8.2, d * 0.4);
+      const flat = -4 + 4.4 * fb(x * 0.009 + 3, z * 0.009 + 21),
+        hole = sm(0.62, 0.7, fb(x * 0.005 + 50, z * 0.005 + 9));
+      return Math.max(lerp(lerp(flat, -7.4, hole), -8.2, sm(230, 330, -s)), d * 0.22);
+    },
+    green: (x, z, d) => sm(26, 80, d) * clamp(0.5 + fb(x * 0.006 + 8, z * 0.006) * 0.8, 0, 1),
+    // mangrove mud along the creek
+    mud: (x, z) => sm(46, 14, creek(x, z)) * sm(-10, 20, shore(x, z)),
+  },
 };
 // level ground for the fortress and the landing zone
 const LEVEL = 9;
@@ -172,7 +220,7 @@ const shape = (x, z) => {
   ])
     h = lerp(LEVEL, h, sm(r, r + 130, Math.hypot(x - p[0], z - p[1])));
   // banks slope gently into the water
-  h = d > 0 ? Math.min(3, 0.4 + d * 0.13) + h * sm(0, 24, d) : Math.max(-8.2, d * 0.4);
+  h = d > 0 ? Math.min(3, 0.4 + d * 0.13) + h * sm(0, 24, d) : (s.bed?.(x, z, d) ?? Math.max(-8.2, d * 0.4));
   return { d, h, green: s.green(x, z, d), mud: s.mud(x, z, d) };
 };
 
