@@ -5902,12 +5902,16 @@ const counter = async () => {
   });
   await act('page:work');
   // each says what it would do for that pilot
-  const says = await page.evaluate(() =>
-    ['ice', 'drops']
-      .map(k => document.querySelector(`[data-stim][value=${k}]`).closest('label').textContent)
-      .join('|'),
-  );
-  await page.click('[data-stim][value=ice]');
+  const said = () => page.evaluate(() => document.getElementById('tell').textContent),
+    seat = page.locator('[data-seat]').first(),
+    says = [];
+  for (const k of ['ice', 'drops']) {
+    await page.click(`[data-dose=${k}]`);
+    await seat.hover();
+    says.push(await said());
+  }
+  await page.click('[data-dose=ice]');
+  await seat.click();
   await page.screenshot({ path: new URL('campaign-stim.png', shots).pathname, fullPage: true });
   const r = await page.evaluate(() => {
     const g = __g,
@@ -5933,8 +5937,8 @@ const counter = async () => {
   check(
     'Sunny sells rare guns, one of each, and things for pilots that can go wrong',
     hidden === 0 &&
-      /Heat 0 to 2: guns make 28% less heat.*35 in 100/.test(says) &&
-      /Aim 1 to 2: shots stray 28% less, not 14%.*No side effects/.test(says) &&
+      /Heat 0 to 2: guns make 28% less heat.*35 in 100/.test(says[0]) &&
+      /Aim 1 to 2: shots stray 28% less, not 14%.*No side effects/.test(says[1]) &&
       tip &&
       versus.join('|') === 'true,true,false,false,false|+28%good,+28%good,+49%good,−50%good,+19%bad' &&
       marked.join('|') === 'true:Rare,true:Rare|2|1|true:Rare' &&
@@ -5949,6 +5953,127 @@ const counter = async () => {
       r.says &&
       !errors.length,
     errors[0] || JSON.stringify([hidden, says, tip, versus, marked, bought, fitted, r]),
+  );
+};
+
+// the biscuit tin before a fight: dragging, pressing, the keyboard, and what Sunny would do
+const biscuits = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  await page.click('#camp');
+  await page.click('[data-act=new]');
+  const ids = await page.evaluate(() => {
+    const { C, freshFit, offers, take } = __g.company,
+      { d } = C;
+    // a jammer, two who shoot from afar, and one who gets close
+    ['bandicoot', 'brolga', 'saltie', 'wombat'].forEach((k, i) => {
+      const m = {
+        id: d.next++,
+        k,
+        fit: freshFit(k),
+        hp: Object.fromEntries(Object.keys(d.mechs[0].hp).map(s => [s, 1])),
+      };
+      d.mechs.push(m);
+      Object.assign(d.pilots[i], { mech: m.id, in: true });
+    });
+    d.pilots[0].job = 'jam';
+    d.pilots[1].job = 'far';
+    d.pilots[3].job = 'push';
+    d.stims = { salts: 1, drops: 2, ice: 1, magpie: 1, bushfire: 1 };
+    take(offers()[0]);
+    d.told = true;
+    __g.openBase();
+    return d.pilots.map(p => p.id);
+  });
+  const has = () => page.evaluate(() => __g.company.C.d.pilots.map(p => p.stim ?? '-').join()),
+    mid = async q => {
+      const b = await page.locator(q).boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    },
+    drag = async (a, b, shot) => {
+      await page.mouse.move(...(await mid(a)));
+      await page.mouse.down();
+      await page.mouse.move(...(await mid(b)), { steps: 5 });
+      if (shot) await page.screenshot({ path: new URL(shot, shots).pathname });
+      const text = await page.evaluate(() => document.getElementById('tell').textContent);
+      await page.mouse.up();
+      return text;
+    },
+    slot = i => `[data-slot="${ids[i]}"]`,
+    out = {};
+  await page.locator('.tin').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: new URL('campaign-tin.png', shots).pathname });
+  out.size = await page.evaluate(() => {
+    const r = document.querySelector('.tin').getBoundingClientRect();
+    return [
+      Math.round(r.height),
+      [...document.querySelectorAll('.tin *')].filter(
+        e => !e.closest('svg') && e.clientWidth && e.scrollWidth > e.clientWidth + 1,
+      ).length,
+      [...document.querySelectorAll('.tin *')].filter(e => parseFloat(getComputedStyle(e).fontSize) < 13)
+        .length,
+    ];
+  });
+  const none = await has();
+  out.told = await drag('[data-dose=ice]', slot(1), 'campaign-tin-drag.png');
+  out.steps = [none, await has()];
+  // onto somebody else, onto somebody who has one, and off into nowhere
+  await drag(slot(1), slot(2));
+  out.steps.push(await has());
+  await drag('[data-dose=drops]', slot(1));
+  await drag(slot(1), slot(2));
+  out.steps.push(await has());
+  await drag(slot(2), '#bname');
+  out.steps.push(await has());
+  // pressing instead, and the same with the keys
+  await page.click('[data-dose=magpie]');
+  await page.click(slot(3));
+  await page.click(slot(1));
+  out.steps.push(await has());
+  await page.focus('[data-dose=salts]');
+  await page.keyboard.press('Enter');
+  await page.focus(slot(0));
+  await page.keyboard.press('Enter');
+  out.steps.push(await has());
+  // the last one is gone, and can't be given twice
+  out.gone = await page.evaluate(() => document.querySelector('[data-dose=salts]').disabled);
+  await page.click('[data-tin=advice]');
+  out.advice = await has();
+  out.done = await page.evaluate(() => !document.querySelector('[data-tin=advice]'));
+  await page.screenshot({ path: new URL('campaign-tin-full.png', shots).pathname });
+  await page.click('[data-tin=none]');
+  out.back = await has();
+  out.why = await page.evaluate(() => [...document.querySelectorAll('.seat p')].map(e => e.textContent));
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.locator('.tin').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: new URL('campaign-tin-phone.png', shots).pathname });
+  out.phone = await page.evaluate(
+    () => document.querySelector('.tin').getBoundingClientRect().right <= innerWidth,
+  );
+  const plan = out.advice.split(',');
+  check(
+    'the biscuit tin is small, and gives with a drag, a press or the keys',
+    out.size[0] < 260 &&
+      !out.size[1] &&
+      !out.size[2] &&
+      /Blue ice for Kez.*guns make 28% less heat.*35 in 100/.test(out.told) &&
+      out.steps.slice(0, 5).join(' ') === '-,-,-,- -,ice,-,- -,-,ice,- -,ice,drops,- -,ice,-,-' &&
+      out.steps[5] === '-,-,-,magpie' &&
+      out.steps[6] === 'salts,-,-,magpie' &&
+      out.gone &&
+      out.back === '-,-,-,-' &&
+      out.phone,
+    JSON.stringify(out),
+  );
+  check(
+    'Sunny has advice, never gives more than there is, and says why',
+    plan.length === 4 &&
+      plan[1] === 'drops' &&
+      plan.filter(k => k !== '-').length > 1 &&
+      ['salts', 'ice', 'magpie', 'bushfire'].every(k => plan.filter(q => q === k).length < 2) &&
+      out.done &&
+      /^Steady drops, to hit more/.test(out.why[1]) &&
+      !errors.length,
+    errors[0] || JSON.stringify([plan, out.why]),
   );
 };
 
@@ -7139,6 +7264,7 @@ const parts = {
   deals,
   shop,
   counter,
+  biscuits,
   wayOut,
   endings,
   fullGame,

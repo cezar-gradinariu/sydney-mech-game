@@ -77,6 +77,7 @@ import { murk } from './silt.js';
 import * as company from './company.js';
 import * as crew from './crew.js';
 import * as assists from './assists.js';
+import { advice } from './tin.js';
 import { picture } from './pictures.js';
 import * as deals from './deals.js';
 import { step } from './loop.js';
@@ -101,6 +102,7 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  advice,
   assists,
   picture,
   ewar,

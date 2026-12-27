@@ -74,9 +74,6 @@ import {
 import {
   SKILLS,
   daysLeft,
-  dose,
-  doses,
-  inFight,
   knows,
   due,
   full as topped,
@@ -126,6 +123,7 @@ import { icon as drawing } from './icons.js';
 import { explain } from './picker.js';
 import { DOLL, hurt } from './damage.js';
 import { AREAS, hang, squadReport } from './report.js';
+import { openTin, tin } from './tin.js';
 import { wasTaught } from './lesson.js';
 import { ac, sound } from './sound.js';
 import { VO } from './radio.js';
@@ -331,51 +329,10 @@ const options = (list, now) =>
     .join('');
 const label = m => `${KIND[m.k].name}, ${KIND[m.k].t} t${m.loan ? ', on loan' : ''}`;
 // what Sunny sold you for pilots
-const tin = () =>
+const inTin = () =>
   Object.entries(C.d.stims)
     .map(([k, n]) => `${n} × ${STIM[k].n.toLowerCase()}`)
     .join(', ');
-// what a dose would do for one pilot: each skill it helps, from what to what, and what that means in a fight
-const lift = (p, k) => {
-  const { stim } = p,
-    level = v => {
-      if (v) p.stim = v;
-      else delete p.stim;
-      return inFight(p);
-    },
-    from = level(null),
-    to = level(k);
-  level(stim);
-  const pc = (s, n) => `${Math.min(100, Math.round(n * CREW.skills[s].k * 100))}%`;
-  return SKILLS.filter(s => to[s] !== from[s]).map(
-    s =>
-      `${CREW.skills[s].n} ${from[s]} to ${to[s]}: ${CREW.skills[s].does.replace('#', pc(s, to[s]))}${from[s] ? `, not ${pc(s, from[s])}` : ''}`,
-  );
-};
-const ODDS = {
-  sick: 'are shaking and out of sorts for days afterwards',
-  fog: 'remember nothing of it, and get no experience',
-};
-const dosing = going => {
-  const all = Object.keys(C.d.stims);
-  if (!all.length || !going.length) return '';
-  const one = (p, k) => {
-    const D = STIM[k],
-      left = k ? doses(k, p) : 1,
-      off = left < 1;
-    return `<label class="deal${off ? ' off' : ''}"><input type="radio" name="stim${p.id}" data-stim="${p.id}" value="${k}"${(p.stim ?? '') === k ? ' checked' : ''}${off ? ' disabled' : ''}> <b>${D?.n ?? 'Nothing'}</b>${k ? ` ${off ? 'none left' : `${left} left`}` : ''}<br><small>${
-      k
-        ? `${lift(p, k).join('.<br>')}.<br>${D.risk ? `<span class="warn">${Math.round(D.risk * 100)} in 100 ${ODDS[D.bad]}.</span>` : 'No side effects.'}`
-        : 'As they are.'
-    }</small></label>`;
-  };
-  return `<h3>Out of Sunny’s biscuit tin</h3><p class="meta">One each at most, for this fight only, and it’s used up whatever happens. Skills are out of ${CREW.top}, and these can take a pilot past that.</p>${going
-    .map(
-      p =>
-        `<fieldset class="doses"><legend>${p.name}</legend><div>${['', ...all].map(k => one(p, k)).join('')}</div></fieldset>`,
-    )
-    .join('')}`;
-};
 const readyPage = () => {
   const m = C.d.going,
     far = m.place !== MAP.id,
@@ -446,7 +403,7 @@ const readyPage = () => {
       )
       .join('')}
     ${absent.length ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${how(p)}`).join(' ')}</p>` : ''}
-    ${dosing(going)}
+    ${tin()}
     ${m.teach ? `<label class="tick teach"><input type="checkbox" data-teach="1"${(C.d.teach ?? !wasTaught()) ? ' checked' : ''}> Nan teaches me the ropes on the radio. She can be skipped at any time.</label>` : ''}
     <p class="meta">The more you bring, the more the enemy sends.</p>
     ${[
@@ -899,10 +856,10 @@ const mechPage = () => {
   )}
   ${
     here('sunny') && C.d.counter?.length
-      ? `<h3>Under the counter</h3>${speak('sunny', STORY.helpers.sunny.counter)}<ul class="counter">${C.d.counter.map(p => `<li${rare(p) ? ' class="rare g-w"' : ''}>${p[0] === 's' ? '' : drawing(p)}<span>${part(p).n}${stamp(p)}<small>${part(p).d}${p[0] === 's' ? '' : ` ${gives(p).join(', ')}.`}</small>${versusLine(p)}</span>${btn(`counter:${p}`, `Buy it, ${cash(cheap(p))}`, cheap(p) > C.d.money ? 'disabled' : '')}</li>`).join('')}</ul>`
+      ? `<h3>Under the counter</h3>${speak('sunny', STORY.helpers.sunny.counter)}<ul class="counter">${C.d.counter.map(p => `<li${rare(p) ? ' class="rare g-w"' : ''}>${drawing(p)}<span>${part(p).n}${stamp(p)}<small>${part(p).d}${p[0] === 's' ? '' : ` ${gives(p).join(', ')}.`}</small>${versusLine(p)}</span>${btn(`counter:${p}`, `Buy it, ${cash(cheap(p))}`, cheap(p) > C.d.money ? 'disabled' : '')}</li>`).join('')}</ul>`
       : ''
   }
-  ${Object.keys(C.d.stims).length ? `<p class="meta">In the biscuit tin, for pilots to take before a fight: ${tin()}.</p>` : ''}
+  ${Object.keys(C.d.stims).length ? `<p class="meta">In the biscuit tin, for pilots to take before a fight: ${inTin()}.</p>` : ''}
   <h3>For sale in the yard</h3>
   <p class="meta">New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p>
   ${C.d.yard.map(m => machine(m, btn(`buy:${m.id}`, `Buy, ${cash(m.price)}`, m.price > C.d.money ? 'disabled' : '') + btn(`compare:${m.id}`, 'Compare'))).join('') || '<p class="meta">All sold.</p>'}`;
@@ -1282,6 +1239,7 @@ $('base').addEventListener('click', e => {
       preventScroll: true,
     });
 });
+openTin($('base'), () => paint());
 addEventListener('resize', place);
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' || !shown || $('base').hidden) return;
@@ -1289,7 +1247,7 @@ addEventListener('keydown', e => {
   paint();
 });
 $('base').addEventListener('change', e => {
-  const { sel, job, in: id, deal, proto, stim, teach, level } = e.target.dataset,
+  const { sel, job, in: id, deal, proto, teach, level } = e.target.dataset,
     v = e.target.value ? +e.target.value : null;
   if (e.target.name === 'level') return;
   if (teach || level) {
@@ -1301,15 +1259,6 @@ $('base').addEventListener('change', e => {
     sign(deal);
     if (deal) C.d.flags.signed = 1;
     return paint();
-  }
-  if (stim) {
-    dose(
-      C.d.pilots.find(q => q.id === +stim),
-      e.target.value,
-    );
-    paint();
-    // the keyboard stays where it was
-    return void document.querySelector(`[data-stim="${stim}"]:checked`)?.focus({ preventScroll: true });
   }
   if (proto) {
     fitProto(proto, v);

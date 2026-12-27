@@ -229,3 +229,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: of skills that are equally good, the one that got there first names the pilot.** Otherwise everybody with enough threes would end up with the same name, and a new point could rename somebody for no reason they could see.
 
 **2026-12-27: the pictures of the squad are drawn once, not live.** Five mechs in five moving windows would cost five times the drawing. They are built, beaten up, drawn with the same ink on a sheet of their own, and taken apart. All stand at nearly the same distance, so a Saltie looks bigger than a Quokka.
+
+**2026-12-27: Sunny only suggests what is worth its price and its risk.** Each point of skill counts by what the pilot is there to do, less the chance of being sick or remembering nothing, and less what it cost. So some pilots get no suggestion, and nothing is given until you say so.
