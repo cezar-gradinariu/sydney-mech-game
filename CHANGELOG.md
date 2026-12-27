@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Search for a lost pilot** shows you where to go: a green marker with the distance stays over the place, even through hills and trees, its number is on the map, and a tall flag stands in a ring. Reaching the ring is enough
+- The marker over where to go next is there in every mission that leads you somewhere
+- Fixed: the arrow could point ahead when what it was for lay behind you
+- Fixed: huts on a slope were half buried. They stand on flatter ground now, on stone footings
+- Cars drive on **roads**, on the left, and no longer across the grass: bitumen with a line down the middle in Sydney, dirt tracks in Tall timber, red dirt in the Red centre and gravel in the High country. The roads go round water and rocks and over the bridges, and are on the map. The enemy’s trucks leave a track too
 - A tenth mech, the **Bandicoot** (40 t): a quick scout with two small guns that wins by not being seen
   - It takes on the colours of the ground and hides, best standing still or among trees. Firing, jumping, jamming or running hot gives it away for a while. The screen says how well hidden you are, and how many see you
   - Within 40 metres it does two and a half times the damage from behind, or to somebody who hasn't noticed it

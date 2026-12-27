@@ -1,5 +1,6 @@
 // The search mission: three places to look at, each with somebody waiting near it.
 import * as T from 'three';
+import { clamp } from './core.js';
 import { MAP } from './maps.js';
 import { SEARCH } from './balance.js';
 import { S, foes, game, note, title } from './state.js';
@@ -8,7 +9,8 @@ import { sd, terrain } from './geography.js';
 import { near } from './collision.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
-import { flagOn, mHome } from './fort.js';
+import { flagOn, mHome, mRing } from './fort.js';
+import { clearTrees } from './trees.js';
 import { place, send } from './waves.js';
 import { muster } from './squad.js';
 import { mission } from './missions.js';
@@ -45,17 +47,25 @@ const begin = () => {
     Q.at.push([x, z]);
     a += turn * 1.5;
   }
-  Q.flag.add(flagOn(mHome, 14));
+  Q.flag.add(flagOn(mHome, 26), (Q.ring = new T.Mesh(ringG(), mRing)));
   scene.add(Q.flag);
   mark();
   title('<span lang="ja">捜索</span>', 'Look where they were last seen');
   snd.horn();
   say('ctl', 'Follow yer compass, lad. Three places tae look.', 2, 'search', 1, 12);
 };
+const ringG = () => new T.RingGeometry(SEARCH.reach - 1.8, SEARCH.reach, 72, 1).rotateX(-Math.PI / 2);
 const mark = () => {
   const p = Q.at[Q.i];
   Q.flag.visible = !!p;
-  if (p) Q.flag.position.set(p[0], terrain(...p), p[1]);
+  if (!p) return;
+  const y = terrain(...p),
+    at = Q.ring.geometry.attributes.position;
+  Q.flag.position.set(p[0], y, p[1]);
+  // the ring lies on the ground, whatever its shape
+  for (let i = 0; i < at.count; i++) at.setY(i, terrain(p[0] + at.getX(i), p[1] + at.getZ(i)) - y + 0.9);
+  at.needsUpdate = true;
+  clearTrees(...p, SEARCH.reach);
 };
 const searchStep = () => {
   if (!Q) begin();
@@ -83,22 +93,55 @@ const searchStep = () => {
   named.forEach((r, i) => bring(r, ...at(some.length + i)));
   Q.i++;
   mark();
-  note(Q.at[Q.i] ? 'Nothing here but footprints' : 'Somebody was here not long ago');
+  const more = Q.at.length - Q.i;
+  note(
+    more
+      ? `Nothing here but footprints. ${more} ${more > 1 ? 'places' : 'place'} to go`
+      : 'Somebody was here not long ago. That was the last place',
+  );
   snd.horn();
   say('ctl', "It's a trap! They were waiting for ye!", 2, 'trap', 30);
 };
 const clearSearch = () => {
   if (!Q) return;
   scene.remove(Q.flag);
+  Q.ring.geometry.dispose();
   Q = null;
 };
 const searchGoal = () => Q?.at[Q.i] ?? null;
+// which way a place is, as on the compass
+const bearing = p =>
+  ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][
+    (Math.round(Math.atan2(p[0] - game.pos.x, game.pos.z - p[1]) / 0.7854) + 8) % 8
+  ];
+// a green ring with its number, kept inside the map when the place is further off
+const searchMap = (mc, X, Y, cx, cy) => {
+  const p = searchGoal();
+  if (!p) return;
+  const c = mc.canvas.width / 2,
+    // clear of the compass
+    most = c - 56,
+    x = c + clamp(cx(p[0]) - c, -most, most),
+    y = c + clamp(cy(p[1]) - c, -most, most);
+  mc.beginPath();
+  mc.arc(x, y, 19, 0, 7);
+  mc.fillStyle = '#4c7657';
+  mc.strokeStyle = '#f5f5f4';
+  mc.lineWidth = 4;
+  mc.fill();
+  mc.stroke();
+  mc.fillStyle = '#f5f5f4';
+  mc.font = '28px Georgia, serif';
+  mc.textAlign = 'center';
+  mc.textBaseline = 'middle';
+  mc.fillText(Q.i + 1, x, y + 1);
+};
 const searchWords = left => {
   if (!Q) return null;
   const p = Q.at[Q.i];
   return [
     p
-      ? `Search: place ${Q.i + 1} of ${Q.at.length}, ${Math.round(Math.hypot(game.pos.x - p[0], game.pos.z - p[1]))} m`
+      ? `Search: place ${Q.i + 1} of ${Q.at.length}, ${Math.round(Math.hypot(game.pos.x - p[0], game.pos.z - p[1]))} m ${bearing(p)}`
       : 'Search: get out alive',
     left.length ? `${left.length} hostile${left.length > 1 ? 's' : ''} about` : 'Nobody about',
   ];
@@ -108,10 +151,19 @@ const searchAims = () => {
   const n = Q.at.length,
     all = Q.i >= n;
   return [
-    [`Search ${n} places: ${Q.i} of ${n}`, all ? 'done' : 'now'],
+    [`Walk to the green flags: ${Q.i} of ${n} places searched`, all ? 'done' : 'now'],
     ['Destroy whoever is waiting', all ? 'now' : 'next'],
   ];
 };
 const searchTale = () => (Q ? `${Q.i} of ${Q.at.length} places searched.` : '');
 
-export { searchAims, open as openGround, clearSearch, searchGoal, searchStep, searchTale, searchWords };
+export {
+  searchAims,
+  searchMap,
+  open as openGround,
+  clearSearch,
+  searchGoal,
+  searchStep,
+  searchTale,
+  searchWords,
+};

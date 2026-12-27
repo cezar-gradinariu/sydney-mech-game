@@ -5041,6 +5041,256 @@ const life = place => async () => {
   );
 };
 
+// cars keep to roads: where they run, what they are clear of, and the track the enemy's trucks have worn
+const traffic =
+  (...places) =>
+  async () => {
+    for (const place of places) {
+      const { page, errors } = await open({ url: `${url}#${place}` });
+      await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+      await page.click('#go');
+      const r = await page.evaluate(() => {
+        const g = __g,
+          out = {
+            roads: g.roads.length,
+            km: 0,
+            cars: g.cars.length,
+            off: 0,
+            wet: 0,
+            hit: 0,
+            steep: 0,
+            trees: 0,
+          },
+          wide = g.ROAD.wide[g.MAP.id];
+        for (const p of g.roads) out.km += ((p.length - 1) * g.ROAD.step) / 1000;
+        out.km = Math.round(out.km * 10) / 10;
+        g.reset();
+        g.S.next = 999;
+        const inside = c =>
+          g.solids.some(s => {
+            if (s.deck || s.dead) return false;
+            const dx = c.x - s.x,
+              dz = c.z - s.z;
+            return Math.abs(dx * s.c - dz * s.s) < s.w + 1 && Math.abs(dx * s.s + dz * s.c) < s.d + 1;
+          });
+        for (let i = 0; i < 90 * 30; i++) {
+          g.lifeStep(1 / 30, i / 30);
+          if (i % 15) continue;
+          for (const c of g.cars) {
+            if (c.over) continue;
+            if (g.toRoad(c.x, c.z) > wide) out.off++;
+            if (g.sd(c.x, c.z) < 0 && g.deckAt(c.x, c.z) == null) out.wet++;
+            if (i % 60 === 0 && inside(c)) out.hit++;
+          }
+        }
+        for (const p of g.roads)
+          for (let i = 1; i < p.length; i++)
+            if (g.sd(...p[i]) > 4 && g.sd(...p[i - 1]) > 4)
+              out.steep = Math.max(
+                out.steep,
+                Math.abs(g.terrain(...p[i]) - g.terrain(...p[i - 1])) / g.ROAD.step,
+              );
+        out.steep = Math.round(out.steep * 100) / 100;
+        out.trees = g.trees.filter(t => g.toRoad(t.x, t.z) < wide).length;
+        return out;
+      });
+      // from above, and from behind a car
+      const view = (n, from) =>
+        page
+          .evaluate(from => {
+            const g = __g,
+              c = g.cars.find(c => !c.over && g.sd(c.x, c.z) > 60) ?? g.cars[0];
+            document.getElementById('hud').hidden = true;
+            if (from === 'top') {
+              g.cam.position.set(g.MAP.huts?.[0] ?? -300, 1150, (g.MAP.huts?.[1] ?? 700) + 350);
+              g.cam.lookAt(g.MAP.huts?.[0] ?? -300, 0, g.MAP.huts?.[1] ?? 700);
+            } else {
+              const a = c.p[Math.floor(c.u)],
+                b = c.p[Math.min(c.p.length - 1, Math.floor(c.u) + 1)],
+                l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+                [x, z] = [c.x - ((b[0] - a[0]) / l) * 26 * c.way, c.z - ((b[1] - a[1]) / l) * 26 * c.way];
+              g.cam.position.set(x, g.terrain(c.x, c.z) + 11, z);
+              g.cam.lookAt(c.x, g.terrain(c.x, c.z), c.z);
+            }
+            g.U.uFar.value = from === 'top' ? 9000 : 2500;
+            g.cam.updateMatrixWorld();
+            g.draw();
+          }, from)
+          .then(() => page.screenshot({ path: new URL(n, shots).pathname }));
+      await view(`roads-${place}.png`, 'top');
+      await view(`road-${place}.png`, 'car');
+      // the trucks have a track of their own, for as long as they are here
+      const t = await page.evaluate(() => {
+        const g = __g,
+          S = g.S;
+        g.toHangar();
+        g.WANT.mission = 'trucks';
+        document.getElementById('go').click();
+        for (let i = 0; i < 30 * 8; i++) g.step(1 / 30);
+        const l = g.mechs.filter(m => m.still),
+          on = l.map(m => g.toRoad(m.p.x, m.p.z)),
+          at = l.map(m => [m.p.x, m.p.z]);
+        g.toHangar();
+        g.WANT.mission = 'waves';
+        document.getElementById('go').click();
+        return {
+          n: l.length,
+          on: Math.max(...on),
+          after: Math.max(...at.map(p => g.toRoad(...p))),
+          mode: S.mode,
+        };
+      });
+      check(
+        `${place}: cars and trucks keep to roads`,
+        r.roads >= 3 &&
+          r.km > 2 &&
+          r.cars >= 3 &&
+          !r.off &&
+          !r.wet &&
+          !r.hit &&
+          r.steep < 0.6 &&
+          !r.trees &&
+          // no trucks come to Sydney
+          (place === 'sydney' || (t.n === 5 && t.on < 3 && t.after > 3)) &&
+          !errors.length,
+        errors[0] || JSON.stringify([r, t]),
+      );
+    }
+  };
+
+// no hut stands in the ground, and none in another
+const homes = async () => {
+  for (const place of ['forest', 'outback', 'mountains', 'front']) {
+    const { page, errors } = await open({ url: `${url}#${place}` });
+    const r = await page.evaluate(() => {
+      const g = __g,
+        out = { n: g.houses.length, sunk: 0, close: 999, drop: 0 };
+      for (const [x, y, z, w, , d, a] of g.houses) {
+        let lo = 1e9;
+        for (const i of [-0.5, 0, 0.5])
+          for (const j of [-0.5, 0, 0.5]) {
+            const h = g.terrain(
+              x + i * w * Math.cos(a) + j * d * Math.sin(a),
+              z - i * w * Math.sin(a) + j * d * Math.cos(a),
+            );
+            out.sunk = Math.max(out.sunk, h - y);
+            lo = Math.min(lo, h);
+          }
+        out.drop = Math.max(out.drop, y - lo);
+        for (const q of g.houses)
+          if (q[0] !== x) out.close = Math.min(out.close, Math.hypot(q[0] - x, q[2] - z));
+      }
+      const [x, y, z] = g.houses.reduce((a, b) =>
+        Math.abs(g.terrain(b[0] + 9, b[2]) - g.terrain(b[0] - 9, b[2])) >
+        Math.abs(g.terrain(a[0] + 9, a[2]) - g.terrain(a[0] - 9, a[2]))
+          ? b
+          : a,
+      );
+      document.getElementById('start').hidden = true;
+      g.cam.position.set(x + 45, y + 24, z + 45);
+      g.cam.lookAt(x, y, z);
+      g.cam.updateMatrixWorld();
+      g.draw();
+      return out;
+    });
+    await page.screenshot({ path: new URL(`homes-${place}.png`, shots).pathname });
+    check(
+      `${place}: its huts stand on the ground, not in it`,
+      r.n >= 5 && r.sunk < 1 && r.drop < 6 && r.close > 20 && !errors.length,
+      errors[0] || JSON.stringify(r),
+    );
+  }
+};
+
+// looking for the lost pilot: each place is marked on the ground, on the screen and on the map, and can be walked to
+const searching = async () => {
+  const { page, errors } = await open({ url: `${url}#mountains` });
+  const at = n => page.screenshot({ path: new URL(`search-${n}.png`, shots).pathname });
+  await page.evaluate(() => {
+    const g = __g;
+    g.WANT.mission = 'search';
+    document.getElementById('go').click();
+    for (let i = 0; i < 20; i++) g.step(1 / 30);
+  });
+  const read = () =>
+    page.evaluate(() => {
+      const $ = i => document.getElementById(i);
+      return [
+        $('ptr').style.display,
+        $('pd').textContent,
+        $('pp').getAttribute('d'),
+        $('wv').textContent,
+        // 0 is ahead, and 180 behind
+        Math.abs(parseFloat($('pp').getAttribute('transform')?.slice(7)) || 0),
+      ];
+    });
+  const face = back =>
+    page.evaluate(back => {
+      const g = __g,
+        p = g.mission().goal(),
+        m = g.me;
+      g.aim.y = m.yaw = Math.atan2(m.p.x - p[0], m.p.z - p[1]) + back;
+      g.aim.p = 0;
+      for (let i = 0; i < 40; i++) g.step(1 / 30);
+      g.draw();
+    }, back);
+  await face(Math.PI);
+  const behind = await read();
+  await at('behind');
+  await face(Math.PI / 2);
+  const left = (await read())[4];
+  await face(0);
+  const ahead = await read();
+  await at('ahead');
+  // walked the whole way, straight at it but for what stands between
+  const walk = until =>
+    page.evaluate(until => {
+      const g = __g,
+        m = g.me,
+        p = g.mission().goal(),
+        away = () => Math.hypot(m.p.x - p[0], m.p.z - p[1]);
+      let t = 0,
+        side = 0,
+        last = 1e9;
+      while (g.mission().goal() === p && away() > until && t < 30 * 150) {
+        if (t % 60 === 0) {
+          side = last - away() < 3 ? (side > 0 ? -1.2 : 1.2) : 0;
+          last = away();
+        }
+        const w = Math.atan2(m.p.x - p[0], m.p.z - p[1]) + side,
+          off = Math.atan2(Math.sin(w - m.yaw), Math.cos(w - m.yaw));
+        Object.assign(g.keys, { KeyA: off > 0.1, KeyD: off < -0.1, KeyW: true });
+        Object.assign(m.hp, m.max);
+        m.heat = 0;
+        g.step(1 / 30);
+        t++;
+      }
+      Object.assign(g.keys, { KeyA: false, KeyD: false, KeyW: false });
+      return Math.round(t / 30);
+    }, until);
+  const r = { walked: [await walk(80)] };
+  await face(0);
+  await at('near');
+  for (let i = 0; i < 3; i++) r.walked.push(await walk(0));
+  r.goal = await page.evaluate(() => __g.mission().goal());
+  check(
+    'the places to search are marked, and can be walked to',
+    behind[0] === '' &&
+      ahead[0] === '' &&
+      behind[2] !== ahead[2] &&
+      behind[4] > 165 &&
+      left > 60 &&
+      left < 120 &&
+      /^\d+ m$/.test(behind[1]) &&
+      /^\d+ m$/.test(ahead[1]) &&
+      /^Search: place 1 of 3, \d+ m [NESW]{1,2}$/.test(ahead[3]) &&
+      r.walked.every(t => t < 149) &&
+      !r.goal &&
+      !errors.length,
+    errors[0] || JSON.stringify([behind, ahead, r]),
+  );
+};
+
 const phone = async () => {
   const phone = await open({
     context: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
@@ -5515,6 +5765,10 @@ const parts = {
   extras,
   combat,
   hazards,
+  homes,
+  searching,
+  roadsCity: traffic('sydney'),
+  roadsWild: traffic('forest', 'outback', 'mountains'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

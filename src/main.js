@@ -3,15 +3,16 @@ import { figures } from './compare.js';
 import { showNow, showSites } from './fireworks.js';
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { CROWD, ENGINE, KIND, PLACE, PLATING, ROLE, WAVES, WP } from './balance.js';
+import { CROWD, ENGINE, KIND, PLACE, PLATING, ROAD, ROLE, WAVES, WP } from './balance.js';
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
 import { R, U, cam, scene } from './ink.js';
 import { solids } from './geometry.js';
-import { towers } from './city.js';
+import { houses, towers } from './city.js';
 import './wild.js';
-import { birds, cars, flocks, noise, walkers } from './life.js';
+import { roads, toRoad } from './roads.js';
+import { birds, cars, flocks, lifeStep, noise, walkers } from './life.js';
 import { boats, ferries } from './landmarks.js';
 import * as ewar from './ewar.js';
 import { onSpan, spans, tanks } from './works.js';
@@ -203,10 +204,15 @@ window.__g = {
     return ambience;
   },
   towers,
+  houses,
   MAP,
   birds,
   boats,
   cars,
+  roads,
+  toRoad,
+  ROAD,
+  lifeStep,
   ferries,
   flocks,
   noise,

@@ -579,7 +579,7 @@ const MISSIONS = [
     days: 4,
     after: ['twins', 'devil'],
     brief:
-      'Wren has found where the last lead pilot was seen: three places, high up, eight months ago. Nan is paying for this one herself.',
+      'Wren has found where the last lead pilot was seen: three places, high up, eight months ago. A green marker and your map lead you to each. Nan is paying for this one herself.',
     talk: [
       ['nan', 'I’m the client. Don’t argue. I’ve a tin.'],
       ['nan', 'Joss Aldous. Best I ever taught. Went to look at a signal in the snow, and that was that.'],

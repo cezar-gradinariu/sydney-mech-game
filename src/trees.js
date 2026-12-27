@@ -3,12 +3,13 @@ import * as T from 'three';
 import { R1, V, rnd } from './core.js';
 import { MAP, fb } from './maps.js';
 import { H, mud, park, sd } from './geography.js';
-import { TREES } from './balance.js';
+import { ROAD, TREES } from './balance.js';
 import { C, OCHRE, TINT, VIOLET, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { nearB } from './city.js';
 import './wild.js';
 import { byBridge } from './works.js';
+import { toRoad } from './roads.js';
 import { blaze, emit, smoke, soot, wood } from './effects.js';
 import { mechs } from './state.js';
 import { snd } from './sound.js';
@@ -144,6 +145,7 @@ const limbs = () => {
 };
 if (MAP.city) {
   const add = (x, z, pk) => {
+    if (toRoad(x, z) < ROAD.wide.sydney + 3) return;
     const s = 5 + rnd() * 6;
     // pink blossom, some of it jacaranda, among the green
     fig(x, z, rnd() < pk ? (rnd() < 0.4 ? VIOLET : C('#eb86a6')) : LEAF[(rnd() * 3) | 0], s);
@@ -175,6 +177,7 @@ if (MAP.city) {
   const clear = (x, z, r) =>
     sd(x, z) > 9 &&
     !byBridge(x, z, r) &&
+    toRoad(x, z) > ROAD.wide[MAP.id] + r / 3 &&
     far(x - MAP.start[0], z - MAP.start[1]) > 34 &&
     far(x - MAP.fort[0], z - MAP.fort[1]) > 125 &&
     !solids.some(s => far(s.x - x, s.z - z) < r + s.w);

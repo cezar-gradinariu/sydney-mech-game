@@ -23,7 +23,15 @@ import { waveAims, waveStep } from './waves.js';
 import { clearFort, fortGoal, fortMap, fortStep, fortWords, fortAims } from './fort.js';
 import { bossStep, bossAims, bossWords, clearBoss } from './bosses.js';
 import { clearGuard, guardMap, guardStep, guardTale, guardWords, guardAims } from './guard.js';
-import { clearSearch, searchGoal, searchStep, searchTale, searchWords, searchAims } from './search.js';
+import {
+  clearSearch,
+  searchGoal,
+  searchMap,
+  searchStep,
+  searchTale,
+  searchWords,
+  searchAims,
+} from './search.js';
 import {
   clearTrucks,
   trucksGoal,
@@ -143,12 +151,13 @@ const MISSIONS = {
     n: 'Search for a lost pilot',
     wild: true,
     brief:
-      'A pilot went missing out here. Follow the green arrow to the places they were last seen, and expect somebody to have got there first.',
+      'A pilot went missing out here. A green marker leads you to each of three places they were last seen, and it is on your map. Walk into the ring round the flag, and expect somebody to have got there first.',
     foes: count => `about ${count((mission().groups ?? SEARCH.groups).flat())} mechs, in three groups`,
     step: dt => searchStep(dt),
     words: left => searchWords(left),
     aims: () => searchAims(),
     goal: () => searchGoal(),
+    map: (...a) => searchMap(...a),
     clear: () => clearSearch(),
     tale: () => searchTale(),
     won: () => ['Search over', ALL],
