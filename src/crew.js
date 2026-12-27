@@ -2,7 +2,7 @@
 // here draws anything (see base.js). The numbers are CREW in balance.js.
 import { CREW, LEVEL, STIM } from './balance.js';
 import { STORY } from './tide.js';
-import { C, pay, save } from './company.js';
+import { C, pay, restock, save } from './company.js';
 import { smuggle } from './deals.js';
 
 const SKILLS = Object.keys(CREW.skills);
@@ -31,6 +31,8 @@ const catchUp = () => {
       const { look, about, skills } = STORY.crew.find(q => q.n === p.name) ?? STORY.crew[0];
       Object.assign(p, { look, about, skills: { ...none(), ...skills }, fights: 0 });
     }
+    // or before there were as many
+    p.skills = { ...none(), ...p.skills };
     // or before they had experience
     if (p.xp == null) Object.assign(p, fresh(p));
   });
@@ -39,6 +41,8 @@ const catchUp = () => {
     C.d.stims ??= {};
     smuggle();
   }
+  // or before the chandler ran out of things
+  if (!C.d.shop) restock();
   // and before anybody was introduced
   for (const id in C.d.done) C.d.flags[id + 'Met'] = 1;
 };
@@ -151,6 +155,14 @@ const learn = (p, s) => {
   save();
   return true;
 };
+// and taken back
+const unlearn = (p, s) => {
+  if (!p.skills[s]) return false;
+  p.skills[s]--;
+  p.due++;
+  save();
+  return true;
+};
 const scratch = p => {
   const [a, b] = CREW.hurt.days;
   p.ill = 'light';
@@ -245,6 +257,7 @@ export {
   hire,
   inFight,
   learn,
+  unlearn,
   letGo,
   long,
   need,

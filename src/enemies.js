@@ -1,7 +1,7 @@
 // How the other pilots think: the enemy's, and your squad's.
 import { R1, clamp, wrap } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { FORT, GUARD, MOD, PILOT, SQUAD, WP } from './balance.js';
+import { CREW, FORT, GUARD, MOD, PILOT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
@@ -38,6 +38,9 @@ const dodge = (m, dt) => {
   }
 };
 // whoever is nearest and in sight, with some loyalty to the one they are fighting. The squad helps with your target
+// metres at which a pilot can make somebody out
+const sightOf = m =>
+  theirSight() * (kit(m, 'optics') ? MOD.optics.see : 1) * (1 + (m.skills?.eyes ?? 0) * CREW.skills.eyes.k);
 const choose = (m, range) => {
   // the enemy spreads its fire: every other one already on somebody makes them look further away. So does a squad that
   // was told to spread out
@@ -128,7 +131,7 @@ const think = (m, dt) => {
     d = Math.hypot(dx, dz);
   if ((A.t -= dt) < 0) {
     A.t = 0.45 + Math.random() * 0.3;
-    const saw = choose(m, theirSight() * (kit(m, 'optics') ? MOD.optics.see : 1));
+    const saw = choose(m, sightOf(m));
     A.see = !!saw;
     if (saw) {
       A.foe = saw;
@@ -285,4 +288,4 @@ const heard = by => {
       Object.assign(m.ai, { kx: by.p.x + R1() * 60, kz: by.p.z + R1() * 60, lost: 0 });
 };
 
-export { heard, think };
+export { heard, think, sightOf };

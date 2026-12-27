@@ -2,12 +2,28 @@
 
 ## Unreleased
 
+- Fixed: a pilot could be in the sick bay and on offer for a job at the same time. Those who can’t go are only named under “Who goes”, and the sick bay lists only them. Bruised pilots can still fight, so they stay on offer
+- Fixed: in the mech bay, “Currawong” ran out of its button
+- It is easy to see which pilots have points of skill to use: a green edge and a badge on the Crew page, and their names at the top. Give points with + beside the dots, and take them back with − until you leave the page
+- **Compare mechs**, from the start screen, the mech bay and the campaign's Mechs page: any two side by side, yours, those for sale or the enemy's, with every figure and which is better. It starts with the two that weigh most nearly the same. In the campaign it counts damage and what is fitted, so two of the same kind can be compared too
+- **New Year's Eve** in Sydney Harbour: choose it under Time on the start screen. A clear, dark night with fireworks over the water while you fight. They light up the harbour and everybody sees a little further. The bridge joins in at the start, every minute or so, and when you win
+- Your objectives are on the screen in every mission, single or in the campaign: what you must do, what is optional, and whether each is still to do, done or failed. The page after the fight tells them again. O folds the list, or a tap on a phone, where it starts folded
+- A fifth place, **Broken ground**: trenches, wire, dead trees, a ruined church and two belts of mines, under an orange haze. Any mission can be played there
+- A new mission, **Through the wire**. Cross the enemy's line, destroy a mast, a dump and a command post before their reserves come, then get to the green flag
+- Three great guns on the ridge shell you all the way. A pink ring on the ground and on the map shows where the next shell will land. It hurts more the closer you are, and you feel the ground shake from far off. The guns stand behind mines and guards, but take only about as much as a 40 t mech, and can't hit anybody closer than 120 metres
+- Mines: go round them, jump over them or shoot them. The map shows those near you, and more of them with a scanner
+- 33 odd jobs in the campaign instead of 13, and three on the board at a time, one of them always easy. The ones you haven't seen for longest come first, and tomorrow's board never repeats today's
+- Parts for sale in the campaign are limited, and change every four days: three kinds of gun, about a fifth of the engines, extras and countermeasures, and once in a very long while a rare gun. The Mechs page lists them, and the bay can't order anything else. Sunny's rare guns are just as seldom now
+- A dial above the buttons shows your mech's legs from above, turned as they are beside where you look, with an arrow for the way you walk. Under it are your speed and how far round your legs are
+- Before a fight, everything in Sunny's biscuit tin says what it would do for each pilot, in their own figures, and what may go wrong
+- Far fewer fuel tanks, and only where somebody would keep fuel: at the edge of a village, by a bridge, and at Sydney's wharves. None in the middle of the forest
+- Tall timber is drier: away from the river there are only small puddles on level ground, not wide mud on hilltops and slopes
+- Pilots have three more skills to learn, seven in all. **Gun care:** their guns jam a quarter less often for each point. **Loading:** they load 5% faster for each point. **Spotting:** they see enemies 10% further off for each point. Three recruits arrive knowing two points of one of them
 - Difficulty: Easy, Normal or Hard, on the start screen for single missions and in the campaign, where it can be changed in the Books
 - Three new missions. **Stop the trucks:** three of five, before they are away. **Put out the lights:** a camp at night, where the guards see you by their own lamps until you break them. **Get out alive:** get to the flag with the enemy behind you, and hold on until the ramp is up
 - All three are in the campaign too, as missions you can leave out, and each makes a later one easier. Trucks also turn up as an odd job
 - Nan teaches you to walk, aim, cool down and give orders at the start of a campaign. Skip it with T or a button, or untick it before you begin
 - In the campaign, the mech bay says of every part whether you own it, whether another of your mechs has it, or what it costs, and puts the price on parts you would have to buy. Two buttons end the visit: **Fit it** (or **Buy and fit**, with the price) and **Cancel**, which puts everything back
-- Thirteen odd jobs instead of three. The watchman's is always there, and three others take turns: guard a town, find a surveyor, see ferries across, hunt a sniper, clear out a fort and more. Tomorrow's board never repeats today's
 - After a win you can take anything out of the wrecks: guns, engines, extras, flares and lasers, and pieces of the mechs themselves. Three things fit on the truck, not two. A shot to the head leaves a mech's core whole
 - Four pieces of the same kind, core, side torsos, arms and legs, make an empty mech to fit out in the bay. Dot can make the missing ones for more money
 - Night has a moon now, or none, and never the sun. It lights the ground and the water, dims the stars, and lets everybody see a little further. In the campaign it waxes and wanes with the days. Choose Moonlit night or Night, no moon on the start screen

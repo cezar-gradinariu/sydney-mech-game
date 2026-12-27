@@ -116,35 +116,31 @@ const byBridge = (x, z, r) =>
 /* ---------- fuel tanks ---------- */
 const tanks = [];
 let tankI = [];
-// little groups of them on flat, open ground, always in the same places. Called once everything else is standing
+// a group where somebody would keep fuel, on the nearest flat, open ground to each of the map's places for it. Called
+// once everything else is standing
 const stockFuel = () => {
-  const [sx, sz] = MAP.start,
-    [fx, fz] = MAP.fort,
-    yards = [],
-    free = (x, z, r) =>
+  // far enough from the huts that one going up leaves them standing
+  const clear = s => (s.kind === 'h' && !MAP.city ? FUEL.reach : 13),
+    free = (x, z) =>
       sd(x, z) > 14 &&
       Math.hypot(H(x + 9, z) - H(x - 9, z), H(x, z + 9) - H(x, z - 9)) < 3.4 &&
-      !onSpan(x, z) &&
-      !solids.some(s => Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + r);
-  for (let i = 0; i < 900 && yards.length < MAP.fuel; i++) {
-    const a = i * 2.4,
-      r = 95 + i * 1.1,
-      x = sx + Math.cos(a) * r,
-      z = sz + Math.sin(a) * r;
-    if (
-      Math.hypot(x + 50, z - 100) > MAP.edge * 0.85 ||
-      Math.hypot(x - fx, z - fz) < 150 ||
-      yards.some(q => Math.hypot(q[0] - x, q[1] - z) < FUEL.apart) ||
-      !free(x, z, 13)
-    )
-      continue;
-    yards.push([x, z]);
-    for (let k = 0; k < 2 + (i % 2); k++) {
-      const X = x + Math.cos(a + k * 2.1) * 6.5,
-        Z = z + Math.sin(a + k * 2.1) * 6.5;
-      tanks.push({ x: X, z: Z, y: terrain(X, Z), r: 3.4, h: 8 });
+      !byBridge(x, z, 10) &&
+      !solids.some(s => Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + clear(s));
+  MAP.fuel.forEach(([cx, cz], n) => {
+    for (let i = 0; i < 900; i++) {
+      const a = i * 2.4,
+        r = Math.sqrt(i) * 6,
+        x = cx + Math.cos(a) * r,
+        z = cz + Math.sin(a) * r;
+      if (!free(x, z)) continue;
+      for (let k = 0; k < 3 - (n % 2); k++) {
+        const X = x + Math.cos(a + k * 2.1) * 6.5,
+          Z = z + Math.sin(a + k * 2.1) * 6.5;
+        tanks.push({ x: X, z: Z, y: terrain(X, Z), r: 3.4, h: 8 });
+      }
+      break;
     }
-  }
+  });
   const round = new T.CylinderGeometry(1, 1, 1, 16),
     put = (mat, y, r, h) =>
       inst(

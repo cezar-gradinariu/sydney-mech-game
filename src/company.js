@@ -7,6 +7,7 @@ import {
   FRAME,
   LAB,
   LEVEL,
+  PLACE,
   RIVAL,
   SQUAD,
   CM,
@@ -148,8 +149,11 @@ const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
         mending(m)) /
         5,
     ) * 5;
+// what can be ordered today, as many as you like. A rare gun is one of a kind, and has to be bought by itself
+const sells = p => !rare(p) && C.d.shop.items.includes(p);
 const count = l => l.reduce((o, p) => ((o[p] = (o[p] || 0) + 1), o), {});
-// what turning one fit into another costs, and what the store looks like after it. Parts come out of the store first
+// what turning one fit into another costs, and what the store looks like after it. Parts come out of the store first.
+// none: what would have to be bought, but isn't for sale
 const bill = (from, to) => {
   const a = count(parts(from)),
     b = count(parts(to)),
@@ -168,7 +172,7 @@ const bill = (from, to) => {
     }
     if (!store[p]) delete store[p];
   }
-  return { cost, store, buy };
+  return { cost, store, buy, none: [...new Set(buy.filter(p => !sells(p)))] };
 };
 // how many of a part the company has: spare, and on which mechs. What is on loan isn't ours
 const owned = p => {
@@ -222,7 +226,9 @@ const mend = m => {
 };
 // takes the fit made in the bay, if there is money for it. Says what went wrong, or nothing
 const refit = (m, fit) => {
-  const { cost, store } = bill(m, { ...m, fit });
+  const { cost, store, none } = bill(m, { ...m, fit });
+  if (none.length)
+    return `Nobody is selling this now: ${none.map(p => part(p).n).join(', ')}. The old fit is back.`;
   if (cost > C.d.money) return `That would cost $${cost}k, and there is $${C.d.money}k. The old fit is back.`;
   if (cost) pay(-cost, `Parts for the ${KIND[m.k].name}`);
   C.d.store = store;
@@ -272,6 +278,37 @@ const sellMech = m => {
   if (C.d.mine === m.id) C.d.mine = C.d.mechs[0].id;
   save();
 };
+// what the chandler has for the next few days
+const restock = () => {
+  const { days, guns, share, rare: odds } = COMPANY.shop,
+    some = (k, n, ok) =>
+      Object.keys(LISTS[k])
+        .filter(ok)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, n)
+        .map(x => `${k}:${x}`),
+    // a share that isn't a whole number is one more now and then
+    cut = (k, ok = x => LISTS[k][x].t) =>
+      some(k, Math.floor(Object.keys(LISTS[k]).filter(ok).length * share + Math.random()), ok);
+  C.d.shop = {
+    until: C.d.day + days,
+    items: [
+      ...some('w', guns, x => WP[x].t && !WP[x].of),
+      ...cut('e'),
+      ...cut('m'),
+      ...cut('c', x => x !== 'both' && CM[x].t),
+      ...some('w', Math.random() < odds ? 1 : 0, x => WP[x].of),
+    ],
+  };
+};
+const buyNew = p => {
+  if (!C.d.shop.items.includes(p) || price(p) > C.d.money) return false;
+  pay(-price(p), `Bought: ${part(p).n}`);
+  C.d.store[p] = (C.d.store[p] || 0) + 1;
+  if (rare(p)) C.d.shop.items = C.d.shop.items.filter(q => q !== p);
+  save();
+  return true;
+};
 // mechs for sale. Some have seen better days, and are cheaper for it
 const stock = () => {
   const l = [...MINE].sort(() => Math.random() - 0.5).slice(0, COMPANY.yard.n);
@@ -307,6 +344,7 @@ const pass = days => {
   pay(-costs() * days, `Wages and the bank, ${days} ${days === 1 ? 'day' : 'days'}`);
   heal();
   tinker();
+  if (C.d.day >= C.d.shop.until) restock();
   if (C.d.day >= C.d.fresh) {
     stock();
     smuggle();
@@ -340,6 +378,7 @@ const begin = (level = 'normal') => {
   C.d.pilots = STORY.crew.map(pilot);
   freshFaces();
   smuggle();
+  restock();
   Object.assign(C.d.pilots[0], { mech: C.d.mechs[1].id, in: true });
   stock();
   save();
@@ -367,22 +406,36 @@ const acquaintance = () => {
     ? [{ id: l[(C.d.day / RIVAL.often) % l.length], at: 3 }]
     : null;
 };
-// what is on the board today. It is kept, so looking away doesn't change it, and the next one has other jobs on it
+// what is on the board today. It is kept, so looking away doesn't change it. The first is an easy one, close by
 const board = () => {
   const B = C.d.board;
   if (B?.day === C.d.day) return B.jobs;
   const any = l => l[(Math.random() * l.length) | 0],
-    all = ['sydney', 'forest', 'outback', 'mountains'],
-    last = (B?.jobs ?? []).map(j => j.id),
-    can = STORY.jobs.filter(j => !j.here && act() >= (j.from ?? 1)).sort(() => Math.random() - 0.5),
-    // those that weren't there yesterday come first
-    l = [...can.filter(j => !last.includes(j.id)), ...can.filter(j => last.includes(j.id))];
+    all = Object.keys(PLACE),
+    // the day each was last on it
+    seen = (C.d.seen ??= {}),
+    turn = l =>
+      l
+        .filter(j => act() >= (j.from ?? 1))
+        .map(j => [j, (seen[j.id] ?? -9) + Math.random() * 2])
+        .sort((a, b) => a[1] - b[1])
+        .map(q => q[0]),
+    list = turn(STORY.jobs.filter(j => j.here)).slice(0, 1),
+    rest = turn(STORY.jobs.filter(j => !j.here));
+  for (let i = 0; i < COMPANY.board; i++) {
+    // after the easy one, no two of the same sort on one day
+    const j =
+      rest.find(j => !list.slice(1).some(q => (q.kind ?? 'waves') === (j.kind ?? 'waves'))) ?? rest[0];
+    list.push(j);
+    rest.splice(rest.indexOf(j), 1);
+  }
+  for (const j of list) seen[j.id] = C.d.day;
   C.d.board = {
     day: C.d.day,
-    jobs: [...STORY.jobs.filter(j => j.here), ...l.slice(0, COMPANY.board)].map(j => ({
+    jobs: list.map(j => ({
       id: j.id,
       place: any(j.in ?? (j.wild ? all.slice(1) : all)),
-      weather: any(['clear', 'clear', 'clear', 'rain', 'fog']),
+      weather: j.weather ?? any(['clear', 'clear', 'clear', 'rain', 'fog']),
       time: j.time ?? any(['day', 'day', 'day', 'night']),
     })),
   };
@@ -691,6 +744,7 @@ export {
   count,
   parts,
   buyMech,
+  buyNew,
   byId,
   chores,
   costs,
@@ -718,12 +772,14 @@ export {
   price,
   rare,
   refit,
+  restock,
   restore,
   rewind,
   salvage,
   save,
   sellMech,
   sellPart,
+  sells,
   stand,
   take,
   worth,

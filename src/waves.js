@@ -14,6 +14,7 @@ import { setSight, settle, turn } from './weather.js';
 import { stains } from './wear.js';
 import { fillIn } from './craters.js';
 import { clods } from './effects.js';
+import { clearShow } from './fireworks.js';
 import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
 import { clearMissions, lines, mission } from './missions.js';
@@ -222,6 +223,7 @@ const reset = () => {
   clearMissions();
   clearEvac();
   clearSilt();
+  clearShow();
   clearRivals();
   rebuild();
   mendHouses();
@@ -266,4 +268,10 @@ const waveStep = dt => {
   }
 };
 
-export { tape, approach, place, repair, reset, send, startWave, wakeUp, waveStep };
+const waveAims = () => {
+  const n = lines().length,
+    beaten = S.wave - (S.wave && foes().length ? 1 : 0);
+  return [[`Beat ${n} waves: ${Math.min(n, beaten)} of ${n}`, beaten >= n ? 'done' : 'now']];
+};
+
+export { waveAims, tape, approach, place, repair, reset, send, startWave, wakeUp, waveStep };

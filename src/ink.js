@@ -84,6 +84,19 @@ const TINT = {
     shallow: '#5fc0b4',
     leaves: ['#3f7048', '#5c8a4c', '#2f5a44'],
   },
+  front: {
+    zenith: '#6f8ea6',
+    horizon: '#ecc794',
+    ground: '#8d7454',
+    grass: '#8a8c50',
+    rock: '#83796c',
+    mud: '#5f4a35',
+    sand: '#bfa67c',
+    dirt: '#5a4330',
+    deep: '#4a5c50',
+    shallow: '#8a8a62',
+    leaves: ['#8a6f45', '#6f6a44', '#9a7b4c'],
+  },
 }[MAP.id];
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
@@ -144,6 +157,9 @@ const U = {
   uHaze: { value: C('#5c6169') },
   uArc: { value: new T.Vector4(0, 5, 0, 0) },
   // lamps out in the field: where each is, and how far its light reaches. See lamps.js
+  // the latest burst of the fireworks: where, how bright, and its colour. See fireworks.js
+  uShow: { value: new T.Vector4(0, 200, 0, 0) },
+  uShowC: { value: C('#ffd27a') },
   uPool: { value: [0, 1, 2].map(() => new T.Vector4(0, -999, 0, 0)) },
 };
 const NOISE = `
@@ -151,7 +167,7 @@ float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract(
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
-  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec3 uSun,uGull,cP,cI,cK,cG,cB,cM,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand;uniform vec4 uG;
+  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand;uniform vec4 uG;
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
 const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,vec3(.86,.87,.87),uMurk),min(f,.985));}`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
@@ -188,6 +204,8 @@ const ink = (o = {}) => {
       ...(o.puff ? { PUFF: 1 } : {}),
       ...(o.burn ? { BURN: 1 } : {}),
       ...(o.spark ? { SPARK: 1 } : {}),
+      // sparks in colours of their own
+      ...(o.hue ? { HUE: 1 } : {}),
       // burnt ground, ragged at the edge
       ...(o.scorch ? { SCORCH: 1 } : {}),
       // it gives light, so the dark doesn't swallow it
@@ -228,6 +246,9 @@ const ink = (o = {}) => {
  void main(){
  #ifdef BURN
  {
+  #ifdef HUE
+  gl_FragColor=vec4(uView>1.5?vec3(1.,.95,.72):mix(mix(vec3(1.,.98,.9),vC*1.3+.06,smoothstep(.04,.3,vA.x)),vC*.75,smoothstep(.75,1.,vA.x)),uNight);return;
+  #endif
   #ifdef SPARK
   // by day it leaves the mark for outlines alone, and by night it sets the one for light
   gl_FragColor=vec4(uView>1.5?vec3(1.,.95,.72):mix(vec3(1.,.93,.6),vec3(1.,.42,.08),smoothstep(.1,.9,vA.x)),uNight);return;
@@ -450,6 +471,9 @@ const sea = new T.Mesh(
  vec3 v=normalize(vW-cameraPosition);vec2 sd2=normalize(uSun.xz);float al=dot(normalize(v.xz),sd2);
  float gl=smoothstep(.975,1.,al)*smoothstep(.34,.62,ns(vec2(dot(p,sd2)*.045,dot(p,vec2(-sd2.y,sd2.x))*.012)+uT*.12));
  gl*=smoothstep(8.,60.,d)*mix(1.,uMoon.x,uNight);c=mix(c,mix(cK,vec3(.9,.93,1.),uNight),gl*.55);float ga=gl*uNight*(1.-uMurk);
+ // a burst of fireworks lies on the water in a broken path towards you
+ if(uShow.w>.02){vec2 fd=normalize(uShow.xz-cameraPosition.xz);float fa=smoothstep(.955,1.,dot(normalize(v.xz),fd))*smoothstep(.42,.66,ns(vec2(dot(p,fd)*.06,dot(p,vec2(-fd.y,fd.x))*.014)+uT*.2))*smoothstep(8.,60.,d)*uShow.w*uNight;
+  c=mix(c,uShowC,fa*.8);ga=max(ga,fa);}
  // the gull's own shadow
  vec2 g=(p-uGull.xz);float gr=length(g)+(ns(p*2.)-.5)*1.2;float sz=6.;c=mix(c,cI,(1.-smoothstep(sz*.5,sz,gr))*.55*exp(-uGull.y/70.));
  c=fade(c,d,20.);if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
@@ -490,6 +514,8 @@ const sky = new T.Mesh(
  float west=smoothstep(.55,-.6,v.x)*.75+.25;
  for(int i=0;i<3;i++){float f=float(i);float h=(.075-.022*f)*(.35+fb(vec2(cos(a),sin(a))*(4.+f*3.)+f*11.)*1.3)*west;float e=smoothstep(h,h-.004,v.y)*smoothstep(-.012,h,v.y);c=mix(c,mix(mix(cQ,cV,.35)*.75,cZ,.55-.16*f),e*(.45+.14*f));}
  c=mix(c,vec3(.86,.87,.87),smoothstep(0.,.75,uMurk)*(.72+.28*(1.-smoothstep(.0,.5,v.y))));if(uView>1.5)c=vec3(.13+.05*dot(c,vec3(.333)));
+ // the smoke round a burst, lit from inside
+ if(uShow.w>.01){float hz=1.-dot(v,normalize(uShow.xyz-cameraPosition));float hb=exp(-hz*55.)*(.55+.6*fb(vec2(a*9.,v.y*14.)))*uShow.w*uNight;c+=uShowC*hb*.42;lamp=max(lamp,step(.02,hb)*(.985+.009*smoothstep(.02,.9,hb)));}
  gl_FragColor=vec4(c,max(dsk,lamp*step(.5,uNight))*(1.-uMurk));}`,
   }),
 );
@@ -517,6 +543,8 @@ const post = new T.Mesh(
       uT: U.uT,
       uNight: U.uNight,
       uMoon: U.uMoon,
+      uShow: U.uShow,
+      uShowC: U.uShowC,
       uView: U.uView,
       uRain: U.uRain,
       uDark: U.uDark,
@@ -527,7 +555,7 @@ const post = new T.Mesh(
     },
     vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:
-      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold,uBlind;uniform vec2 uSmear,uMoon;uniform vec3 cI,cP;` +
+      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold,uBlind;uniform vec2 uSmear,uMoon;uniform vec4 uShow;uniform vec3 uShowC,cI,cP;` +
       NOISE +
       `
  float iz(vec2 p){float z=texture2D(tD,p).x;return mix(1./.6,1./9000.,z);}
@@ -569,6 +597,7 @@ const post = new T.Mesh(
    if(uNight>.01){ // the dark. Fire, tracers and the moon keep their light, and lamps help close by
     float glow=smoothstep(.986,.997,texture2D(tC,u+bl*.4).a);
     vec3 n=col*vec3(.27,.31,.41)*mix(.78,1.4,uMoon.x);n+=col*vec3(.3,.29,.25)*exp(-dist/60.)*smoothstep(.6,.05,length(q*vec2(asp*.62,1.)))*step(5.,dist);
+    n+=col*.3*mix(vec3(.8),uShowC,.6)*uShow.w;
     n=mix(n,vec3(.1,.115,.155)*mix(.8,1.5,uMoon.x),far*.93);n=mix(n,vec3(.5,.55,.62),rn*.55);n*=1.-vg*.5;
     col=mix(col,mix(n,col,glow*(1.-far*.4)),uNight);
    }

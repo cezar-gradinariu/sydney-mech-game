@@ -1,4 +1,5 @@
 // Keyboard, mouse, touch, pause and the buttons.
+import { foldAims } from './aims.js';
 import { $, clamp } from './core.js';
 import { S, aim, btn, game, keys, note } from './state.js';
 import { GAP, REPAIR } from './balance.js';
@@ -47,6 +48,7 @@ const showKeys = v => {
 };
 const setPause = v => {
   game.paused = v;
+  $('aims').classList.toggle('all', v);
   $('pause').textContent = v ? 'Resume' : 'Pause';
   // in a campaign the only quick way home costs you the mech
   $('evac').hidden = !v || !canEvac();
@@ -108,6 +110,7 @@ addEventListener('keydown', e => {
 // these two work on every screen
 addEventListener('keydown', e => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'KeyO') foldAims();
   if (e.code === 'KeyM') setMute(!game.muted);
   if (e.code === 'KeyH') showKeys($('keys').hidden);
 });
@@ -235,6 +238,7 @@ $('more').onclick = () => {
   S.next = GAP.more;
   play();
 };
+$('aims').onclick = foldAims;
 $('pause').onclick = () => {
   $('pause').blur();
   setPause(!game.paused);

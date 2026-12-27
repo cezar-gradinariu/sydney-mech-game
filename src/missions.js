@@ -8,25 +8,51 @@
 //   step      every frame while you fight. It sets S.fin when it is over, and S.won or S.failed
 //   waves     its own lines of enemies, if it doesn't use the usual ones
 //   words     two lines for the panel, given who is left. Without it, the panel counts waves
+//   aims      what to do, must and may, and how it's going: see aims.js
 //   goal      a point to be led to, or nothing
 //   map       draws on the map
 //   clear     takes away what it brought
 //   time      the only time of day for it
 //   open      more of them may come, so nobody calls the last one the last
 //   won, lost   [title at the end, what Harbour Control says], and `tale`, one more line for the end screen
-import { BOSS, CONVOY, FORT, GUARD, LAMPS, RETREAT, SEARCH, TRUCKS, WAVES } from './balance.js';
+import { BOSS, BREACH, CONVOY, FORT, GUARD, LAMPS, RETREAT, SEARCH, TRUCKS, WAVES } from './balance.js';
 import { MAP } from './maps.js';
 import { S, game } from './state.js';
 import { WANT } from './weather.js';
-import { waveStep } from './waves.js';
-import { clearFort, fortGoal, fortMap, fortStep, fortWords } from './fort.js';
-import { bossStep, bossWords, clearBoss } from './bosses.js';
-import { clearGuard, guardMap, guardStep, guardTale, guardWords } from './guard.js';
-import { clearSearch, searchGoal, searchStep, searchTale, searchWords } from './search.js';
-import { clearTrucks, trucksGoal, trucksMap, trucksStep, trucksTale, trucksWords } from './trucks.js';
-import { clearLamps, lampsGoal, lampsStep, lampsWords } from './lamps.js';
-import { clearRetreat, retreatGoal, retreatMap, retreatStep, retreatWords } from './retreat.js';
-import { clearConvoy, convoyGoal, convoyMap, convoyStep, convoyTale, convoyWords } from './convoy.js';
+import { waveAims, waveStep } from './waves.js';
+import { clearFort, fortGoal, fortMap, fortStep, fortWords, fortAims } from './fort.js';
+import { bossStep, bossAims, bossWords, clearBoss } from './bosses.js';
+import { clearGuard, guardMap, guardStep, guardTale, guardWords, guardAims } from './guard.js';
+import { clearSearch, searchGoal, searchStep, searchTale, searchWords, searchAims } from './search.js';
+import {
+  clearTrucks,
+  trucksGoal,
+  trucksMap,
+  trucksStep,
+  trucksTale,
+  trucksWords,
+  trucksAims,
+} from './trucks.js';
+import { clearLamps, lampsGoal, lampsStep, lampsWords, lampsAims } from './lamps.js';
+import {
+  breachGoal,
+  breachMap,
+  breachStep,
+  breachTale,
+  breachWords,
+  breachAims,
+  clearBreach,
+} from './breach.js';
+import { clearRetreat, retreatGoal, retreatMap, retreatStep, retreatWords, retreatAims } from './retreat.js';
+import {
+  clearConvoy,
+  convoyGoal,
+  convoyMap,
+  convoyStep,
+  convoyTale,
+  convoyWords,
+  convoyAims,
+} from './convoy.js';
 
 const PINT = "Cracking work, lad. First pint's on me.",
   ALL = `That's all of them. ${PINT}`;
@@ -49,11 +75,13 @@ const giant = (kind, n, brief) => ({
   foes: count => `a tougher giant, with about ${count(BOSS[kind].with.map(g => g[0]))} mechs beside it`,
   step: dt => bossStep(dt, kind),
   words: left => bossWords(left.length),
+  aims: () => bossAims(),
   clear: () => clearBoss(),
   won: () => [`${S.boss?.m.K.name} down`, ALL],
 });
 const GUARDED = {
   words: left => guardWords(left),
+  aims: () => guardAims(),
   map: (...a) => guardMap(...a),
   clear: () => clearGuard(),
   tale: () => guardTale(),
@@ -66,6 +94,7 @@ const MISSIONS = {
       : 'Five waves of hostile mechs are closing in. You’re what stands in the way.',
     foes: inWaves,
     step: dt => waveStep(dt),
+    aims: () => waveAims(),
     won: () => (MAP.city ? ['The harbour holds', `The harbour holds. ${PINT}`] : ['The line holds', ALL]),
   },
   bridge: {
@@ -88,6 +117,7 @@ const MISSIONS = {
     start: CONVOY.start,
     step: dt => convoyStep(dt),
     words: left => convoyWords(left),
+    aims: () => convoyAims(),
     goal: () => convoyGoal(),
     map: (...a) => convoyMap(...a),
     clear: () => clearConvoy(),
@@ -117,6 +147,7 @@ const MISSIONS = {
     foes: count => `about ${count((mission().groups ?? SEARCH.groups).flat())} mechs, in three groups`,
     step: dt => searchStep(dt),
     words: left => searchWords(left),
+    aims: () => searchAims(),
     goal: () => searchGoal(),
     clear: () => clearSearch(),
     tale: () => searchTale(),
@@ -131,6 +162,7 @@ const MISSIONS = {
     open: true,
     step: dt => trucksStep(dt),
     words: left => trucksWords(left),
+    aims: () => trucksAims(),
     goal: () => trucksGoal(),
     map: (...a) => trucksMap(...a),
     clear: () => clearTrucks(),
@@ -148,6 +180,7 @@ const MISSIONS = {
     open: true,
     step: dt => lampsStep(dt),
     words: left => lampsWords(left),
+    aims: () => lampsAims(),
     goal: () => lampsGoal(),
     clear: () => clearLamps(),
     won: () => ['Lights out', `Lights oot. ${PINT}`],
@@ -161,10 +194,28 @@ const MISSIONS = {
     open: true,
     step: dt => retreatStep(dt),
     words: left => retreatWords(left),
+    aims: () => retreatAims(),
     goal: () => retreatGoal(),
     map: (...a) => retreatMap(...a),
     clear: () => clearRetreat(),
     won: () => ['You got away', `Ramp's up. We're away! ${PINT}`],
+  },
+  breach: {
+    n: 'Through the wire',
+    place: 'front',
+    brief:
+      'Go through the enemy’s line, over the mines and under their guns. Destroy three targets before their reserves come, then get to the green flag. Pink on the ground is where the next shell lands. The guns are up on the ridge, and can be broken too.',
+    foes: count =>
+      `about ${mechs(count([...(mission().pickets ?? BREACH.pickets), ...(mission().guards ?? BREACH.guards)].flat()))} along the way, and more if you are slow`,
+    open: true,
+    step: dt => breachStep(dt),
+    words: left => breachWords(left),
+    aims: () => breachAims(),
+    goal: () => breachGoal(),
+    map: (...a) => breachMap(...a),
+    clear: () => clearBreach(),
+    tale: () => breachTale(),
+    won: () => ['You got through', `Ramp's up. We're away! ${PINT}`],
   },
   fort: {
     n: 'Take the fortress',
@@ -174,6 +225,7 @@ const MISSIONS = {
       `about ${count((mission().guard ?? FORT.guard).map(g => g[0]))} mechs guarding the fortress`,
     step: dt => fortStep(dt),
     words: left => S.fort && fortWords(left),
+    aims: () => fortAims(),
     goal: () => fortGoal(),
     map: (...a) => S.fort && fortMap(...a),
     clear: () => clearFort(),

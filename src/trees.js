@@ -96,7 +96,11 @@ const crown = (x, z, h, r, s, n, flat, col) => {
   plant(x, z, h, r, b, col, a);
 };
 // tall, with leaves held high
-const gum = (x, z, h, col) => crown(x, z, h, 0.28 + h * 0.035, h * 0.24 + 1, h > 12 ? 7 : 5, 0.7, col);
+// on broken ground there is hardly a leaf left
+const gum = (x, z, h, col) =>
+  MAP.id === 'front'
+    ? crown(x, z, h, 0.3 + h * 0.035, h * 0.2, 1 + ((h * 7) & 1), 0.6, col)
+    : crown(x, z, h, 0.28 + h * 0.035, h * 0.24 + 1, h > 12 ? 7 : 5, 0.7, col);
 // broad and low, for parks and streets
 const fig = (x, z, col, s) => crown(x, z, s * 1.25, 0.3 + s * 0.09, s * 0.82, 5, 0.85, col);
 // a trunk and four branches, one unit tall and wide, so they reach the leaves at any size

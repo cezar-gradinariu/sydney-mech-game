@@ -255,6 +255,14 @@ const BANK = {
   "They're ahead of ye! Go through them!": [615.367, 1.779],
   "Ye made it. Hold them off while we get the ramp up.": [617.366, 2.732],
   "Ramp's up. We're away! Cracking work, lad. First pint's on me.": [620.317, 3.909],
+  "Get through their line, lad. Three targets, and be quick aboot it.": [624.447, 3.245],
+  "Silence those guns, lad. They're up on the ridge.": [627.912, 2.675],
+  "Incoming! Keep moving!": [630.807, 1.501],
+  "That's a target gone.": [632.529, 1.062],
+  "That's a gun silenced.": [633.811, 1.078],
+  "That's the lot. Now get tae the green flag.": [635.109, 2.186],
+  "Mines! Watch yer feet.": [637.515, 1.393],
+  "Here come their reserves. Time's up, lad.": [639.127, 2.17],
 };
 
 export { BANK };

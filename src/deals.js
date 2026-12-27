@@ -67,7 +67,7 @@ const smuggle = () => {
     ...any(
       Object.keys(WP).filter(w => WP[w].of),
       'w:',
-      few,
+      Math.random() < few ? 1 : 0,
     ),
     ...any(
       Object.keys(WP).filter(w => WP[w].t > 5 && !WP[w].of),

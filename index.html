@@ -37,6 +37,7 @@
       </div>
       <div id="row2">
         <button id="kb" class="desk ln kbd" aria-expanded="false">Controls (H)</button
+        ><button class="ln compare">Compare mechs</button
         ><button id="mut2" class="ln mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
         ><button id="rad2" class="rad" aria-pressed="false"><i></i>Voices</button>
       </div>
@@ -162,6 +163,20 @@
       <symbol id="i-lamp" viewBox="0 0 48 56">
         <path d="M8 6h32v12H8zM21 18h6v20h-6zM12 38h24v12H12zM2 9h4v6H2zM42 9h4v6h-4z" />
       </symbol>
+      <symbol id="i-howitzer" viewBox="0 0 48 56">
+        <path d="M20 2h8v26h-8zM17 2h14v6H17zM8 24h32v10H8zM4 34h10v18H4zM34 34h10v18H34zM17 36h14v14H17z" />
+      </symbol>
+      <symbol id="i-mast" viewBox="0 0 48 56">
+        <path d="M22 4h4l8 44h-6l-4-26-4 26h-6zM8 8l8 4-8 4zM40 8l-8 4 8 4zM10 48h28v5H10z" />
+      </symbol>
+      <symbol id="i-dump" viewBox="0 0 48 56">
+        <path
+          d="M16 10h16v12H16zM6 24h16v12H6zM26 24h16v12H26zM4 38h12v12H4zM18 38h12v12H18zM32 38h12v12H32z"
+        />
+      </symbol>
+      <symbol id="i-post" viewBox="0 0 48 56">
+        <path d="M23 4h3v18h-3zM8 22h32l4 12H4zM6 36h36v14H6z" />
+      </symbol>
       <symbol id="i-turret" viewBox="0 0 48 56">
         <path d="M12 27h24v11H12zM17 19h14v7H17zM21 4h6v15h-6zM7 40h34v9H7z" />
       </symbol>
@@ -173,6 +188,7 @@
           <div id="bh">
             <h2>Mech bay</h2>
             <span
+              ><button class="ln compare">Compare</button
               ><button class="ln mute" aria-pressed="false">Mute</button
               ><button id="bback" class="ln">Back</button></span
             >
@@ -251,6 +267,20 @@
       <div id="ghost" aria-hidden="true" hidden></div>
       <div id="tip" role="tooltip" hidden></div>
     </section>
+    <dialog id="cmp" aria-labelledby="cmph">
+      <div id="cmpb">
+        <h2 id="cmph">Compare mechs</h2>
+        <button class="ln" id="cmpx">Close</button>
+      </div>
+      <div id="cmpp">
+        <label>This one<select id="cmpa"></select></label>
+        <button id="cmpswap" class="ln" aria-label="Swap the two">Swap</button>
+        <label>Beside this one<select id="cmpb2"></select></label>
+      </div>
+      <p id="cmps" role="status"></p>
+      <table id="cmpt"></table>
+      <p id="cmpn"></p>
+    </dialog>
     <dl id="keys" class="desk" hidden>
       <dt>W S</dt>
       <dd>Walk forward, back</dd>
@@ -282,6 +312,8 @@
       <dd>Call it off: get to the green flag. In the bay, explode the mech</dd>
       <dt>P or Esc</dt>
       <dd>Pause</dd>
+      <dt>O</dt>
+      <dd>Fold or unfold the objectives</dd>
       <dt>M</dt>
       <dd>Mute everything</dd>
       <dt>H</dt>
@@ -292,6 +324,7 @@
     <div id="end" hidden>
       <h2 id="et"></h2>
       <p id="res"></p>
+      <div id="did"></div>
       <table id="tally" hidden></table>
       <p id="cost"></p>
       <button class="go" id="tobase" hidden>Back to base</button
@@ -309,6 +342,7 @@
       <div id="hurt" class="hud"></div>
       <div id="info" class="hud">
         <span id="wv"></span><small id="lf"></small><small id="wx"></small>
+        <div id="aims"></div>
         <div id="mates"></div>
         <div id="orders" hidden>
           <button id="ordn"></button>
@@ -388,6 +422,27 @@
           Jets
           <div class="bar"><i id="fuel"></i></div>
         </div>
+      </div>
+      <div id="gait" class="hud">
+        <svg
+          viewBox="-60 -60 120 120"
+          role="img"
+          aria-label="Your legs from above. Up is where you are looking"
+        >
+          <circle r="55" fill="#f5f5f4" fill-opacity=".85" stroke="#181818" stroke-width="3" />
+          <path d="M0 0L-30-46A55 55 0 0 1 30-46Z" fill="#4c7657" fill-opacity=".3" />
+          <g id="feet">
+            <path d="M-22 0H22" stroke="#181818" stroke-width="7" stroke-linecap="round" />
+            <path
+              d="M-29-19Q-21-25-13-19L-14 17Q-21 21-28 17ZM13-19Q21-25 29-19L28 17Q21 21 14 17Z"
+              fill="#181818"
+            />
+            <path id="fwd" d="M0-52L12-32H-12Z" fill="#4c7657" stroke="#f5f5f4" stroke-width="2" />
+            <path id="rev" d="M0 52L12 32H-12Z" fill="#4c7657" stroke="#f5f5f4" stroke-width="2" />
+          </g>
+          <circle r="7" fill="#f5f5f4" stroke="#181818" stroke-width="3" />
+        </svg>
+        <p><b id="kmh"></b><small id="legw"></small></p>
       </div>
       <div id="right" class="hud"></div>
       <div id="sys" class="hud">

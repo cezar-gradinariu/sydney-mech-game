@@ -101,6 +101,14 @@ const retreatWords = alive =>
       ? `${alive.length} hostile${alive.length > 1 ? 's' : ''} after you`
       : 'Nobody close. Keep going',
   ];
+const retreatAims = () => {
+  if (!Q) return [];
+  const there = left() <= RETREAT.zone;
+  return [
+    ['Get to the green flag', there ? 'done' : 'now'],
+    [`Wait for the ramp${Q.hold > 0 ? `: ${Math.ceil(Q.hold)} s` : ''}`, there ? 'now' : 'next'],
+  ];
+};
 const retreatMap = (mc, X, Y, cx, cy) => {
   if (!Q) return;
   mc.strokeStyle = '#4c7657';
@@ -110,4 +118,4 @@ const retreatMap = (mc, X, Y, cx, cy) => {
   mc.stroke();
 };
 
-export { clearRetreat, retreatGoal, retreatMap, retreatStep, retreatWords };
+export { retreatAims, clearRetreat, retreatGoal, retreatMap, retreatStep, retreatWords };

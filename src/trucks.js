@@ -237,6 +237,19 @@ const trucksWords = left => {
     n ? `${n} hostile${n > 1 ? 's' : ''} about` : 'Nobody beside them',
   ];
 };
+const trucksAims = () => {
+  if (!fleet) return [];
+  const n = got(),
+    all = fleet.length,
+    away = fleet.filter(m => m.away).length;
+  return [
+    [
+      `Stop ${need} trucks: ${Math.min(n, need)} of ${need}`,
+      n >= need ? 'done' : away > all - need ? 'lost' : 'now',
+    ],
+    [`Stop all ${all}: ${n} of ${all}`, away ? 'lost' : n === all ? 'done' : 'now', 'also'],
+  ];
+};
 const trucksGoal = () => {
   const m = fleet && rolling().sort((a, b) => a.p.distanceTo(game.pos) - b.p.distanceTo(game.pos))[0];
   return m && m.p.distanceTo(game.pos) > 150 ? [m.p.x, m.p.z] : null;
@@ -256,4 +269,4 @@ const trucksMap = (mc, X, Y) => {
 };
 const trucksTale = () => (fleet ? `${got()} of ${fleet.length} trucks stopped.` : '');
 
-export { clearTrucks, trucksGoal, trucksMap, trucksStep, trucksTale, trucksWords };
+export { trucksAims, clearTrucks, trucksGoal, trucksMap, trucksStep, trucksTale, trucksWords };

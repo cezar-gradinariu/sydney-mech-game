@@ -7,6 +7,7 @@ import { C, TINT, ink, scene } from './ink.js';
 import { beams, block, boxG, mesh, solid } from './geometry.js';
 import './landmarks.js';
 import { byBridge, stockFuel } from './works.js';
+import { digIn } from './trenches.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
 // boulders match the ground they came from: rusty sandstone, mossy river stone, or bare granite
@@ -14,6 +15,7 @@ const ROCK = {
   outback: ['#bd6433', '#c5773f', '#a95628'],
   forest: ['#7f7a5f', '#6c7558', '#8d7c60'],
   mountains: ['#8b8b8b', '#77797a', '#9b968e'],
+  front: ['#7c7264', '#8b8172', '#69614f'],
 }[MAP.id]?.map(C);
 let sails = null;
 if (!MAP.city) {
@@ -131,7 +133,8 @@ if (!MAP.city) {
     block(mWhite, hx, y + 35, hz, 9, 5, 9, 0, false);
     mesh(new T.ConeGeometry(9, 4, 4).rotateY(Math.PI / 4), mDark, [hx, y + 42, hz]);
     solid(hx, hz, 12, 12, 0, y - 2, y + 40);
-  } else {
+  } else if (MAP.id === 'front') digIn();
+  else {
     // a chairlift climbing out of the village
     const l = [],
       top = [];

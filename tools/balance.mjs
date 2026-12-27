@@ -4,7 +4,7 @@
 //   --games 12          games for each line
 //   --mechs quokka,saltie     which of your mechs, all of them if left out
 //   --squad 0,2,4       squad sizes, just you if left out
-//   --place outback     sydney, forest, outback or mountains
+//   --place outback     sydney, forest, outback, mountains or front
 //   --mission waves     or any other name from src/missions.js
 //                       or a mission of the campaign, as c:raid, which goes to its own place
 //                       or an odd job in one of the three acts, as c:pests.2, at --place
@@ -177,6 +177,26 @@ const player = () => {
           Math.atan2(-(goal[0] - m.p.x), -(goal[1] - m.p.z)) + (stuck > 0 ? 1.2 * side : 0) - m.yaw,
         );
         Object.assign(K, { KeyA: go > 0.15, KeyD: go < -0.15, KeyW: Math.abs(go) < 1.4, Space: stuck > 60 });
+      }
+      // out from under a shell that is coming down, and round a mine
+      const shell = g.shells.find(q => q.t < 4 && Math.hypot(q.x - m.p.x, q.z - m.p.z) < 36),
+        ahead = [Math.sin(m.yaw), Math.cos(m.yaw)],
+        mine = g.mines.find(q => {
+          const dx = m.p.x - q.x,
+            dz = m.p.z - q.z,
+            on = dx * ahead[0] + dz * ahead[1];
+          return q.live && on > 0 && on < 32 && Math.abs(dx * ahead[1] - dz * ahead[0]) < 8;
+        });
+      if (shell) {
+        // whichever way is shorter from here: on, or back
+        const away = wrap(Math.atan2(-(m.p.x - shell.x), -(m.p.z - shell.z)) - m.yaw);
+        Object.assign(K, { KeyA: away > 0.15, KeyD: away < -0.15, KeyW: Math.abs(away) < 1.7, Space: 0 });
+      }
+      if (mine) {
+        const right = (m.p.x - mine.x) * ahead[1] - (m.p.z - mine.z) * ahead[0] < 0;
+        Object.assign(K, { KeyA: right, KeyD: !right });
+        // too late to go round
+        if (Math.hypot(mine.x - m.p.x, mine.z - m.p.z) < 14) K.Space = 1;
       }
       if (i % 30 === 0) g.dropFlares?.(m);
       g.step(dt);

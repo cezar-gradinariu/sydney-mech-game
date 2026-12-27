@@ -151,6 +151,16 @@ const snd = {
     blast(260, 35, 1.1, 0.8 * v);
     tone('sine', 58, 20, 0.8, 0.6 * v);
   },
+  // a shell on its way down, then the ground itself
+  shell: p => {
+    const v = vol(p);
+    tone('sine', 1500, 380, 1.7, 0.16 * v);
+    blast(2400, 500, 1.7, 0.14 * v, 3, 'bandpass');
+  },
+  quake: v => {
+    tone('sine', 46, 19, 1.7, 0.75 * v);
+    blast(150, 34, 2.2, 0.9 * v);
+  },
   skull: () => {
     tone('triangle', 1320, 1300, 0.12, 0.2);
     tone('triangle', 880, 860, 0.3, 0.2, 0.09);

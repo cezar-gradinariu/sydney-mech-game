@@ -1,9 +1,11 @@
 // One step of the game: move, aim, fire, camera, waves.
+import { lastAims } from './aims.js';
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note, ours } from './state.js';
-import { AIM, AMBIENCE, LOCK, USUAL, WP } from './balance.js';
+import { AIM, AMBIENCE, LOCK, SHELL, USUAL, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
+import { showStep } from './fireworks.js';
 import { lifeStep } from './life.js';
 import { cast, terrain } from './collision.js';
 import { craterStep } from './craters.js';
@@ -85,6 +87,7 @@ function step(dt) {
   game.time += dt;
   zoomStep(dt);
   weatherStep(dt);
+  showStep(dt);
   if (S.mode === 'bay') {
     U.uT.value = game.time;
     bayStep(dt);
@@ -196,7 +199,8 @@ function step(dt) {
     camP.copy(cam.position);
     game.cameraReady = false;
   }
-  game.shake *= Math.exp(-dt * 5);
+  game.quake *= Math.exp(-dt * SHELL.quake.last);
+  game.shake = Math.max(game.shake * Math.exp(-dt * 5), game.quake);
   if (game.shake > 0.01 && !mdev) {
     cam.position.x += R1() * game.shake * 0.5;
     cam.position.y += R1() * game.shake * 0.6;
@@ -348,6 +352,7 @@ const finish = w => {
     // with a squad, the table says it
     (heads && !mates.length ? ` ${heads} by headshot.` : '');
   squadTally();
+  lastAims();
   $('cost').textContent =
     `${MAP.city ? 'The city' : 'The locals'} lost ${some(felled, 'tower', 'towers')} and ${some(crushed, 'house', 'houses')}. ` +
     (kills > bw

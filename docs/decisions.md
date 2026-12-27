@@ -155,3 +155,25 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: an empty mech sells for less.** Selling used to pay by weight, whatever was inside, so pieces bolted together would have been worth more than their price.
 
 **2026-12-27: the moon in the campaign follows the days.** 29 and a half of them from full to full, growing from the left as it does in Sydney. A thin moon gives no light. Putting out the lamps always happens on a night without one, or the darkness would hide nobody.
+
+**2026-12-27: seven skills instead of four.** Four was meant to be the most a page could hold, but jams gave pilots something new to be good at, and experience gave them points to spend. Each still does one thing. The three new ones start at nothing for pilots in a saved campaign, and three recruits swapped what they knew for one of them, so nobody costs more to sign than before.
+
+**2026-12-27: the dial turns your legs, not your view.** Up is always where you look, as on the windscreen in front of you, so the arrow points the way the next step goes. The small chevron round the sight says the same, but nobody found it.
+
+**2026-12-27: fuel is where somebody would keep it.** Groups of tanks used to be spread evenly around where you start, up to twelve of them, so that there was always one to shoot. Alone in the middle of a forest they looked silly. Now there are two groups in each wild place, by the village and by a bridge where there is one, and five at Sydney's wharves. They stand clear of the huts, so shooting one doesn't flatten the village.
+
+**2026-12-27: you can't buy everything any more.** The bay used to order any part at any time, so salvage was only money and every mech could be the best one. Now the port has three kinds of gun and a fifth of the rest, for four days at a time, and as many of each as you can pay for. What you already own can always be fitted, and armour and actuators are never short. A fit with something nobody sells can still be tried in the bay, but not taken. Sunny used to have a rare gun every time; one in fifty is what makes it rare.
+
+**2026-12-27: mines only feel the player's feet.** Enemies and squadmates find their way by simple rules, and would have blown up most of the field before anybody saw it. A blast still hurts whoever is near.
+
+**2026-12-27: time running out brings reserves, not defeat.** Through the wire is meant to be done fast, but losing at a stroke to a clock is no fun. When it runs out, more enemies come, and go on coming.
+
+**2026-12-27: the great guns can't hit anybody near them.** Getting to one is the hard part, so arriving is a relief: no more shells from that one, and it falls about as easily as a 40 t mech.
+
+**2026-12-27: shells come slower than first planned.** With one every ten seconds from each gun, a Saltie couldn't walk out of the rings and was dead within a minute or two. Now it is about fifteen, with four seconds of warning. The middle of the blast is as bad as it was. The autopilot in `tools/balance.mjs` learnt to leave the rings and go round mines, as anybody would.
+
+**2026-12-27: the easy odd job takes turns too.** The watchman's job was on the board every day, so that nobody could get stuck. Now four easy ones share that place.
+
+**2026-12-27: optional objectives pay nothing by themselves.** They are things that already mattered: no alarm means fewer guards, silent guns mean no more shells, and a mate who comes home needs no new mech. A price on each would have changed the campaign's money.
+
+**2026-12-27: the fireworks have no pink and no green.** Those colours say who is an enemy and who is a friend, and at night that is often all you see. For people who have asked their computer for less motion, the bursts don't light up the harbour, so nothing flashes.

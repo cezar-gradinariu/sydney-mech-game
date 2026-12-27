@@ -3,6 +3,7 @@ import { R1, V, clamp, lerp, sm } from './core.js';
 import { S, game, note, ours } from './state.js';
 import { CREW, BLAST, HEAT, HOMING, JAM, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
+import { setOff } from './mines.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
 import { cast, terrain } from './collision.js';
@@ -58,12 +59,14 @@ const heatUp = (m, h) => {
     }
   }
 };
+// what one of the company's pilots gets out of a skill, as a share. Everybody else has none
+const drill = (m, s) => Math.min(1, (m.skills?.[s] ?? 0) * CREW.skills[s].k);
 // pushed too hard, a gun with moving parts sticks for a while. `held`: seconds this shot took to load
 const jam = (m, sl, D, held) => {
   if (D.ty === 'laser' || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
   const hot = clamp((m.heat - JAM.heat) / (HEAT.max - JAM.heat), 0, 1),
     hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
-    risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1);
+    risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns'));
   if (!(Math.random() < risk)) return;
   (m.jam ??= {})[sl] = JAM.clear;
   if (m !== game.me) return;
@@ -76,18 +79,16 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     // rare guns look and sound like the ones they are made from
     like = D.of ?? w,
     o = muzzle(m, w, V(0, 0, 0), sl);
-  m.cd[sl || w] = D.cd * (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) * (m === game.me ? 1 : PILOT.reload[w]);
+  m.cd[sl || w] =
+    D.cd *
+    (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) *
+    (m === game.me ? 1 : PILOT.reload[w]) *
+    (1 - drill(m, 'load'));
   k *= m.proto?.dmg ?? 1;
   jam(m, sl, D, m.cd[sl || w]);
   if (ours(m)) heard(m);
   startle(m.p);
-  heatUp(
-    m,
-    D.heat *
-      (m === game.me ? 1 : PILOT.heat) *
-      (1 - (m.skills?.cool ?? 0) * CREW.skills.cool.k) *
-      (m.proto?.heat ?? 1),
-  );
+  heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat) * (1 - drill(m, 'cool')) * (m.proto?.heat ?? 1));
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
   d.y += R1() * spread * 0.6;
@@ -250,6 +251,7 @@ const shotStep = dt => {
       rm = true;
     } else if (h.hit) {
       h.hit.water ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.2) : quiet || chip(s.p);
+      if (h.hit.land) setOff(s.p, 2.6, s.m);
       if (h.hit.land && !s.fl && !s.mg && !s.rail) dig(s.p.x, s.p.z, BLAST.crater * 0.4);
       if (s.rail) {
         boom(s.p, 1.8);
@@ -303,6 +305,7 @@ const shotStep = dt => {
       }
       boom(s.p, 1);
       snd.pop(s.p);
+      setOff(s.p, 5, s.m);
       blastTrees(s.p, s.dmg * 1.5, 'missile');
       waterBlast(s.p, s.dmg * WATER.missile, s.m);
       msl.splice(i, 1);
