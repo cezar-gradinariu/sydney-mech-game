@@ -102,12 +102,28 @@ const TINT = {
     shallow: '#8a8a62',
     leaves: ['#8a6f45', '#6f6a44', '#9a7b4c'],
   },
+  reef: {
+    zenith: '#3a90cc',
+    horizon: '#f4e4cc',
+    ground: '#9c8a5c',
+    grass: '#5a9a48',
+    rock: '#7d7a72',
+    mud: '#6e5a40',
+    sand: '#f0dfb8',
+    dirt: '#8a5a38',
+    road: '#c9b080',
+    deep: '#176a94',
+    shallow: '#5fd0c0',
+    leaves: ['#4a8f3e', '#6ea648', '#2f7a4c'],
+  },
 }[MAP.id];
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
 const lt = new Uint8Array(G.n * G.n * 4);
 for (let i = 0; i < G.n * G.n; i++) {
-  lt[i * 4] = clamp((G.sd[i] / 400) * 255 + 127.5, 0, 255);
+  // the sea takes its colour from how far out it is, or how shallow
+  const out = MAP.beach && G.sd[i] < 0 ? Math.max(G.sd[i], -4 - (-G.hi[i]) ** 1.9 * 3.4) : G.sd[i];
+  lt[i * 4] = clamp((out / 400) * 255 + 127.5, 0, 255);
   lt[i * 4 + 1] = G.gr[i] * 255;
   lt[i * 4 + 2] = G.mud[i] * 255;
   lt[i * 4 + 3] = 255;
@@ -356,7 +372,7 @@ const ink = (o = {}) => {
   c=mix(vC,cD,smoothstep(.48,.72,fb(vW.xz*.013+vW.y*.02))*.42);
   c=mix(c,mix(cV,cV*vec3(1.22,1.06,.72),smoothstep(.4,.7,fb(vW.xz*.03+8.))),g*.86);dn=mix(uLo,uLo+.13,g)+(n-.5)*.36;
   c=mix(c,cQ,max(st*.9,smoothstep(.62,.74,ns(vW.xz*.21))*.25));
-  c=mix(c,cD,(1.-smoothstep(2.,14.,(L.r-.5)*400.+(n-.5)*10.))*.7);
+  c=mix(c,cD,(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
   c=mix(c,cM,mu);dn+=mu*.32;
   // contour lines on the slopes, and layers of rock where it is steep
   dn+=stroke(vW.y/11.+(n-.5)*.4,.05)*.16*smoothstep(.004,.03,1.-N.y);

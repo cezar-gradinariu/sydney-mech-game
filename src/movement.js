@@ -1,12 +1,13 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp } from './core.js';
 import { game, mechs, note } from './state.js';
-import { HEAT, JET, MOD, SILT, USUAL, WALK } from './balance.js';
+import { HEAT, JET, MOD, ROAD, SILT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
 import { heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
 import { mud, terrain } from './geography.js';
 import { ground, near } from './collision.js';
+import { toRoad } from './roads.js';
 import { emit, fire, smoke, splash } from './effects.js';
 import { cooling, weather } from './weather.js';
 import { kill } from './demolition.js';
@@ -22,11 +23,17 @@ const move = (m, th, turn, jump, dt) => {
     act = m.act || AS_BUILT,
     sc = K.sc,
     lame = (m.hp.LL <= 0 ? 1 : 0) + (m.hp.RL <= 0 ? 1 : 0),
-    wet = m.p.y < -2,
-    boggy =
-      m.air || wet || (m.g ?? 0) > terrain(m.p.x, m.p.z) + 1
-        ? 0
-        : clamp(MAP.city ? 0 : mud(m.p.x, m.p.z) * (1 + weather.rain * 0.5) + weather.rain * WALK.rain, 0, 1);
+    wet = m.p.y < -2;
+  let boggy =
+    m.air || wet || (m.g ?? 0) > terrain(m.p.x, m.p.z) + 1
+      ? 0
+      : clamp(MAP.city ? 0 : mud(m.p.x, m.p.z) * (1 + weather.rain * 0.5) + weather.rain * WALK.rain, 0, 1);
+  m.road = !m.air && !wet && toRoad(m.p.x, m.p.z) < ROAD.wide[MAP.id];
+  if (m.road) boggy *= WALK.firm;
+  if (m === game.me && m.road && !game.onRoad && Math.abs(m.v) > 3) {
+    game.onRoad = true;
+    note('On a road. You walk faster here');
+  }
   if (m === game.me && boggy > 0.6 && !(m.mud > 0.6) && Math.abs(m.v) > 3) note('Deep mud');
   m.mud = boggy;
   // metres gained for each one walked. Only going up costs anything
@@ -46,6 +53,7 @@ const move = (m, th, turn, jump, dt) => {
     act.spd *
     (wet ? WALK.wade : 1) *
     lerp(1, WALK.mud, boggy) *
+    (m.road ? WALK.road : 1) *
     clamp(1 - Math.max(0, rise - 0.12) * WALK.climb, WALK.steep, 1) *
     (m.heat > WALK.hotAt ? WALK.hot : 1);
   const top = Math.min(full * left, most);

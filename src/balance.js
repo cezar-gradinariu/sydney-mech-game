@@ -608,7 +608,7 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 // start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
 // heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
 // fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
-// tanks on the nearest flat ground to each x, z. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
+// tanks on the nearest flat ground to each x, z. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
     n: 'Sydney Harbour',
@@ -709,6 +709,28 @@ const PLACE = {
     rocks: 60,
     huts: [-450, 800, 8],
     fort: [300, -120],
+  },
+  reef: {
+    n: 'Coral coast',
+    d: 'A warm lagoon, sandbars, and jungle behind the beach. The air hardly cools you. The water does.',
+    start: [120, 330],
+    edge: 1350,
+    // behind the village, and by the bridge
+    fuel: [
+      [470, 190],
+      [-505, 820],
+    ],
+    bridges: [[-450, 760]],
+    cool: 0.7,
+    grav: 1,
+    trees: 3000,
+    scrub: 900,
+    rocks: 70,
+    // metres of sand along the shore
+    beach: 42,
+    light: [790, -190],
+    huts: [400, 130, 8],
+    fort: [-140, -620],
   },
 };
 // broken ground. lines: trenches across it, as z, and which side they face. belts: mines, from one z to another, as
@@ -981,6 +1003,34 @@ const LAMPS = {
   guards: [['dingo', 'magpie'], ['goanna'], ['dingo']],
   more: [['dingo'], ['goanna'], ['magpie']],
   away: 330,
+};
+// steal the plans. masts stand `wide` metres from the middle of the camp, and `need` copies are enough. reach: metres to
+// be within, for `copy` seconds. guards wait `off` metres from a mast, and rounds go from mast to mast: `there` is near
+// enough to one, and they `wait` that many seconds. dark: how far they see, as a share, until the alarm. nerve: seconds
+// of being seen before they raise it. wipe: seconds between masts wiped after that, with `more` of them each time. The
+// flag is `out` metres off, `aside` radians round from where you began, and at least `away` from you, with a ring of
+// `zone` and a ramp in `hold`
+const PLANS = {
+  masts: 3,
+  need: 2,
+  hp: 90,
+  wide: 260,
+  reach: 32,
+  copy: 12,
+  off: 95,
+  there: 55,
+  wait: 7,
+  dark: 0.42,
+  nerve: 4,
+  wipe: 50,
+  guards: [['dingo'], ['goanna'], ['magpie']],
+  rounds: [['magpie'], ['dingo']],
+  more: [['dingo', 'magpie'], ['goanna', 'dingo'], ['echidna']],
+  out: 620,
+  aside: 1.7,
+  away: 350,
+  zone: 24,
+  hold: 10,
 };
 // get out alive. far: metres to go. zone: how close to the flag, and `hold` the seconds until the ramp is up. first:
 // seconds until they come, and `every` so many more after that, up to `most` at once. near: metres behind you.
@@ -1467,6 +1517,10 @@ const SQUAD = {
     },
   ],
 };
+// the one sent ahead. ahead: metres in front of you, towards what the mission wants or where you were looking. keep:
+// how far it stays from anybody it has found. fight: how near they must be before it shoots. sore: seconds it fights
+// back after a hit. rest: how far from you the others go meanwhile. eyes: how much further it sees while it does nothing else
+const SCOUT = { ahead: 280, keep: 200, fight: 60, sore: 5, rest: 90, eyes: 1.25 };
 // what you can tell the squad, in the order of the keys. leash: metres from you they will fight. wide: how much
 // further apart they stand. near: they keep to their place and only shoot from it. target: needs somebody in your sights
 const ORDER = {
@@ -1510,6 +1564,15 @@ const ORDER = {
     d: 'Go wide on both sides, and pick a different enemy each',
     leash: 380,
     wide: 2.6,
+  },
+  scout: {
+    n: 'Scout ahead',
+    say: 'scout ahead',
+    d: 'The best scout goes in front, holds fire, and shows you what is there. The rest stay with you',
+    leash: 1e4,
+    wide: 1,
+    near: true,
+    scout: true,
   },
 };
 // the calls for waves that have grown, which name nobody. These are recorded too
@@ -1784,7 +1847,7 @@ const EWAR = {
     shot: 420,
     miss: 0.25,
   },
-  mate: { cool: 45, blind: 6, wild: 0.9 },
+  mate: { cool: 45, blind: 3, eager: 1, wild: 0.9 },
 };
 // ready-made layouts. arm, sh: weapons for arms and torsos, best first. eng: engine sizes above the usual. mod: extras,
 // most wanted first. first: shoulders get first call on the weight. cool: share of the weapons' heat the sinks should carry off
@@ -1858,6 +1921,9 @@ const WALK = {
   back: 0.6,
   wade: 0.72,
   mud: 0.6,
+  // on a road: the share of your speed, and how much of any mud you still feel
+  road: 1.15,
+  firm: 0.25,
   // how muddy open ground gets in the rain
   rain: 0.22,
   // with one leg gone, and with both: the share of your speed left, and the most that can be in metres a second, so
@@ -2032,14 +2098,18 @@ const SIGHT = {
 // each one along that they can climb. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
-  out: { forest: 5, outback: 5, mountains: 5 },
-  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4 },
+  out: { forest: 5, outback: 5, mountains: 5, reef: 8 },
+  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4, reef: 4.4 },
   steep: 0.3,
   step: 12,
   lane: 2.2,
   span: 1.2,
   dots: 2048,
   reach: 16,
+  // chance that a wave comes marching down a road, how many metres apart, and how near you that road must pass
+  march: 0.5,
+  apart: 22,
+  past: 170,
 };
 /* ---------- bystanders ---------- */
 // how many of each, by place; speeds in metres a second once they flee; and seconds until they are gone
@@ -2047,10 +2117,10 @@ const LIFE = {
   flocks: 5,
   flock: 7,
   birdsGone: 16,
-  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0 },
+  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8 },
   carFlee: 30,
-  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0 },
-  roos: { forest: 4, outback: 7, mountains: 3, front: 0 },
+  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0, reef: 26 },
+  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0 },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -2188,6 +2258,7 @@ const AMBIENCE = {
     outback: [330, 1.6, 1.8, 11],
     mountains: [300, 2.6, 2.4, 9],
     front: [240, 1.8, 1.6, 12],
+    reef: [280, 0.6, 1.4, 15],
   },
 };
 
@@ -2202,6 +2273,7 @@ export {
   SILT,
   STIM,
   LAMPS,
+  PLANS,
   LESSON,
   LEVEL,
   RETREAT,
@@ -2250,6 +2322,7 @@ export {
   MOD,
   NIGHT,
   ORDER,
+  SCOUT,
   PILOT,
   PLACE,
   PLATE,

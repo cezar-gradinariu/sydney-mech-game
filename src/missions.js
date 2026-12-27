@@ -12,10 +12,23 @@
 //   goal      a point to be led to, or nothing
 //   map       draws on the map
 //   clear     takes away what it brought
+//   quiet     true while your squad should stay close and hold its fire
 //   time      the only time of day for it
 //   open      more of them may come, so nobody calls the last one the last
 //   won, lost   [title at the end, what Harbour Control says], and `tale`, one more line for the end screen
-import { BOSS, BREACH, CONVOY, FORT, GUARD, LAMPS, RETREAT, SEARCH, TRUCKS, WAVES } from './balance.js';
+import {
+  BOSS,
+  BREACH,
+  CONVOY,
+  FORT,
+  GUARD,
+  LAMPS,
+  PLANS,
+  RETREAT,
+  SEARCH,
+  TRUCKS,
+  WAVES,
+} from './balance.js';
 import { MAP } from './maps.js';
 import { S, game } from './state.js';
 import { WANT } from './weather.js';
@@ -42,6 +55,16 @@ import {
   trucksAims,
 } from './trucks.js';
 import { clearLamps, lampsGoal, lampsStep, lampsWords, lampsAims } from './lamps.js';
+import {
+  clearPlans,
+  plansAims,
+  plansGoal,
+  plansMap,
+  plansStep,
+  plansTale,
+  plansWords,
+  quiet,
+} from './plans.js';
 import {
   breachGoal,
   breachMap,
@@ -193,6 +216,27 @@ const MISSIONS = {
     goal: () => lampsGoal(),
     clear: () => clearLamps(),
     won: () => ['Lights out', `Lights oot. ${PINT}`],
+  },
+  plans: {
+    n: 'Steal the plans',
+    wild: true,
+    time: 'dark',
+    brief:
+      'Three radio masts, and somebody’s plans on every one. Stand beside a mast for a few seconds to copy what is on it, and don’t shoot: that is how they find you. If they see you, they wipe the masts one by one. Two copies are enough. Then get to the green flag. Night vision is N.',
+    foes: count =>
+      `about ${mechs(count([...(mission().guards ?? PLANS.guards), ...(mission().rounds ?? PLANS.rounds)].flat()))} on guard, and more if they see you`,
+    open: true,
+    step: dt => plansStep(dt),
+    // the squad stays close and holds its fire
+    quiet: () => quiet(),
+    words: left => plansWords(left),
+    aims: () => plansAims(),
+    goal: () => plansGoal(),
+    map: (...a) => plansMap(...a),
+    clear: () => clearPlans(),
+    tale: () => plansTale(),
+    won: () => ['You have the plans', `We have the plans. ${PINT}`],
+    lost: () => ['The plans are gone', "They've wiped the lot. Come home, lad."],
   },
   retreat: {
     n: 'Get out alive',

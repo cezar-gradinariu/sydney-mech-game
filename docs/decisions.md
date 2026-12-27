@@ -186,14 +186,22 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-27: pilots get to know every kind of mech, not only the Bandicoot.** Three steps, after 3, 8 and 15 fights in the same kind, and so do you. Each is small, so that a new mech is never a mistake. Walking away from a fight teaches nothing.
 
-**2026-12-27: a squadmate in a Bandicoot decides for itself when to jam.** It hides until somebody nearby is looking, and then jams. An order for it would have been a sixth key for one mech.
+**2026-12-27: a squadmate in a Bandicoot decides for itself when to jam.** It hides until somebody nearby is looking, and then jams. An order for it would have been one more key for one mech.
 
 **2026-12-27: ten skills, and two of the three for electronic warfare work in any mech.** Electronics is worth nothing without a jammer or a drone, so points in it were wasted on most pilots. Stealth and Decoys count whatever they drive. Tilly and Wes swapped what they knew for a point of one, so nobody costs more to sign.
 
 **2026-12-27: roads are found, not drawn by hand.** They leave the huts for the edge of the map by the easiest way round water, rocks and steep ground, over the bridges, and join each other where they can. So they still fit when a place changes. In Sydney only the stretches of street with room for a car are paved, because the towers never lined up with the grid.
 
-**2026-12-27: roads are only paint.** Mechs walk no faster on them, and craters don't break them. The enemy's trucks wear a track of their own, because their way has to pass near you, and it goes when they do.
+**2026-12-27: craters don't break roads.** The enemy's trucks wear a track of their own, because their way has to pass near you, and it goes when they do.
 
 **2026-12-27: where to go is drawn over the hills, not only in the world.** A flag alone was lost among trees and slopes, and the arrow went away as soon as you looked the right way. Up on the arrow is now always ahead and down is always behind.
 
 **2026-12-27: GitHub runs the tests on three machines, a third on each.** On one slow machine they no longer fitted into 20 minutes. The check `test`, which `main` asks for, only passes when all three parts did.
+
+**2026-12-27: roads are worth something after all.** They began as paint. Now they are 15% faster for everybody and half of the waves that could use one do. They come in a line, and a note says so, because an ambush needs to know where to wait. They leave the road when they see somebody.
+
+**2026-12-27: the scout is chosen for you.** The best of the squad for it goes: a Bandicoot first, then whoever sees furthest, hides best and is quickest. Choosing one by name would have needed a second menu in the middle of a fight. The others stay within 90 metres, or they would run after everything the scout finds.
+
+**2026-12-27: on a quiet mission the squad holds its fire by itself.** While nobody has seen you in Steal the plans, squadmates stay close and shoot only if they are hit. Point at somebody and give the order to attack, and they do. They never shoot at the masts on their own, because a broken mast is a lost copy.
+
+**2026-12-27: the lagoon is shallow on purpose.** On the Coral coast you can walk from island to island, over sandbars and through water to the knees, with a few deep holes. The air cools badly there and the water well, so where to stand is the question the place asks.

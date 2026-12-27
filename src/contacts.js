@@ -8,6 +8,7 @@ import { mySight } from './weather.js';
 import { kit, leafy, trackTime } from './kit.js';
 import { veil } from './trees.js';
 import { overhead } from './ewar.js';
+import { scoutSees } from './orders.js';
 
 const d = V(0, 0, 0);
 // nothing solid between two mechs, and few enough leaves
@@ -54,9 +55,10 @@ const contactStep = dt => {
         (clearTo(game.me, m, mySight() * (m.boss ? 1.4 : 1)) ||
           (feel > 0 && m.p.distanceTo(game.pos) < MOD.scanner.range));
     if (look) m.above = !dark && overhead(m);
+    if (look) m.scouted = !dark && scoutSees(m);
     const was = m.track > 0;
     // what the squad sees, and a drone, you know about too
-    if (m.seen || m.above || mechs.some(o => o.ally && o.alive && o.ai.see && o.ai.foe === m))
+    if (m.seen || m.above || m.scouted || mechs.some(o => o.ally && o.alive && o.ai.see && o.ai.foe === m))
       m.track = trackTime(game.me);
     else if (was && (m.track -= dt) <= 0) lost = m;
     if (m.track > 0) known++;

@@ -265,6 +265,13 @@ const BANK = {
   "Here come their reserves. Time's up, lad.": [639.127, 2.17],
   "Bandicoot, this is Harbour Control. Weapons free. Give them what for, lad.": [641.518, 3.656],
   "Bandicoot is doon. I say again, Bandicoot is doon.": [645.394, 2.954],
+  "They are coming down the road, lad. Ye can be waiting for them.": [648.567, 2.833],
+  "Quiet as a mouse, lad. Stand by a mast, and I can copy what is on it.": [651.621, 4.117],
+  "They've seen ye! They're wiping the masts. Quick, lad!": [655.957, 2.76],
+  "That's enough tae hang them. Now get tae the green flag.": [658.937, 2.534],
+  "That's a copy. On ye go.": [661.691, 1.51],
+  "We have the plans. Cracking work, lad. First pint's on me.": [663.422, 3.357],
+  "They've wiped the lot. Come home, lad.": [666.998, 1.762],
 };
 
 export { BANK };

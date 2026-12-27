@@ -96,17 +96,21 @@ const fall = (m, big) => {
   snd.boom(p, 1.8);
   game.quake = Math.max(game.quake, (big ? 1.6 : 0.9) * Math.exp(-m.p.distanceTo(game.pos) / 160));
 };
+// a green flag and a ring to stand in, wherever a mission ends with a ramp
+const raise = (at, zone) => {
+  const mark = new T.Group(),
+    ring = new T.Mesh(new T.RingGeometry(zone - 1.6, zone, 48, 1).rotateX(-Math.PI / 2), mRing),
+    mastG = flagOn(mHome, 16);
+  mastG.position.x = zone;
+  mark.add(ring, mastG);
+  clearTrees(...at, zone + 8);
+  mark.position.set(at[0], terrain(...at) + 0.9, at[1]);
+  scene.add(mark);
+  return mark;
+};
 const openWay = () => {
   Q.at = openGround(...BREACH.out);
-  const mark = new T.Group(),
-    ring = new T.Mesh(new T.RingGeometry(BREACH.zone - 1.6, BREACH.zone, 48, 1).rotateX(-Math.PI / 2), mRing),
-    mastG = flagOn(mHome, 16);
-  mastG.position.x = BREACH.zone;
-  mark.add(ring, mastG);
-  clearTrees(...Q.at, BREACH.zone + 8);
-  mark.position.set(Q.at[0], terrain(...Q.at) + 0.9, Q.at[1]);
-  scene.add(mark);
-  Q.flag = mark;
+  Q.flag = raise(Q.at, BREACH.zone);
   Q.spare = Q.late ? 0 : Q.clock;
   title('<span lang="ja">離脱</span>', 'Get to the green flag');
   snd.horn();
@@ -235,4 +239,15 @@ const breachTale = () => {
   return `${n} of ${Q.guns.length} guns silenced${Q.spare > 0 ? `, and ${time(Q.spare)} to spare` : ''}.`;
 };
 
-export { breachAims, breachGoal, breachMap, breachStep, breachTale, breachWords, clearBreach, homeward };
+export {
+  breachAims,
+  breachGoal,
+  breachMap,
+  breachStep,
+  breachTale,
+  breachWords,
+  clearBreach,
+  homeward,
+  raise,
+  stand,
+};

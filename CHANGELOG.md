@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A sixth place, the **Coral coast**: white beaches, palms and jungle hills, a lighthouse, and islands in a turquoise lagoon that you can walk across. Mechs cool slowly in the damp air, so wade when you run hot. Any mission can be played there
+- A new mission, **Steal the plans**, in the dark. Stand beside two of three radio masts for a few seconds each to copy what is on them, then get to the green flag. Guards stand by the masts and walk between them, and your squad stays close and holds its fire. If they see you, they call for help and wipe the masts one by one
+- A sixth order for the squad, **Scout ahead**, on 6: the best scout goes in front, holds its fire and shows you everybody it finds. The rest stay with you
+- **Roads matter:** you walk 15% faster on them, and mud there hardly slows you. About half the waves that can come down a road do, one behind the other, so you can be waiting for them
+- Squadmates in a Bandicoot send up a drone as soon as half of the enemy is out of sight. They used to wait until nobody at all could be seen, which hardly ever happened
+- On a phone, the names of the two mechs you compare fit on the screen
 - **Search for a lost pilot** shows you where to go: a green marker with the distance stays over the place, even through hills and trees, its number is on the map, and a tall flag stands in a ring. Reaching the ring is enough
 - The marker over where to go next is there in every mission that leads you somewhere
 - Fixed: the arrow could point ahead when what it was for lay behind you
@@ -27,7 +33,7 @@
 - A new mission, **Through the wire**. Cross the enemy's line, destroy a mast, a dump and a command post before their reserves come, then get to the green flag
 - Three great guns on the ridge shell you all the way. A pink ring on the ground and on the map shows where the next shell will land. It hurts more the closer you are, and you feel the ground shake from far off. The guns stand behind mines and guards, but take only about as much as a 40 t mech, and can't hit anybody closer than 120 metres
 - Mines: go round them, jump over them or shoot them. The map shows those near you, and more of them with a scanner
-- 33 odd jobs in the campaign instead of 13, and three on the board at a time, one of them always easy. The ones you haven't seen for longest come first, and tomorrow's board never repeats today's
+- 37 odd jobs in the campaign instead of 13, and three on the board at a time, one of them always easy. The ones you haven't seen for longest come first, and tomorrow's board never repeats today's
 - Parts for sale in the campaign are limited, and change every four days: three kinds of gun, about a fifth of the engines, extras and countermeasures, and once in a very long while a rare gun. The Mechs page lists them, and the bay can't order anything else. Sunny's rare guns are just as seldom now
 - A dial above the buttons shows your mech's legs from above, turned as they are beside where you look, with an arrow for the way you walk. Under it are your speed and how far round your legs are
 - Before a fight, everything in Sunny's biscuit tin says what it would do for each pilot, in their own figures, and what may go wrong

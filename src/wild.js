@@ -16,8 +16,11 @@ const ROCK = {
   forest: ['#7f7a5f', '#6c7558', '#8d7c60'],
   mountains: ['#8b8b8b', '#77797a', '#9b968e'],
   front: ['#7c7264', '#8b8172', '#69614f'],
+  reef: ['#8d877a', '#6f7470', '#a99d86'],
 }[MAP.id]?.map(C);
 let sails = null;
+const mBand = ink({ c: C('#a4532b'), id: 0.6, lo: 0.3, hi: 0.8, ink: 0.4 }),
+  mLight = ink({ c: C('#ffe9a8'), id: 0.2, lo: 0.95, hi: 1, ink: 0.02, glow: 1, hot: 0.8 });
 if (!MAP.city) {
   const dry = MAP.id === 'outback';
   {
@@ -134,7 +137,30 @@ if (!MAP.city) {
     mesh(new T.ConeGeometry(9, 4, 4).rotateY(Math.PI / 4), mDark, [hx, y + 42, hz]);
     solid(hx, hz, 12, 12, 0, y - 2, y + 40);
   } else if (MAP.id === 'front') digIn();
-  else {
+  else if (MAP.light) {
+    // a lighthouse on the cape, and a jetty out over the lagoon
+    const [lx, lz] = MAP.light,
+      g = H(lx, lz);
+    mesh(new T.CylinderGeometry(9, 10, 3, 20), mStone, [lx, g + 0.8, lz]);
+    for (let i = 0; i < 4; i++)
+      mesh(new T.CylinderGeometry(4.6 - i * 0.5, 5.1 - i * 0.5, 9, 18), i % 2 ? mBand : mWhite, [
+        lx,
+        g + 6.8 + i * 9,
+        lz,
+      ]);
+    mesh(new T.CylinderGeometry(4.6, 4.2, 1, 18), mDark, [lx, g + 38.8, lz]);
+    mesh(new T.CylinderGeometry(2.3, 2.3, 4.4, 12), mLight, [lx, g + 41.4, lz]);
+    mesh(new T.ConeGeometry(3.4, 3, 12), mDark, [lx, g + 45, lz]);
+    solid(lx, lz, 10, 10, 0, g - 3, g + 46);
+    let z = hz;
+    while (sd(hx, z) > 4 && z > hz - 400) z -= 3;
+    const l = [];
+    for (let i = 0; i < 12; i++) {
+      block(mSand, hx, 2.6, z - i * 6, 5, 0.6, 5.8, 0, false);
+      for (const s of [-2, 2]) l.push([V(hx + s, -9, z - i * 6), V(hx + s, 3.8, z - i * 6), 0.5]);
+    }
+    beams(mInk, l);
+  } else {
     // a chairlift climbing out of the village
     const l = [],
       top = [];

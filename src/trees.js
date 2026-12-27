@@ -25,7 +25,8 @@ const near = (x, z) => grid.get(key(x, z)) || [];
 const O = new T.Object3D();
 const matrix = e => {
   O.position.set(e[0], e[1], e[2]);
-  O.rotation.set(0, e[6] || 0, 0);
+  // turned, and tilted if it is a frond
+  O.rotation.set(0, e[6] || 0, e[7] || 0);
   O.scale.set(e[3], e[4], e[5]);
   O.updateMatrix();
   return O.matrix;
@@ -40,7 +41,7 @@ const plant = (x, z, h, r, balls, col, a = 0) => {
       z,
       h,
       r,
-      parts: balls.map(b => [x + b[0], y + b[1], z + b[2], b[3], b[4], b[5], b[6]]),
+      parts: balls.map(b => [x + b[0], y + b[1], z + b[2], b[3], b[4], b[5], b[6], b[7]]),
       col,
       a,
     };
@@ -104,6 +105,39 @@ const gum = (x, z, h, col) =>
     : crown(x, z, h, 0.28 + h * 0.035, h * 0.24 + 1, h > 12 ? 7 : 5, 0.7, col);
 // broad and low, for parks and streets
 const fig = (x, z, col, s) => crown(x, z, s * 1.25, 0.3 + s * 0.09, s * 0.82, 5, 0.85, col);
+// a bare trunk that leans, and fronds in a ring at the top of it
+const LEAN = 5;
+const palm = (x, z, h, col) => {
+  const a = rnd() * 6.283,
+    r = 0.2 + h * 0.016,
+    [X, Z] = [Math.cos(a) * r * LEAN, -Math.sin(a) * r * LEAN],
+    b = [[X, h, Z, 0.8, 0.8, 0.8, 0]];
+  // each frond arches: up and out from the trunk, and then down
+  for (let i = 0; i < 7; i++) {
+    const w = (i / 7) * 6.283 + rnd() * 0.4,
+      l = 1.5 + h * 0.08 + rnd() * 0.4,
+      at = (out, up, k, tilt) => [
+        X + Math.cos(w) * l * out,
+        h + up * l,
+        Z - Math.sin(w) * l * out,
+        l * k,
+        0.3,
+        0.7,
+        w,
+        tilt,
+      ];
+    b.push(at(0.62, 0.26, 0.72, 0.42), at(1.7, 0.2, 0.66, -0.5), at(2.4, -0.5, 0.52, -1.05));
+  }
+  plant(x, z, h, r, b, col, a);
+  trees.at(-1).palm = true;
+};
+const stem = () => {
+  const g = new T.CylinderGeometry(0.62, 1, 1, 7, 6, true).translate(0, 0.5, 0),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + p.getY(i) ** 2 * LEAN);
+  g.computeVertexNormals();
+  return g;
+};
 // a trunk and four branches, one unit tall and wide, so they reach the leaves at any size
 const limbs = () => {
   const one = new T.CylinderGeometry(0.5, 1, 1, 6, 1, true).translate(0, 0.5, 0),
@@ -171,6 +205,7 @@ if (MAP.city) {
 } else {
   const forest = MAP.id === 'forest',
     dry = MAP.id === 'outback',
+    warm = MAP.id === 'reef',
     small = matchMedia('(pointer:coarse)').matches ? 0.45 : 1,
     reach = MAP.edge + 260,
     far = Math.hypot;
@@ -193,7 +228,16 @@ if (MAP.city) {
     if (rnd() > (forest ? (thick - 0.4) * 6 : dry ? (thick - 0.45) * 5 : (thick - 0.36) * 4.5)) continue;
     if (!clear(x, z, 8) || slope(x, z) > (dry ? 0.3 : 0.75) || mud(x, z) > 0.8) continue;
     if (MAP.snow && H(x, z) > MAP.snow + 25) continue;
-    gum(x, z, forest ? 13 + rnd() * 15 : dry ? 4 + rnd() * 4 : 7 + rnd() * 9, LEAF[(rnd() * 3) | 0]);
+    if (warm) {
+      // palms along the shore, and jungle behind them
+      const c = LEAF[(rnd() * 3) | 0],
+        d = sd(x, z);
+      if (d < 13) continue;
+      if (rnd() < (d < 120 ? 0.9 : 0.2)) palm(x, z, 8 + rnd() * 8, c);
+      else if (d < 22) continue;
+      else if (rnd() < 0.4) fig(x, z, c, 6 + rnd() * 4);
+      else gum(x, z, 12 + rnd() * 11, c);
+    } else gum(x, z, forest ? 13 + rnd() * 15 : dry ? 4 + rnd() * 4 : 7 + rnd() * 9, LEAF[(rnd() * 3) | 0]);
     n++;
   }
   for (let i = 0, n = 0; i < 20000 && n < MAP.scrub * small; i++) {
@@ -217,6 +261,7 @@ if (MAP.city) {
   }
   ball.computeVertexNormals();
   const trunk = limbs(),
+    bare = stem(),
     mLeaf = ink({ c: C('#ffffff'), id: 0.35, lo: 0.42, hi: 0.95, ink: 0.38, leafy: 1 }),
     mBark = ink({ c: C('#ffffff'), id: 0.8, lo: 0.3, hi: 0.85, ink: 0.4 }),
     BARK = [C('#8c7a66'), C('#a08a6c'), C('#6f665c')],
@@ -228,7 +273,6 @@ if (MAP.city) {
   }
   for (const l of blocks.values()) {
     const parts = l.flatMap(t => t.parts.map(e => [t, e])),
-      tall = l.filter(t => t.h),
       A = new T.InstancedMesh(ball, mLeaf, parts.length);
     parts.forEach(([t, e], i) => {
       A.setMatrixAt(i, matrix(e));
@@ -237,14 +281,19 @@ if (MAP.city) {
       e.i = i;
     });
     scene.add(A);
-    if (!tall.length) continue;
-    const B = new T.InstancedMesh(trunk, mBark, tall.length);
-    tall.forEach((t, i) => {
-      t.trunk = Object.assign([t.x, t.y - 0.6, t.z, t.r, t.h, t.r, t.a], { I: B, i });
-      B.setMatrixAt(i, matrix(t.trunk));
-      B.setColorAt(i, BARK[i % 3]);
-    });
-    scene.add(B);
+    for (const [g, tall] of [
+      [trunk, l.filter(t => t.h && !t.palm)],
+      [bare, l.filter(t => t.palm)],
+    ]) {
+      if (!tall.length) continue;
+      const B = new T.InstancedMesh(g, mBark, tall.length);
+      tall.forEach((t, i) => {
+        t.trunk = Object.assign([t.x, t.y - 0.6, t.z, t.r, t.h, t.r, t.a], { I: B, i });
+        B.setMatrixAt(i, matrix(t.trunk));
+        B.setColorAt(i, BARK[i % 3]);
+      });
+      scene.add(B);
+    }
   }
 }
 

@@ -633,10 +633,18 @@ const bayAndFights = async () => {
   await page.evaluate(() => __g.step(0.04));
   const tip = page.locator('#tip');
   await page.mouse.move(300, 30);
+  // timed by the page itself, as a busy computer may not look again until long after
+  await page.evaluate(() => {
+    const e = document.getElementById('tip');
+    let from = 0;
+    document.getElementById('bay').addEventListener('pointerover', () => (from = performance.now()), true);
+    new MutationObserver(() => e.hidden || (window.__waited ??= performance.now() - from)).observe(e, {
+      attributeFilter: ['hidden'],
+    });
+  });
   await page.mouse.move(...(await middle(on('LA', 'w:laser'))));
-  await page.waitForTimeout(250);
-  rows.push(await tip.isVisible());
-  await tip.waitFor({ timeout: 3000 });
+  await tip.waitFor();
+  rows.push(await page.evaluate(() => window.__waited < 400));
   rows.push(/Heavy laser[^]*Damage\/sec/.test(await tip.textContent()));
   await page.mouse.move(300, 30);
   rows.push(await tip.isVisible());
@@ -1404,6 +1412,9 @@ const fullGame = async () => {
     // stand still and let them launch until every missile warning has been heard
     const warnings = () => [...heard].filter(t => /missiles/i.test(t) && !t.startsWith('Wave')).length;
     for (let i = 0; i < 6000 && warnings() < 3; i++) {
+      // some waves have no missiles at all: on to the next one
+      const foes = g.mechs.filter(m => m !== g.me && m.alive);
+      if (!foes.some(m => m.sl.LT !== 'none')) for (const m of foes) g.hurt(m, 'CT', 1e6);
       for (const m of g.mechs) if (m !== g.me && m.sl.LT !== 'none') m.cd.LT = Math.min(m.cd.LT, 0.5);
       g.keys.KeyF = g.keys.KeyE = g.keys.KeyQ = g.keys.KeyW = 0;
       step();
@@ -1622,7 +1633,13 @@ const wild = where => async () => {
     errors[0] || JSON.stringify(r),
   );
   // standing still, with the standard engine and sinks
-  const [lo, hi] = { forest: [16, 19], outback: [8, 11], mountains: [20, 23], front: [14, 18] }[where];
+  const [lo, hi] = {
+    forest: [16, 19],
+    outback: [8, 11],
+    mountains: [20, 23],
+    front: [14, 18],
+    reef: [10, 14],
+  }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
 
@@ -2223,6 +2240,8 @@ const orders = async () => {
       const foes = g.mechs.filter(m => m !== g.me && !m.ally),
         squad = g.mechs.filter(m => m.ally),
         o = (out[what] = { first: g.S.order.what });
+      // a salvo from all of them at once can kill between two steps
+      for (const m of foes) for (const s in m.max) m.max[s] *= 20;
       if (what === 'attack') {
         g.S.tgt = null;
         o.blank = [g.give('attack'), $('note').textContent];
@@ -2279,6 +2298,297 @@ const orders = async () => {
       Math.max(...back.far) < 90 &&
       spread.wide === 3 &&
       !r.off &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// the plans: copied unseen, copied in a hurry, and lost
+const thieves = async () => {
+  const { page, errors } = await open({ url: `${url}#forest` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { S } = g,
+      out = {},
+      $ = i => document.getElementById(i),
+      masts = () => g.mechs.filter(m => m.kind === 'mast'),
+      guards = () => g.mechs.filter(m => m.ai && !m.still && !m.ally && m !== g.me && m.alive),
+      to = (x, z) => {
+        g.me.p.set(x, g.terrain(x, z), z);
+        Object.assign(g.me, { v: 0, vy: 0, air: false });
+      },
+      st = (s, f = () => {}) => {
+        for (let i = 0; i < s * 30 && S.mode === 'play'; i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          f(i);
+          g.step(1 / 30);
+        }
+      },
+      begin = (squad = 0) => {
+        g.toHangar();
+        g.WANT.mission = 'plans';
+        g.SQ.n = squad;
+        $('go').click();
+        g.step(1 / 30);
+      },
+      blind = () => {
+        for (const m of guards()) Object.assign(m.ai, { see: false, mem: 0, t: 9 });
+      },
+      flag = () => {
+        const [x, z] = g.mission().goal();
+        st(14, () => to(x, z));
+        st(5);
+      };
+    // unseen: two masts, and away
+    begin();
+    out.dark = g.weather.dark;
+    out.n = [masts().length, guards().length];
+    // guards that see nobody still walk their round
+    begin();
+    const w = guards().slice(-2),
+      from = w.map(m => m.p.clone());
+    out.round = 0;
+    st(25, () => {
+      to(g.MAP.start[0], g.MAP.start[1]);
+      w.forEach((m, i) => (out.round = Math.max(out.round, Math.round(m.p.distanceTo(from[i])))));
+    });
+    for (const m of masts().slice(0, 2))
+      st(13, () => {
+        blind();
+        to(m.p.x + 14, m.p.z + 14);
+      });
+    out.quiet = [
+      S.tale,
+      masts()
+        .map(m => m.copy >= 1)
+        .join(),
+    ];
+    out.words = $('wv').textContent;
+    flag();
+    out.won = [S.won, $('et').textContent, $('res').textContent];
+    // wherever the masts are, the flag is some way off
+    out.off = 1e9;
+    for (let k = 0; k < 40; k++) {
+      begin();
+      const [a, b] = masts();
+      to(a.p.x + 14, a.p.z + 14);
+      a.copy = b.copy = 1;
+      g.step(1 / 30);
+      const at = g.mission().goal();
+      out.off = Math.min(out.off, at ? Math.round(Math.hypot(at[0] - g.me.p.x, at[1] - g.me.p.z)) : 0);
+    }
+    // the squad does nothing until somebody has seen you
+    begin(2);
+    const mate = g.mechs.find(m => m.ally),
+      e = guards()[0];
+    st(6, () => {
+      blind();
+      e.p.set(mate.p.x + 60, g.terrain(mate.p.x + 60, mate.p.z), mate.p.z);
+    });
+    out.held = [e.hp.CT === e.max.CT, masts().every(m => m.hp.CT === m.max.CT)];
+    // seen: help comes, and the masts are wiped one by one
+    begin();
+    const before = guards().length;
+    st(6, () => {
+      const q = guards()[0];
+      Object.assign(q.ai, { see: true, foe: g.me, t: 9 });
+    });
+    out.help = guards().length - before;
+    out.alarm = $('wv').textContent;
+    st(130, () => to(g.MAP.start[0], g.MAP.start[1]));
+    out.lost = [S.won, $('et').textContent];
+    begin();
+    const m = masts()[0];
+    st(4, () => {
+      blind();
+      to(m.p.x + 14, m.p.z + 14);
+    });
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('plans.png', shots).pathname });
+  check(
+    'plans can be copied unseen, or lost to the alarm',
+    r.dark &&
+      r.n[0] === 3 &&
+      r.n[1] === 5 &&
+      r.round > 60 &&
+      r.won[0] &&
+      r.won[1] === 'You have the plans' &&
+      /2 copies made, and nobody knows/.test(r.won[2]) &&
+      r.off > 340 &&
+      r.held.join() === 'true,true' &&
+      r.help >= 1 &&
+      !r.lost[0] &&
+      r.lost[1] === 'The plans are gone' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// one goes ahead, is not shot at for nothing, and shows you who is there. The others stay
+const scouts = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      st = s => {
+        for (let i = 0; i < s * 30; i++) {
+          for (const m of g.mechs) Object.assign(m.hp, m.max);
+          g.me.heat = 0;
+          g.step(1 / 30);
+        }
+      };
+    g.SQ.n = 3;
+    ['wombat', 'bandicoot', 'saltie'].forEach((k, i) => Object.assign(g.SQ.list[i], { k, f: 'std' }));
+    g.toHangar();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    st(1);
+    for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
+    const { y } = g.aim,
+      squad = g.mechs.filter(m => m.ally),
+      foe = g.send('goanna', g.me.p.x - Math.sin(y) * 640, g.me.p.z - Math.cos(y) * 640);
+    foe.ai.home = [foe.p.x, foe.p.z];
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit6' }));
+    const { who } = g.S.order;
+    out.who = who?.kind;
+    out.note = document.getElementById('note').textContent;
+    out.others = squad.filter(m => g.order(m).scout).length;
+    let shots = 0,
+      far = 0,
+      near = 1e9,
+      mine = 0,
+      told = 0;
+    const was = { ...who.cd };
+    for (let i = 0; i < 45; i++) {
+      st(1);
+      far = Math.max(far, who.p.distanceTo(g.me.p));
+      near = Math.min(near, who.p.distanceTo(foe.p));
+      if (foe.scouted) told++;
+      if (foe.scouted && foe.track > 0 && !foe.seen) mine++;
+      for (const s in who.cd) if (who.cd[s] > 0 && s !== 'fl' && s !== 'ams' && was[s] <= 0) shots++;
+      Object.assign(was, who.cd);
+    }
+    Object.assign(out, {
+      far: Math.round(far),
+      near: Math.round(near),
+      told,
+      mine,
+      shots,
+      stay: squad.filter(m => m !== who).map(m => Math.round(m.p.distanceTo(g.me.p))),
+    });
+    g.draw();
+    // without its scout the squad is back to normal
+    g.hurt(who, 'CT', 1e6, foe);
+    g.step(0.03);
+    out.after = g.S.order.what;
+    return out;
+  });
+  await page.screenshot({ path: new URL('scout.png', shots).pathname });
+  check(
+    'a scout goes ahead quietly and shows you what is there',
+    r.who === 'bandicoot' &&
+      /is scouting ahead/.test(r.note) &&
+      r.others === 1 &&
+      r.far > 200 &&
+      r.told > 5 &&
+      r.near > 50 &&
+      !r.shots &&
+      Math.max(...r.stay) < 120 &&
+      r.after === 'with' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// a road is quicker, a muddy one hardly slower, and some of them come down it one behind the other
+const byRoad = async () => {
+  const { page, errors } = await open({ url: `${url}#forest` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = { ways: 0, bad: [], marched: 0, waves: 0 };
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    const { me } = g,
+      top = (x, z, a) => {
+        for (const m of g.mechs) if (m !== me) m.alive = false;
+        me.heat = 0;
+        me.v = 0;
+        me.p.set(x, g.terrain(x, z), z);
+        me.yaw = me.ty = g.aim.y = a;
+        g.keys.KeyW = true;
+        let v = 0;
+        for (let i = 0; i < 60; i++) {
+          me.p.set(x, g.terrain(x, z), z);
+          me.air = false;
+          me.vy = 0;
+          g.step(1 / 30);
+          v = Math.max(v, Math.abs(me.v));
+        }
+        g.keys.KeyW = false;
+        return v;
+      };
+    // the flattest spots on a road, and next to one
+    const flat = (x, z) =>
+      Math.hypot(g.terrain(x + 8, z) - g.terrain(x - 8, z), g.terrain(x, z + 8) - g.terrain(x, z - 8));
+    const best = l => l.sort((a, b) => flat(...a) - flat(...b))[0],
+      all = g.roads.flat().filter(([x, z]) => g.sd(x, z) > 90 && g.mud(x, z) < 0.05),
+      on = best(all),
+      off = best(
+        all.map(([x, z]) => [x + 25, z + 25]).filter(([x, z]) => g.toRoad(x, z) > 12 && g.mud(x, z) < 0.05),
+      );
+    out.speed = [top(...on, 0), top(...off, 0)].map(v => Math.round(v * 10) / 10);
+    // every way in ends near you and starts well away
+    for (const [x, z] of [g.MAP.start, on, g.MAP.huts])
+      for (const p of g.waysIn(x, z, 420, 560)) {
+        out.ways++;
+        const d = q => Math.hypot(q[0] - x, q[1] - z);
+        if (d(p[0]) < 480 || d(p[0]) > 565 || d(p.at(-1)) > g.ROAD.past + 1)
+          out.bad.push([d(p[0]), d(p.at(-1))]);
+        if (p.some((q, i) => i && Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) > 20))
+          out.bad.push('gap');
+      }
+    // waves on the road keep to it until they see somebody
+    let on2 = 0,
+      n = 0;
+    for (let w = 0; w < 30; w++) {
+      g.reset();
+      g.S.mode = 'play';
+      g.S.next = 1e9;
+      me.p.set(on[0], g.terrain(...on), on[1]);
+      g.startWave();
+      g.S.next = 1e9;
+      out.waves++;
+      const l = g.mechs.filter(m => m.ai?.path);
+      if (!l.length) continue;
+      out.marched++;
+      if (out.marched > 3) continue;
+      const from = l.map(m => m.p.clone());
+      for (let i = 0; i < 30 * 8; i++) {
+        g.step(1 / 30);
+        Object.assign(me.hp, me.max);
+        for (const m of l)
+          if (m.ai.path && i % 30 === 0) {
+            n++;
+            if (g.toRoad(m.p.x, m.p.z) < 12) on2++;
+          }
+      }
+      out.walked = Math.round(Math.max(...l.map((m, i) => m.p.distanceTo(from[i]))));
+    }
+    out.kept = Math.round((on2 / n) * 100);
+    return out;
+  });
+  check(
+    'roads are quick, and some waves come down them',
+    r.speed[0] > r.speed[1] * 1.08 &&
+      r.ways > 1 &&
+      !r.bad.length &&
+      r.marched > 4 &&
+      r.marched < 28 &&
+      r.kept > 85 &&
+      r.walked > 30 &&
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
@@ -2799,7 +3109,16 @@ const compared = async () => {
   await page.screenshot({ path: new URL('compare-phone.png', shots).pathname });
   const wide = await page.evaluate(() => {
     const d = document.getElementById('cmp');
-    return d.scrollWidth - d.clientWidth;
+    // the longest name there is has to fit in what is left beside the arrow
+    const s = document.getElementById('cmpa'),
+      pen = document.createElement('canvas').getContext('2d'),
+      { font, paddingLeft, paddingRight } = getComputedStyle(s);
+    pen.font = font;
+    const long = Math.max(...[...s.options].map(o => pen.measureText(o.textContent).width));
+    return [
+      d.scrollWidth - d.clientWidth,
+      Math.round(s.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - long),
+    ];
   });
   await page.keyboard.press('Escape');
   const still = await page.evaluate(
@@ -2823,7 +3142,8 @@ const compared = async () => {
       own[0][1] < own[1][1] &&
       twins.names[0].slice(0, 9) === twins.names[1].slice(0, 9) &&
       /^The first is ahead/.test(twins.says) &&
-      wide <= 0 &&
+      wide[0] <= 0 &&
+      wide[1] >= 0 &&
       still &&
       !errors.length,
     errors[0] || JSON.stringify([first, foe, truth, tight, shut, own, twins, wide, still]),
@@ -3587,7 +3907,7 @@ const wilds = async () => {
       r.won[1] === 'The town is safe' &&
       r.found[0] &&
       r.found[1] === 'Search over' &&
-      r.menu === 'waves,town,search,trucks,lamps,retreat,fort,devil,fox' &&
+      r.menu === 'waves,town,search,trucks,lamps,plans,retreat,fort,devil,fox' &&
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
@@ -4450,6 +4770,8 @@ const counter = async () => {
     C.d.flags.raidMet = 1;
     C.d.money = 2000;
     C.d.counter = ['w:longarm', 'w:shearer', 's:ice', 's:bushfire', 's:drops'];
+    // now and then the ordinary store has a rare gun too, which would be counted with these
+    C.d.shop.items = C.d.shop.items.filter(p => !__g.company.rare(p));
   });
   await act('page:mechs');
   await page.evaluate(() => document.querySelector('.counter').scrollIntoView({ block: 'center' }));
@@ -5160,7 +5482,7 @@ const traffic =
 
 // no hut stands in the ground, and none in another
 const homes = async () => {
-  for (const place of ['forest', 'outback', 'mountains', 'front']) {
+  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef']) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
@@ -5653,15 +5975,30 @@ const ewar = async () => {
         for (const o of g.mechs)
           if (!o.ally && o !== g.me && o.alive) out.near = Math.min(out.near, o.p.distanceTo(m.p));
       }
-      out.up = Math.max(out.up, E.drones.length);
     }
     out.near = Math.round(out.near);
     out.kills = l.reduce((a, m) => a + m.kills, 0);
+    // somebody too far off for anyone to see: up goes a drone, towards them
+    for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
+    g.S.next = 1e9;
+    // they may have used theirs in the fight, so each starts again with a full set
+    for (const m of l) m.drones = null;
+    const o = g.send('goanna', g.me.p.x + 900, g.me.p.z);
+    o.ai.home = [o.p.x, o.p.z];
+    for (let i = 0; i < 30 * 8 && !(out.up > 0); i++) {
+      g.step(1 / 30);
+      out.up = E.drones.filter(d => d.alive).length;
+    }
     return out;
   });
   check(
     'squadmates in a Bandicoot hide, jam and get in close by themselves',
-    mates.jam > 60 && mates.hid > 60 && mates.near < 60 && mates.role === 'brawl' && !errors.length,
+    mates.jam > 60 &&
+      mates.hid > 60 &&
+      mates.near < 60 &&
+      mates.up > 0 &&
+      mates.role === 'brawl' &&
+      !errors.length,
     errors[0] || JSON.stringify(mates),
   );
   // in a campaign you all get to know a mech by fighting in it, and a rare jammer is one of a kind
@@ -5732,6 +6069,9 @@ const parts = {
   ambience,
   squad,
   orders,
+  thieves,
+  scouts,
+  byRoad,
   devil: giant('devil', 'sydney'),
   fox: giant('fox', 'outback'),
   newMissions,
@@ -5740,6 +6080,7 @@ const parts = {
   jobsCity: jobs('sydney'),
   jobsBush: jobs('outback'),
   jobsFront: jobs('front'),
+  jobsReef: jobs('reef'),
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
   wilds,
@@ -5761,6 +6102,7 @@ const parts = {
   forest: wild('forest'),
   outback: wild('outback'),
   mountains: wild('mountains'),
+  reef: wild('reef'),
   sight,
   extras,
   combat,
@@ -5768,7 +6110,7 @@ const parts = {
   homes,
   searching,
   roadsCity: traffic('sydney'),
-  roadsWild: traffic('forest', 'outback', 'mountains'),
+  roadsWild: traffic('forest', 'outback', 'mountains', 'reef'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

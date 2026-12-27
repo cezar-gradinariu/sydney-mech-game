@@ -1,11 +1,12 @@
 // Spawning waves, repairs and starting over.
 import { clearEwar } from './ewar.js';
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
-import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
+import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, ROAD, SEC, WAVES } from './balance.js';
 import { clearEvac } from './evac.js';
 import { clearSilt } from './silt.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
+import { waysIn } from './roads.js';
 import { snd } from './sound.js';
 import { free, mk, pose } from './mechs.js';
 import { say } from './radio.js';
@@ -68,6 +69,15 @@ const sides = split => {
   came = a;
   return b == null ? [a] : [a, b];
 };
+// a road that comes from another side than the last lot did, and which side that is
+const byRoad = () => {
+  const { x, z } = game.pos,
+    side = ([a, b]) => (Math.round(Math.atan2(a - x, z - b) / 0.7854) + 8) % 8,
+    l = waysIn(x, z, ATTACK.near, ATTACK.far).filter(p => side(p[0]) !== came),
+    way = l[(Math.random() * l.length) | 0];
+  if (way) came = side(way[0]);
+  return way;
+};
 // first thoughts, and seconds before each weapon can fire
 const wakeUp = m => {
   m.ai = {
@@ -119,14 +129,24 @@ const startWave = () => {
   const named = coming(S.wave),
     { f, armour } = muster(line),
     more = f.length > line.length;
-  const from = sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
+  const way = Math.random() < ROAD.march && byRoad(),
+    from = way ? [came] : sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
   S.from = from.map(i => COMPASS[i][0]);
   const whence = i =>
     spot(
       (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
       ATTACK.near + Math.random() * (ATTACK.far - ATTACK.near),
     );
-  instead(f, named).forEach((k, i) => send(k, ...whence(i), (1 + extra * ENDLESS.armour) * armour));
+  instead(f, named).forEach((k, i) => {
+    if (!way) return send(k, ...whence(i), (1 + extra * ENDLESS.armour) * armour);
+    // one behind the other, down the road
+    const l = way.slice(Math.min(way.length - 1, Math.round((i * ROAD.apart) / ROAD.step)));
+    send(k, ...l[0], (1 + extra * ENDLESS.armour) * armour).ai.path = l;
+  });
+  if (way) {
+    note('They are coming down the road');
+    say('ctl', 'They are coming down the road, lad. Ye can be waiting for them.', 1, 'road', 60, 10);
+  }
   named.forEach((r, i) => bring(r, ...whence(i)));
   guess(foes()[0]);
   if (S.wave > 1) turn();

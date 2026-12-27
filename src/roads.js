@@ -226,6 +226,27 @@ if (MAP.city) {
 }
 roads.forEach(draw);
 
+// stretches of road that start between `near` and `far` metres from a place and pass close by it, as lists of points
+const waysIn = (x, z, near, far) => {
+  const l = [],
+    off = ([a, b]) => Math.hypot(a - x, b - z);
+  for (const p of roads) {
+    const c = p.reduce((a, q, i) => (off(q) < off(p[a]) ? i : a), 0);
+    if (off(p[c]) > ROAD.past) continue;
+    for (const s of [-1, 1])
+      for (let i = c; p[i]; i += s) {
+        const d = off(p[i]);
+        // one that wanders about for too long is no way in
+        if (Math.abs(i - c) * ROAD.step > far * 1.6) break;
+        if (d < (near + far) / 2 || d > far || Math.hypot(p[i][0] + 50, p[i][1] - 100) > MAP.edge - 60)
+          continue;
+        l.push((s > 0 ? p.slice(c, i + 1) : p.slice(i, c + 1).reverse()).reverse());
+        break;
+      }
+  }
+  return l;
+};
+
 // a track for a while, such as the one the enemy's trucks take: only one at a time
 const plain = data.slice();
 const lay = pts => {
@@ -234,4 +255,4 @@ const lay = pts => {
   roadT.needsUpdate = true;
 };
 
-export { country, lay, roads, toRoad };
+export { country, lay, roads, toRoad, waysIn };
