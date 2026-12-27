@@ -4745,6 +4745,8 @@ const counter = async () => {
     C.d.flags.raidMet = 1;
     C.d.money = 2000;
     C.d.counter = ['w:longarm', 'w:shearer', 's:ice', 's:bushfire', 's:drops'];
+    // now and then the ordinary store has a rare gun too, which would be counted with these
+    C.d.shop.items = C.d.shop.items.filter(p => !__g.company.rare(p));
   });
   await act('page:mechs');
   await page.evaluate(() => document.querySelector('.counter').scrollIntoView({ block: 'center' }));
