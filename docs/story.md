@@ -50,12 +50,16 @@ Each of them owns one decision.
 7. **Red centre.** The Thorny Devil walks on a mining town. Nan recognises it: she designed it, to build sea walls. Afterwards Priya turns up in the rain, with a suitcase full of drawings.
 8. **High country.** Search for the missing pilot. You find Sparrow, and the truth: the pilot changed sides.
 
+Between them, if you like: **Red centre.** Stop five fuel trucks, and Voss's next raid comes thin.
+
 ### Act 3: The tide turns
 
 9. **Sydney.** Voss strikes your ship. Whatever you failed to repair stays broken.
 10. **High country.** Bring down the Flying Fox, with Priya's secret.
 11. **Red centre.** Take Voss's fortress, or its records.
 12. **Sydney.** The last stand at the bridge, against every rival you left alive.
+
+Between them, if you like: **High country.** Put out the lamps the Flying Fox is mended under, and it flies badly. **Tall timber.** Draw the raiders off while Tallwood walks out, and the town is there for you at the last stand.
 
 ## How it ends
 

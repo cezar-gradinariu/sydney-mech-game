@@ -5,7 +5,8 @@ import { game } from './state.js';
 import { sd } from './geography.js';
 import { C, OCHRE, PINK, SUN, TINT, U, ink, scene } from './ink.js';
 import { MAP } from './maps.js';
-import { BLAST } from './balance.js';
+import { BLAST, SILT } from './balance.js';
+import { stir } from './silt.js';
 import { boxG } from './geometry.js';
 import { terrain } from './collision.js';
 import { dig } from './craters.js';
@@ -254,7 +255,9 @@ const inWater = p => p.y < 4 && sd(p.x, p.z) < 0;
 // an explosion in the water: a tall column, and a ring of spray running outwards
 const geyser = (x, z, k) => {
   const r = Math.sqrt(k),
-    n = many(34 * k);
+    n = many(34 * k),
+    [wide, silt, foam] = SILT.blast;
+  stir(x, z, wide * r, silt * Math.min(1, k), foam);
   for (let i = 0; i < n; i++) {
     // the middle goes highest, and breaks up into drops
     const u = i / n,

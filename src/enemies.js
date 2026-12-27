@@ -10,6 +10,7 @@ import { bare, thinkGiant } from './bosses.js';
 import { order } from './orders.js';
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
+import { level } from './level.js';
 
 /* ---------- enemy pilots ---------- */
 // under your sights or under fire, they reverse, swerve or leap to spoil your aim
@@ -60,7 +61,7 @@ const choose = (m, range) => {
   return rivals(m)
     .map(o => [near(o), o])
     .sort((a, b) => a[0] - b[0])
-    .find(([, o]) => clearTo(m, o, range))?.[1];
+    .find(([, o]) => clearTo(m, o, range * (m.ai.eyes?.(o) ?? 1)))?.[1];
 };
 // one sent to break something has eyes for nothing else, until you hurt it
 const prey = m => (m.ai?.prey && !(m.ai.mad > 0) ? m.ai.prey().filter(o => o.alive) : []);
@@ -233,6 +234,7 @@ const think = (m, dt) => {
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
         (A.skill ?? 1) *
+        (m.ally ? 1 : level().miss) *
         (T.proto?.aim ?? 1);
     for (const sl in m.sl) {
       const w = m.sl[sl],

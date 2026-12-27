@@ -30,7 +30,7 @@ import { drop, letGo, setPause, showKeys } from './controls.js';
 import { shop } from './sound.js';
 import { B, buildBay, openBay } from './bay.js';
 import { C } from './company.js';
-import { fitBill, openBase, poor, retreat } from './base.js';
+import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 
 /* ---------- hangar: nine machines, lightest first, each with its own mounts and weight limit ---------- */
@@ -47,7 +47,9 @@ const FIT = {
     arm: ['none', 'mg', 'llaser', 'laser', 'cannon', 'flak', 'rail'],
     sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm'],
   },
+  // a rare gun goes where the ordinary one does
   fits2 = sl => (sl === 'CM' ? Object.keys(CM) : sl[1] === 'A' ? FIT.arm : FIT.sh);
+for (const w in WP) if (WP[w].of) for (const l of [FIT.arm, FIT.sh]) if (l.includes(WP[w].of)) l.push(w);
 // lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps.
 // leg: which leg has the speed actuator when there's only one. eng, pl, mod: engine, plating, and extras by section
 const HG = { kind: 'currawong', lo: {}, ar: {}, ac: {}, leg: {}, eng: {}, pl: {}, mod: {} };
@@ -113,7 +115,8 @@ try {
     if (MINE.includes(d.kind)) HG.kind = d.kind;
     for (const k of MINE) {
       for (const sl of [...KIND[k].slots, 'CM'])
-        if (fits2(sl).includes(d.lo?.[k]?.[sl])) HG.lo[k][sl] = d.lo[k][sl];
+        // rare guns belong to a campaign
+        if (fits2(sl).includes(d.lo?.[k]?.[sl]) && !WP[d.lo[k][sl]]?.of) HG.lo[k][sl] = d.lo[k][sl];
       for (const s of SEC) {
         const v = d.ar?.[k]?.[s];
         if (Number.isInteger(v) && Math.abs(v) <= PLATE.max) HG.ar[k][s] = v;
@@ -199,7 +202,7 @@ const setMech = () => {
   lab('bC', ['RA']);
   lab('bL', ['LA']);
   lab('bM', ['LT', 'RT']);
-  const fl = on.some(s => game.me.sl[s] === 'flak');
+  const fl = on.some(s => WP[game.me.sl[s]].ty === 'flak');
   $('cone').style.display = fl ? '' : 'none';
   $('brk').style.display = fl ? 'none' : '';
   pose(game.me, 0);
@@ -253,12 +256,13 @@ const paintHangar = () => {
     )
     .join('');
   const stop = unfit(k);
-  $('wt').classList.toggle('over', !!stop || poor());
+  $('wt').classList.toggle('over', !!stop);
   $('wt').querySelector('i').style.transform = `scaleX(${Math.min(1, w / K.t)})`;
   const msg =
     stop ||
     `${w} of ${K.t} t${over < 0 && quick(k) > 1.005 ? `. Spare weight adds ${Math.round((quick(k) - 1) * 100)}% speed` : ''}`;
-  $('wn').textContent = msg + fitBill();
+  $('wn').textContent = msg;
+  paintBill();
   $('sum').innerHTML =
     `<b>${K.name}</b>, ${K.desc.split('.')[0].toLowerCase()}, ${K.t} t<br>${stop || cap(names.join(', '))}`;
   $('go').disabled = $('bgo').disabled = !!stop || !window.__ready;
@@ -327,8 +331,8 @@ $('std').onclick = () => {
   buildBay();
 };
 $('hang').onclick = $('chg').onclick = () => {
-  // halfway through a job, that is walking away from it
-  if (game.plan) return retreat();
+  // halfway through a job, that is ejecting
+  if (game.plan) return eject();
   toHangar();
   openBay();
 };

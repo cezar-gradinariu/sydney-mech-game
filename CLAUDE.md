@@ -12,7 +12,7 @@ A three.js mech game set in Sydney Harbour and three wilder places. Plain JavaSc
   - yellow smoke: behind missiles only
   - white to yellow, orange, red and then black: anything hot or burning, in that order as it cools
   - in the mech bay only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
-  - on the bay's cards and parts only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
+  - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
 - The page itself stays paper, ink, pink and green.
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
 - Everything should read as Japanese wash ink. New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials.
@@ -29,7 +29,8 @@ A three.js mech game set in Sydney Harbour and three wilder places. Plain JavaSc
 - Physics and voices are optional. The game must still play when they fail to load.
 - There is no music. The ambience is made in code, stays at 15–25% of the guns' loudness and keeps to low pitches, so it never covers weapons, warnings or voices.
 - Radio voices stay off until the player turns them on.
-- `src/radio-bank.js` and `assets/radio.mp3` are generated. See `tools/voice/README.md`.
+- `src/radio-bank.js`, `assets/radio.mp3`, `src/cast-bank.js` and `assets/cast.mp3` are generated. See `tools/voice/README.md`.
+- Anything that opens the game in a browser by itself must load `tools/no-mouse.mjs` first, or it takes the mouse of whoever is at the computer.
 - Keep the voice credit in the game and in CREDITS.md.
 
 ## Before finishing a change

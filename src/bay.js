@@ -1,6 +1,6 @@
 // The mech bay: turntable, exploded view, labels and weapon cards.
 import { C } from './company.js';
-import { fromBay } from './base.js';
+import { fitDeal, fromBay } from './base.js';
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, sm, tmp } from './core.js';
 import { S, game } from './state.js';
@@ -21,6 +21,7 @@ import {
   figure,
   HALL,
   fitKey,
+  hint,
   spot,
   paintFit,
   partName,
@@ -551,9 +552,9 @@ const openBay = () => {
   $('vw').setAttribute('aria-pressed', false);
   paintHangar();
   buildBay();
-  $('bback').focus({ preventScroll: true });
+  $(C.on ? 'bno' : 'bback').focus({ preventScroll: true });
 };
-const closeBay = () => {
+const closeBay = keep => {
   roomTone(false);
   B.slide = null;
   release();
@@ -563,7 +564,7 @@ const closeBay = () => {
   B.root = B.m = null;
   $('labels').innerHTML = '';
   $('leads').innerHTML = '';
-  fromBay();
+  fromBay(keep);
   toHangar();
 };
 /* leader-line labels in two columns, like a workshop drawing */
@@ -807,7 +808,11 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyD') swapMech(1);
   if (e.code === 'KeyV') $('vb').click();
   if (e.code === 'KeyX') setX(B.want > 0.5 ? 0 : 1);
-  if (e.code === 'Escape') closeBay();
+  if (e.code === 'Escape') {
+    // not by accident, with a new fit half done
+    if (fitDeal()?.changed) hint('Choose Fit it to keep your changes, or Cancel to undo them.', true);
+    else closeBay();
+  }
 });
 $('xs').oninput = () => setX($('xs').value / 100);
 $('xb').onclick = () => setX(B.want > 0.5 ? 0 : 1);
@@ -817,7 +822,8 @@ $('vb').onclick = () => bare(!B.bare);
 $('prevm').onclick = () => swapMech(-1);
 $('nextm').onclick = () => swapMech(1);
 $('fit').onclick = openBay;
-$('bback').onclick = closeBay;
+$('bback').onclick = $('bno').onclick = () => closeBay();
+$('bok').onclick = () => closeBay(true);
 $('bgo').onclick = () => {
   closeBay();
   $('go').click();

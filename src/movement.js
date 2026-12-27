@@ -1,7 +1,8 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp } from './core.js';
 import { game, mechs, note } from './state.js';
-import { HEAT, JET, MOD, USUAL, WALK } from './balance.js';
+import { HEAT, JET, MOD, SILT, USUAL, WALK } from './balance.js';
+import { stir } from './silt.js';
 import { heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
 import { mud, terrain } from './geography.js';
@@ -161,6 +162,12 @@ const move = (m, th, turn, jump, dt) => {
     m.air = true;
     m.vy = 0;
   } else m.p.y = lerp(m.p.y, g, 1 - Math.exp(-dt * 9));
+  // wading stirs up the bed, less of it where that is far down
+  if (!m.air && g < SILT.from && Math.abs(m.v) > 1) {
+    const [r, silt, foam] = SILT.mech,
+      k = (Math.abs(m.v) * dt * K.t) / 55;
+    stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - g / SILT.deep), foam * k);
+  }
   const soak = m.p.y < -2 ? HEAT.wet : HEAT.cool;
   if (m.engine) {
     // the engine heats you as you run, and sinks carry it away. Shut down, it makes none

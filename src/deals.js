@@ -1,10 +1,10 @@
 // What Wren, Sunny and Priya do for the company: finding out, contracts with a catch, and prototypes. Nothing here
 // draws anything (see base.js). The words are in tide.js, and the numbers are SPY, DEAL and LAB in balance.js.
-import { BOSS, COMPANY, DEAL, KIND, LAB, SPY, WP } from './balance.js';
+import { BOSS, COMPANY, DEAL, KIND, LAB, SPY, STIM, WP } from './balance.js';
 import { G1, S } from './state.js';
 import { STORY } from './tide.js';
 import { MISSIONS } from './missions.js';
-import { C, has, part, pay, price, save } from './company.js';
+import { C, has, part, pay, price, rare, save } from './company.js';
 
 const about = id => STORY.helpers[id];
 // have you met them yet?
@@ -57,18 +57,35 @@ const morePicks = J => (J.deal && DEAL.kinds[J.deal.kind].picks) || 0;
 
 /* ---------- Sunny: under the counter ---------- */
 const smuggle = () => {
-  const all = Object.keys(WP)
-    .filter(w => WP[w].t > 5)
-    .map(w => 'w:' + w);
-  C.d.counter = all.sort(() => Math.random() - 0.5).slice(0, DEAL.counter.n);
+  const { n, rare: few, stims } = DEAL.counter,
+    any = (l, k, most) =>
+      l
+        .sort(() => Math.random() - 0.5)
+        .slice(0, most)
+        .map(x => k + x);
+  C.d.counter = [
+    ...any(
+      Object.keys(WP).filter(w => WP[w].of),
+      'w:',
+      few,
+    ),
+    ...any(
+      Object.keys(WP).filter(w => WP[w].t > 5 && !WP[w].of),
+      'w:',
+      n,
+    ),
+    ...any(Object.keys(STIM), 's:', stims),
+  ];
 };
-const cheap = p => Math.round(price(p) * DEAL.counter.k);
+// nobody gives a rare gun away
+const cheap = p => (p[0] === 's' || rare(p) ? price(p) : Math.round(price(p) * DEAL.counter.k));
 const buyPart = p => {
   const i = C.d.counter.indexOf(p);
   if (i < 0 || cheap(p) > C.d.money) return false;
   pay(-cheap(p), `Under the counter: ${part(p).n.toLowerCase()}`);
   C.d.counter.splice(i, 1);
-  C.d.store[p] = (C.d.store[p] || 0) + 1;
+  const [to, k] = p[0] === 's' ? [C.d.stims, p.slice(2)] : [C.d.store, p];
+  to[k] = (to[k] || 0) + 1;
   save();
   return true;
 };

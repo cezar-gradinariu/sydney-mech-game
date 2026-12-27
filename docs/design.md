@@ -36,6 +36,9 @@ You can fight alone or bring up to four others, each in any of your mechs.
 
 - **Waves:** hold out against attacks from changing directions.
 - **Fortress:** go to them. Destroy everything, or take the flag and get it home. Both ways must stay possible in every mech.
+- **Trucks:** stop three of five before they are away. They don't fight, but the longer you take, the more company they have.
+- **Lamps:** a camp at night. Darkness hides you and light gives you away, so going in quietly must be worth it, and going in loudly possible.
+- **Retreat:** get to the flag. You can't win by fighting, only by leaving.
 - **Giants:** the Thorny Devil walks and the Flying Fox flies. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.
@@ -47,18 +50,31 @@ The ground is a weapon for both sides: craters to hide behind, fuel to shoot, br
 
 ## The campaign
 
-Twelve missions, told in `docs/story.md`, and as good to play a second time with other choices.
+Fifteen missions, three of them only if you want them, told in `docs/story.md`, and as good to play a second time with other choices.
 
 - **The story is data.** People, missions, lines and choices live in files of their own, and the campaign code plays whatever is in them. Another campaign, even one on the moon, should need new files and new places, not new code.
 - **A place says what it is like:** how hard things fall, how well mechs cool. Code asks the place, and never assumes Sydney or Earth.
 - Everybody at the company owns one decision. A person without one doesn't belong in the game.
 - A lost mission hurts, but never ends the campaign by itself. There is always a mech to drive and a job to take.
 - Pilots get hurt often, and die seldom.
+- Getting out of a losing fight is a choice to make in time, not a button. You have to walk there.
+- Every risk is told before you take it, with its odds.
+- Pilots get better by fighting, and you decide at what. The academy is the quick way, for money.
+- How you fight decides what you can carry home. Whatever a mech has in it can be salvaged, and enough pieces make another mech.
+- The board of odd jobs changes every day, and always has one that anybody can do.
+- A side mission makes the next big one easier, and is never needed.
+- Everything in the story can be read. Voices are extra, and off until you ask for them.
+- The first mission teaches the controls by using them, and can be skipped at any moment.
 - The single missions stay, for anybody who only wants a fight.
+
+## Difficulty
+
+Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. Numbers are set for Normal first.
 
 ## Trade-offs
 
 - Every fit has a cost. Weight and slots are shared by the engine, armour, weapons and extras, and spare weight makes you faster.
+- Guns only jam for a reason you can see: too much heat, or damage. A cool, whole mech never jams.
 - Overheating is the worst mistake you can make: you stand still, unarmed and blind, until the power is back.
 - Speed costs heat. A bigger engine leaves less room for the sinks it needs, and standing still is the cheapest way to cool.
 - Every part must change what happens in a fight, by enough to notice. If one doesn't, the mech without it is too good.

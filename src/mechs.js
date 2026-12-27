@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, SEC, TURRET } from './balance.js';
+import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, SEC, TURRET, WP } from './balance.js';
 import { C, ink, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
@@ -253,7 +253,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   };
   const podOn = (s, par, w, sec) => {
     const g = new T.Group();
-    g.position.set(s * 2.3 * W, w === 'swarm' ? 4.4 : 4.1, 0.1);
+    g.position.set(s * 2.3 * W, (WP[w].of ?? w) === 'swarm' ? 4.4 : 4.1, 0.1);
     par.add(g);
     const mz = new T.Object3D();
     mz.position.z = rackOn(g, w, a, b, bay);

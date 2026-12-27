@@ -5,14 +5,17 @@
 //   --mechs quokka,saltie     which of your mechs, all of them if left out
 //   --squad 0,2,4       squad sizes, just you if left out
 //   --place outback     sydney, forest, outback or mountains
-//   --mission waves     or fort, devil, fox, bridge or ferries
-//                       or a mission of the campaign, as c:raid. It goes to its own place
+//   --mission waves     or any other name from src/missions.js
+//                       or a mission of the campaign, as c:raid, which goes to its own place
+//                       or an odd job in one of the three acts, as c:pests.2, at --place
+//   --level normal      or easy or hard
 //   --hand 0.4          how unsteady the autopilot's aim is
 //   --set 'a=>b'        try a change: replaces text in src/balance.js, for this run only. Can be given more than once
 import fs from 'node:fs';
 import os from 'node:os';
 import { chromium } from 'playwright';
 import { serve } from './serve.mjs';
+import { noMouse } from './no-mouse.mjs';
 
 const opt = {
   games: 12,
@@ -21,6 +24,7 @@ const opt = {
   place: 'outback',
   mission: 'waves',
   hand: '0.4',
+  level: 'normal',
   set: [],
 };
 for (let i = 2; i < process.argv.length; i += 2) {
@@ -32,7 +36,7 @@ for (let i = 2; i < process.argv.length; i += 2) {
 const root = new URL('../', import.meta.url);
 if (opt.mission.startsWith('c:')) {
   const { STORY } = await import(new URL('src/tide.js', root));
-  opt.place = STORY.missions.find(m => m.id === opt.mission.slice(2)).place;
+  opt.place = STORY.missions.find(m => m.id === opt.mission.slice(2))?.place ?? opt.place;
 }
 let numbers = fs.readFileSync(new URL('src/balance.js', root), 'utf8');
 for (const [a, b] of opt.set) {
@@ -44,10 +48,11 @@ for (const [a, b] of opt.set) {
 const player = () => {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   // aims late and not quite right, keeps the distance its weapons like, watches its heat and goes round things
-  window.playGame = ({ kind, squad, mission, hand }) => {
+  window.playGame = ({ kind, squad, mission, hand, level }) => {
     const g = __g,
       { S, me } = g;
     g.WANT.mission = mission;
+    g.WANT.level = level;
     g.toHangar();
     g.HG.kind = kind;
     g.HG.lo[kind] = { ...g.KIND[kind].def };
@@ -59,7 +64,9 @@ const player = () => {
       const c = g.company;
       g.closeBase();
       c.enter();
-      c.begin();
+      c.begin(level);
+      // no lessons
+      c.C.d.teach = false;
       const { d } = c.C;
       const add = k => {
         const m = { ...structuredClone(d.mechs[0]), id: 100 + d.mechs.length, k };
@@ -75,7 +82,17 @@ const player = () => {
           mech: i < squad ? add(['wagtail', 'quoll', 'brolga', 'currawong'][i]) : null,
         }),
       );
-      d.going = c.storyMission(mission.slice(2));
+      const [id, act] = mission.slice(2).split('.');
+      if (act) {
+        // everything before that act is behind you
+        for (const m of g.STORY.missions) if (m.act < +act || m.now) d.done[m.id] = 'won';
+        const place = g.MAP.id;
+        d.board = {
+          day: d.day,
+          jobs: [{ id, place, weather: 'clear', time: id === 'dark' ? 'dark' : 'day' }],
+        };
+        d.going = c.chores(place)[0];
+      } else d.going = c.storyMission(id);
       d.told = true;
       g.openBase();
       document.querySelector('[data-act=launch]').click();
@@ -151,7 +168,10 @@ const player = () => {
         }
       }
       // nobody near: stay with whatever it is looking after
-      const goal = (!foe || foe.p.distanceTo(m.p) > 260) && g.mission().goal?.();
+      // out of a retreat it only runs
+      const goal =
+        (!foe || foe.p.distanceTo(m.p) > 260 || g.mission().n === g.MISSIONS.retreat.n) &&
+        g.mission().goal?.();
       if (goal) {
         const go = wrap(
           Math.atan2(-(goal[0] - m.p.x), -(goal[1] - m.p.z)) + (stuck > 0 ? 1.2 * side : 0) - m.yaw,
@@ -218,6 +238,7 @@ const three = fs.readFileSync(new URL('node_modules/three/build/three.module.min
 const table = async () => {
   const page = await (await browser.newContext({ viewport: { width: 320, height: 200 } })).newPage();
   page.on('pageerror', e => console.log('ERROR', (e.stack || e.message).slice(0, 400)));
+  await page.addInitScript(noMouse);
   await page.addInitScript(() => (window.__stop = true));
   await page.addInitScript(player);
   // no physics: it only changes how rubble falls, and takes most of the time
@@ -254,6 +275,7 @@ await Promise.all(
           squad: l.squad,
           mission: opt.mission,
           hand: +opt.hand,
+          level: opt.level,
         }),
       );
   }),

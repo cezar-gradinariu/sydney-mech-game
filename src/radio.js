@@ -3,6 +3,7 @@ import { $, clamp, wrap } from './core.js';
 import { S, aim, foes, game, note } from './state.js';
 import { ac, blast, master } from './sound.js';
 import { BANK } from './radio-bank.js';
+import { setVoices, talking, voice } from './voices.js';
 
 /* ---------- radio: Claude's voices on claude.ai, the browser's own speech anywhere else ---------- */
 const VO = { on: false, ns: null, ready: false, q: [], cur: null, cd: {}, gap: 0, hold: 0, id: 0 };
@@ -94,6 +95,8 @@ const cutTape = () => {
 const crackle = () => blast(2600, 1500, 0.09, 0.16, 1.5, 'bandpass');
 const speak = async l => {
   cutTape();
+  // only something urgent gets this far while somebody is speaking
+  voice(null);
   const id = ++VO.id,
     w = WHO[l.who];
   VO.cur = l;
@@ -170,7 +173,8 @@ let vt = 0;
 const radioTick = dt => {
   if (!VO.on) return;
   VO.gap -= dt;
-  if (!VO.cur && VO.gap <= 0) {
+  // not while somebody else is speaking
+  if (!VO.cur && VO.gap <= 0 && !talking()) {
     while (VO.q.length && VO.q[0].till < game.time) VO.q.shift();
     if (VO.q.length) speak(VO.q.shift());
   }
@@ -208,6 +212,7 @@ const setRadio = v => {
   } catch {}
   for (const b of document.querySelectorAll('.rad')) b.setAttribute('aria-pressed', v);
   $('rad').textContent = v ? 'Radio on' : 'Radio off';
+  setVoices(v);
   if (v) loadTape();
   if (!v) hush();
   else if (S.mode === 'play') {

@@ -108,6 +108,11 @@ const snd = {
     for (let i = 0; i < 4; i++) setTimeout(() => blast(3600, 900, 0.3, 0.3 * v, 1.4, 'bandpass'), i * 70);
   },
   ams: m => tone('sawtooth', 3200, 900, 0.09, 0.09 * vol(m.p)),
+  // your gun sticks: two dull clacks
+  jam: () => {
+    tone('square', 240, 110, 0.06, 0.16);
+    tone('square', 170, 80, 0.09, 0.16, 0.11);
+  },
   // timber or steel about to give
   creak: p => {
     const v = vol(p);

@@ -467,6 +467,84 @@ const WP = {
     d: 'Rail cannon, 15 t. One enormous shot every four and a half seconds.',
   },
 };
+// Rare guns, only from Sunny and only one at a time. of: the ordinary gun it is made from, which it looks, sounds and is
+// used like. rare: what it costs beside other guns of its weight. jam: how much sooner than usual it jams. Each is
+// better at one thing and pays for it with another
+const RARE = {
+  cicada: {
+    of: 'mg',
+    n: 'Cicada gun',
+    rare: 2.4,
+    dmg: 1.4,
+    jam: 2,
+    d: 'A machine gun that hits half as hard again, and jams twice as soon when it’s hot or damaged.',
+  },
+  needle: {
+    of: 'llaser',
+    n: 'Needle laser',
+    rare: 2.2,
+    dmg: 13,
+    heat: 7.5,
+    d: 'A light laser with nearly half as much damage again, and rather more heat.',
+  },
+  cold: {
+    of: 'laser',
+    n: 'Cold laser',
+    rare: 1.9,
+    heat: 9.5,
+    cd: 2.7,
+    d: 'A heavy laser with little more than half the heat, and a slightly longer wait between shots.',
+  },
+  longarm: {
+    of: 'cannon',
+    n: 'Long cannon',
+    rare: 1.9,
+    t: 9.5,
+    dmg: 11.5,
+    v: 640,
+    sp: 0.001,
+    d: 'An autocannon with a longer barrel: harder, faster and straighter, and heavier by 1.5 t.',
+  },
+  shearer: {
+    of: 'flak',
+    n: 'Shearer’s flak',
+    rare: 1.8,
+    fa: [70, 175, 0.15],
+    cone: 0.042,
+    cd: 1.75,
+    d: 'A flak cannon that still bites at 70 metres, and takes longer to load.',
+  },
+  bullant: {
+    of: 'missile',
+    n: 'Bull ant missiles',
+    rare: 1.9,
+    cnt: 14,
+    heat: 20,
+    d: 'Fourteen homing shots where others have ten, and the heat of fourteen.',
+  },
+  southerly: {
+    of: 'swarm',
+    n: 'Southerly storm',
+    rare: 1.8,
+    cnt: 24,
+    jam: 1.6,
+    d: 'A missile storm of twenty-four, which jams sooner when it’s hot or damaged.',
+  },
+  dropbear: {
+    of: 'rail',
+    n: 'Drop bear rail',
+    rare: 1.7,
+    cd: 3.4,
+    heat: 11,
+    jam: 1.8,
+    d: 'A rail cannon that is ready a second sooner, runs hotter and jams more easily.',
+  },
+};
+for (const w in RARE) WP[w] = { ...WP[RARE[w].of], ...RARE[w] };
+// guns with moving parts jam when they are pushed. heat: from this much. hp: when less than this share of the section
+// that holds it is left. rate: chances a second of firing, at full heat, and with the section all but gone. clear:
+// seconds until it is free. Lasers have nothing in them to jam
+const JAM = { heat: 72, hp: 0.45, rate: [0.06, 0.03], clear: 4 };
 /* ---------- countermeasures: their own mount on the back ---------- */
 const CM = {
   none: { n: 'None', t: 0, d: 'Nothing fitted. Cover is your only answer to missiles.' },
@@ -708,6 +786,116 @@ const SEARCH = {
   ],
 };
 /* ---------- the campaign ---------- */
+// stop the trucks. trucks: how many, and `need` how many must not get away. hp: each, and `each` the share of the
+// squad's strength added to it. speed: metres a second, and `run` once they are shot at. The road passes `near` metres
+// from where you start: they come from `before` metres down it, and are gone `after` metres past it. gap: between them.
+// escort: who walks beside them. more: who comes when they call for help, and after how many seconds
+const TRUCKS = {
+  trucks: 5,
+  need: 3,
+  hp: 110,
+  each: 0.3,
+  speed: 6.5,
+  run: 8.5,
+  gap: 40,
+  near: 170,
+  before: 620,
+  after: 850,
+  escort: ['magpie', 'dingo', 'dingo'],
+  more: ['dingo', 'kookaburra'],
+  call: 12,
+};
+// put out the lights, always at night. hp: of each lamp. wide: metres from the middle of the camp to each, and `near`
+// it stand its guards. shine: metres from a lamp at which you are in its light, and
+// `pool` how far of that you can see is lit. lit and dark: what that does to how far the guards
+// see you. nerve: seconds they must see you before they raise the alarm. more: who comes then, a group for each lamp
+// still lit. away: metres from the camp at which you are gone
+const LAMPS = {
+  hp: 110,
+  wide: 120,
+  near: 38,
+  shine: 130,
+  pool: 95,
+  lit: 1.15,
+  dark: 0.45,
+  nerve: 5,
+  guards: [['dingo', 'magpie'], ['goanna'], ['dingo']],
+  more: [['dingo'], ['goanna'], ['magpie']],
+  away: 330,
+};
+// get out alive. far: metres to go. zone: how close to the flag, and `hold` the seconds until the ramp is up. first:
+// seconds until they come, and `every` so many more after that, up to `most` at once. near: metres behind you.
+// ahead: who waits half-way. The last group goes on coming
+const RETREAT = {
+  far: 880,
+  zone: 24,
+  hold: 20,
+  first: 7,
+  every: 38,
+  most: 5,
+  near: 330,
+  groups: [
+    ['magpie', 'dingo'],
+    ['goanna', 'dingo'],
+    ['echidna', 'magpie'],
+    ['cassowary', 'dingo'],
+  ],
+  ahead: ['magpie', 'dingo'],
+};
+// Nan's first lesson. walk: metres. turn: how far to look round, in radians. hot and cold: heat to reach, and to get
+// back down to. A step stays for `least` seconds and is given up on after `most`. talk: how long the last word stays
+const LESSON = { walk: 25, turn: 0.7, hot: 40, cold: 18, least: 4, most: 45, pause: 0.8, talk: 8 };
+// how hard it is. armour and dmg: the enemy's, and miss: how far their shots stray, all as shares of the usual.
+// For the campaign: repair, what mending costs, and hurt, how likely your pilots are to be hurt or worse
+const LEVEL = {
+  easy: {
+    n: 'Easy',
+    d: 'The enemy is thinner, hits softer and misses more.',
+    armour: 0.8,
+    dmg: 0.65,
+    miss: 1.3,
+    repair: 0.7,
+    hurt: 0.5,
+  },
+  normal: {
+    n: 'Normal',
+    d: 'As it was meant to be.',
+    armour: 1,
+    dmg: 1,
+    miss: 1,
+    repair: 1,
+    hurt: 1,
+  },
+  hard: {
+    n: 'Hard',
+    d: 'The enemy is thicker, hits harder and shoots straighter.',
+    armour: 1.1,
+    dmg: 1.15,
+    miss: 0.88,
+    repair: 1.2,
+    hurt: 1.4,
+  },
+};
+// a mech in pieces. of: the raiders' mechs walk on the same frames as yours. price: a whole empty frame, for each tonne,
+// and `made` how much dearer a missing piece is when Dot has to make it. parts: share of the price, and the sections
+const FRAME = {
+  of: {
+    magpie: 'wagtail',
+    dingo: 'quoll',
+    kookaburra: 'brolga',
+    goanna: 'currawong',
+    echidna: 'wombat',
+    cassowary: 'bunyip',
+  },
+  price: 5,
+  made: 1.5,
+  parts: {
+    core: { n: 'core and head', k: 0.4, in: ['CT'] },
+    torsos: { n: 'side torsos', k: 0.2, in: ['LT', 'RT'] },
+    arms: { n: 'arms', k: 0.18, in: ['LA', 'RA'] },
+    legs: { n: 'legs', k: 0.22, in: ['LL', 'RL'] },
+  },
+};
 // all money is in thousands of dollars.
 const COMPANY = {
   money: 220,
@@ -724,8 +912,12 @@ const COMPANY = {
   haggle: 0.18,
   // mechs for sale at any time, and days until there are others
   yard: { n: 3, days: 6 },
-  // after a win: parts worth taking from the wrecks, how many you can carry, and scrap by weight for each wreck
-  salvage: { most: 6, picks: 2, scrap: 0.2 },
+  // after a win: how many things are worth taking from the wrecks, how many of those are pieces of mechs, how many you
+  // can carry, and scrap by weight for each wreck. engine and extra: chance that a wreck still has one. core: chance
+  // that the middle of a mech can be used, when it wasn't finished off with a shot to the head
+  salvage: { most: 10, frames: 4, picks: 3, scrap: 0.2, engine: 0.5, extra: 0.6, core: 0.3 },
+  // odd jobs on the board each day, beside the watchman's
+  board: 3,
   // a lost mission still pays this share, and each ferry that gets through is worth this much
   half: 0.3,
   ferry: 25,
@@ -735,7 +927,8 @@ const COMPANY = {
 //   dodge    dodges sooner, and takes less from each hit
 //   cool     less heat from each shot, so more shots
 //   orders   does what it is told sooner: without it, it takes `slow` seconds
-// learn: chance that a fight won teaches a survivor something
+// xp: experience for a fight they stayed in, more if it was won, and for each kill. A point of skill costs `first`, and
+// `more` on top for each step they have taken already. ranks: the steps at which they are called something else
 const CREW = {
   most: 7,
   top: 3,
@@ -746,7 +939,14 @@ const CREW = {
     orders: { n: 'Orders', d: 'Does what you say at once, not when it suits', k: 0.33 },
   },
   slow: 3,
-  learn: 0.25,
+  xp: { fought: 10, won: 20, kill: 10, first: 100, more: 20 },
+  ranks: [
+    [0, 'Green'],
+    [2, 'Steady'],
+    [4, 'Seasoned'],
+    [7, 'Veteran'],
+    [10, 'Ace'],
+  ],
   // chances when their mech is destroyed: dead, gravely hurt, hurt a little. knock: the chance to be hurt a little when
   // it comes home with less armour than `battered`. days: how long a little takes. again: how much worse if they went
   // out hurt
@@ -770,7 +970,7 @@ const SPY = {
 };
 // Sunny's contracts. pay: share of the usual if you win and keep to them, and `or` if you don't. picks: more parts from
 // the wrecks. nine: one contract in so many has something on page nine, and what it costs. counter: parts sold under
-// it, and their share of the price
+// it, and their share of the price, rare guns at the full price, and things for pilots
 const DEAL = {
   kinds: {
     nofee: { pay: 1.45 },
@@ -781,7 +981,7 @@ const DEAL = {
     finders: { pay: 0.75, picks: 3 },
   },
   nine: { one: 4, cost: 45 },
-  counter: { n: 2, k: 0.6 },
+  counter: { n: 2, k: 0.6, rare: 1, stims: 2 },
 };
 // Priya's prototypes, one of each. heat: from your guns. dmg: yours. cut: what gets through to you. aim: how far shots
 // at you stray. spd: your top speed. lock: seconds to lock missiles. bare: field repairs do nothing for it. All are
@@ -799,6 +999,8 @@ const LAB = {
 // grow: more armour each time you meet. tired: share of armour at which one you let go gives up the next time.
 // style: metres that count as fighting from afar, and from close. bounty: what Surety's pilots are worth destroyed
 const RIVAL = {
+  // seconds they wait for Harbour Control to finish
+  wait: 4,
   mercy: 0.3,
   hold: 20,
   run: 1.25,
@@ -813,6 +1015,49 @@ const RIVAL = {
   // on odd jobs: days between chances to meet one you know
   often: 3,
 };
+// what Sunny sells pilots, for one fight. up: points of skill, beyond the usual top if need be. risk: the chance of
+// paying for it. bad: how. sick: out of sorts for a few days. fog: they remember nothing, and so learn nothing
+const STIM = {
+  salts: {
+    n: 'Smelling salts',
+    cost: 20,
+    up: { orders: 2 },
+    d: '2 more points of orders for one fight. No side effects.',
+  },
+  drops: {
+    n: 'Steady drops',
+    cost: 45,
+    up: { aim: 1 },
+    d: '1 more point of aim for one fight. No side effects.',
+  },
+  ice: {
+    n: 'Blue ice',
+    cost: 30,
+    up: { cool: 2 },
+    risk: 0.35,
+    bad: 'fog',
+    d: '2 more points of the heat skill for one fight, so guns run cooler. 35 in 100 remember nothing of it, and get no experience.',
+  },
+  magpie: {
+    n: 'Magpie drops',
+    cost: 35,
+    up: { dodge: 2 },
+    risk: 0.3,
+    bad: 'sick',
+    d: '2 more points of dodging for one fight. 30 in 100 are out of sorts for days afterwards.',
+  },
+  bushfire: {
+    n: 'Bushfire',
+    cost: 55,
+    up: { aim: 1, dodge: 1, cool: 1, orders: 1 },
+    risk: 0.45,
+    bad: 'sick',
+    d: '1 more point of everything for one fight. 45 in 100 are out of sorts for days afterwards.',
+  },
+};
+// the way out when you call a fight off. far: metres to it. looks: directions tried. zone: metres of the ring. hold:
+// seconds until the ramp is up
+const EVAC = { far: 420, looks: 16, zone: 16, hold: 8 };
 // the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
 const RADAR = { range: 280, icon: 21 };
 /* ---------- giants ---------- */
@@ -1330,6 +1575,25 @@ const HEAT = { cool: 7.5, wet: 10.5, max: 100, off: 10, after: 96, hull: 6, idle
 const BLIND = { go: 3, back: 0.9, blur: 0.11, left: 0.3 };
 // how far below the surface a mech counts as wading, how far shots carry under water, and the share of
 // damage left by then. An explosion in the water reaches everyone wading within `blast` metres
+// what is stirred up in the water. n: squares each way, a power of two, and metres to a square. every: seconds between
+// repaints. settle, foam: seconds in which most of it is gone. spread: how fast it drifts apart. sleep: seconds after
+// the last of it that there is nothing left to do. from: how deep a mech wades before it stirs anything. deep: metres
+// at which half of it stays down. mech: metres wide, silt and foam for each metre walked by one of 55 tonnes. ship and
+// blast: the same, for each metre sailed and for an explosion
+const SILT = {
+  n: 256,
+  cell: 3,
+  every: 0.1,
+  settle: 18,
+  foam: 3,
+  spread: 0.3,
+  sleep: 80,
+  from: -0.6,
+  deep: 9,
+  mech: [7, 0.2, 0.13],
+  ship: [9, 0, 0.09],
+  blast: [9, 0.7, 0.6],
+};
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
 const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
@@ -1389,8 +1653,21 @@ const WEATHER = {
   fog: { n: 'Fog', far: 230, see: 0.32, rain: 0, murk: 1, cool: 1 },
 };
 // share of sight left in the dark: for you, for you with night vision, and for enemy pilots. gloom: metres at which
-// the dark swallows things. desert: how much better the outback cools at night
-const NIGHT = { see: 0.4, goggles: 0.95, pilots: 0.6, gloom: 230, desert: 1.35 };
+// the dark swallows things, and how much nearer without a moon (black) or further with a full one (pale). moon: how
+// much further everybody sees by it. first: its phase as a campaign begins, where 0 is new and 0.5 full. A moon thinner
+// than `least` gives no light. desert: how much better the outback cools at night
+const NIGHT = {
+  see: 0.4,
+  goggles: 0.95,
+  pilots: 0.6,
+  gloom: 230,
+  black: 0.85,
+  pale: 1.5,
+  moon: 1.15,
+  first: 0.3,
+  least: 0.12,
+  desert: 1.35,
+};
 // range: metres in clear daylight. track: seconds you keep a contact after losing sight of it. After `hint` seconds
 // with no contact, the map shows a rough area of hintSize metres for hintFor seconds. glare: what night vision
 // leaves you by day. heat: thermal range in any weather, less in rain and over hot sand. change: chance that
@@ -1515,6 +1792,14 @@ const RNG = {
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
 };
+// a rare gun is used like the ordinary one
+for (const w in RARE) {
+  const { of, cnt } = RARE[w];
+  for (const l of [PILOT.range, PILOT.dmg, PILOT.reload, PILOT.first, PILOT.steady, SQUAD.likes, RNG])
+    if (l[of] != null) l[w] = l[of];
+  if (cnt) PILOT.missiles[w] = Math.round((PILOT.missiles[of] * cnt) / WP[of].cnt);
+}
+RNG.shearer = [175, '175 m'];
 // the mech bay's sounds: loudness of the engines, of work far off and of your own work, how dull they
 // are (Hz), and the shortest and longest quiet between two sounds, in seconds
 const SHOP = { bed: 0.07, yard: 0.9, own: 0.4, dull: 1100, gap: [7, 20] };
@@ -1553,6 +1838,15 @@ const AMBIENCE = {
 };
 
 export {
+  EVAC,
+  JAM,
+  SILT,
+  STIM,
+  LAMPS,
+  LESSON,
+  LEVEL,
+  RETREAT,
+  TRUCKS,
   BLAST,
   FUEL,
   RIM,
@@ -1582,6 +1876,7 @@ export {
   ENGINE,
   FLARE,
   FORT,
+  FRAME,
   GAP,
   HEAD,
   HEAT,

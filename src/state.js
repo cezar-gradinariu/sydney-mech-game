@@ -40,6 +40,8 @@ const S = {
     won: false,
     // what you were to look after is gone
     failed: false,
+    // you called it off and got out
+    quit: false,
     from: [],
     // the fortress, when that is the mission: see fort.js
     fort: null,

@@ -13,6 +13,9 @@ import { HG, toHangar, unfit } from './hangar.js';
 import { openBay } from './bay.js';
 import { deploy } from './squad.js';
 import { repair, reset } from './waves.js';
+import { skipLesson } from './lesson.js';
+import { callEvac, canEvac } from './evac.js';
+import { voice } from './voices.js';
 
 const play = () => {
   S.mode = 'play';
@@ -45,13 +48,16 @@ const showKeys = v => {
 const setPause = v => {
   game.paused = v;
   $('pause').textContent = v ? 'Resume' : 'Pause';
-  $('hang').hidden = !v;
-  $('hang').textContent = game.plan ? 'Walk away' : 'Hangar';
+  // in a campaign the only quick way home costs you the mech
+  $('evac').hidden = !v || !canEvac();
+  $('hang').hidden = !v || (!!game.plan && canEvac());
+  $('hang').textContent = game.plan ? 'Eject and lose the mech' : 'Hangar';
   showKeys(v);
   if (v) {
     letGo();
     drop();
     hush();
+    voice(null);
     $('note').textContent = 'Paused. Click to carry on';
     $('note').style.opacity = 1;
     ac?.suspend();
@@ -95,6 +101,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && !game.paused) dropFlares(game.me);
   if (e.code === 'KeyZ') setZoom(game.zoom >= maxZoom() && game.zoom > 1 ? 1 : game.zoom + 1);
   if (e.code === 'KeyN' && !game.paused) nextSight();
+  if (e.code === 'KeyT' && !game.paused) skipLesson();
+  if (e.code === 'KeyX' && !game.paused) callEvac();
   if (e.code === 'KeyP') setPause(!game.paused);
 });
 // these two work on every screen
@@ -232,6 +240,12 @@ $('pause').onclick = () => {
   setPause(!game.paused);
   if (!game.paused) grab();
 };
+$('evac').onclick = () => {
+  $('evac').blur();
+  callEvac();
+  setPause(false);
+  grab();
+};
 $('view').onclick = () => {
   $('view').blur();
   setView();
@@ -250,6 +264,7 @@ const setMute = v => {
     b.setAttribute('aria-pressed', v);
   }
   if (v && VO.cur) hush();
+  if (v) voice(null);
   if (master) master.gain.value = v ? 0 : 0.6;
 };
 for (const b of document.querySelectorAll('.mute'))

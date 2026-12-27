@@ -1,6 +1,7 @@
 // The shape of each weapon and its parts.
 import * as T from 'three';
 import { V } from './core.js';
+import { WP } from './balance.js';
 import { mesh } from './geometry.js';
 import { cyl, mats, tg } from './mechs.js';
 
@@ -11,7 +12,8 @@ const GP = (q, g, m, x, y, z, part, ex) => {
   o.userData.ex = V(...ex);
   return o;
 };
-const gunOn = (q, w, a, b, bay) => {
+const gunOn = (q, gun, a, b, bay) => {
+  const w = WP[gun]?.of ?? gun;
   const f = mats.frame,
     pk = mats.pink,
     G = (...r) => GP(q, ...r);
@@ -129,7 +131,8 @@ const gunOn = (q, w, a, b, bay) => {
   }
 };
 // shoulder mounts: racks sit straight on the plate, guns get a small turret
-const rackOn = (g, w, a, b, bay) => {
+const rackOn = (g, gun, a, b, bay) => {
+  const w = WP[gun]?.of ?? gun;
   const f = mats.frame,
     pk = mats.pink,
     G = (...r) => GP(g, ...r);

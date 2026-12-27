@@ -1,4 +1,6 @@
 // Little drawings for the parts in the mech bay, on a 16 by 16 grid: lines first, then what's filled in.
+import { WP } from './balance.js';
+
 const dot = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const ICON = {
   'w:mg': ['M1 5h9M1 8h9M1 11h9', 'M10 3h5v10h-5z'],
@@ -67,7 +69,8 @@ const ICON = {
 };
 // a part's drawing. Engines share one, and so do the kinds of plating
 const icon = it => {
-  const [line, fill] = ICON[it] || ICON[{ e: 'engine', p: 'plating' }[it[0]]];
+  const [line, fill] =
+    ICON[it] || ICON['w:' + WP[it.slice(2)]?.of] || ICON[{ e: 'engine', p: 'plating' }[it[0]]];
   return `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${line}"/>${fill ? `<path class="f" d="${fill}"/>` : ''}</svg>`;
 };
 

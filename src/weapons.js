@@ -1,7 +1,7 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm } from './core.js';
 import { S, game, note, ours } from './state.js';
-import { CREW, BLAST, HEAT, HOMING, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
+import { CREW, BLAST, HEAT, HOMING, JAM, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
@@ -40,7 +40,7 @@ const tA = V(0, 0, 0),
 // which mount a weapon is in, when the caller doesn't say
 const mount = (m, w) => ['RA', 'LA', 'LT', 'RT'].find(k => m.sl[k] === w);
 const can = (m, w, sl = mount(m, w)) =>
-  m.alive && !(m.off > 0) && !(m.cd[sl || w] > 0) && m.hp[sl || 'CT'] > 0;
+  m.alive && !(m.off > 0) && !(m.cd[sl || w] > 0) && !(m.jam?.[sl] > 0) && m.hp[sl || 'CT'] > 0;
 const muzzle = (m, w, o, sl) => {
   const a = m.pods[sl] || m.arms[sl] || Object.values(m.arms)[0];
   a.mz.getWorldPosition(o);
@@ -58,12 +58,27 @@ const heatUp = (m, h) => {
     }
   }
 };
+// pushed too hard, a gun with moving parts sticks for a while. `held`: seconds this shot took to load
+const jam = (m, sl, D, held) => {
+  if (D.ty === 'laser' || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
+  const hot = clamp((m.heat - JAM.heat) / (HEAT.max - JAM.heat), 0, 1),
+    hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
+    risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1);
+  if (!(Math.random() < risk)) return;
+  (m.jam ??= {})[sl] = JAM.clear;
+  if (m !== game.me) return;
+  note(`${D.n} jammed: ${hot > hurt ? 'too hot' : 'damaged'}`);
+  snd.jam();
+};
 const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (!can(m, w, sl)) return false;
   const D = WP[w],
+    // rare guns look and sound like the ones they are made from
+    like = D.of ?? w,
     o = muzzle(m, w, V(0, 0, 0), sl);
   m.cd[sl || w] = D.cd * (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) * (m === game.me ? 1 : PILOT.reload[w]);
   k *= m.proto?.dmg ?? 1;
+  jam(m, sl, D, m.cd[sl || w]);
   if (ours(m)) heard(m);
   startle(m.p);
   heatUp(
@@ -101,18 +116,18 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       m.v -= 4;
       aim.p = Math.min(0.9, aim.p + 0.018);
     }
-  } else if (w === 'mg') {
+  } else if (like === 'mg') {
     shots.push({ p: o, d, v: D.v, l: 0.5, m, dmg: D.dmg * k, fa: D.fa, mg: 1 });
     emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 1, 0, 0.5, 0.07, 3);
     snd.mg(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.035);
-  } else if (w === 'cannon') {
+  } else if (like === 'cannon') {
     shots.push({ p: o, d, v: D.v, l: 2.4, m, dmg: D.dmg * k });
     emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 2, 0, 1.1, 0.12, 4);
     emit(smoke, o.x, o.y, o.z, 2, 2, 0.7, 0.7, 1.6);
     snd.gun(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.1);
-  } else if (w === 'flak') {
+  } else if (like === 'flak') {
     for (let i = 0; i < D.cnt; i++) {
       const a = Math.random() * 6.283,
         q = Math.sqrt(Math.random()) * D.cone,
@@ -129,7 +144,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
         l: 0.6,
         m,
         dmg: D.dmg * k,
-        fl: 1,
+        fl: D.fa,
       });
     }
     for (let i = 0; i < 9; i++) {
@@ -191,7 +206,6 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
 };
 // full damage up to the first distance, down to the last figure at the second
 const fade = ([near, far, least], d) => lerp(1, least, sm(near, far, d));
-const flakFall = d => fade(WP.flak.fa, d);
 const shotStep = dt => {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i],
@@ -214,12 +228,12 @@ const shotStep = dt => {
     s.p.addScaledVector(s.d, t);
     s.l -= dt;
     s.r = (s.r || 0) + t;
-    const dm = s.fl ? s.dmg * flakFall(s.r) : s.fa ? s.dmg * fade(s.fa, s.r) : s.dmg,
+    const dm = s.fl || s.fa ? s.dmg * fade(s.fl || s.fa, s.r) : s.dmg,
       quiet = s.mg && Math.random() < 0.6;
     let rm = s.l < 0;
     if (q) {
       if (s.fl && s.r < 70 && !ours(q.m) && q.m.alive && !q.m.K.fixed && !q.m.boss) {
-        const k = WP.flak.push * flakFall(s.r) * (55 / q.m.K.t);
+        const k = WP.flak.push * fade(s.fl, s.r) * (55 / q.m.K.t);
         q.m.p.x += s.d.x * k;
         q.m.p.z += s.d.z * k;
         q.m.v *= 0.86;

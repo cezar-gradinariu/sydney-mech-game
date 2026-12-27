@@ -4,6 +4,7 @@ import { AMBIENCE } from './balance.js';
 import { MAP } from './maps.js';
 import { S, foes, game } from './state.js';
 import { VO } from './radio.js';
+import { talking } from './voices.js';
 import {
   ac,
   any,
@@ -134,7 +135,7 @@ const EVENT = {
   },
   // somebody else's radio: a voice, but no words. Quiet when Harbour Control speaks
   chatter: () => {
-    if (VO.cur) return;
+    if (VO.cur || talking()) return;
     const long = any(0.7, 1.8);
     blast(1500, 900, 0.07, 0.4, 1, 'bandpass');
     babble(long, 0.5, 0.08);
@@ -183,11 +184,11 @@ const ambienceTick = () => {
     (A.phase === 'scout' || A.phase === 'fight') &&
     (me.off > 0 || me.heat > AMBIENCE.hot || me.hp.CT < me.max.CT * AMBIENCE.core);
   const dead = me.off > 0,
-    state = [A.phase, A.critical, dead, on, !!VO.cur].join();
+    state = [A.phase, A.critical, dead, on, !!VO.cur || talking()].join();
   if (state !== A.was) {
     A.was = state;
     // the hold has a sound of its own
-    const v = on && A.phase !== 'bay' ? AMBIENCE.loud * (VO.cur ? AMBIENCE.talk : 1) : 0;
+    const v = on && A.phase !== 'bay' ? AMBIENCE.loud * (VO.cur || talking() ? AMBIENCE.talk : 1) : 0;
     A.out.gain.setTargetAtTime(v, now, 0.25);
     const mix = { ...AMBIENCE.mix[A.phase], ...(A.critical && AMBIENCE.mix.critical) };
     // a mech that has shut down goes quiet, apart from its groaning

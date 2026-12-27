@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Difficulty: Easy, Normal or Hard, on the start screen for single missions and in the campaign, where it can be changed in the Books
+- Three new missions. **Stop the trucks:** three of five, before they are away. **Put out the lights:** a camp at night, where the guards see you by their own lamps until you break them. **Get out alive:** get to the flag with the enemy behind you, and hold on until the ramp is up
+- All three are in the campaign too, as missions you can leave out, and each makes a later one easier. Trucks also turn up as an odd job
+- Nan teaches you to walk, aim, cool down and give orders at the start of a campaign. Skip it with T or a button, or untick it before you begin
+- In the campaign, the mech bay says of every part whether you own it, whether another of your mechs has it, or what it costs, and puts the price on parts you would have to buy. Two buttons end the visit: **Fit it** (or **Buy and fit**, with the price) and **Cancel**, which puts everything back
+- Thirteen odd jobs instead of three. The watchman's is always there, and three others take turns: guard a town, find a surveyor, see ferries across, hunt a sniper, clear out a fort and more. Tomorrow's board never repeats today's
+- After a win you can take anything out of the wrecks: guns, engines, extras, flares and lasers, and pieces of the mechs themselves. Three things fit on the truck, not two. A shot to the head leaves a mech's core whole
+- Four pieces of the same kind, core, side torsos, arms and legs, make an empty mech to fit out in the bay. Dot can make the missing ones for more money
+- Night has a moon now, or none, and never the sun. It lights the ground and the water, dims the stars, and lets everybody see a little further. In the campaign it waxes and wanes with the days. Choose Moonlit night or Night, no moon on the start screen
+- Call off a fight with X, or from the pause menu. A green flag goes up about 400 metres away, on the side away from the enemy, and you hold out there for 8 seconds while the ramp comes up. In the campaign this is the way to walk away with your mechs. The only quick way out is to eject, and that costs you the mech
+- Guns jam when they are pushed too hard: from about three quarters of full heat, or in a badly damaged section. They come free after 4 seconds. Lasers never jam. It happens to everybody
+- Mechs leave foam and a cloud of silt behind them in the water, and so do explosions. Ferries leave a wake
+- Sunny has rare guns under the counter, eight in all and one at a time, each better at one thing and worse at another. They can't be ordered: what you own is all there is
+- Rare guns stand out from standard ones, with a stamp and a stronger colour, wherever parts are listed: Sunny's counter, the store, a part's description and the mech bay. Each says how it differs from the standard gun it is made from, in figures: green where it is better, pink where it is worse
+- Sunny also sells five things for pilots to take before a fight. Two are harmless, and three may go wrong, with the odds on the label
+- Your pilots earn experience: for fighting, for winning and for each kill. Enough of it is a point of skill, and you choose which. The Crew page shows their rank, fights and kills, and the page after a fight shows what each of them got. It replaces learning something now and then by luck
+- What comes out of the wrecks has its price beside it, and how many you have already. Click a part, there or in the store, for all its figures. For a piece of a mech there is an outline: dark for the pieces you have, white for those you don't, and a slow green pulse if this one fills a gap
+- The campaign's store is sorted into the bay's groups, with their colours and drawings, and says what it's all worth
+- Fixed: fitting an anti-missile laser beside flares you already had charged you for the flares again
+- The people in the campaign speak, once you turn Voices on. Everything they say can still be read
+- Harbour Control has 16 new lines, and six old ones that had lost a word were recorded again
+- Tests and balance checks no longer take your mouse while they run
 - **A campaign: The Long Tide.** "Campaign" on the start screen. You lead a broke mech company through twelve missions in three acts, in all four places, to one of four endings. Fergus has the work, Dot has the mechs
 - In the campaign, damage lasts. Field repairs are only tape: whatever was shot away has to be paid for at the base, or stays broken in the next fight. Parts come out of wrecks, off your other mechs or out of your pocket, and mechs are bought and sold in the yard
 - Enemy pilots with a name: Halloran, the Tran twins, Sparrow and Voss herself. They talk to you, break off when they have had enough, and you can let them go or shoot them in the back and collect the price on their heads. They remember which, and come back with weapons against the way you fight

@@ -2,6 +2,8 @@
 
 **Harbour Control's voice** was made with the VITS speech model trained on the VCTK Corpus (speaker p237), Centre for Speech Technology Research, University of Edinburgh, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The recordings were deepened, distorted and filtered to sound like a radio. Keep this credit, and the one shown in the game, wherever the voice is used.
 
+**The people in the campaign** were made with the same model and corpus, under the same licence, from speakers p229, p237, p248, p257, p258, p267, p283, p311, p314, p326, p335 and p374. Some were made a little deeper, higher, quicker or slower.
+
 **Libraries**, loaded from jsDelivr, or packed into `sumi-mech.html`:
 
 - [three.js](https://threejs.org) 0.160.0, MIT

@@ -1,8 +1,24 @@
 // The company's own screens: who offers work, who mends the mechs, and what everybody has to say. What the buttons do
 // to the company is in company.js.
 import { $, cap } from './core.js';
-import { COMPANY, CREW, DEAL, KIND, LAB, SPY, PLACE, SEC, SQUAD, WEATHER, WP } from './balance.js';
+import {
+  COMPANY,
+  CREW,
+  DEAL,
+  FRAME,
+  KIND,
+  LAB,
+  LEVEL,
+  SPY,
+  PLACE,
+  SEC,
+  SQUAD,
+  STIM,
+  WEATHER,
+  WP,
+} from './balance.js';
 import { S, game } from './state.js';
+import { phaseOn, shine } from './weather.js';
 import { STORY } from './tide.js';
 import { MAP, goTo } from './maps.js';
 import { MISSIONS } from './missions.js';
@@ -10,7 +26,11 @@ import {
   C,
   act,
   begin,
+  assemble,
   bill,
+  kits,
+  count,
+  parts,
   buyMech,
   byId,
   chores,
@@ -31,8 +51,10 @@ import {
   mending,
   myMech,
   offers,
+  owned,
   part,
   price,
+  rare,
   refit,
   restore,
   rewind,
@@ -47,13 +69,19 @@ import {
 import {
   SKILLS,
   daysLeft,
+  dose,
+  doses,
+  due,
   fee,
   hire,
+  learn,
   lesson,
   letGo,
   long,
+  need,
   noClass,
   operate,
+  rank,
   ready,
   recruits,
   rest,
@@ -80,7 +108,13 @@ import { copy, paste } from './layouts.js';
 import { fitted, muster, strength } from './squad.js';
 import { hello, play, setPause, showKeys } from './controls.js';
 import { openBay } from './bay.js';
-import { finish } from './loop.js';
+import { BIN, about, bars, gives, size, stamp, versus, versusLine } from './fitting.js';
+import { icon as drawing } from './icons.js';
+import { DOLL, hurt } from './damage.js';
+import { wasTaught } from './lesson.js';
+import { ac, sound } from './sound.js';
+import { VO } from './radio.js';
+import { talking, voice } from './voices.js';
 
 const esc = s =>
     String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
@@ -94,6 +128,23 @@ let page = 'work',
   // what a button had to say for itself
   word = '',
   sure = '';
+/* ---------- what is said aloud ---------- */
+// the lines on the page now, and those that have been spoken already
+let lineup = [];
+const heard = new Set();
+let tries = 0;
+const recite = () => {
+  if (!VO.on || game.muted || $('base').hidden) return;
+  // the browser takes a moment to let us make a sound, and won't at all before the first click
+  if (ac?.state !== 'running') return void (++tries < 6 && setTimeout(recite, 200));
+  tries = 0;
+  if (talking()) return;
+  const next = lineup.find(([who, text]) => !heard.has(`${who}|${text}`));
+  if (!next) return;
+  heard.add(next.join('|'));
+  // straight on to the next if there is no recording of this one
+  if (!voice(...next, { then: () => setTimeout(recite, 250) })) recite();
+};
 
 /* ---------- people ---------- */
 // what they say, down to the first question that has no answer yet. The answers are kept with the campaign
@@ -108,6 +159,7 @@ const talk = (l, key) => {
       const [who, text, o] = q;
       if (o && !has(o.if)) return false;
       const p = STORY.people[who];
+      lineup.push([who, text]);
       // somebody who goes on talking needs no second introduction
       if (last === who) {
         out = out.replace(/<\/p><\/div>$/, `<br>${esc(text)}</p></div>`);
@@ -137,8 +189,15 @@ const lines = key => {
 };
 
 /* ---------- pages ---------- */
-const where = m =>
-  `${PLACE[m.place].n}. ${WEATHER[m.weather || 'clear'].n}${m.time === 'night' ? ', at night' : ''}.`;
+const night = m => {
+  const t = MISSIONS[m.kind].time ?? m.time;
+  return !t || t === 'day'
+    ? ''
+    : t === 'night' && shine(phaseOn(C.d.day))
+      ? ', by moonlight'
+      : ', on a night with no moon';
+};
+const where = m => `${PLACE[m.place].n}. ${WEATHER[m.weather || 'clear'].n}${night(m)}.`;
 const enemy = m => {
   // counted for whoever is ready to go
   const was = [game.plan, game.team];
@@ -157,7 +216,7 @@ const card = (m, action) => `<article class="job${m.job ? ' chore' : ''}">
   <h4>${esc(m.n)}</h4>
   <p class="meta"><b>${cash(m.pay)}</b>, ${days(m.days)}. ${where(m)}</p>
   <p>${esc(m.brief)}</p>
-  <p class="meta">${enemy(m)}.</p>${action}
+  <p class="meta">${enemy(m)}.${m.side ? ' This one can be left alone, but it won’t wait for ever.' : ''}</p>${action}
 </article>`;
 const workPage = () => {
   if (C.d.over) return endPage();
@@ -184,6 +243,7 @@ const workPage = () => {
 };
 // somebody of the company, and what they say
 const speak = (who, text) => {
+  lineup.push([who, text]);
   const p = STORY.people[who];
   return `<div class="say">${face(p)}<p><b>${p.n}</b> <small>${p.job}</small><br>${text}</p></div>`;
 };
@@ -241,6 +301,29 @@ const options = (list, now) =>
     .map(([v, t]) => `<option value="${v}"${String(v) === String(now) ? ' selected' : ''}>${t}</option>`)
     .join('');
 const label = m => `${KIND[m.k].name}, ${KIND[m.k].t} t${m.loan ? ', on loan' : ''}`;
+// what Sunny sold you for pilots
+const tin = () =>
+  Object.entries(C.d.stims)
+    .map(([k, n]) => `${n} × ${STIM[k].n.toLowerCase()}`)
+    .join(', ');
+const dosing = going =>
+  !Object.keys(C.d.stims).length || !going.length
+    ? ''
+    : `<h3>Out of Sunny’s biscuit tin</h3><p class="meta">One each at most, and it’s used up whatever happens.</p>${going
+        .map(
+          p => `<div class="hand"><b>${p.name}</b><span></span>
+      <select data-stim="${p.id}" aria-label="What ${p.name} takes">${options(
+        [
+          ['', 'Nothing'],
+          ...Object.keys(C.d.stims)
+            .filter(k => doses(k, p) > 0)
+            .map(k => [k, `${STIM[k].n}, ${doses(k, p)} left`]),
+        ],
+        p.stim ?? '',
+      )}</select>
+      <small>${STIM[p.stim]?.d ?? 'As they are.'}</small></div>`,
+        )
+        .join('')}`;
 const readyPage = () => {
   const m = C.d.going,
     far = m.place !== MAP.id,
@@ -290,6 +373,8 @@ const readyPage = () => {
         ),
       )
       .join('')}
+    ${dosing(going)}
+    ${m.teach ? `<label class="tick teach"><input type="checkbox" data-teach="1"${(C.d.teach ?? !wasTaught()) ? ' checked' : ''}> Nan teaches me the ropes on the radio. She can be skipped at any time.</label>` : ''}
     <p class="meta">The more you bring, the more the enemy sends.</p>
     ${[
       stop && `Your ${KIND[mine.k].name}: ${stop.toLowerCase()}`,
@@ -350,6 +435,15 @@ const person = (p, more, acts = '') =>
   `<article class="mech pilot">${face({ look: p.look, n: p.name ?? p.n })}<div><h4>${p.name ?? p.n}</h4><p class="meta">${esc(p.about ?? '')}</p>${more}<div class="acts">${acts}</div></div></article>`;
 const skills = (p, tail = () => '') =>
   `<ul class="skills">${SKILLS.map(s => `<li title="${CREW.skills[s].d}">${CREW.skills[s].n} ${dots(p.skills?.[s] ?? 0)}${tail(s)}</li>`).join('')}</ul>`;
+// how far they have come
+const record = p =>
+  `<div class="xp"><b>${rank(p)}</b><small>${p.xp} of ${need(p)} experience. ${many(p.fights, 'fight', 'fights')}, ${many(p.kills, 'kill', 'kills')}</small>${bar(p.xp / need(p), 'good')}</div>`;
+// a point of skill they have earned, and what to use it on
+const choice = p =>
+  `<p class="earned">${p.name} has earned ${due(p) > 1 ? `${due(p)} points` : 'a point'} of skill. What will it be?</p>${skills(
+    p,
+    s => (p.skills[s] < CREW.top ? btn(`learn:${p.id}:${s}`, 'Learn this') : ''),
+  )}`;
 const crewPage = () => {
   const full = C.d.pilots.length >= CREW.most,
     green = C.d.pilots.find(p => Object.values(p.skills).every(n => !n)),
@@ -369,16 +463,19 @@ const crewPage = () => {
       person(
         p,
         `<p class="${wellness(p) === 'grave' ? 'warn' : 'meta'}">${how(p)}</p>` +
-          skills(p, s => {
-            const no = noClass(p, s);
-            return p.skills[s] >= CREW.top || wellness(p) !== 'fit'
-              ? ''
-              : btn(
-                  `train:${p.id}:${s}`,
-                  `Teach, ${cash(lesson(p, s))}, ${days(long(p, s))}`,
-                  no ? `disabled title="${no}"` : '',
-                );
-          }),
+          record(p) +
+          (due(p)
+            ? choice(p)
+            : skills(p, s => {
+                const no = noClass(p, s);
+                return p.skills[s] >= CREW.top || wellness(p) !== 'fit'
+                  ? ''
+                  : btn(
+                      `train:${p.id}:${s}`,
+                      `Teach, ${cash(lesson(p, s))}, ${days(long(p, s))}`,
+                      no ? `disabled title="${no}"` : '',
+                    );
+              })),
         btn(`letgo:${p.id}`, sure === `letgo:${p.id}` ? `Really send ${p.name} home?` : 'Let go'),
       ),
     )
@@ -437,10 +534,119 @@ const HURT = {
   light: n => `${n} is bruised, and out of sorts for a few days.`,
   out: n => `${n} climbed out of the wreck without a scratch.`,
 };
+// `CREW.skills`: results saved before there was experience
 const news = q =>
-  HURT[q.what]?.(q.n) ?? `${q.n} has learned something: ${CREW.skills[q.what].n.toLowerCase()}.`;
+  HURT[q.what]?.(q.n) ??
+  (q.what ? `${q.n} has learned something: ${CREW.skills[q.what].n.toLowerCase()}.` : `${q.n} came home.`);
+const AFTER = {
+  sick: 'shaking, seeing double, and out of sorts for a few days',
+  fog: 'they remember getting in and getting out, and nothing between',
+};
+// what the fight taught them, and the point it may have made
+const lessons = q => {
+  const p = q.xp && C.d.pilots.find(o => o.id === q.id),
+    took = q.stim && STIM[q.stim]?.n;
+  if (!p) return '';
+  const { all, fought, won, kills, n, up } = q.xp,
+    why = [
+      fought && `${fought} for the fight`,
+      won && `${won} for winning`,
+      kills && `${kills} for ${many(n, 'kill', 'kills')}`,
+    ].filter(Boolean);
+  return `${took ? `<p class="${q.bad ? 'warn' : 'meta'}">${took}: ${AFTER[q.bad] ?? 'no harm done'}.</p>` : ''}<p class="meta">${all ? `${all} experience: ${why.join(', ')}.` : 'No experience from this one.'}</p>${record(p)}${up && due(p) ? choice(p) : ''}`;
+};
+// parts in the same groups and colours as the bay, the lightest first. l: [part, how many], and `act` the button for one
+const shelf = (l, act, say = note) =>
+  `<div class="shelf">${[...BIN, ['f', 'Pieces of mechs', l.map(q => q[0]).filter(p => p[0] === 'f')]]
+    .map(([g, n, its]) => {
+      const here = l
+        .filter(([p]) => its.includes(p))
+        .sort((a, b) => part(a[0]).t - part(b[0]).t || part(a[0]).n.localeCompare(part(b[0]).n));
+      return here.length
+        ? `<section class="g-${g}"><h4>${n} <small>${here.reduce((a, [, c]) => a + c, 0)}</small></h4><ul>${here
+            .map(
+              ([p, c]) =>
+                `<li class="${shown === p ? 'on' : ''}${rare(p) ? ' rare' : ''}"><button class="it" data-act="spec:${p}" aria-expanded="${shown === p}">${p[0] === 'f' ? icon(p.split(':')[1]) : drawing(p)}<span>${part(p).n}${c > 1 ? `\u00a0<b>×\u00a0${c}</b>` : ''}<small>${stamp(p)}${say(p)}</small></span></button>${act(p, c)}</li>`,
+            )
+            .join('')}</ul></section>`
+        : '';
+    })
+    .join('')}</div>${shown && l.some(([p]) => p === shown) ? spec(shown) : ''}`;
+// everything about one part, beside its row: what it does, what it's worth, and how many there are already
+let shown = null;
+// a mech's outline: dark where you have the piece, white where you don't, and green for the one you are looking at if it
+// would fill a gap. The same in words beside it
+const profile = (k, at) => {
+  const l = Object.entries(FRAME.parts).map(([q, F]) => {
+    const n = C.d.store[`f:${k}:${q}`] || 0;
+    return { F, n, is: n ? 'got' : q === at ? 'new' : 'gap' };
+  });
+  return `<div class="profile"><svg viewBox="2 4 76 86" aria-hidden="true">${l
+    .map(({ F, is }) =>
+      (F.in.includes('CT') ? ['HD', ...F.in] : F.in)
+        .map(s => `<path class="${is}" d="${DOLL[s]}"/>`)
+        .join(''),
+    )
+    .join(
+      '',
+    )}</svg><ul>${l.map(({ F, n, is }) => `<li class="${is}">${cap(F.n)}<b>${n > 1 ? `have ${n}` : { got: 'have it', new: 'this one', gap: 'missing' }[is]}</b></li>`).join('')}</ul></div>`;
+};
+const spec = p => {
+  const frame = p[0] === 'f',
+    [, k, q] = p.split(':'),
+    { all, spare, on } = owned(p),
+    group = frame ? 'f' : BIN.find(([, , its]) => its.includes(p))[0],
+    facts = [
+      ['Weight', `${part(p).t} t`],
+      ...(frame ? [] : [['Slots', size(p)]]),
+      ...('cm'.includes(p[0]) ? [['Gives', gives(p).join(', ')]] : []),
+      ['Worth', cash(price(p))],
+      ['Sells for', cash(Math.round(price(p) * COMPANY.sell))],
+      ['You have', all],
+      ...(spare && on.length ? [['In the store', spare]] : []),
+      ...on.map(([m, n]) => [`On the ${KIND[m.k].name}`, n]),
+    ];
+  return `<aside class="spec g-${group}" aria-label="${part(p).n}"><h4>${frame ? icon(k) : drawing(p)}${part(p).n}${stamp(p)}</h4>
+    <p>${frame ? `One of the four pieces of a ${KIND[k].name}, ${KIND[k].t} t.` : about(p)}</p>${frame ? profile(k, q) : ''}
+    <ul>${facts.map(([n, v]) => `<li>${n}<b>${v}</b></li>`).join('')}</ul>${frame ? '' : bars(p) + versus(p)}</aside>`;
+};
+// under the row it belongs to. It lies over what is below, so that nothing on the page moves
+const place = () => {
+  const box = document.querySelector('.spec'),
+    row = document.querySelector('.shelf .on');
+  if (!box || !row) return;
+  const [r, b] = [row, $('bbody')].map(e => e.getBoundingClientRect());
+  box.style.width = `${Math.min(300, b.width)}px`;
+  box.style.left = `${Math.max(0, Math.min(r.left - b.left, b.width - box.offsetWidth))}px`;
+  box.style.top = `${r.bottom - b.top + 2}px`;
+};
+// what is worth knowing about it in a few words: in the store, or while you choose what to take
+const note = p => {
+  if (p[0] !== 'f') return `${part(p).t} t`;
+  const q = kits().find(o => o.k === p.split(':')[1]);
+  return `${q ? q.all.length - q.need.length : 0} of 4 pieces here`;
+};
+const worthIt = p =>
+  `<b class="cost">${cash(price(p))}</b>, ${note(p)}${p[0] === 'f' ? (C.d.store[p] ? ', this one too' : '') : `, you have ${owned(p).all}`}`;
+const store = l => {
+  const all = l.reduce((a, [, n]) => a + n, 0),
+    half = p => cash(Math.round(price(p) * COMPANY.sell)),
+    sum = l.reduce((a, [p, n]) => a + n * Math.round(price(p) * COMPANY.sell), 0);
+  return `<p class="meta">${many(all, 'part', 'parts')}, worth ${cash(sum)} if you sold the lot.</p>
+  ${shelf(l, (p, c) => btn(`part:${p}`, `Sell, ${half(p)}`, `aria-label="Sell ${c > 1 ? 'one ' : ''}${part(p).n}, ${half(p)}"`))}`;
+};
+// mechs that could be put together
+const kitList = () =>
+  kits()
+    .map(
+      q => `<article class="mech kit">${icon(q.k)}<div><h4>${KIND[q.k].name} <small>${KIND[q.k].t} t, ${q.all.length - q.need.length} of ${q.all.length} pieces</small></h4>
+      <ul>${q.all.map(p => `<li class="${q.need.includes(p) ? '' : 'got'}">${cap(FRAME.parts[p.split(':')[2]].n)}</li>`).join('')}</ul>
+      <div class="acts">${btn(`assemble:${q.k}`, q.cost ? `Make the rest and build it, ${cash(q.cost)}` : 'Build it', q.cost > C.d.money && q.cost ? 'disabled' : '')}</div></div></article>`,
+    )
+    .join('');
 const mechPage = () => {
-  const store = Object.entries(C.d.store),
+  const stock = Object.entries(C.d.store),
+    pieces = kitList(),
     broken = C.d.mechs.filter(m => mending(m) > 0),
     all = broken.reduce((a, m) => a + mending(m), 0);
   return `<div class="say">${face(STORY.people.dot)}<p><b>Dot Mazur</b> <small>Chief engineer</small><br>${
@@ -471,18 +677,16 @@ const mechPage = () => {
       );
     })
     .join('')}
+  ${pieces ? `<h3>Mechs in pieces</h3><p class="meta">Four pieces of the same kind make a mech, with nothing in it: no engine and no guns. Those go in at the bay. What is missing can be made here, for more than it’s worth.</p>${pieces}` : ''}
   <h3>Parts in the store</h3>
   <p class="meta">What comes off a mech goes in here, and is used before anything is bought.</p>
-  ${
-    store.length
-      ? `<ul class="store">${store.map(([p, n]) => `<li>${n} × ${part(p).n} ${btn(`part:${p}`, `Sell one, ${cash(Math.round(price(p) * COMPANY.sell))}`)}</li>`).join('')}</ul>`
-      : '<p class="meta">Empty. Even the spiders have gone.</p>'
-  }
+  ${stock.length ? store(stock) : '<p class="meta">Empty. Even the spiders have gone.</p>'}
   ${
     here('sunny') && C.d.counter?.length
-      ? `<h3>Under the counter</h3>${speak('sunny', STORY.helpers.sunny.counter)}<ul class="store">${C.d.counter.map(p => `<li>${part(p).n} ${btn(`counter:${p}`, `Buy it, ${cash(cheap(p))}`, cheap(p) > C.d.money ? 'disabled' : '')}</li>`).join('')}</ul>`
+      ? `<h3>Under the counter</h3>${speak('sunny', STORY.helpers.sunny.counter)}<ul class="counter">${C.d.counter.map(p => `<li${rare(p) ? ' class="rare g-w"' : ''}>${p[0] === 's' ? '' : drawing(p)}<span>${part(p).n}${stamp(p)}<small>${part(p).d}${p[0] === 's' ? '' : ` ${gives(p).join(', ')}.`}</small>${versusLine(p)}</span>${btn(`counter:${p}`, `Buy it, ${cash(cheap(p))}`, cheap(p) > C.d.money ? 'disabled' : '')}</li>`).join('')}</ul>`
       : ''
   }
+  ${Object.keys(C.d.stims).length ? `<p class="meta">In the biscuit tin, for pilots to take before a fight: ${tin()}.</p>` : ''}
   <h3>For sale in the yard</h3>
   <p class="meta">New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p>
   ${C.d.yard.map(m => machine(m, btn(`buy:${m.id}`, `Buy, ${cash(m.price)}`, m.price > C.d.money ? 'disabled' : ''))).join('') || '<p class="meta">All sold.</p>'}`;
@@ -513,6 +717,12 @@ const bookPage = () => `<h3>Where we have been</h3>
         `<tr><td>Day ${d}</td><td>${esc(t)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`,
     )
     .join('')}</table>
+  <h3>Difficulty</h3>
+  <p class="meta">It can be changed whenever you like. Mending costs less on easy and more on hard, and so it goes for pilots getting hurt.</p>
+  <select data-level="1" aria-label="Difficulty">${options(
+    Object.entries(LEVEL).map(([k, l]) => [k, l.n]),
+    C.d.level ?? 'normal',
+  )}</select>
   <h3>Keep it safe</h3>
   <p class="meta">The campaign saves itself in this browser. A file keeps it if the browser forgets, or takes it to another computer.</p>
   <p class="warn" role="status">${word}</p>
@@ -532,12 +742,12 @@ const resultPage = () => {
     <table class="books">${R.lines.map(([w, n]) => `<tr><td>${esc(w)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`).join('')}<tr class="sum"><td>In the end</td><td class="${sum < 0 ? 'out' : ''}">${cash(sum)}</td></tr></table>
     ${R.mechs.map(q => (byId(q.id) ? `<p class="hurt">${icon(byId(q.id).k)}<span>${q.name === 'You' ? 'Your' : `${q.name}’s`} ${KIND[byId(q.id).k].name}: ${q.wreck ? 'dragged home, a wreck' : `${Math.round(q.after * 100)}% armour left`}</span></p>` : '')).join('')}
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
-    ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p></div>`).join('')}
+    ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<div><p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p>${lessons(q)}</div></div>`).join('')}
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
     ${
       R.salvage?.length
-        ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'}</p>
-           <ul class="store">${R.salvage.map(p => `<li>${part(p).n}, worth ${cash(price(p))} ${R.picks ? btn(`save:${p}`, 'Take it') : ''}</li>`).join('')}</ul>`
+        ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'} The raiders’ mechs walk on the same frames as ours. Finish one with a shot to the head, and its core stays whole.</p>
+           ${shelf(Object.entries(count(R.salvage)), p => (R.picks ? btn(`save:${p}`, 'Take it', `aria-label="Take the ${part(p).n}, worth ${cash(price(p))}"`) : ''), worthIt)}`
         : ''
     }
     ${t.out ? `<hr>${t.out}` : ''}
@@ -552,6 +762,14 @@ const endPage = () => {
 };
 const newPage = () => `<p>${esc(STORY.about)}</p>
   <p class="meta">It saves itself as you go. The single missions stay as they are.</p>
+  <h3>How hard?</h3>
+  <div role="radiogroup" aria-label="Difficulty">${Object.entries(LEVEL)
+    .map(
+      ([k, l]) =>
+        `<label class="deal"><input type="radio" name="level" value="${k}"${k === 'normal' ? ' checked' : ''}> <b>${l.n}</b><br><small>${l.d}</small></label>`,
+    )
+    .join('')}</div>
+  <p class="meta">You can change your mind later, under Books.</p>
   <p class="warn" role="status">${word}</p>
   <div class="foot">${btn('new', 'Begin', 'class="go"')}${btn('open', 'Load a file', 'class="go alt"')}</div>`;
 
@@ -567,7 +785,8 @@ const TABS = {
 const paint = top => {
   const { d } = C,
     at = $('base').scrollTop,
-    waiting = d?.pilots.filter(p => p.ill === 'grave').length;
+    waiting = d?.pilots.filter(p => p.ill === 'grave').length,
+    better = d?.pilots.filter(p => due(p)).length;
   $('bname').textContent = d ? STORY.company : STORY.n;
   $('bday').textContent = d ? `Day ${d.day}, act ${act()} of 3` : 'A campaign';
   $('bcash').textContent = d ? cash(d.money) : '';
@@ -576,9 +795,14 @@ const paint = top => {
   $('btabs').innerHTML = Object.entries(TABS)
     .filter(([k]) => k !== 'lab' || here('priya'))
     .map(([k, [, n]]) =>
-      btn(`page:${k}`, n + (k === 'sick' && waiting ? ` (${waiting})` : ''), `aria-pressed="${page === k}"`),
+      btn(
+        `page:${k}`,
+        n + (k === 'sick' && waiting ? ` (${waiting})` : k === 'crew' && better ? ` (${better})` : ''),
+        `aria-pressed="${page === k}"`,
+      ),
     )
     .join('');
+  lineup = [];
   $('bbody').innerHTML = !d
     ? newPage()
     : d.result
@@ -587,6 +811,10 @@ const paint = top => {
           page
         ]();
   $('base').scrollTop = top ? 0 : at;
+  place();
+  // a new page stops whoever was speaking on the last one
+  if (top) voice(null);
+  recite();
 };
 // onto the screen, from anywhere
 const openBase = () => {
@@ -598,10 +826,12 @@ const openBase = () => {
   $('place').style.opacity = $('note').style.opacity = 0;
   showKeys(false);
   document.body.classList.add('camp');
+  sound();
   paint(true);
 };
 const closeBase = () => {
   $('base').hidden = true;
+  voice(null);
   document.body.classList.remove('camp');
   leave();
   toHangar();
@@ -615,13 +845,13 @@ const go = {
     return true;
   },
   new: () => {
-    begin();
+    begin(document.querySelector('#bbody [name=level]:checked')?.value);
     page = 'work';
     return true;
   },
   again: () => {
     if (sure !== 'again') return void (sure = 'again');
-    begin();
+    begin(C.d.level);
     page = 'work';
     return true;
   },
@@ -659,6 +889,7 @@ const go = {
     return null;
   },
   launch: () => {
+    voice(null);
     launch();
     $('base').hidden = true;
     play();
@@ -673,6 +904,10 @@ const go = {
     sure = '';
   },
   part: p => void sellPart(p),
+  assemble: k => {
+    if (assemble(k))
+      word = `One ${KIND[k].name}, standing up by itself. It’s empty as a drum. Give it an engine before you give it a pilot.`;
+  },
   counter: p => void buyPart(p),
   wren: what => void ask(what),
   build: k => {
@@ -682,6 +917,11 @@ const go = {
     const p = C.d.pilots.find(q => q.id === +id);
     if (train(p, s)) word = `Right. ${p.name}, with me. Bring a coat.`;
   },
+  learn: (id, s) => {
+    const p = C.d.pilots.find(q => q.id === +id);
+    if (learn(p, s)) word = `${p.name} worked that out alone. The best way, if you live through it.`;
+  },
+  spec: p => void (shown = shown === p ? null : p),
   hire: n => {
     if (hire(STORY.recruits.find(p => p.n === n))) word = `${n}. Take the bunk by the window. It leaks.`;
   },
@@ -738,21 +978,44 @@ const go = {
 };
 $('base').addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (!b) return;
+  // anywhere else puts the note about a part away
+  if (!b) return void (shown && ((shown = null), paint()));
   const [act, ...rest] = b.dataset.act.split(':');
   word = '';
+  if (act !== 'spec') shown = null;
   if (!['sell', 'again', 'letgo'].includes(act)) sure = '';
   // parts have a colon in their names
-  const top = go[act](...(['part', 'save', 'counter'].includes(act) ? [rest.join(':')] : rest));
+  const top = go[act](...(['part', 'save', 'counter', 'spec'].includes(act) ? [rest.join(':')] : rest));
   if (top === null) return;
   paint(top);
+  // the button was drawn again, and the keyboard should still be on it
+  if (act === 'spec') document.querySelector(`[data-act="${b.dataset.act}"]`)?.focus({ preventScroll: true });
+});
+addEventListener('resize', place);
+addEventListener('keydown', e => {
+  if (e.code !== 'Escape' || !shown || $('base').hidden) return;
+  shown = null;
+  paint();
 });
 $('base').addEventListener('change', e => {
-  const { sel, in: id, deal, proto } = e.target.dataset,
+  const { sel, in: id, deal, proto, stim, teach, level } = e.target.dataset,
     v = e.target.value ? +e.target.value : null;
+  if (e.target.name === 'level') return;
+  if (teach || level) {
+    if (level) C.d.level = e.target.value;
+    else C.d.teach = e.target.checked;
+    return void save();
+  }
   if (deal != null) {
     sign(deal);
     if (deal) C.d.flags.signed = 1;
+    return paint();
+  }
+  if (stim) {
+    dose(
+      C.d.pilots.find(q => q.id === +stim),
+      e.target.value,
+    );
     return paint();
   }
   if (proto) {
@@ -778,24 +1041,71 @@ $('bfile').onchange = async () => {
   paint(true);
 };
 $('bleave').onclick = closeBase;
+// radio.js turns the voices on, and then there is something to say
+$('bvoice').addEventListener('click', () => {
+  sound();
+  recite();
+});
 $('camp').onclick = () => {
   load();
   openBase();
 };
-// what the changes in the bay will cost, in the bay's own words
-const fitBill = () => {
-  if (!C.on || !fitting) return '';
-  const { cost, buy } = bill(fitting, { ...fitting, fit: copy(fitting.k) });
-  return cost
-    ? `. ${many(buy.length, 'part', 'parts')} to buy: ${cash(cost)} of ${cash(C.d.money)}`
-    : '. Nothing to buy';
+// what the changes in the bay come to, or nothing outside the campaign. `had` is the fit it came in with
+const fitDeal = () => {
+  if (!C.on || !fitting) return null;
+  const now = { ...fitting, fit: copy(fitting.k) },
+    on = count(parts(now)),
+    d = bill(fitting, now),
+    buying = count(d.buy);
+  return {
+    ...d,
+    buying,
+    had: fitting.fit,
+    changed: now.fit !== fitting.fit,
+    left: C.d.money - d.cost,
+    // how a part stands with you: a class, and a few words
+    owned: p => {
+      if (!'wecm'.includes(p[0])) return ['own', 'Costs nothing'];
+      const n = d.store[p] || 0;
+      if (n) return ['own', `You own ${n} spare`];
+      if (rare(p)) return ['', 'On this mech. There isn’t another'];
+      if (on[p] > (buying[p] || 0)) return ['', `On this mech. Another: ${cash(price(p))}`];
+      if (buying[p]) return ['', `On this mech, to buy: ${cash(price(p))}`];
+      const other = C.d.mechs.find(m => m !== fitting && !m.loan && parts(m).includes(p));
+      if (other) return ['', `On your ${KIND[other.k].name}. Another: ${cash(price(p))}`];
+      return ['', `Not yours. Costs ${cash(price(p))}`];
+    },
+  };
 };
-const poor = () =>
-  !!fitting && C.on && bill(fitting, { ...fitting, fit: copy(fitting.k) }).cost > Math.max(0, C.d.money);
-// back from the bay, with whatever was changed
-const fromBay = () => {
+const listed = o =>
+  Object.entries(o)
+    .map(([p, n]) => `${n > 1 ? `${n} × ` : ''}${part(p).n} ${cash(price(p) * n)}`)
+    .join(', ');
+// a long list is on the mech itself, with a price on each
+// the bill, and the two ways out of the bay
+const paintBill = () => {
+  const d = fitDeal();
+  $('wbill').hidden = $('bok').hidden = $('bno').hidden = !d;
+  if (!d) return;
+  $('wbill').classList.toggle('short', d.left < 0 && d.cost > 0);
+  $('wbill').textContent = !d.changed
+    ? 'No changes yet.'
+    : !d.cost
+      ? 'Nothing to buy. You own all of it.'
+      : `To buy: ${Object.keys(d.buying).length > 2 ? `${d.buy.length} parts, priced on the mech` : listed(d.buying)}. ${
+          d.left < 0
+            ? `You have ${cash(C.d.money)}, which is ${cash(-d.left)} short.`
+            : `You have ${cash(C.d.money)}, and would keep ${cash(d.left)}.`
+        }`;
+  $('bok').textContent = d.cost ? `Buy and fit, ${cash(d.cost)}` : 'Fit it';
+  $('bok').disabled = d.cost > 0 && d.left < 0;
+};
+// back from the bay, with whatever was changed or as it went in
+const fromBay = keep => {
   if (!fitting) return;
-  word = refit(fitting, copy(fitting.k));
+  word = keep
+    ? refit(fitting, copy(fitting.k)) || 'All bolted on. Try not to bring it back in a bucket.'
+    : '';
   fitting = null;
   page = 'mechs';
 };
@@ -813,10 +1123,10 @@ $('tobase').onclick = () => {
   $('again').hidden = $('chg').hidden = false;
   toHangar();
 };
-const retreat = () => {
+// out of the cockpit, and the mech goes up. Getting out in one piece is in evac.js
+const eject = () => {
   setPause(false);
-  S.quit = true;
-  finish(false);
+  hurt(game.me, 'CT', 1e9);
 };
 // after a journey, straight back to where you were
 const resume = () => {
@@ -829,4 +1139,4 @@ const resume = () => {
   if (back && C.d) openBase();
 };
 
-export { closeBase, fitBill, fromBay, openBase, poor, report, resume, retreat };
+export { closeBase, fitDeal, fromBay, openBase, paintBill, report, resume, eject };

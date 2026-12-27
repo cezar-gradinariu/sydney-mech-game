@@ -1,6 +1,8 @@
 // Spawning waves, repairs and starting over.
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
 import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, SEC, WAVES } from './balance.js';
+import { clearEvac } from './evac.js';
+import { clearSilt } from './silt.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { snd } from './sound.js';
@@ -207,6 +209,7 @@ const reset = () => {
     tgt: null,
     won: false,
     failed: false,
+    quit: false,
     fin: 0,
     wrecks: [],
     reach: [0, 0],
@@ -217,6 +220,8 @@ const reset = () => {
   Object.assign(G1, { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 });
   skulls();
   clearMissions();
+  clearEvac();
+  clearSilt();
   clearRivals();
   rebuild();
   mendHouses();
@@ -230,7 +235,7 @@ const reset = () => {
   game.pos.set(x, terrain(x, z), z);
   game.me.yaw = game.me.ty = aim.y = yaw ?? Math.atan2(x - MAP.fort[0], z - MAP.fort[1]);
   aim.p = 0.04;
-  Object.assign(game.me, { v: 0, vy: 0, air: false, heat: 0, off: 0, fuel: 1 });
+  Object.assign(game.me, { jam: {}, v: 0, vy: 0, air: false, heat: 0, off: 0, fuel: 1 });
   for (const k in game.me.cd) game.me.cd[k] = 0;
 };
 

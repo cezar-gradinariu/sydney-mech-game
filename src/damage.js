@@ -11,7 +11,8 @@ import { NUM, hush, say } from './radio.js';
 import { squadLoss } from './squad.js';
 import { hitGiant } from './bosses.js';
 import { hitShip } from './convoy.js';
-import { lines } from './missions.js';
+import { lines, mission } from './missions.js';
+import { level } from './level.js';
 
 /* ---------- damage ---------- */
 const DOLL = {
@@ -93,8 +94,9 @@ const skulls = () => {
   $('skulls').innerHTML = SKULL.repeat(Math.min(n, most)) + (n > most ? `<b>×${n}</b>` : '');
   $('skulls').setAttribute('aria-label', `${n} killed by a headshot`);
 };
-const score = (by, m) => {
-  S.wrecks.push({ kind: m.kind, sl: { ...m.sl } });
+const score = (by, m, head) => {
+  // what is left of it, for whoever comes to pick it over. `head`: finished by a shot to the head
+  S.wrecks.push({ kind: m.kind, sl: { ...m.sl }, hp: { ...m.hp }, cm: m.cm, head });
   if (by?.ally) {
     G1.squad++;
     by.kills++;
@@ -122,6 +124,11 @@ const cripple = (m, hp) => {
 };
 // `by` is who did it, if anybody, and `head` says the shot hit the cockpit
 const hurt = (m, sec, d, by, head) => {
+  const L = level();
+  // how hard the game is: their shots do more or less, and so do yours
+  wound(m, sec, ours(m) ? (by && !ours(by) ? d * L.dmg : d) : d / L.armour, by, head);
+};
+const wound = (m, sec, d, by, head) => {
   if (!m.alive) return;
   if (m.boss) return hitGiant(m, sec, d, by, head);
   if (m.ship) return hitShip(m, d);
@@ -146,7 +153,7 @@ const hurt = (m, sec, d, by, head) => {
   m.hp[sec] = Math.max(0, was - d);
   if (m.hp[sec] > 0) return;
   // a hit too big for the head carries on into the core
-  if (sec === 'HD' && d > was) hurt(m, 'CT', (d - was) * 0.7, by, head);
+  if (sec === 'HD' && d > was) wound(m, 'CT', (d - was) * 0.7, by, head);
   if (!m.alive) return;
   const lost =
     m === game.me
@@ -208,7 +215,7 @@ const hurt = (m, sec, d, by, head) => {
     game.shake = Math.max(game.shake, m.ally ? 0.3 : 0.6);
     if (m.ally) squadLoss(m);
     else if (m !== game.me) {
-      score(by, m);
+      score(by, m, head);
       const skull = head && by === game.me;
       if (skull) {
         G1.heads++;
@@ -220,8 +227,9 @@ const hurt = (m, sec, d, by, head) => {
           (by?.ally ? ' by ' + by.pilot : skull ? ' by a headshot' : ''),
       );
       const n = foes().filter(o => !o.K.fixed).length;
+      if (m.still) return;
       if (m.K.fixed) say('ctl', "That's a turret gone.", 1, 'turret', 6);
-      else if (n < 6 && (n || !(S.fort || S.boss)))
+      else if (n < 6 && (n || !(S.fort || S.boss || mission().open)))
         say(
           'ctl',
           `${m.K.name}'s doon. ${n ? NUM[Math.min(5, n)] + ' left.' : S.wave === lines().length && !S.won ? "That's the last of them!" : "That's the lot. Patch yersel up."}`,
@@ -291,4 +299,4 @@ const waterBlast = (p, dmg, owner) => {
   }
 };
 
-export { bits, cripple, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };
+export { DOLL, bits, cripple, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };
