@@ -3,6 +3,8 @@ import { clearEwar } from './ewar.js';
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
 import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, ROAD, SEC, WAVES } from './balance.js';
 import { clearEvac } from './evac.js';
+import { clearAssists } from './assists.js';
+import { putAway } from './report.js';
 import { clearSilt } from './silt.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
@@ -247,6 +249,8 @@ const reset = () => {
   clearEwar();
   clearShow();
   clearRivals();
+  clearAssists();
+  putAway();
   rebuild();
   mendHouses();
   calm();

@@ -69,9 +69,10 @@ const ahead = () => {
 // how far a scout's eyes reach
 const eyes = m => sightOf(m) * SCOUT.eyes;
 const WINDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-// what a scout can see, looking all round
+// the scouts who can see somebody, looking all round, or false
 const scoutSees = m => {
-  const who = team().find(o => scouting(o) && clearTo(o, m, eyes(o) * faint(m)));
+  const l = team().filter(o => scouting(o) && clearTo(o, m, eyes(o) * faint(m))),
+    [who] = l;
   if (!who) return false;
   if (!m.K.fixed && !(m.track > 0) && !(game.time < m.called)) {
     const { x, z } = game.pos,
@@ -80,7 +81,7 @@ const scoutSees = m => {
   }
   // naming somebody again is only news once they have been out of sight for a while
   m.called = game.time + JOB.scout.calls;
-  return true;
+  return l;
 };
 // the enemy one of these pilots goes by: the nearest to you that you know of
 const mark = () =>

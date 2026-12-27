@@ -25,7 +25,7 @@ import { HG, MINE, bare, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste } from './layouts.js';
 import { WANT, phaseOn, settle, turn } from './weather.js';
 import { reset, tape } from './waves.js';
-import { deploy, fitted, getUsedTo, mates } from './squad.js';
+import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { wasTaught } from './lesson.js';
 import { cripple } from './damage.js';
@@ -676,6 +676,8 @@ const debrief = how => {
     won = how !== 'lost' && how !== 'left',
     team = crew(),
     R = { how, won, id: J.id, n: J.n, lines: [], mechs: [], crew: [], kills: S.wrecks.length };
+  // everybody side by side, as they came home
+  R.squad = roster(state);
   const put = (m, f, name) => {
     if (m.loan) return;
     const before = health(m);
@@ -685,6 +687,13 @@ const debrief = how => {
   put(myMech(), game.me, 'You');
   if (how !== 'left') flew(C.d, myMech().k);
   mates.forEach((q, i) => team[i] && put(team[i].m, q.m, q.name));
+  R.squad.forEach((q, i) => {
+    const m = i ? team[i - 1]?.m : myMech();
+    // somebody else pays for what is borrowed
+    q.loan = !m || !!m.loan;
+    q.cost = m ? mending(m) : 0;
+    q.k = m?.k ?? q.k;
+  });
   // the pilots, after the mechs: some of them won't be there when you turn round
   mates.forEach((q, i) => {
     const t = team[i];
@@ -693,7 +702,8 @@ const debrief = how => {
     const what = wounds(t.p, !q.m.alive, t.m.loan ? 1 : health(t.m)),
       stim = t.p.stim,
       bad = comeDown(t.p, what),
-      xp = what === 'dead' ? null : gain(t.p, q.m.kills, how, bad === 'fog');
+      xp = what === 'dead' ? null : gain(t.p, R.squad[i + 1], how, bad === 'fog');
+    R.squad[i + 1].crew = R.crew.length;
     R.crew.push({ id: t.p.id, n: t.p.name, look: t.p.look, what, xp, stim, bad });
   });
   const abed = game.me.alive ? 0 : CREW.you;
@@ -820,6 +830,7 @@ export {
   refit,
   restock,
   restore,
+  single,
   rewind,
   salvage,
   save,

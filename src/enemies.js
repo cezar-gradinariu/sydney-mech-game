@@ -287,7 +287,7 @@ const think = (m, dt) => {
         a.z -= Math.cos(T.yaw) * T.v * t;
       }
       // jammed or decoyed missiles go where they were pointed, more or less
-      const astray = homing && misled(T, lost);
+      const astray = homing && misled(T, lost, m);
       if (astray) a.add({ x: R1() * 40, y: 0, z: R1() * 40 });
       if (
         !fireW(

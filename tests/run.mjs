@@ -2970,6 +2970,7 @@ const duties = async () => {
     out.again = g.mates[0].m.job;
     return out;
   });
+  await page.hover('#sqr .mate:first-child [data-of=j]');
   await page.screenshot({ path: new URL('jobs.png', shots).pathname });
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: new URL('jobs-phone.png', shots).pathname });
@@ -3092,6 +3093,267 @@ const duties = async () => {
     'others go in hard, hang back or stay with you',
     r.push.gap < r.far.gap - 50 && r.guard.away < 90 && r.guard.shots > 20 && !errors.length,
     errors[0] || JSON.stringify([r.push, r.far, r.guard]),
+  );
+};
+
+// what pilots are called, what each point costs, who gets the credit for helping, and the squad side by side afterwards
+const aftermath = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  await page.click('#camp');
+  await page.click('[data-act=new]');
+  const rules = await page.evaluate(() => {
+    const { crew, company } = __g,
+      S = crew.SKILLS,
+      who = (skills, path = []) => crew.trade({ skills, path }),
+      pairs = S.flatMap((a, i) => S.slice(i + 1).map(b => who({ [a]: 2, [b]: 1 }))),
+      p = {
+        ...structuredClone(company.C.d.pilots[0]),
+        skills: Object.fromEntries(S.map(s => [s, 0])),
+        xp: 0,
+        due: 0,
+      },
+      costs = [],
+      ranks = [crew.rank(p)];
+    for (let i = 0; i < 40 && !crew.full(p); i++) {
+      costs.push(crew.need(p));
+      p.xp = crew.need(p) - 1;
+      const r = crew.gain(p, { kills: 1 }, 'left');
+      p.xp = 0;
+      if (r.rank) ranks.push(r.rank);
+    }
+    const more = crew.gain(p, { kills: 9 }, 'won');
+    // the cap counts what they came with and what the academy taught them
+    const q = structuredClone(p);
+    q.due = 0;
+    S.slice(0, 7).forEach(s => (q.skills[s] = 3));
+    return {
+      names: [
+        new Set(pairs).size,
+        pairs.length,
+        pairs.every(Boolean),
+        new Set(S.map(s => who({ [s]: 1 }))).size,
+      ],
+      few: [who({}), who({ aim: 1, cool: 1, ew: 1, hide: 1, guns: 1 })],
+      // of three just as good, the first two to get there
+      first: [who({ aim: 3, dodge: 3, ew: 3 }, ['ew', 'dodge', 'aim']), who({ aim: 3, dodge: 3, ew: 3 })],
+      costs,
+      ranks,
+      cap: [crew.points(p), more.all, more.top, p.due, crew.points(q), crew.noClass(q, 'decoy')],
+    };
+  });
+  check(
+    'each point costs more than the last, up to 21, and what a pilot is good at has a name',
+    rules.names.join() === '45,45,true,10' &&
+      rules.few.join() === 'No trade yet,Jack of all trades' &&
+      rules.first.join() === 'Gremlin,Duellist' &&
+      rules.costs.length === 21 &&
+      rules.costs.every((n, i, l) => !i || n > l[i - 1]) &&
+      rules.costs[0] === 40 &&
+      rules.ranks.join() === 'Rookie,Regular,Seasoned,Veteran,Elite,Ace,Legend' &&
+      rules.cap.join() === '21,0,true,21,21,Nothing left to learn',
+    JSON.stringify(rules),
+  );
+  // five of them, in all sorts of states
+  const r = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { d } = c.C,
+      { hurt, me } = g,
+      out = {};
+    ['bandicoot', 'saltie', 'wagtail', 'bunyip'].forEach((k, i) => {
+      const m = {
+        id: d.next++,
+        k,
+        fit: c.freshFit(k),
+        hp: Object.fromEntries(Object.keys(d.mechs[0].hp).map(s => [s, 1])),
+      };
+      d.mechs.push(m);
+      Object.assign(d.pilots[i], { mech: m.id, in: true });
+    });
+    d.pilots[0].job = 'scout';
+    d.pilots[0].xp = 39;
+    c.take(c.offers()[0]);
+    d.told = true;
+    g.openBase();
+    document.querySelector('[data-act=launch]').click();
+    g.S.next = 1e9;
+    g.step(1 / 30);
+    for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
+    const M = g.mates.map(q => q.m),
+      [scout, gunner] = M,
+      foe = () => {
+        const f = g.send('dingo', g.me.p.x + 900, g.me.p.z);
+        f.hs[0].w.copy(f.p);
+        Object.assign(f, { seen: false, above: false, scouted: false });
+        return f;
+      },
+      look = (f, s, what) => {
+        for (let i = 0; i < s * 2; i++) {
+          g.S.time += 0.5;
+          Object.assign(f, what);
+          g.assists.assistStep(0.5);
+        }
+      },
+      got = () => M.map(m => m.assists || 0).join('');
+    // found by the scout alone, and somebody else finishes it
+    let f = foe();
+    look(f, 4, { scouted: [scout] });
+    look(f, 6, { scouted: [scout], seen: true });
+    hurt(f, 'CT', 1e6, gunner);
+    out.found = got();
+    // seen by you at the same time: nobody's find. Finished by the scout itself: a kill, not an assist
+    f = foe();
+    look(f, 9, { scouted: [scout], seen: true });
+    hurt(f, 'CT', 1e6, gunner);
+    f = foe();
+    look(f, 9, { scouted: [scout] });
+    hurt(f, 'CT', 1e6, scout);
+    out.not = got();
+    // jammed for long enough, and found as well: still one
+    f = foe();
+    f.p.copy(scout.p);
+    scout.jamOn = true;
+    for (let i = 0; i < 12; i++) look(f, 0.5, { scouted: [scout] });
+    hurt(f, 'CT', 1e6, g.me);
+    scout.jamOn = false;
+    out.jammed = got();
+    // only jammed is worth less
+    f = foe();
+    f.p.copy(scout.p);
+    scout.jamOn = true;
+    for (let i = 0; i < 12; i++) look(f, 0.5, { seen: true });
+    hurt(f, 'CT', 1e6, g.me);
+    scout.jamOn = false;
+    out.only = [got(), scout.finds];
+    out.kills = [M.map(m => m.kills).join(''), g.G1.kills];
+    out.did = [gunner.did > 100, g.me.did > 20, M[2].did || 0];
+    // a quiet minute, and then a loud one
+    scout.quiet = { all: 60, on: 50, seen: 4 };
+    out.quiet = [g.assists.unseen(scout)];
+    scout.quiet.seen = 30;
+    out.quiet.push(g.assists.unseen(scout));
+    scout.quiet.seen = 4;
+    hurt(g.me, 'LA', 20);
+    hurt(M[1], 'LT', 1e4);
+    hurt(M[2], 'CT', 1e4);
+    hurt(M[3], 'RL', 1e4);
+    // the arm goes with the torso
+    out.took = Math.round(M[1].took) === Math.round(M[1].max.LT + M[1].max.LA);
+    const { random } = Math;
+    Math.random = () => 0.9;
+    c.debrief('won');
+    Math.random = random;
+    g.openBase();
+    const { squad, crew } = d.result;
+    out.xp = crew[0].xp;
+    out.costs = squad.map(q => q.cost);
+    return out;
+  });
+  const lay = () =>
+    page.evaluate(() => {
+      const box = e => e.getBoundingClientRect(),
+        l = [...document.querySelectorAll('.after')],
+        over = (a, b) =>
+          a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1,
+        parts = l.map(e => [...e.querySelectorAll('header, figure, dl > div, .gone, .got')].map(box));
+      return {
+        n: l.length,
+        row: new Set(l.map(e => Math.round(box(e).top))).size === 1,
+        shots: new Set(l.map(e => Math.round(box(e.querySelector('.shot')).top))).size === 1,
+        inside: l.every(e => box(e).left >= 0 && box(e).right <= innerWidth && box(e).bottom <= innerHeight),
+        clash: parts.some(q => q.some((a, i) => q.some((b, j) => j > i && over(a, b)))),
+        cut: [...document.querySelectorAll('.after *')].filter(
+          e => !e.closest('svg') && e.clientWidth && e.scrollWidth > e.clientWidth + 1,
+        ).length,
+        small: [...document.querySelectorAll('.after *')].filter(
+          e => parseFloat(getComputedStyle(e).fontSize) < 13,
+        ).length,
+        // how much ink there is in each picture
+        ink: [...document.querySelectorAll('.shot canvas')].map(c => {
+          const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+          let n = 0;
+          for (let i = 0; i < data.length; i += 4) n += data[i] + data[i + 1] + data[i + 2] < 420;
+          return Math.round((n / data.length) * 400);
+        }),
+        sums: document.querySelector('.sums').textContent,
+        gone: l.map(e => e.querySelector('.gone').textContent),
+        said: l[1]?.textContent ?? '',
+      };
+    });
+  const page1 = await lay();
+  await page.screenshot({ path: new URL('campaign-squad.png', shots).pathname });
+  check(
+    'finding and jamming the enemy earns experience, once for each, when somebody else finishes it',
+    r.found === '1000' &&
+      r.not === '1000' &&
+      r.jammed === '2000' &&
+      r.only.join() === '3000,2' &&
+      r.kills.join() === '1200,2' &&
+      r.did.join() === 'true,true,0' &&
+      r.quiet.join() === 'true,false' &&
+      r.took &&
+      r.xp.found === 10 &&
+      r.xp.jammed === 2 &&
+      r.xp.unseen === 10 &&
+      r.xp.all === 62 &&
+      r.xp.up === 1 &&
+      r.xp.rank === 'Regular',
+    JSON.stringify(r),
+  );
+  check(
+    'after a fight the whole squad stands side by side, as it came home, with what it did and what it costs',
+    page1.n === 5 &&
+      page1.row &&
+      page1.shots &&
+      page1.inside &&
+      !page1.clash &&
+      !page1.cut &&
+      !page1.small &&
+      page1.ink.length === 5 &&
+      page1.ink.every(n => n > 3 && n < 70) &&
+      page1.sums.includes(`Repairs in all $${r.costs.reduce((a, n) => a + n).toLocaleString('en-AU')}k`) &&
+      page1.gone.join('|') ===
+        'Nothing missing|Nothing missing|Lost: left torso, left arm|Core destroyed|Lost: right leg' &&
+      /\+62 experience.*2 found.*not being caught.*Now a regular/.test(page1.said),
+    JSON.stringify([page1, r.costs]),
+  );
+  // the same after a single mission, without money or experience, and on a phone
+  await page.click('[data-act=looked]');
+  await page.click('[data-act=on]');
+  await page.click('#bleave');
+  await page.evaluate(() => {
+    const g = __g;
+    g.SQ.n = 2;
+    document.getElementById('go').click();
+    g.step(1 / 30);
+    g.hurt(g.mates[0].m, 'RA', 1e4);
+    g.S.won = true;
+    g.S.fin = 0.01;
+    g.step(0.05);
+  });
+  // it comes up by itself, and again from the end screen
+  const itself = await page.evaluate(() => document.getElementById('aar').open);
+  await page.click('#aarx');
+  await page.click('#squadrep');
+  const alone = await lay();
+  await page.screenshot({ path: new URL('squad-report.png', shots).pathname });
+  await page.setViewportSize({ width: 390, height: 780 });
+  const wide = await page.evaluate(() => document.getElementById('aar').scrollWidth <= innerWidth);
+  await page.screenshot({ path: new URL('squad-report-phone.png', shots).pathname });
+  await page.click('#aarx');
+  check(
+    'a single mission has the report too, and a phone can slide along it',
+    itself &&
+      alone.n === 3 &&
+      alone.row &&
+      alone.inside &&
+      !alone.clash &&
+      alone.gone[1] === 'Lost: right arm' &&
+      !/Repairs/.test(alone.sums) &&
+      wide &&
+      (await page.evaluate(() => !document.getElementById('aar').open)) &&
+      !errors.length,
+    errors[0] || JSON.stringify([alone, wide]),
   );
 };
 
@@ -4617,6 +4879,7 @@ const campaign = async () => {
   await page.click('#tobase');
   await page.screenshot({ path: new URL('campaign-result.png', shots).pathname });
   const paid = await state();
+  await act('looked');
   await page.click('[data-act^="save:"]');
   await act('on');
   await act('page:mechs');
@@ -4636,6 +4899,7 @@ const campaign = async () => {
   const lost = await fight('lost');
   await page.click('#tobase');
   const after = await state();
+  await act('looked');
   await act('on');
   await act('page:mechs');
   const wreck = await text('#bbody');
@@ -4659,6 +4923,7 @@ const campaign = async () => {
   });
   const left = await text('#et');
   await page.click('#tobase');
+  await act('looked');
   await act('on');
   // a new fit: what is bought is paid for, and what comes off goes to the store
   await page.evaluate(() => {
@@ -4831,6 +5096,7 @@ const campaign = async () => {
     if (mode !== 'end') throw new Error(`${id} never ends`);
     went.push(`${id} ${place}${won ? '' : ' LOST'}`);
     await page.click('#tobase');
+    await act('looked');
     await answer();
     await act('on');
   }
@@ -4929,8 +5195,9 @@ const pilots = async () => {
         const b = who('Bluey'),
           all = () => Object.values(b.skills).reduce((a, n) => a + n, 0),
           was = all(),
-          out = [g.crew.gain(b, 0, 'left').all, g.crew.gain(b, 0, 'lost').all, g.crew.gain(b, 2, 'won').all];
-        out.push(g.crew.due(b), g.crew.gain(b, 9, 'won').up, g.crew.due(b), all() - was);
+          gain = (kills, how) => g.crew.gain(b, { kills }, how),
+          out = [gain(0, 'left').all, gain(0, 'lost').all, gain(2, 'won').all];
+        out.push(g.crew.due(b), gain(3, 'won').up, g.crew.due(b), all() - was);
         return out.join();
       })(),
     };
@@ -4982,8 +5249,119 @@ const pilots = async () => {
       );
     }),
   );
+  await page.mouse.move(5, 5);
+  await page.hover('[data-job]');
   await page.screenshot({ path: new URL('campaign-job.png', shots).pathname });
+  const card = () =>
+    page.evaluate(() => {
+      const e = document.getElementById('jtip'),
+        r = e.getBoundingClientRect();
+      return e.hidden
+        ? ''
+        : `${e.firstChild.textContent},${r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight},${e.contains(document.elementFromPoint(r.x + 20, r.y + 20)) || getComputedStyle(e).pointerEvents === 'none'}`;
+    });
+  const cards = [await card()];
   await page.selectOption('[data-job]', 'own');
+  cards.push(await card());
+  await page.mouse.move(5, 5);
+  await page.evaluate(() => document.activeElement.blur());
+  cards.push(await card());
+  check(
+    'a card says what the chosen job means, and goes away again',
+    cards.join('|') === 'Scout,true,true|Own judgement,true,true|',
+    cards.join('|'),
+  );
+  // two mechs of a kind: the list says whose each is, draws what is in it, and picks with a click or the keys
+  const ids = await page.evaluate(() => {
+    const { C, freshFit } = __g.company,
+      d = C.d,
+      whole = structuredClone(d.mechs[0].hp);
+    for (const s in whole) whole[s] = 1;
+    const more = [0, 1].map(n => ({
+      id: d.next++,
+      k: 'bunyip',
+      fit: freshFit('bunyip', n),
+      hp: { ...whole },
+    }));
+    more[1].hp.LT = 0;
+    more[1].hp.RL = 0.3;
+    window.before = d.pilots.map(q => [q.mech, q.in]);
+    d.mechs.push(...more);
+    const p = d.pilots.find(q => q.n === 'Bluey' || q.name === 'Bluey');
+    p.mech = more[0].id;
+    p.in = true;
+    __g.openBase();
+    return more.map(m => m.id);
+  });
+  const macca = page.locator('#base select[aria-label="Macca’s mech"]');
+  await macca.click();
+  const list = await page.evaluate(
+    () =>
+      document.getElementById('pick').hidden ||
+      [...document.querySelectorAll('#pick li')].map(e => e.textContent),
+  );
+  const line = id => macca.evaluate((e, id) => [...e.options].findIndex(o => o.value === String(id)), id);
+  const say = () =>
+    page.evaluate(() => {
+      const e = document.getElementById('jtip'),
+        r = e.getBoundingClientRect(),
+        q = document.getElementById('pick').getBoundingClientRect();
+      return {
+        t: e.hidden ? '' : e.textContent.replace(/\s+/g, ' '),
+        drawn: e.querySelectorAll('.plan circle').length,
+        gone: e.querySelectorAll('.plan .gone').length,
+        low: e.querySelectorAll('.plan .low').length,
+        fits: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+        clear: r.right <= q.left || r.left >= q.right || r.bottom <= q.top || r.top >= q.bottom,
+      };
+    });
+  await page.hover(`#pick${await line(ids[0])}`);
+  const busy = await say();
+  await page.screenshot({ path: new URL('campaign-pick.png', shots).pathname });
+  await page.hover(`#pick${await line(ids[1])}`);
+  const free = await say();
+  await page.screenshot({ path: new URL('campaign-pick-free.png', shots).pathname });
+  await page.click(`#pick${await line(ids[1])}`);
+  const got = () =>
+    page.evaluate(() => [
+      __g.company.C.d.pilots.find(q => q.name === 'Macca').mech,
+      document.getElementById('pick').hidden,
+    ]);
+  const clicked = await got();
+  // the same with the keys: up one, and Enter. Escape changes nothing
+  await macca.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Escape');
+  const kept = await got();
+  await macca.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  const none = await got();
+  check(
+    'the list of mechs says whose each one is, and shows what is in it',
+    list.filter?.(t => /Bunyip/.test(t)).length === 2 &&
+      /With Bluey/.test(list.find(t => /Bunyip/.test(t))) &&
+      /Taken: Bluey has it/.test(busy.t) &&
+      /Free to use/.test(free.t) &&
+      /Long range/.test(busy.t) &&
+      busy.drawn > 1 &&
+      !busy.gone &&
+      free.gone === 1 &&
+      free.low === 1 &&
+      [busy, free].every(q => q.fits && q.clear) &&
+      clicked.join() === `${ids[1]},true` &&
+      kept.join() === clicked.join() &&
+      none[0] === null,
+    JSON.stringify({ list, busy, free, clicked, kept, none, ids }),
+  );
+  await page.evaluate(ids => {
+    const d = __g.company.C.d;
+    d.mechs = d.mechs.filter(m => !ids.includes(m.id));
+    d.pilots.forEach((q, i) => ([q.mech, q.in] = window.before[i]));
+    __g.openBase();
+  }, ids);
   await page.evaluate(() => __g.company.drop());
   await act('page:crew');
   await page.screenshot({ path: new URL('campaign-xp.png', shots).pathname });
@@ -5548,6 +5926,7 @@ const counter = async () => {
     out.xp = p.xp;
     out.took = p.stim ?? null;
     g.toHangar();
+    document.querySelector('[data-act=looked]').click();
     out.says = document.getElementById('bbody').textContent.includes('nothing between');
     return out;
   });
@@ -5729,6 +6108,7 @@ const endings = async () => {
         }
       }, how);
       await page.click('#tobase');
+      await act('looked');
       await act('on');
       return title();
     };
@@ -5862,7 +6242,7 @@ const rivals = async () => {
     });
     out.end = [S.won, c.epilogue().length > 1, c.C.d.flags.vossDown];
     home();
-    document.querySelector('[data-act="on"]')?.click();
+    for (const a of ['looked', 'on']) document.querySelector(`[data-act="${a}"]`)?.click();
     return out;
   });
   check(
@@ -6510,7 +6890,7 @@ const ewar = async () => {
     // a wall of rock round you: only what flies can see it
     const eyes = () => {
       g.contactStep(0.3);
-      return [o.seen, o.above, o.track > 0].join();
+      return [o.seen, !!o.above, o.track > 0].join();
     };
     while (d.alive && ticks++ < 2000) {
       E.ewarStep(1 / 30);
@@ -6738,6 +7118,7 @@ const parts = {
   thieves,
   scouts,
   duties,
+  aftermath,
   byRoad,
   devil: giant('devil', 'sydney'),
   fox: giant('fox', 'outback'),

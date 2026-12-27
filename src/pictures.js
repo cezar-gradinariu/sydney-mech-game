@@ -1,0 +1,210 @@
+// Small pictures of mechs, in the state they are in: for the report after a fight. Each is built, beaten up, drawn with
+// the same ink as the world, and taken apart again.
+import * as T from 'three';
+import { SEC } from './balance.js';
+import { R, U, own, pC, pS, post, scene } from './ink.js';
+import { FL, free, mats, mk, pose, tg } from './mechs.js';
+import { boxG, mesh } from './geometry.js';
+import { HG, inside } from './hangar.js';
+import { fitted } from './squad.js';
+
+const room = new T.Scene(),
+  eye = new T.PerspectiveCamera(24, 1, 0.6, 9000);
+// bare paper behind it, marked as nothing at all, so the outline goes all the way round
+const paper = new T.Mesh(
+  new T.PlaneGeometry(2, 2),
+  new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    blending: T.NoBlending,
+    uniforms: { cP: U.cP },
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: 'uniform vec3 cP;void main(){gl_FragColor=vec4(cP,.02);}',
+  }),
+);
+paper.frustumCulled = false;
+paper.renderOrder = -1;
+room.add(paper);
+let film = null;
+// two sheets as big as the picture: the scene, and the scene in ink
+const sheets = (w, h) => {
+  film ??= {
+    raw: new T.WebGLRenderTarget(4, 4, {
+      samples: 4,
+      depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType),
+      colorSpace: T.LinearSRGBColorSpace,
+    }),
+    out: new T.WebGLRenderTarget(4, 4, { colorSpace: T.LinearSRGBColorSpace }),
+  };
+  film.raw.setSize(w, h);
+  film.out.setSize(w, h);
+  return film;
+};
+// whatever the weather and the hour, pictures are taken on a clear day
+const DAY = { uNight: 0, uView: 0, uRain: 0, uMurk: 0, uHold: 0, uBlind: 0 };
+const shoot = (w, h) => {
+  const { raw, out } = sheets(w, h),
+    q = post.material.uniforms,
+    was = Object.fromEntries(Object.keys(DAY).map(k => [k, U[k].value])),
+    [blast, show] = [U.uBlast.value.w, U.uShow.value.w],
+    sheet = [q.tC.value, q.tD.value, q.uS.value, q.uR.value.clone()],
+    back = R.getRenderTarget(),
+    px = new Uint8Array(w * h * 4);
+  for (const k in DAY) U[k].value = DAY[k];
+  U.uBlast.value.w = U.uShow.value.w = 0;
+  try {
+    R.setRenderTarget(raw);
+    R.render(room, eye);
+    q.tC.value = raw.texture;
+    q.tD.value = raw.depthTexture;
+    q.uR.value.set(w, h);
+    q.uS.value = h / 384;
+    R.setRenderTarget(out);
+    R.render(pS, pC);
+    R.readRenderTargetPixels(out, 0, 0, w, h, px);
+  } finally {
+    for (const k in was) U[k].value = was[k];
+    U.uBlast.value.w = blast;
+    U.uShow.value.w = show;
+    [q.tC.value, q.tD.value, q.uS.value] = sheet;
+    q.uR.value.copy(sheet[3]);
+    R.setRenderTarget(back);
+  }
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    d = x.createImageData((c.width = w), (c.height = h));
+  // the first row is the bottom one
+  for (let y = 0; y < h; y++) d.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = 255;
+  x.putImageData(d, 0, 0);
+  return c;
+};
+
+/* ---------- what a fight does to a mech ---------- */
+const ember = FL('#e2932f', 0.5, 0.65, 0.95, 0.15);
+// bent rods and a hanging cable where something came off
+const stump = (at, par, size = 1, way = 0) => {
+  const g = new T.Group();
+  g.position.set(...at);
+  g.rotation.z = way;
+  g.scale.setScalar(size);
+  par.add(g);
+  mesh(tg(1.5, 1.2, 1.7, 0.6, 0.7), mats.frame, [0, 0, 0], 0.3, null, g);
+  for (const [x, z, a, b, l] of [
+    [-0.45, -0.4, 0.5, 0.3, 1.9],
+    [0.4, 0.3, -0.35, -0.4, 1.4],
+    [0.1, -0.6, 0.15, 0.7, 1.6],
+    [-0.2, 0.5, 0.7, -0.5, 1.1],
+  ]) {
+    const o = mesh(new T.CylinderGeometry(0.1, 0.17, l, 5), mats.frame, [x, l / 2, z], 0, null, g);
+    o.rotation.set(b, 0, a);
+  }
+  mesh(new T.IcosahedronGeometry(0.42, 0), ember, [0.1, 0.45, -0.5], 0, null, g);
+};
+// which section each piece of it belongs to
+const areas = m => {
+  const of = new Map([
+    [m.arms.LA.g, 'LA'],
+    [m.arms.RA.g, 'RA'],
+    [m.side[-1], 'LT'],
+    [m.side[1], 'RT'],
+    [m.headg, 'HD'],
+    ...m.legs.map(l => [l.h, l.key]),
+  ]);
+  return o => {
+    for (let q = o; q; q = q.parent) if (of.has(q)) return of.get(q);
+    return o.material === mats.glass ? 'HD' : 'CT';
+  };
+};
+const batter = (m, hp) => {
+  const where = areas(m),
+    paints = new Map(),
+    gone = s => hp[s] <= 0;
+  m.root.traverse(o => {
+    if (!o.isMesh) return;
+    const s = where(o),
+      // what is left of a section shows, and a wreck is black all over
+      burn = Math.max(gone('CT') ? 0.8 : 0, Math.min(1, (1 - hp[s]) * 1.05)),
+      bones = o.material === mats.frame;
+    // the armour is off a section that is gone, and what carried it is still there
+    if (gone(s) && !bones && s !== 'CT' && s !== 'HD') o.visible = false;
+    if (burn < 0.04) return;
+    const key = `${o.material.uuid}${s}`;
+    if (!paints.has(key)) paints.set(key, own(o.material, { uBurn: { value: burn } }));
+    o.material = paints.get(key);
+  });
+  for (const [s, side, W] of [
+    ['LA', -1, 3.35],
+    ['RA', 1, 3.35],
+  ])
+    if (gone(s)) {
+      m.arms[s].g.visible = false;
+      stump([side * W * m.K.w, 2.6, 0], m.torso, 0.9, side * -1.4);
+    }
+  for (const [s, side] of [
+    ['LT', -1],
+    ['RT', 1],
+  ])
+    if (gone(s)) {
+      if (m.pods[s]) m.pods[s].g.visible = false;
+      stump([side * 1.9 * m.K.w, 1.9, -0.3], m.torso, 1.25, side * -0.5);
+    }
+  for (const l of m.legs)
+    if (gone(l.key)) {
+      const L = m.K.leg || 1;
+      for (const [par, n] of [
+        [l.h, 3.5],
+        [l.kn, 3.6],
+      ])
+        mesh(new T.CylinderGeometry(0.24, 0.3, n * L, 6), mats.frame, [0, (-n * L) / 2, 0], 0, null, par);
+    }
+  if (gone('HD')) m.headg.visible = false;
+  // a lame leg gives way, and a dead machine sinks to its knees
+  if (gone('CT')) {
+    m.land = 3.2;
+    m.torso.rotation.x = -0.42;
+  } else if (gone('LL') || gone('RL')) m.land = 0.9;
+};
+const kept = new Map();
+// a canvas of one mech, as `roster` in squad.js describes it
+const picture = ({ k, fit, hp, alive }, w = 480, h = 384) => {
+  const key = JSON.stringify([k, fit, hp, w, h]);
+  if (kept.has(key)) return kept.get(key);
+  const m = fitted({ k, fit }, q =>
+    mk(q, { ...HG.lo[q] }, false, { ...HG.ar[q] }, structuredClone(inside(q))),
+  );
+  scene.remove(m.root, m.disc);
+  room.add(m.root, m.disc);
+  const left = alive ? hp : { ...hp, CT: 0 },
+    all = Object.fromEntries(SEC.map(s => [s, left[s] ?? 1]));
+  m.act ??= {};
+  m.ty = 0.16;
+  m.pitch = -0.04;
+  for (const s of SEC) m.hp[s] = m.max[s] * all[s];
+  batter(m, all);
+  pose(m, 0);
+  if (all.CT <= 0) {
+    m.torso.rotation.z = 0.13;
+    for (const a in m.arms) m.arms[a].e.rotation.x = -0.7;
+  } else if (all.LL <= 0 || all.RL <= 0) m.root.rotation.z = all.LL <= 0 ? -0.06 : 0.06;
+  m.disc.visible = true;
+  // all from the same distance, so a big one is big. The small ones come a little nearer, to be seen at all
+  const near = 0.36 + 0.68 * m.K.sc;
+  eye.aspect = w / h;
+  eye.position.set(-17 * near, 13 * near, -37 * near);
+  eye.lookAt(0, 6.6 * near, 0);
+  eye.updateProjectionMatrix();
+  let c;
+  try {
+    c = shoot(w, h);
+  } finally {
+    room.remove(m.root, m.disc);
+    free(m);
+    m.root.traverse(o => o.isMesh && o.geometry !== boxG && o.geometry.dispose());
+  }
+  if (kept.size > 11) kept.delete(kept.keys().next().value);
+  kept.set(key, c);
+  return c;
+};
+
+export { picture };

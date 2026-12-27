@@ -1,6 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
 import { $, cap, clamp, tmp } from './core.js';
-import { CREW, EWAR, JOB, KIND, ROLE, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, JOB, KIND, ROLE, SEC, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -11,6 +11,8 @@ import { copy, fitRole, paste } from './layouts.js';
 import { place, wakeUp } from './waves.js';
 import { mission } from './missions.js';
 import { say } from './radio.js';
+import { explain } from './picker.js';
+import { unseen } from './assists.js';
 import { jams, paintOrders, scouting, setOrder } from './orders.js';
 
 // how many come along, and what each of the four pilots drives: mech, layout, and their job, `j`, a name in JOB. A layout is a number in ROLE, `std`
@@ -111,7 +113,7 @@ const build = (q, i) =>
     });
     getUsedTo(m, q.knows);
     mechs.push(m);
-    mates.push({ m, name: m.pilot, guest: q.guest });
+    mates.push({ m, name: m.pilot, guest: q.guest, fit: copy(k) });
     return m;
   });
 // beside you, for a fight
@@ -214,10 +216,35 @@ const squadHud = slow => {
     row.classList.toggle('lost', !m.alive);
     row.classList.toggle('low', k < 0.35);
     row.querySelector('i').style.transform = `scaleX(${k})`;
-    row.querySelector('.got').textContent = `${m.kills} ${m.kills === 1 ? 'kill' : 'kills'}`;
+    row.querySelector('.got').textContent =
+      `${m.kills} ${m.kills === 1 ? 'kill' : 'kills'}` +
+      (m.assists ? `, ${m.assists} ${m.assists === 1 ? 'assist' : 'assists'}` : '');
   }
 };
 const names = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]);
+// everybody who dropped, for the report after a fight. `state` says what is left of a mech, as shares of each section
+const share = m => Object.fromEntries(SEC.map(s => [s, clamp(m.hp[s] / m.max[s], 0, 1)]));
+const left = (m, hp) => {
+  const all = SEC.reduce((a, s) => a + m.max[s], 0);
+  return SEC.reduce((a, s) => a + hp[s] * m.max[s], 0) / all;
+};
+const roster = (state = share) =>
+  [{ m: game.me, name: 'You', fit: copy(game.me.kind) }, ...mates].map(({ m, name, fit, guest }, i) => ({
+    name,
+    guest,
+    k: m.kind,
+    fit,
+    hp: state(m),
+    alive: m.alive,
+    left: left(m, state(m)),
+    did: Math.round(m.did || 0),
+    took: Math.round(m.took || 0),
+    kills: i ? m.kills : G1.kills,
+    assists: m.assists || 0,
+    finds: m.finds || 0,
+    astray: m.astray || 0,
+    unseen: unseen(m),
+  }));
 // for the end screen: who destroyed how many, adding up to the total, and who is missing
 const squadTally = () => {
   const row = (name, kills, more = '') =>
@@ -240,6 +267,11 @@ const jobList = (j, can) =>
         `<option value="${k}"${k === j ? ' selected' : ''}${k === 'jam' && !can ? ' disabled' : ''}>${J.n}${k === 'jam' && !can ? ' (no jammer)' : ''}</option>`,
     )
     .join('');
+// each line of the list of jobs says all about it
+explain('[data-job], [data-of=j]', {
+  row: v => `<span>${JOB[v].n}</span>`,
+  card: v => (JOB[v] ? `<b>${JOB[v].n}</b>${JOB[v].d}${v === 'jam' ? ' It takes a jammer.' : ''}` : ''),
+});
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   DOES = { brawl: 'goes in close', skirmish: 'circles', standoff: 'keeps its distance' };
 $('sqr').innerHTML = SQUAD.pilots
@@ -382,6 +414,7 @@ export {
   mates,
   muster,
   paintSquad,
+  roster,
   about as sizeUp,
   squadHud,
   squadLoss,

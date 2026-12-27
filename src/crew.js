@@ -1,6 +1,6 @@
 // The company's pilots: what they are good at, how they get hurt, and what the doctor and the academy can do. Nothing
 // here draws anything (see base.js). The numbers are CREW in balance.js.
-import { CREW, LEVEL, STIM } from './balance.js';
+import { CREW, LEVEL, STIM, TRADE } from './balance.js';
 import { STORY } from './tide.js';
 import { C, pay, restock, save } from './company.js';
 import { smuggle } from './deals.js';
@@ -18,11 +18,10 @@ const pilot = p => ({
   mech: null,
   in: false,
   fights: 0,
-  ...fresh(p),
+  ...fresh(),
 });
-// xp: towards the next step. step: how many they have taken, and what they knew before counts. due: points they have
-// earned and not used
-const fresh = p => ({ xp: 0, step: known(p), due: 0, kills: 0 });
+// xp: towards the next point. due: points they have earned and not used. path: what they learned, in order
+const fresh = () => ({ xp: 0, due: 0, kills: 0, assists: 0, path: [] });
 // a campaign saved before pilots had skills
 const catchUp = () => {
   C.d.fallen ??= [];
@@ -34,7 +33,12 @@ const catchUp = () => {
     // or before there were as many
     p.skills = { ...none(), ...p.skills };
     // or before they had experience
-    if (p.xp == null) Object.assign(p, fresh(p));
+    if (p.xp == null) Object.assign(p, fresh());
+    p.assists ??= 0;
+    p.path ??= [];
+    // or when points cost more, and there was no end to them
+    p.due = due(p);
+    settle(p);
   });
   if (!C.d.recruits) freshFaces();
   if (!C.d.counter || !C.d.stims) {
@@ -131,33 +135,70 @@ const flew = (who, k) => {
   who.flown[k] = (who.flown[k] ?? 0) + 1;
 };
 /* ---------- experience ---------- */
-const need = p => CREW.xp.first + CREW.xp.more * p.step,
-  // points to use now. There may be nothing left to learn
-  due = p => Math.min(p.due, SKILLS.length * CREW.top - known(p)),
-  rank = p => CREW.ranks.findLast(([n]) => p.step >= n)[1];
-// what a fight taught somebody who came home. Whoever walked away only has their kills to show for it. Says what they
-// got, and how many points that made
-const gain = (p, kills, how, fog) => {
-  const { fought, won, kill } = CREW.xp,
-    stayed = how !== 'left',
-    got = { fought: stayed ? fought : 0, won: stayed && how !== 'lost' ? won : 0, kills: kills * kill },
-    // `fog`: they remember none of it
-    all = fog ? 0 : got.fought + got.won + got.kills;
+// points to use now
+const due = p => Math.max(0, Math.min(p.due ?? 0, CREW.cap - known(p))),
+  // all they have, used or not, and wherever they came from
+  points = p => known(p) + due(p),
+  full = p => points(p) >= CREW.cap,
+  need = p => CREW.xp.first + CREW.xp.more * points(p),
+  rank = p => CREW.ranks.findLast(([n]) => points(p) >= n)[1];
+// what they are good at, in a word or two. Of two skills just as good, the one that got there first counts
+const trade = p => {
+  const at = s => (p.path ?? []).lastIndexOf(s),
+    l = SKILLS.filter(s => p.skills?.[s] > 0).sort((a, b) => p.skills[b] - p.skills[a] || at(a) - at(b)),
+    [a, b] = l.slice(0, 2).sort((q, r) => SKILLS.indexOf(q) - SKILLS.indexOf(r));
+  if (!a) return TRADE.none;
+  if (!b) return TRADE.one[a];
+  return l.length > 4 && p.skills[l[0]] === 1 ? TRADE.jack : TRADE.two[a][b];
+};
+// experience turned into points, as far as it goes. Says how many
+const settle = p => {
   let up = 0;
-  p.kills += kills;
-  p.xp += all;
-  while (p.xp >= need(p)) {
+  while (!full(p) && p.xp >= need(p)) {
     p.xp -= need(p);
-    p.step++;
     p.due++;
     up++;
   }
-  return { ...got, all, n: kills, up };
+  if (full(p)) p.xp = 0;
+  return up;
+};
+// what a fight taught somebody who came home. `did`: kills, assists and how many of those
+// they found, volleys of missiles they threw off, and whether
+// nobody caught them at a quiet job. Whoever walked away only has what they did to show for it. Says what they got, and
+// how many points that made
+const gain = (p, { kills = 0, assists = 0, finds = 0, astray = 0, unseen = false }, how, fog) => {
+  const X = CREW.xp,
+    stayed = how !== 'left',
+    got = {
+      fought: stayed ? X.fought : 0,
+      won: stayed && how !== 'lost' ? X.won : 0,
+      kills: kills * X.kill,
+      found: finds * X.found,
+      jammed: (assists - finds) * X.jammed,
+      astray: Math.min(X.astrays, astray * X.astray),
+      unseen: stayed && unseen ? X.unseen : 0,
+    },
+    was = rank(p),
+    top = full(p),
+    // `fog`: they remember none of it
+    all = fog || top ? 0 : Object.values(got).reduce((a, n) => a + n, 0);
+  p.kills += kills;
+  p.assists += assists;
+  p.xp += all;
+  const up = settle(p),
+    now = rank(p);
+  return { ...got, all, n: kills, finds, jams: assists - finds, up, top, rank: now === was ? null : now };
+};
+// the last time they learned it no longer counts
+const forget = (p, s) => {
+  const i = p.path.lastIndexOf(s);
+  if (i >= 0) p.path.splice(i, 1);
 };
 // a point used
 const learn = (p, s) => {
   if (due(p) < 1 || !(p.skills[s] < CREW.top)) return false;
   p.skills[s]++;
+  p.path.push(s);
   p.due--;
   save();
   return true;
@@ -166,6 +207,7 @@ const learn = (p, s) => {
 const unlearn = (p, s) => {
   if (!p.skills[s]) return false;
   p.skills[s]--;
+  forget(p, s);
   p.due++;
   save();
   return true;
@@ -184,7 +226,12 @@ const rest = p => {
   p.ill = 'rest';
   p.until = C.d.day + CREW.rest.days;
   const best = SKILLS.reduce((a, s) => (p.skills[s] > p.skills[a] ? s : a));
-  if (p.skills[best]) p.skills[best]--;
+  if (p.skills[best]) {
+    p.skills[best]--;
+    forget(p, best);
+    // the next point costs less now, but lying in bed doesn't earn it
+    p.xp = Math.min(p.xp, need(p) - 1);
+  }
   save();
   return p.skills[best] >= 0 ? best : null;
 };
@@ -208,7 +255,7 @@ const inClass = () => C.d.pilots.filter(p => state(p) === 'training').length;
 const noClass = (p, s) =>
   state(p) !== 'fit'
     ? 'Not now'
-    : p.skills[s] >= CREW.top
+    : p.skills[s] >= CREW.top || full(p)
       ? 'Nothing left to learn'
       : inClass() >= CREW.train.places
         ? 'The class is full'
@@ -220,6 +267,7 @@ const train = (p, s) => {
   pay(-price(p, s), `Academy: ${p.name}`);
   p.until = C.d.day + long(p, s);
   p.skills[s]++;
+  p.path.push(s);
   p.in = false;
   save();
   return true;
@@ -259,6 +307,7 @@ export {
   due,
   fee,
   flew,
+  full,
   freshFaces,
   gain,
   heal,
@@ -273,12 +322,14 @@ export {
   noClass,
   operate,
   pilot,
+  points,
   price as lesson,
   rank,
   ready,
   recruits,
   rest,
   state as wellness,
+  trade,
   train,
   wounds,
 };

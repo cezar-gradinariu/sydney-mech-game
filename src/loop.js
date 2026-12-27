@@ -48,8 +48,10 @@ import { siltStep } from './silt.js';
 import { mates, squadTally } from './squad.js';
 import { orderStep } from './orders.js';
 import { contactStep, known } from './contacts.js';
+import { assistStep } from './assists.js';
 import { job, mission } from './missions.js';
 import { report } from './base.js';
+import { showReport } from './report.js';
 import { rivalStep } from './rivals.js';
 import { ewarStep } from './ewar.js';
 import { lessonStep } from './lesson.js';
@@ -226,6 +228,7 @@ function step(dt) {
   if (playing && !S.dead) {
     ewarStep(dt);
     contactStep(dt);
+    assistStep(dt);
     orderStep(dt);
     const h = cast(cam.position, F, 900),
       q = struck(cam.position, F, h, game.me);
@@ -364,6 +367,7 @@ const finish = w => {
       : `Your own best is ${some(bw, 'kill', 'kills')}.`);
   $('again').focus({ preventScroll: true });
   if (game.plan) report(w);
+  else showReport();
 };
 
 export { finish, step };

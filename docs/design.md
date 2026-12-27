@@ -78,7 +78,7 @@ Fifteen missions, three of them only if you want them, told in `docs/story.md`, 
 - Pilots get hurt often, and die seldom.
 - Getting out of a losing fight is a choice to make in time, not a button. You have to walk there.
 - Every risk is told before you take it, with its odds.
-- Pilots get better by fighting, and you decide at what. The academy is the quick way, for money.
+- Pilots get better by fighting or by helping others to, and you decide at what. A good scout or jammer earns as much as a good gunner. The academy is the quick way, for money.
 - How you fight decides what you can carry home. Whatever a mech has in it can be salvaged, and enough pieces make another mech.
 - The board of odd jobs changes every day, and always has one that anybody can do.
 - A side mission makes the next big one easier, and is never needed.

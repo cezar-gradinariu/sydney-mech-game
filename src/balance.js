@@ -1231,11 +1231,15 @@ const COMPANY = {
 //   hide     is seen from less far, whatever it drives
 //   decoy    sends missiles the wrong way, whatever it drives
 // does: what that comes to in a fight, with the share in place of the #
-// xp: experience for a fight they stayed in, more if it was won, and for each kill. A point of skill costs `first`, and
-// `more` on top for each step they have taken already. ranks: the steps at which they are called something else
+// xp: experience for a fight they stayed in, more if it was won, and for each kill. found, jammed: for an enemy they
+// found or jammed and somebody else finished: see HELP. Nearly all of them get jammed, so that is worth less. astray: for each volley of missiles their jammer threw off, `astrays` at most.
+// unseen: for doing a quiet job without being caught at it. The first point of skill costs `first`, and each one after
+// it `more` than the last. Points they came with count
+// cap: the most points one pilot can ever have. ranks: the points at which they are called something else
 const CREW = {
   most: 7,
   top: 3,
+  cap: 21,
   skills: {
     aim: { n: 'Aim', d: 'Shoots straighter', does: 'shots stray # less', k: 0.14 },
     dodge: {
@@ -1297,13 +1301,26 @@ const CREW = {
   // steps. For each step: aim, less of the usual error. act, quicker to get going and to turn. jam, a stronger jammer
   know: { after: [3, 8, 15], aim: 0.03, act: 0.03, jam: 0.025 },
   slow: 3,
-  xp: { fought: 10, won: 20, kill: 10, first: 100, more: 20 },
+  xp: {
+    fought: 10,
+    won: 20,
+    kill: 10,
+    found: 5,
+    jammed: 2,
+    astray: 1,
+    astrays: 10,
+    unseen: 10,
+    first: 40,
+    more: 20,
+  },
   ranks: [
-    [0, 'Green'],
-    [2, 'Steady'],
-    [4, 'Seasoned'],
-    [7, 'Veteran'],
-    [10, 'Ace'],
+    [0, 'Rookie'],
+    [3, 'Regular'],
+    [6, 'Seasoned'],
+    [9, 'Veteran'],
+    [13, 'Elite'],
+    [17, 'Ace'],
+    [21, 'Legend'],
   ],
   // chances when their mech is destroyed: dead, gravely hurt, hurt a little. knock: the chance to be hurt a little when
   // it comes home with less armour than `battered`. days: how long a little takes. again: how much worse if they went
@@ -1318,6 +1335,80 @@ const CREW = {
   train: { cost: 45, days: 3, places: 2 },
   // recruits: how many ask, what they cost to sign, and more for each point of skill
   hire: { n: 3, fee: 30, point: 40 },
+};
+// what counts as helping. every: seconds between looks. alone: seconds a scout, a hidden mech or a drone must be the only
+// one to see an enemy, for it to have been their find. jam: seconds inside a jammer, out of the last so many, for it to
+// have made a difference. Not caught: seconds with enemies about before it means anything, the share of them on the job,
+// and the largest share of them in somebody's sight
+const HELP = { every: 0.5, alone: 3, jam: [5, 15], least: 45, duty: 0.5, seen: 0.25 };
+// what a pilot is called for what they are good at: with one skill, and with their best two, in the order of
+// CREW.skills. jack: a little of everything. none: nothing yet
+const TRADE = {
+  none: 'No trade yet',
+  jack: 'Jack of all trades',
+  one: {
+    aim: 'Sharpshooter',
+    dodge: 'Dancer',
+    cool: 'Cool head',
+    orders: 'Right hand',
+    guns: 'Armourer',
+    load: 'Quickloader',
+    eyes: 'Lookout',
+    ew: 'Operator',
+    hide: 'Lurker',
+    decoy: 'Trickster',
+  },
+  two: {
+    aim: {
+      dodge: 'Duellist',
+      cool: 'Marksman',
+      orders: 'Fire leader',
+      guns: 'Gunsmith',
+      load: 'Gunslinger',
+      eyes: 'Sniper',
+      ew: 'Signal hunter',
+      hide: 'Stalker',
+      decoy: 'Trick shot',
+    },
+    dodge: {
+      cool: 'Firewalker',
+      orders: 'Flanker',
+      guns: 'Scrapper',
+      load: 'Whirlwind',
+      eyes: 'Outrider',
+      ew: 'Gremlin',
+      hide: 'Phantom',
+      decoy: 'Escape artist',
+    },
+    cool: {
+      orders: 'Anchor',
+      guns: 'Engineer',
+      load: 'Stoker',
+      eyes: 'Watchkeeper',
+      ew: 'Conductor',
+      hide: 'Night walker',
+      decoy: 'Smokejumper',
+    },
+    orders: {
+      guns: 'Quartermaster',
+      load: 'Battery chief',
+      eyes: 'Pathfinder',
+      ew: 'Signaller',
+      hide: 'Commando',
+      decoy: 'Shepherd',
+    },
+    guns: {
+      load: 'Gunnery chief',
+      eyes: 'Field gunner',
+      ew: 'Technician',
+      hide: 'Bushranger',
+      decoy: 'Tinkerer',
+    },
+    load: { eyes: 'Stormcaller', ew: 'Live wire', hide: 'Trapdoor', decoy: 'Fireworker' },
+    eyes: { ew: 'Spymaster', hide: 'Ranger', decoy: 'Fox' },
+    ew: { hide: 'Ghost', decoy: 'Illusionist' },
+    hide: { decoy: 'Mirage' },
+  },
 };
 // what Wren does, one thing for each job. cost: less than nothing is what you are paid. armour: the enemy's, afterwards
 const SPY = {
@@ -1619,16 +1710,21 @@ const SQUAD = {
 // back after a hit. rest: how far from you the others go meanwhile. eyes: how much further it sees while it does nothing else
 const SCOUT = { ahead: 280, keep: 200, fight: 60, sore: 5, rest: 90, eyes: 1.25 };
 // what a pilot does in every fight, picked before it. n: as short as it must be for the lists. does: after the weapons,
-// in a sentence. leash, wide: as for an order. role: how they fight, whatever their weapons are good for, and `range`
+// in a sentence. d: all of it, on a card beside the list. leash, wide: as for an order. role: how they fight, whatever their weapons are good for, and `range`
 // how much of the usual distance they want. keeps: stays with it under every order in `KEEP`, and not only the first.
 // shadow, station: metres from the enemy it follows, and `shy` how near one may come. A scout stays outside the enemy's
 // sight if its own reaches that far. calls: seconds before it names the same one again. sweep: how far to either side a
 // scout looks while it has found nobody, and how fast
 const JOB = {
-  own: { n: 'Own judgement', does: 'fights as the mech suits best' },
+  own: {
+    n: 'Own judgement',
+    does: 'fights as the mech suits best',
+    d: 'Stays near you and goes after whatever any of you can see, at the distance their weapons are best at. Jams and sends up a drone when it seems a good idea, if they have them.',
+  },
   scout: {
     n: 'Scout',
     does: 'goes ahead, stays out of fights and tells you who is there',
+    d: 'Walks ahead of you, then follows the enemy from about 300 metres, so you always know where they are. Sends up a drone early, if they have one. Shoots only at somebody within 60 metres. Hold here and Fall back call them in, With me sends them out again.',
     keeps: true,
     shadow: 340,
     shy: 250,
@@ -1638,13 +1734,33 @@ const JOB = {
   jam: {
     n: 'Jam',
     does: 'follows the enemy at a distance, jams them and holds fire',
+    d: 'Stays about 180 metres from the enemy nearest to you and jams everybody in reach, so they shoot worse at all of you. Shoots only at somebody within 60 metres. The enemy can see a mech that jams. Hold here and Fall back call them in, With me sends them out again.',
     keeps: true,
     station: 180,
     shy: 140,
   },
-  guard: { n: 'Guard me', does: 'stays at your side and shoots from there', leash: 140, wide: 0.6 },
-  push: { n: 'Go in hard', does: 'charges, and fights up close', leash: 420, role: 'brawl', range: 0.5 },
-  far: { n: 'Hang back', does: 'keeps its distance and shoots from far off', role: 'standoff', range: 1.25 },
+  guard: {
+    n: 'Guard me',
+    does: 'stays at your side and shoots from there',
+    d: 'Keeps close beside you wherever you go, and shoots at whoever comes in reach. Never runs after anybody.',
+    leash: 140,
+    wide: 0.6,
+  },
+  push: {
+    n: 'Go in hard',
+    does: 'charges, and fights up close',
+    d: 'Closes to half the usual distance and goes further from you to do it. Best with a heavy mech and short-ranged guns. Draws a lot of fire.',
+    leash: 420,
+    role: 'brawl',
+    range: 0.5,
+  },
+  far: {
+    n: 'Hang back',
+    does: 'keeps its distance and shoots from far off',
+    d: 'Shoots from as far as the weapons allow, and backs away from anybody who comes close. Best with missiles, lasers and rail cannons.',
+    role: 'standoff',
+    range: 1.25,
+  },
 };
 // the orders under which a scout and a jammer carry on. Hold and Fall back call them in
 const KEEP = ['with', 'attack', 'spread', 'scout'];
@@ -2498,6 +2614,8 @@ export {
   FRAME,
   GAP,
   HEAD,
+  HELP,
+  TRADE,
   HEAT,
   HOMING,
   HORNET,

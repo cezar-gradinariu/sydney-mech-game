@@ -229,6 +229,8 @@ const ink = (o = {}) => {
       uHot: { value: o.hot || 0 },
       // how far it has taken on the colours of the land, for a mech that hides
       uHide: { value: 0 },
+      // how burnt and beaten it is
+      uBurn: { value: 0 },
     },
     defines: {
       MODE: o.mode || 0,
@@ -277,7 +279,7 @@ const ink = (o = {}) => {
     fragmentShader:
       HEAD +
       FADE +
-      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
+      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
  float stroke(float x,float w){float f=fwidth(x);float a=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+f*1.2+.01,a))*(1.-smoothstep(.25,.6,f));}
  #if defined(PUFF)||defined(BURN)
  varying vec2 vA;
@@ -415,6 +417,12 @@ const ink = (o = {}) => {
   float a=vU.x;float e=ns(vec2(vU.y*26.,a*5.))*.65+ns(vec2(vU.y*60.,a*16.))*.35;if(e<.12+a*a*.5)discard;dn=.95;
  #endif
  if(uHide>0.){float pa=ns(vW.xz*.55+vW.y*vec2(.8,.6));vec3 la=mix(mix(mix(cL,cV,smoothstep(.25,.75,land(vW.xz).g)*.86),cD,smoothstep(.52,.66,pa)*.6),cQ,1.-smoothstep(.24,.36,pa));c=mix(c,la,uHide);dn=mix(dn,.35+pa*.3,uHide*.75);}
+ if(uBurn>0.){
+  // soot in patches, paint scraped off to the metal, and black holes where shots went in
+  float so=ns(vO.xy*.8+vO.z*vec2(.5,.9)+uId*17.)*.62+ns(vO.zy*2.4+vO.x*1.3+uId*5.)*.38;
+  float sc=ns(vec2(dot(vO.xy,vec2(.8,.6))*5.5,dot(vO.zy,vec2(.6,-.8))*.7+uId*9.)),ho=ns(vO.xy*1.9+vO.z*1.7+uId*31.);
+  float a=smoothstep(.86-uBurn*.62,1.-uBurn*.6,so),b=smoothstep(.84-uBurn*.14,.9-uBurn*.14,sc)*(1.-a),h=smoothstep(.96-uBurn*.24,.99-uBurn*.24,ho);
+  c=mix(c,vec3(.72,.72,.7),b*.8);dn=mix(dn,.2,b*.7);c=mix(c,cI,max(a*.88,h));dn=max(dn,max(a*.9,h));}
  if(uMist>0.)dn*=mix(.35,1.,smoothstep(2.,uMist,vW.y));
  dn=clamp(dn+(n-.5)*.12,0.,1.);
  c=mix(mix(cP,c,uTone*(1.-uHold)),c,dn);c=mix(c,mix(cI,vec3(.15,.17,.30),COOL*(1.-uHold)),sh*uInk*(.6+n*.7)*(uMist>0.?mix(.4,1.,smoothstep(2.,uMist,vW.y)):1.));
@@ -678,14 +686,14 @@ const pS = new T.Scene();
 pS.add(post);
 const pC = new T.Camera();
 
-// the same paint with a hiding of its own. Everything else about it stays shared
-const hiding = (m, uHide) => {
+// the same paint with a uniform or two of its own, such as how well it hides. Everything else about it stays shared
+const own = (m, more) => {
   // copied without its uniforms, or the shared ones would be copied too
   const { uniforms } = m;
   m.uniforms = {};
   const c = m.clone();
   m.uniforms = uniforms;
-  c.uniforms = { ...uniforms, uHide };
+  c.uniforms = { ...uniforms, ...more };
   return c;
 };
 
@@ -708,7 +716,7 @@ export {
   U,
   VIOLET,
   cam,
-  hiding,
+  own,
   ink,
   pC,
   pS,
