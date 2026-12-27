@@ -122,6 +122,7 @@ const U = {
   cG: { value: GRN },
   cB: { value: BLUE },
   cM: { value: C(TINT.mud) },
+  cL: { value: C(TINT.ground) },
   cZ: { value: C(TINT.zenith) },
   cH: { value: C(TINT.horizon) },
   cV: { value: C(TINT.grass) },
@@ -167,7 +168,7 @@ float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract(
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
-  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand;uniform vec4 uG;
+  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand;uniform vec4 uG;
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
 const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,vec3(.86,.87,.87),uMurk),min(f,.985));}`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
@@ -188,6 +189,8 @@ const ink = (o = {}) => {
       uMist: { value: o.mist || 0 },
       // how bright it is in thermal sight
       uHot: { value: o.hot || 0 },
+      // how far it has taken on the colours of the land, for a mech that hides
+      uHide: { value: 0 },
     },
     defines: {
       MODE: o.mode || 0,
@@ -236,7 +239,7 @@ const ink = (o = {}) => {
     fragmentShader:
       HEAD +
       FADE +
-      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
+      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
  float stroke(float x,float w){float f=fwidth(x);float a=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+f*1.2+.01,a))*(1.-smoothstep(.25,.6,f));}
  #if defined(PUFF)||defined(BURN)
  varying vec2 vA;
@@ -359,6 +362,7 @@ const ink = (o = {}) => {
  #elif MODE==5
   float a=vU.x;float e=ns(vec2(vU.y*26.,a*5.))*.65+ns(vec2(vU.y*60.,a*16.))*.35;if(e<.12+a*a*.5)discard;dn=.95;
  #endif
+ if(uHide>0.){float pa=ns(vW.xz*.55+vW.y*vec2(.8,.6));vec3 la=mix(mix(mix(cL,cV,smoothstep(.25,.75,land(vW.xz).g)*.86),cD,smoothstep(.52,.66,pa)*.6),cQ,1.-smoothstep(.24,.36,pa));c=mix(c,la,uHide);dn=mix(dn,.35+pa*.3,uHide*.75);}
  if(uMist>0.)dn*=mix(.35,1.,smoothstep(2.,uMist,vW.y));
  dn=clamp(dn+(n-.5)*.12,0.,1.);
  c=mix(mix(cP,c,uTone*(1.-uHold)),c,dn);c=mix(c,mix(cI,vec3(.15,.17,.30),COOL*(1.-uHold)),sh*uInk*(.6+n*.7)*(uMist>0.?mix(.4,1.,smoothstep(2.,uMist,vW.y)):1.));
@@ -622,6 +626,17 @@ const pS = new T.Scene();
 pS.add(post);
 const pC = new T.Camera();
 
+// the same paint with a hiding of its own. Everything else about it stays shared
+const hiding = (m, uHide) => {
+  // copied without its uniforms, or the shared ones would be copied too
+  const { uniforms } = m;
+  m.uniforms = {};
+  const c = m.clone();
+  m.uniforms = uniforms;
+  c.uniforms = { ...uniforms, uHide };
+  return c;
+};
+
 export {
   ARC,
   RUST,
@@ -641,6 +656,7 @@ export {
   U,
   VIOLET,
   cam,
+  hiding,
   ink,
   pC,
   pS,

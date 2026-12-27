@@ -74,6 +74,7 @@ import {
   dose,
   doses,
   inFight,
+  knows,
   due,
   fee,
   hire,
@@ -105,6 +106,7 @@ import {
   nine,
   projects,
   sign,
+  rivalsMet,
 } from './deals.js';
 import { face } from './faces.js';
 import { HG, setMech, toHangar } from './hangar.js';
@@ -265,18 +267,32 @@ const contract = J => {
     ${one('', 'As it is', 'Paid if you win, and a little if you lose.', J.pay)}
     ${l.map(k => one(k, H.clauses[k].n, H.clauses[k].say, Math.round(J.pay * DEAL.kinds[k].pay))).join('')}`;
 };
+// what one of Wren's favours does to this job
+const does = (J, k) =>
+  STORY.helpers.wren.asks[k].d(
+    Math.round(Math.abs(1 - (SPY[k].armour ?? 1)) * 100),
+    rivalsMet(J)
+      .map(q => STORY.people[q.id].n)
+      .join(' and '),
+  );
 const spying = J => {
   const l = favours(J),
     H = STORY.helpers.wren;
   if (!l.length && !J.wren) return '';
   const { what, seen, who } = J.wren ?? {};
+  const price = ({ cost }) => (cost < 0 ? `you get ${cash(-cost)}` : cash(cost));
   return `<h3>A word with Wren</h3>${speak('wren', what ? H.asks[what].say : H.hello)}
     ${
       seen
         ? `<ol class="store">${seen.map((q, i) => `<li>${i + 1}. ${q}</li>`).join('')}</ol><p class="meta">${who.length ? `And somebody you’ll want to know about: ${who.join(' and ')}. ` : ''}More of the same come if you bring friends.</p>`
         : ''
     }
-    ${what ? `<p class="meta">${H.after}</p>` : `<div class="acts">${l.map(k => btn(`wren:${k}`, `${H.asks[k].n}, ${SPY[k].cost < 0 ? `for ${cash(-SPY[k].cost)}` : cash(SPY[k].cost)}`, SPY[k].cost > C.d.money ? 'disabled' : '')).join('')}</div>`}`;
+    ${
+      what
+        ? `<p class="meta">${seen ? '' : `<b>${H.asks[what].n}.</b> ${does(J, what)} `}${H.after}</p>`
+        : `<p class="meta">Wren does one favour for each job. It only changes this fight.</p>
+    <ul class="counter favours">${l.map(k => `<li><span>${btn(`wren:${k}`, `${H.asks[k].n}, ${price(SPY[k])}`, SPY[k].cost > C.d.money ? 'disabled' : '')}<small>${does(J, k)}</small></span></li>`).join('')}</ul>`
+    }`;
 };
 const labPage = () => {
   const H = STORY.helpers.priya,
@@ -369,10 +385,15 @@ const readyPage = () => {
       .map(p => `${p.name}: ${grounded(byId(p.mech)).toLowerCase()}`);
   // whoever is in bed or in class is not on offer, only named
   const absent = C.d.pilots.filter(p => !ready(p));
-  const row = (name, id, sel, m2, more, stay) => `<div class="hand">
+  // how well they know it, once they do
+  const trust = (who, m2) => {
+    const n = knows(who, m2.k);
+    return n ? ` ${['', 'Getting to know it.', 'Knows it well.', 'Knows every bolt of it.'][n]}` : '';
+  };
+  const row = (name, id, sel, m2, more, stay, who) => `<div class="hand">
       <b>${name}</b>${more}
       <select data-sel="${id}" aria-label="${name}’s mech">${sel}</select>
-      <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}` : 'Stays home'}</small></div>`;
+      <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}${trust(who, m2)}` : 'Stays home'}</small></div>`;
   return `${card(m, '')}
     ${contract(m)}
     ${spying(m)}
@@ -386,6 +407,8 @@ const readyPage = () => {
       ),
       mine,
       '<span></span>',
+      '',
+      C.d,
     )}
     ${C.d.pilots
       .filter(ready)
@@ -397,6 +420,7 @@ const readyPage = () => {
           p.in ? byId(p.mech) : null,
           `<label class="tick"><input type="checkbox" data-in="${p.id}"${p.in ? ' checked' : ''}${byId(p.mech) && (p.in || !full) ? '' : ' disabled'}> Comes along</label>`,
           wellness(p) === 'light' ? (p.in ? `${how(p)} Going out like this makes it worse.` : how(p)) : '',
+          p,
         ),
       )
       .join('')}
@@ -463,9 +487,18 @@ const person = (p, more, acts = '') =>
   `<article class="mech pilot${p.due && due(p) ? ' ready' : ''}">${face({ look: p.look, n: p.name ?? p.n })}<div><h4>${p.name ?? p.n}${p.due && due(p) ? `<b class="badge">${many(due(p), 'point', 'points')} to use</b>` : ''}</h4><p class="meta">${esc(p.about ?? '')}</p>${more}<div class="acts">${acts}</div></div></article>`;
 const skills = (p, tail = () => '') =>
   `<ul class="skills">${SKILLS.map(s => `<li title="${CREW.skills[s].d}">${CREW.skills[s].n} ${dots(p.skills?.[s] ?? 0)}${tail(s)}</li>`).join('')}</ul>`;
+// the mechs they have got to know
+const mastery = p => {
+  const l = Object.keys(p.flown ?? {})
+    .filter(k => knows(p, k))
+    .sort((a, b) => p.flown[b] - p.flown[a]);
+  return l.length
+    ? `<small title="Steadier aim, quicker on its feet, and a stronger jammer if it has one">Knows the ${l.map(k => `${KIND[k].name} ${'●'.repeat(knows(p, k))}`).join(', ')}</small>`
+    : '';
+};
 // how far they have come
 const record = p =>
-  `<div class="xp"><b>${rank(p)}</b><small>${p.xp} of ${need(p)} experience. ${many(p.fights, 'fight', 'fights')}, ${many(p.kills, 'kill', 'kills')}</small>${bar(p.xp / need(p), 'good')}</div>`;
+  `<div class="xp"><b>${rank(p)}</b><small>${p.xp} of ${need(p)} experience. ${many(p.fights, 'fight', 'fights')}, ${many(p.kills, 'kill', 'kills')}</small>${bar(p.xp / need(p), 'good')}${mastery(p)}</div>`;
 // a point of skill they have earned, and what to use it on
 // points used since this page was opened, by pilot and skill. Until you leave it they can be taken back
 let used = {};

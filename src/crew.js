@@ -123,6 +123,13 @@ const comeDown = (p, what) => {
   }
   return D.bad;
 };
+/* ---------- knowing a mech ---------- */
+// `who` is a pilot, or the campaign itself for you. How many steps they have taken with a kind of mech
+const knows = (who, k) => CREW.know.after.filter(n => (who.flown?.[k] ?? 0) >= n).length;
+const flew = (who, k) => {
+  who.flown ??= {};
+  who.flown[k] = (who.flown[k] ?? 0) + 1;
+};
 /* ---------- experience ---------- */
 const need = p => CREW.xp.first + CREW.xp.more * p.step,
   // points to use now. There may be nothing left to learn
@@ -251,11 +258,13 @@ export {
   doses,
   due,
   fee,
+  flew,
   freshFaces,
   gain,
   heal,
   hire,
   inFight,
+  knows,
   learn,
   unlearn,
   letGo,

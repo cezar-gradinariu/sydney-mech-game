@@ -1,5 +1,5 @@
 // What the parts inside your mech do. Enemies carry none, so for them nothing here changes anything.
-import { AIM, HEAT, LOCK, MOD, SIGHT, WP } from './balance.js';
+import { AIM, CREW, HEAT, LOCK, MOD, SIGHT, WP } from './balance.js';
 import { clamp } from './core.js';
 
 // how many of an extra still work: those in sections that haven't been lost
@@ -16,8 +16,10 @@ const heatFlow = (K, engine, sinks, run) => ({
 
 // how far shots stray, in radians. run: 0 standing, 1 flat out
 const stray = (m, run, air) =>
-  AIM.still * (kit(m, 'computer') ? MOD.computer.still : 1) +
-  (air ? AIM.air : AIM.run * clamp(run, 0, 1)) * (kit(m, 'gyro') ? MOD.gyro.move : 1);
+  (AIM.still * (kit(m, 'computer') ? MOD.computer.still : 1) +
+    (air ? AIM.air : AIM.run * clamp(run, 0, 1)) * (kit(m, 'gyro') ? MOD.gyro.move : 1)) *
+  // the better you know the mech
+  (1 - (m.knows ?? 0) * CREW.know.aim);
 // metres of leaves it can see through, seconds to lock missiles, and seconds a lost enemy stays on the map
 const leafy = m => SIGHT.leaves * (kit(m, 'optics') ? MOD.optics.leaves : 1),
   lockTime = m => LOCK.time * (kit(m, 'computer') ? MOD.computer.lock : 1) * (m.proto?.lock ?? 1),

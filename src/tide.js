@@ -1690,7 +1690,7 @@ const RECRUITS = [
     n: 'Tilly',
     about: 'Nineteen. Says twenty-two.',
     look: { hair: 'bun', brow: 'light' },
-    skills: { dodge: 1 },
+    skills: { hide: 1 },
   },
   {
     n: 'Old Stan',
@@ -1738,7 +1738,13 @@ const RECRUITS = [
     n: 'Wes',
     about: 'Asks a lot of questions. Some of them are good.',
     look: { hair: 'spike', glasses: 'round' },
-    skills: { orders: 1 },
+    skills: { decoy: 1 },
+  },
+  {
+    n: 'Oskar',
+    about: 'Ran the lights and the sound for the opera. Can make a whole theatre look the other way.',
+    look: { hair: 'slick', glasses: 'round', beard: 'thin' },
+    skills: { ew: 2 },
   },
   {
     n: 'Ada',
@@ -1811,15 +1817,29 @@ const HELPERS = {
     from: 'depotMet',
     hello: 'Ask me one thing. Not two. Two makes people curious.',
     after: 'That’s your one.',
+    // d: what it does, in plain words. share: how much armour it changes, in %. who: the pilots who won’t come
     asks: {
-      count: { n: 'Count them for me', say: 'I counted them twice. They have terrible taste in music.' },
+      count: {
+        n: 'Count them for me',
+        d: () =>
+          'Tells you which mechs will come, and any pilot with a name among them, so you can pick your mechs and guns to suit.',
+        say: 'I counted them twice. They have terrible taste in music.',
+      },
       soft: {
         n: 'Loosen a few bolts',
+        d: share =>
+          `Damages their mechs before the fight. Every enemy has ${share}% less armour, so they go down sooner.`,
         say: 'I’ve been round with a spanner. Aim for anything that rattles.',
       },
-      trail: { n: 'Send somebody the wrong way', say: 'They think it’s on Thursday, three valleys over.' },
+      trail: {
+        n: 'Send somebody the wrong way',
+        d: (_, who) => `Keeps ${who} away from this fight. Everybody else still comes.`,
+        say: 'They think it’s on Thursday, three valleys over.',
+      },
       leak: {
         n: 'Sell Wren our plans',
+        d: share =>
+          `You get the money now, but the enemy knows you’re coming. Every enemy has ${share}% more armour.`,
         say: 'Thank you. I’ll tell somebody who’ll be very interested. No, I won’t say who.',
       },
     },

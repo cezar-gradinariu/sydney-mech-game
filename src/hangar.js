@@ -30,10 +30,11 @@ import { drop, letGo, setPause, showKeys } from './controls.js';
 import { shop } from './sound.js';
 import { B, buildBay, openBay } from './bay.js';
 import { C } from './company.js';
+import { ewarRows } from './ewar.js';
 import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 
-/* ---------- hangar: nine machines, lightest first, each with its own mounts and weight limit ---------- */
+/* ---------- hangar: ten machines, lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   SLOT = {
     RA: 'Right arm',
@@ -133,6 +134,8 @@ try {
           HG.mod[k][s] = {};
           for (const x in MOD) {
             const n = d.mod[k][s]?.[x];
+            // rare ones belong to a campaign, and some only fit one mech
+            if (MOD[x].of || (MOD[x].only ?? k) !== k) continue;
             if (MOD[x].in.includes(s) && Number.isInteger(n) && n > 0 && n <= MOD[x].max) HG.mod[k][s][x] = n;
           }
         }
@@ -193,6 +196,7 @@ const setMech = () => {
   if (cm.t)
     $('right').innerHTML +=
       `<div class="w" id="w-CM"><span>${cm.n}</span><b>${cm.flares ? 'C' : 'Automatic'}</b><div class="bar"><i></i></div></div>`;
+  $('right').innerHTML += ewarRows();
   $('bF').hidden = !cm.flares;
   const lab = (b, ss) => {
     const w = ss.filter(s => on.includes(s));

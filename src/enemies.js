@@ -1,7 +1,7 @@
 // How the other pilots think: the enemy's, and your squad's.
 import { R1, clamp, wrap } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, FORT, GUARD, MOD, PILOT, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, FORT, GUARD, MOD, PILOT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
@@ -11,6 +11,7 @@ import { order } from './orders.js';
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
+import { faint, jammed, misled, sport } from './ewar.js';
 
 /* ---------- enemy pilots ---------- */
 // under your sights or under fire, they reverse, swerve or leap to spoil your aim
@@ -64,7 +65,7 @@ const choose = (m, range) => {
   return rivals(m)
     .map(o => [near(o), o])
     .sort((a, b) => a[0] - b[0])
-    .find(([, o]) => clearTo(m, o, range * (m.ai.eyes?.(o) ?? 1)))?.[1];
+    .find(([, o]) => clearTo(m, o, range * (m.ai.eyes?.(o) ?? 1) * faint(o)))?.[1];
 };
 // one sent to break something has eyes for nothing else, until you hurt it
 const prey = m => (m.ai?.prey && !(m.ai.mad > 0) ? m.ai.prey().filter(o => o.alive) : []);
@@ -133,6 +134,8 @@ const think = (m, dt) => {
     A.t = 0.45 + Math.random() * 0.3;
     const saw = choose(m, sightOf(m));
     A.see = !!saw;
+    // some would rather have a go at the drone
+    A.up = sport(m);
     if (saw) {
       A.foe = saw;
       A.mem = PILOT.track;
@@ -213,7 +216,9 @@ const think = (m, dt) => {
     );
   }
   // torso tracks the target, arms fire when they bear
-  const T = A.foe || game.me;
+  const up = A.up?.alive ? A.up : null,
+    T = up || A.foe || game.me,
+    gap = up ? m.p.distanceTo(up.p) : d;
   const o = m.hs[0].w,
     // against a giant: whatever is still on it, until the hull is bare
     whole = T.boss && bare(T) < 1 ? T.hs.filter(h => h.sec !== 'CT' && T.hp[h.sec] > 0) : [],
@@ -221,19 +226,22 @@ const think = (m, dt) => {
       ? whole[((game.time / 6) | 0) % whole.length].w
       : T.hs[!T.boss && Math.random() < 0.4 ? 1 + ((Math.random() * 4) | 0) : 0]?.w || T.hs[0].w;
   // with nobody to aim at, they look where they are going
-  const want = A.mem > 0 ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
+  const want = A.mem > 0 || up ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
     te = wrap(want - m.ty);
   m.ty += clamp(te, -1.5 * dt, 1.5 * dt);
   const tw = wrap(m.ty - m.yaw);
   if (!fixed && Math.abs(tw) > 2.2) m.ty = m.yaw + Math.sign(tw) * 2.2;
-  m.pitch = A.mem > 0 ? clamp(Math.atan2(T.hs[0].w.y - o.y, d), -0.6, 0.6) : 0;
+  m.pitch = A.mem > 0 || up ? clamp(Math.atan2(T.hs[0].w.y - o.y, gap), -0.6, 0.6) : 0;
   if (!T.alive || !game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
   // running, or holding fire out of good manners
   if (A.flee || A.calm > 0) return;
-  if (A.see && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
+  if ((A.see || up) && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
+      // somebody's jammer, if they are near enough to it
+      lost = m.ally ? 0 : jammed(m),
       jit =
-        (miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + d * miss.dist) *
+        ((miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + gap * miss.dist) / (1 - lost)) *
+        (up ? EWAR.drone.miss : 1) *
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
         (A.skill ?? 1) *
@@ -243,20 +251,23 @@ const think = (m, dt) => {
       const w = m.sl[sl],
         D = WP[w],
         homing = D.ty === 'missile';
-      if (w === 'none' || d > PILOT.range[w] || !can(m, w, sl)) continue;
+      if (w === 'none' || gap > PILOT.range[w] || (up && homing) || !can(m, w, sl)) continue;
       const a = e.clone();
       if (D.v) {
         // lead the target
-        const t = d / D.v;
+        const t = gap / D.v;
         a.x -= Math.sin(T.yaw) * T.v * t;
         a.z -= Math.cos(T.yaw) * T.v * t;
       }
+      // jammed or decoyed missiles go where they were pointed, more or less
+      const astray = homing && misled(T, lost);
+      if (astray) a.add({ x: R1() * 40, y: 0, z: R1() * 40 });
       if (
         !fireW(
           m,
           w,
           a,
-          T,
+          astray ? null : T,
           PILOT.dmg[w] * (T.span ? GUARD.dmg : 1) * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
           homing ? miss.missile : jit * (PILOT.steady[w] || 1),
           sl,

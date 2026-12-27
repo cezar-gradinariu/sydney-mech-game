@@ -51,6 +51,7 @@ import { contactStep, known } from './contacts.js';
 import { job, mission } from './missions.js';
 import { report } from './base.js';
 import { rivalStep } from './rivals.js';
+import { ewarStep } from './ewar.js';
 import { lessonStep } from './lesson.js';
 import { dieGiant } from './bosses.js';
 import { weather, weatherStep } from './weather.js';
@@ -222,6 +223,7 @@ function step(dt) {
     cock.translateY(Math.sin(game.me.ph * 2) * 0.012 * clamp(Math.abs(game.me.v) / 8, 0, 1));
   }
   if (playing && !S.dead) {
+    ewarStep(dt);
     contactStep(dt);
     orderStep(dt);
     const h = cast(cam.position, F, 900),

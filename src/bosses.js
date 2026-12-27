@@ -1,7 +1,7 @@
 // The giants: how they fight, how they come apart, and the missions to hunt them. Their shapes are in giants.js.
 import * as T from 'three';
 import { $, R1, V, clamp, lerp, tmp, wrap } from './core.js';
-import { BOSS, PILOT, SEC } from './balance.js';
+import { BOSS, PILOT, SEC, WP } from './balance.js';
 import { S, game, mechs, note, ours, title } from './state.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
@@ -12,6 +12,7 @@ import { GIANT, hot, poseGiant } from './giants.js';
 import { free } from './mechs.js';
 import { clearTo, guess } from './contacts.js';
 import { theirSight } from './weather.js';
+import { faint, misled } from './ewar.js';
 import { move } from './movement.js';
 import { hitSolid } from './demolition.js';
 import { bits, hurt, slain } from './damage.js';
@@ -142,11 +143,12 @@ const dieGiant = (m, dt) => {
 const fireGun = (m, sl, at, tgt) => {
   const G = m.boss.guns[sl];
   if (!can(m, G.w, sl)) return false;
+  const astray = WP[G.w].ty === 'missile' && misled(tgt);
   fireW(
     m,
     G.w,
-    at,
-    tgt,
+    astray ? at.clone().add({ x: R1() * 40, y: 0, z: R1() * 40 }) : at,
+    astray ? null : tgt,
     G.k * m.fierce,
     G.miss + (sl === 'RACK' ? 0 : Math.abs(tgt.v) * PILOT.miss.speed),
     sl,
@@ -449,7 +451,7 @@ const thinkGiant = (m, dt) => {
         (a, b) =>
           a.p.distanceTo(m.p) * (a === A.foe ? 0.8 : 1) - b.p.distanceTo(m.p) * (b === A.foe ? 0.8 : 1),
       );
-    const saw = list.find(o => clearTo(m, o, theirSight() * 1.3));
+    const saw = list.find(o => clearTo(m, o, theirSight() * 1.3 * faint(o)));
     A.see = !!saw;
     A.foe = saw || list[0] || game.me;
     A.mem = saw ? PILOT.track : 0;

@@ -4,7 +4,7 @@ import { BOSS, COMPANY, DEAL, KIND, LAB, SPY, STIM, WP } from './balance.js';
 import { G1, S } from './state.js';
 import { STORY } from './tide.js';
 import { MISSIONS } from './missions.js';
-import { C, has, part, pay, price, rare, save } from './company.js';
+import { C, has, part, pay, price, rare, save, oneOff } from './company.js';
 
 const about = id => STORY.helpers[id];
 // have you met them yet?
@@ -64,11 +64,7 @@ const smuggle = () => {
         .slice(0, most)
         .map(x => k + x);
   C.d.counter = [
-    ...any(
-      Object.keys(WP).filter(w => WP[w].of),
-      'w:',
-      Math.random() < few ? 1 : 0,
-    ),
+    ...(Math.random() < few ? [oneOff()] : []),
     ...any(
       Object.keys(WP).filter(w => WP[w].t > 5 && !WP[w].of),
       'w:',

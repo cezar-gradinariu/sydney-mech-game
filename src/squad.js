@@ -1,6 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
 import { $, cap, clamp, tmp } from './core.js';
-import { CREW, KIND, ROLE, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, KIND, ROLE, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -44,7 +44,9 @@ const fitted = ({ k, f, fit }, use) => {
   }
 };
 // the distance a pilot wants with these weapons, and how they will fight. The short-ranged ones weigh most
-const manner = sl => {
+const manner = (sl, K) => {
+  // one that hides gets as close as it can
+  if (K?.camo) return { range: EWAR.ambush.near, role: 'brawl' };
   let t = 0,
     u = 0;
   for (const s of ['RA', 'LA', 'LT', 'RT']) {
@@ -62,7 +64,7 @@ const manner = sl => {
 const speed = k => Math.round(KIND[k].spd * quick(k) * lively(k).spd * 3.6);
 const about = q =>
   fitted(q, k => ({
-    ...manner(HG.lo[k]),
+    ...manner(HG.lo[k], KIND[k]),
     speed: speed(k),
     arms: KIND[k].slots.map(s => HG.lo[k][s]).filter(w => w !== 'none'),
   }));
@@ -80,6 +82,12 @@ const dismiss = () => {
   }
   mates.length = 0;
 };
+// what somebody gets out of knowing a kind of mech, in steps from 0 to 3
+const getUsedTo = (m, n = 0) => {
+  m.knows = n;
+  const k = 1 + n * CREW.know.act;
+  if (n) m.act = { ...m.act, acc: m.act.acc * k, turn: m.act.turn * k };
+};
 const build = (q, i) =>
   fitted(q, k => {
     const m = mk(k, { ...HG.lo[k] }, false, { ...HG.ar[k] }, structuredClone(inside(k)));
@@ -90,8 +98,9 @@ const build = (q, i) =>
       skills: q.skills,
       bonus: quick(k),
       act: lively(k),
-      fit: { n: '', ...manner(m.sl) },
+      fit: { n: '', ...manner(m.sl, m.K) },
     });
+    getUsedTo(m, q.knows);
     mechs.push(m);
     mates.push({ m, name: m.pilot, guest: q.guest });
     return m;
@@ -111,7 +120,7 @@ const deploy = () => {
     );
     m.yaw = m.ty = a;
     wakeUp(m);
-    if (m.skills) m.ai.skill = 1 - m.skills.aim * CREW.skills.aim.k;
+    if (m.skills) m.ai.skill = (1 - m.skills.aim * CREW.skills.aim.k) * (1 - (m.knows ?? 0) * CREW.know.aim);
     pose(m, 0);
   });
   setOrder('with');
@@ -239,7 +248,10 @@ const tally = l =>
     )
     .join(', ');
 const advice = () => {
-  const me = { ...manner(HG.lo[HG.kind]), speed: HG.eng[HG.kind] === 'none' ? 0 : speed(HG.kind) },
+  const me = {
+      ...manner(HG.lo[HG.kind], KIND[HG.kind]),
+      speed: HG.eng[HG.kind] === 'none' ? 0 : speed(HG.kind),
+    },
     team = chosen().map((q, i) => ({ ...about(q), ...q, name: SQUAD.pilots[i] })),
     has = r => [me, ...team].some(q => q.role === r),
     slow = team.filter(q => q.speed < me.speed * 0.6).sort((a, b) => a.speed - b.speed)[0],
@@ -338,4 +350,17 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !$('squad').hidden) show(false);
 });
 
-export { SQ, deploy, fitted, lineUp, mates, muster, paintSquad, squadHud, squadLoss, squadTally, strength };
+export {
+  SQ,
+  deploy,
+  fitted,
+  getUsedTo,
+  lineUp,
+  mates,
+  muster,
+  paintSquad,
+  squadHud,
+  squadLoss,
+  squadTally,
+  strength,
+};

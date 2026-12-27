@@ -263,6 +263,8 @@ const BANK = {
   "That's the lot. Now get tae the green flag.": [635.109, 2.186],
   "Mines! Watch yer feet.": [637.515, 1.393],
   "Here come their reserves. Time's up, lad.": [639.127, 2.17],
+  "Bandicoot, this is Harbour Control. Weapons free. Give them what for, lad.": [641.518, 3.656],
+  "Bandicoot is doon. I say again, Bandicoot is doon.": [645.394, 2.954],
 };
 
 export { BANK };

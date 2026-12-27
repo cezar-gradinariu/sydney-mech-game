@@ -7,12 +7,13 @@ import { CROWD, ENGINE, KIND, PLACE, PLATING, ROLE, WAVES, WP } from './balance.
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
-import { R, U, cam } from './ink.js';
+import { R, U, cam, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { towers } from './city.js';
 import './wild.js';
 import { birds, cars, flocks, noise, walkers } from './life.js';
 import { boats, ferries } from './landmarks.js';
+import * as ewar from './ewar.js';
 import { onSpan, spans, tanks } from './works.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
@@ -56,7 +57,7 @@ import {
 } from './hangar.js';
 import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
-import { sightOf } from './enemies.js';
+import { sightOf, think } from './enemies.js';
 import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
 import { give, order } from './orders.js';
 import { hud } from './hud.js';
@@ -96,6 +97,9 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  ewar,
+  think,
+  scene,
   figures,
   showNow,
   showSites,

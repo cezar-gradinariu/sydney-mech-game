@@ -177,3 +177,15 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: optional objectives pay nothing by themselves.** They are things that already mattered: no alarm means fewer guards, silent guns mean no more shells, and a mate who comes home needs no new mech. A price on each would have changed the campaign's money.
 
 **2026-12-27: the fireworks have no pink and no green.** Those colours say who is an enemy and who is a friend, and at night that is often all you see. For people who have asked their computer for less motion, the bursts don't light up the harbour, so nothing flashes.
+
+**2026-12-27: a hidden mech is only seen from closer, never invisible.** Hiding shortens the distance at which enemies make you out, by 84% at most in the open and 91% beside a tree. It uses the same sight as everything else, so fog, night and hills go on counting.
+
+**2026-12-27: ambushes need no aiming at a back.** Two and a half times the damage comes from being within 40 metres of somebody who hasn't noticed you, or anywhere behind where they look. Without either, the Bandicoot's guns are only a light mech's.
+
+**2026-12-27: one jammer counts, the best one near.** Two of them don't add up, or a squad of Bandicoots could never be hit.
+
+**2026-12-27: pilots get to know every kind of mech, not only the Bandicoot.** Three steps, after 3, 8 and 15 fights in the same kind, and so do you. Each is small, so that a new mech is never a mistake. Walking away from a fight teaches nothing.
+
+**2026-12-27: a squadmate in a Bandicoot decides for itself when to jam.** It hides until somebody nearby is looking, and then jams. An order for it would have been a sixth key for one mech.
+
+**2026-12-27: ten skills, and two of the three for electronic warfare work in any mech.** Electronics is worth nothing without a jammer or a drone, so points in it were wasted on most pilots. Stealth and Decoys count whatever they drive. Tilly and Wes swapped what they knew for a point of one, so nobody costs more to sign.

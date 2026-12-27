@@ -96,6 +96,11 @@
           d="M18 20h12l2 10H16zM20 16h2v4h-2zM26 16h2v4h-2zM11 19h5v5h-5zM32 19h5v5h-5zM9 25h5v9H9zM34 25h5v9h-5zM20 30h8v4h-8zM18 34h5l-1 7-2 8h3v4h-7v-4l2-8zM25 34h5v7l2 8v4h-7v-4h3l-2-8z"
         />
       </symbol>
+      <symbol id="i-bandicoot" viewBox="0 0 48 56">
+        <path
+          d="M19 21h10l1 10H18zM18 9l3 1 1 9h-4zM30 9l-3 1-1 9h4zM23 13h2l1 8h-4zM12 20h4v4h-4zM32 20h4v4h-4zM10 26h4v9h-4zM34 26h4v9h-4zM13 11h1v9h-1zM20 31h8v4h-8zM18 35h5l-1 7-2 7h3v4h-7v-4l2-7zM25 35h5v7l2 7v4h-7v-4h3l-2-7z"
+        />
+      </symbol>
       <symbol id="i-brolga" viewBox="0 0 48 56">
         <path
           d="M20 10h8l2 13H18zM21 6h6v3h-6zM13 11h4v5h-4zM31 11h4v5h-4zM11 17h5v10h-5zM32 17h5v10h-5zM20 23h8v3h-8zM19 26h4l-1 12-1 12h2v3h-7v-3l2-12zM25 26h4l1 12 2 12v3h-7v-3h2l-1-12z"
@@ -200,6 +205,8 @@
               <svg aria-hidden="true"><use href="#i-wagtail" /></svg>Wagtail<small>30 t</small></button
             ><button data-mech="quoll">
               <svg aria-hidden="true"><use href="#i-quoll" /></svg>Quoll<small>40 t</small></button
+            ><button data-mech="bandicoot">
+              <svg aria-hidden="true"><use href="#i-bandicoot" /></svg>Bandicoot<small>40 t</small></button
             ><button data-mech="brolga">
               <svg aria-hidden="true"><use href="#i-brolga" /></svg>Brolga<small>48 t</small></button
             ><button data-mech="currawong">
@@ -296,6 +303,10 @@
       <dd>Shoulder weapons</dd>
       <dt>C</dt>
       <dd>Flares, against missiles</dd>
+      <dt>J</dt>
+      <dd>Jammer on and off, in a Bandicoot</dd>
+      <dt>B</dt>
+      <dd>Send up a drone, in a Bandicoot</dd>
       <dt>Space</dt>
       <dd>Jump jets</dd>
       <dt>Z or mouse wheel</dt>
@@ -456,7 +467,8 @@
       <div id="zm" class="hud"></div>
       <div id="pad" class="touch">
         <button id="bC">Cannon</button><button id="bL">Laser</button><button id="bM">Missiles</button
-        ><button id="bJ">Jump</button><button id="bF">Flares</button>
+        ><button id="bJ">Jump</button><button id="bF">Flares</button><button id="bE" hidden>Jam</button
+        ><button id="bD" hidden>Drone</button>
       </div>
     </div>
     <div id="place" class="hud" aria-live="polite"></div>
