@@ -65,6 +65,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The squad side by side after a fight, and its pictures                   | `src/report.js`, `src/pictures.js`                                                                   |
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
+| What sort of mission a job is, and what to do, on the campaign's cards | `type` and `task` in `src/missions.js` |
 | The campaign's odd jobs | `JOBS` in `src/tide.js`, `board` in `COMPANY` in `src/balance.js` |
 | Through the wire: its targets, guns and reserves | `BREACH` and `SHELL` in `src/balance.js`, `src/breach.js`, `src/shells.js`; the guns and targets themselves are in `src/still.js` |
 | Broken ground: trenches, wire and mines | `FRONT` and `MINE` in `src/balance.js`, `src/trenches.js`, `src/mines.js` |

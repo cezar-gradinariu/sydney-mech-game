@@ -3,6 +3,8 @@
 //   n         its name on the start screen
 //   place     the only place it can happen, if it needs one. wild: anywhere but the city
 //   brief     what the start screen says about it
+//   type      what sort of mission it is, in a word or two, and `task`, given the details: what to do, for the campaign's
+//             cards, where the title and the brief are jokes
 //   foes      with a squad: what comes, given a way to count a line of enemies
 //   start     where you begin, if not where the place says
 //   step      every frame while you fight. It sets S.fin when it is over, and S.won or S.failed
@@ -88,6 +90,8 @@ import {
 const PINT = "Cracking work, lad. First pint's on me.",
   ALL = `That's all of them. ${PINT}`;
 const mechs = n => `${n} ${n === 1 ? 'mech' : 'mechs'}`;
+// small numbers are written out
+const word = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n] ?? n;
 const inWaves = count => {
   const l = lines(),
     long = q => Math.round(q.reduce((a, w) => a + count(w.f), 0) / q.length);
@@ -102,6 +106,8 @@ const beside = ([x, z]) => {
 const ambushes = () => mission().groups ?? CONVOY.groups;
 const giant = (kind, n, brief) => ({
   n,
+  type: 'Big game',
+  task: () => 'Bring down one giant machine. Shoot its guns and limbs away first.',
   brief,
   foes: count => `a tougher giant, with about ${count(BOSS[kind].with.map(g => g[0]))} mechs beside it`,
   step: dt => bossStep(dt, kind),
@@ -120,6 +126,9 @@ const GUARDED = {
 const MISSIONS = {
   waves: {
     n: 'Hold off five waves',
+    type: 'Hold the line',
+    task: M =>
+      `Fight off ${word((M.waves ?? WAVES).length)} ${(M.waves ?? WAVES).length === 1 ? 'wave' : 'waves, one after another'}.`,
     brief: MAP.city
       ? 'Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.'
       : 'Five waves of hostile mechs are closing in. You’re what stands in the way.',
@@ -130,6 +139,9 @@ const MISSIONS = {
   },
   bridge: {
     n: 'Hold the Harbour Bridge',
+    type: 'Defend the bridge',
+    task: M =>
+      `Stop ${word(M.waves.length)} waves from shooting the Harbour Bridge down. Keep ${GUARD.least * 10} of its ten spans standing.`,
     place: 'sydney',
     brief: `Raiders want the Harbour Bridge in the water. Some will ignore you and shoot at the deck until you make them stop. Keep at least ${GUARD.least * 10} of its ten spans standing.`,
     foes: inWaves,
@@ -142,6 +154,8 @@ const MISSIONS = {
   },
   ferries: {
     n: 'Escort the ferries',
+    type: 'Escort',
+    task: () => `Stay close to four ferries as they cross. Get at least ${word(CONVOY.need)} through.`,
     place: 'sydney',
     brief: `Four ferries full of families are making for the heads, and somebody wants to stop them. Stay close, or they wait for you. Get at least ${CONVOY.need} through.`,
     foes: count => `about ${count(ambushes().flat())} mechs, in ${ambushes().length} ambushes`,
@@ -158,6 +172,9 @@ const MISSIONS = {
   },
   town: {
     n: 'Guard the town',
+    type: 'Defend a town',
+    task: M =>
+      `Stop ${word(M.waves.length)} waves from shooting up the houses. Keep more than half of the town standing.`,
     wild: true,
     brief:
       'Raiders are coming for a little town. Some will ignore you and shoot at the houses until you make them stop. Keep more than half of it standing.',
@@ -172,6 +189,9 @@ const MISSIONS = {
   },
   search: {
     n: 'Search for a lost pilot',
+    type: 'Search and rescue',
+    task: M =>
+      `Look for a missing pilot in ${word((M.groups ?? SEARCH.groups).length)} places. Raiders wait at each of them.`,
     wild: true,
     brief:
       'A pilot went missing out here. A green marker leads you to each of three places they were last seen, and it is on your map. Walk into the ring round the flag, and expect somebody to have got there first.',
@@ -187,6 +207,9 @@ const MISSIONS = {
   },
   trucks: {
     n: 'Stop the trucks',
+    type: 'Convoy raid',
+    task: () =>
+      `Destroy at least ${word(TRUCKS.need)} of ${word(TRUCKS.trucks)} trucks before they get away.`,
     wild: true,
     brief: `Five trucks are taking the raiders their supplies, with mechs beside them. The road passes close to you. Stop at least ${TRUCKS.need} before they get away.`,
     foes: count =>
@@ -204,6 +227,8 @@ const MISSIONS = {
   },
   lamps: {
     n: 'Put out the lights',
+    type: 'Night raid',
+    task: () => 'Break three lamps in a guarded camp. The darker it is, the less the guards see.',
     time: 'dark',
     brief:
       'A camp in the dark, and three lamps that light it up. Break the lamps and its guards can hardly see you. If they do see you, they call for help: the more lamps are lit, the more of them come. Night vision is N.',
@@ -219,6 +244,9 @@ const MISSIONS = {
   },
   plans: {
     n: 'Steal the plans',
+    type: 'Stealth',
+    task: () =>
+      `Stand beside ${word(PLANS.need)} of ${word(PLANS.masts)} radio masts to copy the plans, without being seen, then get to the green flag.`,
     wild: true,
     time: 'dark',
     brief:
@@ -240,6 +268,8 @@ const MISSIONS = {
   },
   retreat: {
     n: 'Get out alive',
+    type: 'Escape',
+    task: () => 'Don’t try to win. Get to the green flag and hold out there until the ramp is up.',
     brief:
       'There are too many of them, and they keep coming. Don’t try to win. Follow the green arrow to the flag, and hold out there until the ramp is up.',
     foes: count =>
@@ -255,6 +285,8 @@ const MISSIONS = {
   },
   breach: {
     n: 'Through the wire',
+    type: 'Breakthrough',
+    task: () => 'Destroy three targets behind mines and guns, then get to the green flag.',
     place: 'front',
     brief:
       'Go through the enemy’s line, over the mines and under their guns. Destroy three targets before their reserves come, then get to the green flag. Pink on the ground is where the next shell lands. The guns are up on the ridge, and can be broken too.',
@@ -272,6 +304,9 @@ const MISSIONS = {
   },
   fort: {
     n: 'Take the fortress',
+    type: 'Assault',
+    task: () =>
+      'Break into a fortress. Destroy every defender, or carry their flag back to your landing zone.',
     brief:
       'Break into the fortress and destroy every defender, or step on their flag and carry it back to your landing zone.',
     foes: count =>

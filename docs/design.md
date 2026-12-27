@@ -81,6 +81,8 @@ Fifteen missions, three of them only if you want them, told in `docs/story.md`, 
 - Pilots get better by fighting or by helping others to, and you decide at what. A good scout or jammer earns as much as a good gunner. The academy is the quick way, for money.
 - How you fight decides what you can carry home. Whatever a mech has in it can be salvaged, and enough pieces make another mech.
 - The board of odd jobs changes every day, and always has one that anybody can do.
+- A job's title and brief may be a joke, so its card also names the sort of mission and says plainly what to do.
+- The Work, Mechs and Crew pages take about one screen each. What isn't needed at once is behind a tab or a press.
 - A side mission makes the next big one easier, and is never needed.
 - Everything in the story can be read. Voices are extra, and off until you ask for them.
 - The first mission teaches the controls by using them, and can be skipped at any moment.
