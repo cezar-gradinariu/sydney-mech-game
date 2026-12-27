@@ -61,6 +61,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Enemy pilots with a name: talking, breaking off, being let go            | `RIVAL` in `src/balance.js`, `src/rivals.js`; who they are is in `src/tide.js`                       |
 | The campaign's pilots: skills, experience, wounds, the academy, recruits             | `CREW` and `TRADE` in `src/balance.js`, `src/crew.js`                                                |
 | Who helped to destroy an enemy                                           | `HELP` in `src/balance.js`, `src/assists.js`                                                         |
+| Sunny's biscuit tin before a fight, and the advice                       | `ADVICE` and `STIM` in `src/balance.js`, `src/tin.js`                                                |
 | The squad side by side after a fight, and its pictures                   | `src/report.js`, `src/pictures.js`                                                                   |
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |

@@ -1504,6 +1504,22 @@ const STIM = {
     d: '1 more point of everything for one fight. 45 in 100 are out of sorts for days afterwards.',
   },
 };
+// what Sunny would give to whom. likes: what a point of each skill is worth to somebody with this job, or fighting this
+// way. Heat only counts for guns the mech can't cool. dread: what is taken off for each way it can go wrong, times the
+// chance. cost: and for each $k. least: below this the lid stays on
+const ADVICE = {
+  likes: {
+    scout: { eyes: 2, hide: 2, dodge: 1.5, decoy: 1, ew: 0.5, orders: 0.3 },
+    jam: { ew: 3, dodge: 1.5, decoy: 1, cool: 1, hide: 0.5 },
+    guard: { aim: 2, dodge: 1.5, cool: 2, load: 1, guns: 0.5, orders: 1, decoy: 0.5 },
+    brawl: { dodge: 2, aim: 1.5, cool: 2, load: 1, guns: 0.7, decoy: 0.5, orders: 0.5 },
+    skirmish: { aim: 2, dodge: 1.5, cool: 2, load: 1, guns: 0.5, decoy: 0.5, orders: 0.5 },
+    standoff: { aim: 3, dodge: 0.5, cool: 2, load: 1, guns: 0.5, eyes: 0.5, orders: 0.5 },
+  },
+  dread: { sick: 3, fog: 2 },
+  cost: 0.03,
+  least: 0.5,
+};
 // the way out when you call a fight off. far: metres to it. looks: directions tried. zone: metres of the ring. hold:
 // seconds until the ramp is up
 const EVAC = { far: 420, looks: 16, zone: 16, hold: 8 };
@@ -2565,6 +2581,7 @@ const AMBIENCE = {
 };
 
 export {
+  ADVICE,
   SHOW,
   BREACH,
   EVAC,
