@@ -1404,6 +1404,9 @@ const fullGame = async () => {
     // stand still and let them launch until every missile warning has been heard
     const warnings = () => [...heard].filter(t => /missiles/i.test(t) && !t.startsWith('Wave')).length;
     for (let i = 0; i < 6000 && warnings() < 3; i++) {
+      // some waves have no missiles at all: on to the next one
+      const foes = g.mechs.filter(m => m !== g.me && m.alive);
+      if (!foes.some(m => m.sl.LT !== 'none')) for (const m of foes) g.hurt(m, 'CT', 1e6);
       for (const m of g.mechs) if (m !== g.me && m.sl.LT !== 'none') m.cd.LT = Math.min(m.cd.LT, 0.5);
       g.keys.KeyF = g.keys.KeyE = g.keys.KeyQ = g.keys.KeyW = 0;
       step();
