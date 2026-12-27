@@ -96,9 +96,14 @@ const alarm = () => {
 };
 const wayOut = () => {
   const [cx, cz] = MAP.fort,
-    // off to the side, not back the way you came
-    a = Math.atan2(MAP.start[0] - cx, MAP.start[1] - cz) + (Math.random() < 0.5 ? 1 : -1) * PLANS.aside;
-  Q.at = openGround(cx + Math.sin(a) * PLANS.out, cz + Math.cos(a) * PLANS.out);
+    back = Math.atan2(MAP.start[0] - cx, MAP.start[1] - cz),
+    side = Math.random() < 0.5 ? 1 : -1,
+    // off to the side, not back the way you came. Beyond the edge of the map, open ground can turn out to be right
+    // beside you, so then it is the next direction that is far enough away
+    l = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7]
+      .flatMap(d => [side, -side].map(s => back + s * (PLANS.aside + d)))
+      .map(a => openGround(cx + Math.sin(a) * PLANS.out, cz + Math.cos(a) * PLANS.out));
+  Q.at = l.find(p => far(p) >= PLANS.away) ?? l.reduce((a, b) => (far(b) > far(a) ? b : a));
   Q.flag = raise(Q.at, PLANS.zone);
   title('<span lang="ja">離脱</span>', 'Get to the green flag');
   snd.horn();

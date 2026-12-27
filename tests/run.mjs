@@ -633,10 +633,18 @@ const bayAndFights = async () => {
   await page.evaluate(() => __g.step(0.04));
   const tip = page.locator('#tip');
   await page.mouse.move(300, 30);
+  // timed by the page itself, as a busy computer may not look again until long after
+  await page.evaluate(() => {
+    const e = document.getElementById('tip');
+    let from = 0;
+    document.getElementById('bay').addEventListener('pointerover', () => (from = performance.now()), true);
+    new MutationObserver(() => e.hidden || (window.__waited ??= performance.now() - from)).observe(e, {
+      attributeFilter: ['hidden'],
+    });
+  });
   await page.mouse.move(...(await middle(on('LA', 'w:laser'))));
-  await page.waitForTimeout(250);
-  rows.push(await tip.isVisible());
-  await tip.waitFor({ timeout: 3000 });
+  await tip.waitFor();
+  rows.push(await page.evaluate(() => window.__waited < 400));
   rows.push(/Heavy laser[^]*Damage\/sec/.test(await tip.textContent()));
   await page.mouse.move(300, 30);
   rows.push(await tip.isVisible());
@@ -2232,6 +2240,8 @@ const orders = async () => {
       const foes = g.mechs.filter(m => m !== g.me && !m.ally),
         squad = g.mechs.filter(m => m.ally),
         o = (out[what] = { first: g.S.order.what });
+      // a salvo from all of them at once can kill between two steps
+      for (const m of foes) for (const s in m.max) m.max[s] *= 20;
       if (what === 'attack') {
         g.S.tgt = null;
         o.blank = [g.give('attack'), $('note').textContent];
@@ -2357,6 +2367,17 @@ const thieves = async () => {
     out.words = $('wv').textContent;
     flag();
     out.won = [S.won, $('et').textContent, $('res').textContent];
+    // wherever the masts are, the flag is some way off
+    out.off = 1e9;
+    for (let k = 0; k < 40; k++) {
+      begin();
+      const [a, b] = masts();
+      to(a.p.x + 14, a.p.z + 14);
+      a.copy = b.copy = 1;
+      g.step(1 / 30);
+      const at = g.mission().goal();
+      out.off = Math.min(out.off, at ? Math.round(Math.hypot(at[0] - g.me.p.x, at[1] - g.me.p.z)) : 0);
+    }
     // the squad does nothing until somebody has seen you
     begin(2);
     const mate = g.mechs.find(m => m.ally),
@@ -2396,6 +2417,7 @@ const thieves = async () => {
       r.won[0] &&
       r.won[1] === 'You have the plans' &&
       /2 copies made, and nobody knows/.test(r.won[2]) &&
+      r.off > 340 &&
       r.held.join() === 'true,true' &&
       r.help >= 1 &&
       !r.lost[0] &&

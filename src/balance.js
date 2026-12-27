@@ -1008,7 +1008,8 @@ const LAMPS = {
 // be within, for `copy` seconds. guards wait `off` metres from a mast, and rounds go from mast to mast: `there` is near
 // enough to one, and they `wait` that many seconds. dark: how far they see, as a share, until the alarm. nerve: seconds
 // of being seen before they raise it. wipe: seconds between masts wiped after that, with `more` of them each time. The
-// flag is `out` metres off, `aside` radians round from where you began, with a ring of `zone` and a ramp in `hold`
+// flag is `out` metres off, `aside` radians round from where you began, and at least `away` from you, with a ring of
+// `zone` and a ramp in `hold`
 const PLANS = {
   masts: 3,
   need: 2,
@@ -1027,6 +1028,7 @@ const PLANS = {
   more: [['dingo', 'magpie'], ['goanna', 'dingo'], ['echidna']],
   out: 620,
   aside: 1.7,
+  away: 350,
   zone: 24,
   hold: 10,
 };
