@@ -1,4 +1,4 @@
-// What the parts inside your mech do. Enemies carry none, so for them nothing here changes anything.
+// What the parts inside your mech do. Most enemies carry none, so for them nothing here changes anything.
 import { AIM, CREW, HEAT, LOCK, MOD, SIGHT, WP } from './balance.js';
 import { clamp } from './core.js';
 

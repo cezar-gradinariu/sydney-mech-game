@@ -6,6 +6,7 @@ import {
   CREW,
   DEAL,
   FRAME,
+  JOB,
   KIND,
   LAB,
   LEVEL,
@@ -111,7 +112,7 @@ import {
 import { face } from './faces.js';
 import { HG, setMech, toHangar } from './hangar.js';
 import { copy, paste } from './layouts.js';
-import { fitted, muster, strength } from './squad.js';
+import { fitted, jobList, muster, sizeUp, strength } from './squad.js';
 import { compare } from './compare.js';
 import { hello, play, setPause, showKeys } from './controls.js';
 import { openBay } from './bay.js';
@@ -390,10 +391,20 @@ const readyPage = () => {
     const n = knows(who, m2.k);
     return n ? ` ${['', 'Getting to know it.', 'Knows it well.', 'Knows every bolt of it.'][n]}` : '';
   };
-  const row = (name, id, sel, m2, more, stay, who) => `<div class="hand">
+  const duty = (p, m2) => {
+    const { job, jammer } = sizeUp({ ...m2, f: 'std', j: p.job });
+    return [
+      `<select data-job="${p.id}" aria-label="${p.name}’s job">${jobList(job, jammer)}</select>`,
+      ` ${cap(JOB[job].does)}.`,
+    ];
+  };
+  const row = (name, id, sel, m2, more, stay, who) => {
+    const [pick, does] = m2 && who !== C.d ? duty(who, m2) : ['', ''];
+    return `<div class="hand">
       <b>${name}</b>${more}
-      <select data-sel="${id}" aria-label="${name}’s mech">${sel}</select>
-      <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}${trust(who, m2)}` : 'Stays home'}</small></div>`;
+      <select data-sel="${id}" aria-label="${name}’s mech">${sel}</select>${pick}
+      <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}${trust(who, m2)}` : 'Stays home'}${does}</small></div>`;
+  };
   return `${card(m, '')}
     ${contract(m)}
     ${spying(m)}
@@ -1125,7 +1136,7 @@ addEventListener('keydown', e => {
   paint();
 });
 $('base').addEventListener('change', e => {
-  const { sel, in: id, deal, proto, stim, teach, level } = e.target.dataset,
+  const { sel, job, in: id, deal, proto, stim, teach, level } = e.target.dataset,
     v = e.target.value ? +e.target.value : null;
   if (e.target.name === 'level') return;
   if (teach || level) {
@@ -1150,6 +1161,12 @@ $('base').addEventListener('change', e => {
   if (proto) {
     fitProto(proto, v);
     return paint();
+  }
+  if (job) {
+    C.d.pilots.find(q => q.id === +job).job = e.target.value;
+    save();
+    paint();
+    return void document.querySelector(`[data-job="${job}"]`)?.focus({ preventScroll: true });
   }
   if (sel === 'mine') C.d.mine = v;
   else if (sel) {

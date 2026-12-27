@@ -205,3 +205,15 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-27: on a quiet mission the squad holds its fire by itself.** While nobody has seen you in Steal the plans, squadmates stay close and shoot only if they are hit. Point at somebody and give the order to attack, and they do. They never shoot at the masts on their own, because a broken mast is a lost copy.
 
 **2026-12-27: the lagoon is shallow on purpose.** On the Coral coast you can walk from island to island, over sandbars and through water to the knees, with a few deep holes. The air cools badly there and the water well, so where to stand is the question the place asks.
+
+**2026-12-27: their jammer works in spells and gives itself away.** One that never stopped would only be worse aim for a whole battle. Sixteen seconds on and nine off leaves time to shoot back, and the mark on your map while it runs says whom to go after. Your own jammer takes the edge off theirs.
+
+**2026-12-27: drones see through hiding.** Theirs and yours alike. A Bandicoot that nothing could find from above would never have to move.
+
+**2026-12-27: the swarm has a key of its own.** With only two uses, it must not go off with the missiles by mistake. B was the scanning drone's key, and still is in a Bandicoot, which has no gun mounts in its torsos to carry a swarm. Damage a second says nothing about a weapon used twice, so the bay and the comparison give the damage of a whole swarm.
+
+**2026-12-27: a pilot's job is chosen before the fight, and orders stay for the whole squad.** A second menu for one pilot at a time would be too much in the middle of a fight. Scouts and jammers carry on under every order but Hold here and Fall back, so With me sends them out again. They shoot only at somebody within 60 metres. Anybody can scout, but nobody can be told to jam without a jammer.
+
+**2026-12-27: scouts and jammers count in full when the enemy is made to match.** They don't shoot, so the rest of you have more to do. What they give in return is knowing where everybody is, or worse aim on the other side.
+
+**2026-12-27: the campaign stays out of Broken ground.** The great guns took whole squads and the player with them, and in a campaign those losses stay. A single mission costs nothing to lose, so the place is still there. `COMPANY.never` lists such places.

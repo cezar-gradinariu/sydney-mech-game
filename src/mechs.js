@@ -55,7 +55,7 @@ const ownPaint = m => {
 // `lo` is what's fitted, `ar` the armour steps chosen for each section, and `inside` the engine, plating and extras
 const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) => {
   const K = KIND[kind],
-    { eng, pl, mod } = inside || { eng: K.eng, pl: 'none', mod: K.mod || {} },
+    { eng, pl, mod } = inside || { eng: K.eng, pl: 'none', mod: lo.kit || K.mod || {} },
     wag = kind === 'wagtail',
     bun = kind === 'bunyip',
     // the later mechs say how they're built, the first ones are drawn here
@@ -217,6 +217,25 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     // a heavy bill, and a flat crest
     mesh(tg(0.95, 0.8, 3, 0.7, 0.4, -0.5), pk, [0, 2.1, -3.7], 0, null, T1);
     mesh(tg(1.7, 0.35, 3, 0.8, 0.8), f, [0, 3.75, -0.4], 0, null, T1);
+  }
+  if (kind === 'frogmouth') {
+    // a mouth as wide as its head, under a heavy brow with a tuft on it
+    mesh(tg(3.1, 0.55, 2.4, 0.75, 0.6, -0.4), pk, [0, 1.75, -2.9], 0, null, T1);
+    mesh(tg(2.9, 0.4, 2, 0.8, 0.7, -0.3), f, [0, 1.25, -2.7], 0, null, T1);
+    mesh(tg(3.6, 0.6, 2.2, 0.8, 0.6, -0.3), b, [0, 3.7, -0.9], 0, null, T1);
+    for (const q of [-1, 1]) {
+      mesh(tg(0.3, 0.9, 0.9, 0.3, 0.4), f, [q * 0.7, 4.2, -1.3], 0, null, T1).rotation.z = -q * 0.4;
+      // folded wings, dappled like bark
+      for (let i = 0; i < 3; i++)
+        mesh(
+          tg(0.35, 2.4 - i * 0.4, 1.1, 1, 0.5, 0.3),
+          i % 2 ? b : f,
+          [q * (2.5 - i * 0.35), 1.7, 1.9 + i * 0.7],
+          0,
+          null,
+          T1,
+        );
+    }
   }
   if (kind === 'echidna')
     for (let i = 0; i < 11; i++) {

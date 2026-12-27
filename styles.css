@@ -1682,6 +1682,27 @@ h2 {
   display: block;
   margin: 0 auto;
 }
+/* over a drone of theirs */
+#eye {
+  left: 0;
+  top: 0;
+  color: var(--pink);
+  font-size: 15px;
+  white-space: nowrap;
+}
+#eye::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid var(--pink);
+  transform: translateX(-50%) rotate(45deg);
+}
+#hud #hdg.jam {
+  color: var(--pink);
+}
 #ptr {
   left: 0;
   top: 0;
@@ -1888,7 +1909,7 @@ h2 {
   );
 }
 /* shut down by heat: nothing to aim with, and no names over the squad */
-.blind :is(#ret, #gait, #tags, #names, #tgt, #zm, #ptr) {
+.blind :is(#ret, #gait, #tags, #names, #tgt, #zm, #ptr, #eye) {
   visibility: hidden;
 }
 #zm {
@@ -2267,7 +2288,7 @@ h2 {
 }
 .mate {
   display: grid;
-  grid-template-columns: 34px 62px 1fr 1fr;
+  grid-template-columns: 34px 58px 1.05fr 1fr 1fr;
   align-items: center;
   gap: 1px 8px;
   margin-bottom: 7px;
@@ -2601,6 +2622,9 @@ h2 {
     font-size: 16px;
   }
   .mate small {
+    grid-area: 3 / 1 / 4 / 4;
+  }
+  .mate [data-of='j'] {
     grid-area: 2 / 2 / 3 / 4;
   }
   .mate select {
@@ -2922,7 +2946,7 @@ h2 {
 }
 .hand {
   display: grid;
-  grid-template-columns: 84px 150px 1fr;
+  grid-template-columns: 84px 150px 1.4fr 1fr;
   align-items: center;
   gap: 0 12px;
   border-top: 1.5px solid #cfcfcd;
@@ -2932,8 +2956,11 @@ h2 {
   font-weight: 400;
   font-size: 19px;
 }
+.hand small,
+.hand select:only-of-type {
+  grid-column: 3 / -1;
+}
 .hand small {
-  grid-column: 3;
   font-size: 15px;
   color: var(--grey);
 }

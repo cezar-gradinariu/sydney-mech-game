@@ -1098,6 +1098,58 @@ const JOBS = [
     },
   },
   {
+    id: 'static',
+    from: 2,
+    n: 'Nothing on the radio',
+    pay: 260,
+    days: 2,
+    brief:
+      'Every radio for ten miles plays the same crackle. Most people have asked for it to stop. One man has asked who it’s by.',
+    waves: {
+      2: [
+        ['frogmouth', 'dingo'],
+        ['frogmouth', 'goanna', 'magpie'],
+      ],
+      3: [
+        ['frogmouth', 'goanna', 'dingo'],
+        ['frogmouth', 'kookaburra', 'dingo'],
+        ['frogmouth', 'cassowary'],
+      ],
+    },
+  },
+  {
+    id: 'hornets',
+    from: 2,
+    n: 'Not his bees',
+    pay: 270,
+    days: 2,
+    brief:
+      'A beekeeper says they aren’t his. They took the washing, the weathercock and a corner off the pub. He’d still like to know how it’s done.',
+    waves: {
+      2: [['frogmouth'], ['frogmouth', 'dingo', 'magpie']],
+      3: [
+        ['frogmouth', 'dingo'],
+        ['frogmouth', 'frogmouth'],
+        ['frogmouth', 'echidna', 'dingo'],
+      ],
+    },
+  },
+  {
+    id: 'peeping',
+    from: 2,
+    wild: 1,
+    n: 'Something over the fence',
+    pay: 250,
+    days: 3,
+    kind: 'town',
+    brief:
+      'Something with four propellers hangs over the town every evening and looks in at the windows. The town has started to dress for it.',
+    with: {
+      2: { waves: [[{ f: ['frogmouth', 'magpie'] }], [{ f: ['frogmouth', 'goanna', 'dingo'] }]] },
+      3: { waves: [[{ f: ['frogmouth', 'dingo', 'dingo'] }], [{ f: ['frogmouth', 'echidna', 'dingo'] }]] },
+    },
+  },
+  {
     id: 'big',
     from: 2,
     n: 'One big one',
@@ -1329,61 +1381,6 @@ const JOBS = [
       1: [['dingo'], ['dingo', 'magpie']],
       2: [['goanna'], ['goanna', 'magpie']],
       3: [['kookaburra'], ['goanna', 'goanna']],
-    },
-  },
-  {
-    id: 'breach',
-    in: ['front'],
-    kind: 'breach',
-    n: 'Through the wire',
-    pay: 390,
-    days: 3,
-    brief:
-      'A parcel for the other side of Broken ground: three things to break, on the way to a flag. The post office has declined.',
-    with: {
-      1: {
-        guns: 1,
-        clock: 330,
-        pickets: [['magpie'], ['dingo']],
-        guards: [['magpie'], ['dingo'], ['magpie']],
-        spare: [['magpie', 'dingo']],
-      },
-      2: {
-        guns: 2,
-        clock: 300,
-        pickets: [['dingo', 'magpie'], ['dingo']],
-        guards: [['goanna'], ['magpie'], ['dingo'], ['magpie']],
-        spare: [
-          ['dingo', 'magpie'],
-          ['goanna', 'magpie'],
-        ],
-      },
-      3: {},
-    },
-  },
-  {
-    id: 'noise',
-    from: 2,
-    in: ['front'],
-    kind: 'breach',
-    n: 'A noise complaint',
-    pay: 370,
-    days: 3,
-    brief:
-      'Three great guns on a ridge, and they start at four every morning. The village has written. The village is getting smaller.',
-    with: {
-      2: {
-        aim: 'guns',
-        guns: 2,
-        clock: 330,
-        pickets: [['dingo', 'magpie'], ['dingo']],
-        guards: [['goanna'], ['dingo', 'magpie']],
-        spare: [
-          ['dingo', 'magpie'],
-          ['goanna', 'magpie'],
-        ],
-      },
-      3: { aim: 'guns', clock: 330, guards: [['goanna'], ['dingo', 'magpie'], ['kookaburra']] },
     },
   },
   {

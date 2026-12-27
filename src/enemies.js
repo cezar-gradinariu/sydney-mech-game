@@ -1,13 +1,13 @@
 // How the other pilots think: the enemy's, and your squad's.
 import { R1, clamp, wrap } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, EWAR, FORT, GUARD, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, FORT, GUARD, HORNET, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { ri, say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
-import { ahead, hushed, order, scouting } from './orders.js';
+import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js';
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
@@ -80,7 +80,10 @@ const nearest = m =>
   rivals(m).reduce((a, o) => (!a || m.p.distanceTo(o.p) < m.p.distanceTo(a.p) ? o : a), null);
 // a squadmate's place beside you
 const post = m => {
-  if (scouting(m) && !(m.ai.sore > 0)) return ahead();
+  if (shy(m)) {
+    const at = m.ai.sore > 0 ? null : station(m);
+    if (at) return at;
+  } else if (scouting(m) && !(m.ai.sore > 0)) return ahead();
   if (order(m).hold) return (m.ai.stand ??= [m.p.x, m.p.z]);
   const [x, z] = SQUAD.spots[m.ally - 1].map(v => v * order(m).wide),
     a = game.me.yaw;
@@ -178,8 +181,9 @@ const think = (m, dt) => {
       [A.gx, A.gz] = spot;
       A.pick = 0;
       // a scout that has found somebody keeps its distance
-      const by = scouting(m) && foes().filter(o => o.scouted && m.p.distanceTo(o.p) < SCOUT.keep);
-      if (by?.length) {
+      const room = berth(m),
+        by = room ? foes().filter(o => (o.scouted || o.track > 0) && m.p.distanceTo(o.p) < room) : [];
+      if (by.length) {
         const o = by.reduce((a, q) => (m.p.distanceTo(q.p) < m.p.distanceTo(a.p) ? q : a)),
           l = m.p.distanceTo(o.p) || 1;
         A.gx = m.p.x + ((m.p.x - o.p.x) / l) * 60 + (game.pos.x - m.p.x) * 0.2;
@@ -213,6 +217,8 @@ const think = (m, dt) => {
     A.gx = m.p.x + Math.sin(a) * 200;
     A.gz = m.p.z + Math.cos(a) * 200;
   }
+  // a drone they would rather shoot at
+  const up = A.up?.alive ? A.up : null;
   if (!fixed) {
     dodge(m, dt);
     if (A.flee) A.back = 0;
@@ -220,6 +226,7 @@ const think = (m, dt) => {
       gd = Math.hypot(A.gx - m.p.x, A.gz - m.p.z);
     if ((A.dodge -= dt) > 0) gy = A.dy;
     // standing where it was told to, it turns to face the enemy
+    else if (m.ally && gd < 14 && up) gy = Math.atan2(m.p.x - up.p.x, m.p.z - up.p.z);
     else if (m.ally && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
     const er = wrap(gy - m.yaw);
     A.jump = (A.jump || 0) - dt;
@@ -232,8 +239,7 @@ const think = (m, dt) => {
     );
   }
   // torso tracks the target, arms fire when they bear
-  const up = A.up?.alive ? A.up : null,
-    T = up || A.foe || game.me,
+  const T = up || A.foe || game.me,
     gap = up ? m.p.distanceTo(up.p) : d;
   const o = m.hs[0].w,
     // against a giant: whatever is still on it, until the hull is bare
@@ -252,14 +258,15 @@ const think = (m, dt) => {
   // running, or holding fire out of good manners
   if (A.flee || A.calm > 0) return;
   // a scout gives nothing away, and nor does anybody on a night when nobody should
+  if (shy(m) && gap > SCOUT.fight) return;
   if (!(A.sore > 0) && (hushed(m) || (scouting(m) && gap > SCOUT.fight))) return;
   if ((A.see || up) && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       // somebody's jammer, if they are near enough to it
-      lost = m.ally ? 0 : jammed(m),
+      lost = jammed(m),
       jit =
         ((miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + gap * miss.dist) / (1 - lost)) *
-        (up ? EWAR.drone.miss : 1) *
+        (up ? (up.hornet ? HORNET.miss : EWAR.drone.miss) : 1) *
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
         (A.skill ?? 1) *
@@ -269,7 +276,7 @@ const think = (m, dt) => {
       const w = m.sl[sl],
         D = WP[w],
         homing = D.ty === 'missile';
-      if (w === 'none' || gap > PILOT.range[w] || (up && homing) || !can(m, w, sl)) continue;
+      if (w === 'none' || gap > PILOT.range[w] || (up && (homing || D.uses)) || !can(m, w, sl)) continue;
       const a = e.clone();
       if (D.v) {
         // lead the target

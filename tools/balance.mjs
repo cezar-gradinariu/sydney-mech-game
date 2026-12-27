@@ -98,7 +98,17 @@ const player = () => {
       document.querySelector('[data-act=launch]').click();
     } else document.getElementById('go').click();
     const m = g.me,
-      likes = { mg: 75, llaser: 170, laser: 200, cannon: 170, flak: 42, rail: 420, missile: 290, swarm: 320 },
+      likes = {
+        mg: 75,
+        llaser: 170,
+        laser: 200,
+        cannon: 170,
+        flak: 42,
+        rail: 420,
+        missile: 290,
+        swarm: 320,
+        hornet: 260,
+      },
       arms = m.K.slots.map(s => m.sl[s]).filter(w => w !== 'none'),
       tons = arms.reduce((a, w) => a + g.WP[w].t, 0),
       want = tons / arms.reduce((a, w) => a + g.WP[w].t / likes[w], 0),

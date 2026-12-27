@@ -7,7 +7,7 @@ import { cast } from './collision.js';
 import { mySight } from './weather.js';
 import { kit, leafy, trackTime } from './kit.js';
 import { veil } from './trees.js';
-import { overhead } from './ewar.js';
+import { faint, loud, overhead } from './ewar.js';
 import { scoutSees } from './orders.js';
 
 const d = V(0, 0, 0);
@@ -52,13 +52,19 @@ const contactStep = dt => {
     if (look)
       m.seen =
         !dark &&
-        (clearTo(game.me, m, mySight() * (m.boss ? 1.4 : 1)) ||
+        (clearTo(game.me, m, mySight() * (m.boss ? 1.4 : 1) * faint(m)) ||
           (feel > 0 && m.p.distanceTo(game.pos) < MOD.scanner.range));
     if (look) m.above = !dark && overhead(m);
     if (look) m.scouted = !dark && scoutSees(m);
     const was = m.track > 0;
-    // what the squad sees, and a drone, you know about too
-    if (m.seen || m.above || m.scouted || mechs.some(o => o.ally && o.alive && o.ai.see && o.ai.foe === m))
+    // what the squad sees, and a drone, you know about too. A jammer gives itself away
+    if (
+      m.seen ||
+      m.above ||
+      m.scouted ||
+      (!dark && loud(m)) ||
+      mechs.some(o => o.ally && o.alive && o.ai.see && o.ai.foe === m)
+    )
       m.track = trackTime(game.me);
     else if (was && (m.track -= dt) <= 0) lost = m;
     if (m.track > 0) known++;

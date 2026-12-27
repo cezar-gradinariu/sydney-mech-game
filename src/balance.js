@@ -322,6 +322,32 @@ const KIND = {
       { n: 'heavy lasers', RA: 'laser', LA: 'laser', range: 310, role: 'standoff' },
     ],
   },
+  // a raider that hides, and jams you, looks from above or sends a swarm. kit: extras a load-out brings along
+  frogmouth: {
+    name: 'Frogmouth',
+    t: 45,
+    sc: 0.92,
+    hp: 0.46,
+    spd: 23,
+    turn: 1.3,
+    knee: -1,
+    w: 1.05,
+    leg: 0.86,
+    camo: 0.8,
+    cm: 'flare',
+    fits: [
+      {
+        n: 'jammer',
+        RA: 'mg',
+        LA: 'llaser',
+        range: 150,
+        role: 'skirmish',
+        kit: { LT: { jammer: 1 } },
+      },
+      { n: 'lookout', LA: 'llaser', range: 330, role: 'standoff', kit: { RT: { drone: 1 } } },
+      { n: 'drone swarm', LA: 'llaser', LT: 'hornet', range: 240, role: 'standoff' },
+    ],
+  },
   echidna: {
     name: 'Echidna',
     t: 75,
@@ -484,6 +510,21 @@ const WP = {
     zoom: 2,
     d: 'Missile storm, 12 t. Eighteen homing shots, slow to reload. Poor inside 40 metres.',
   },
+  // uses: launches in a battle. dmg: what one drone can do before it is spent
+  hornet: {
+    n: 'Drone swarm',
+    s: 'Drones',
+    slots: 3,
+    t: 8,
+    ty: 'drones',
+    uses: 2,
+    cnt: 6,
+    dmg: 24,
+    cd: 10,
+    heat: 10,
+    zoom: 2,
+    d: 'Drone swarm, 8 t. Twice in a battle, six small drones hunt somebody down, over hills and round corners. Press B. They can be shot down.',
+  },
   rail: {
     n: 'Rail cannon',
     s: 'Rail',
@@ -573,6 +614,35 @@ const RARE = {
   },
 };
 for (const w in RARE) WP[w] = { ...WP[RARE[w].of], ...RARE[w] };
+// the drones of a swarm. far: metres at which you can send them. gap: seconds between them as they leave, `rise` going
+// straight up, and `life` until they drop. v, steer: how fast they fly, and how quickly they change their mind. high:
+// metres over the ground on the way. ring, up: how far round and above somebody they circle, `turn` radians a second.
+// near: how close they must be to sting, `sting` damage about `every` so many seconds. seek: metres they look for
+// somebody else. hp, r, size: each one's armour, how near a shot must come, and how big it is drawn. ams: what an
+// anti-missile laser takes off one. sport: the share of those they are after who shoot at them, with `miss` of the
+// usual error
+const HORNET = {
+  far: 500,
+  gap: 0.12,
+  rise: 0.5,
+  life: 24,
+  v: 46,
+  steer: 3,
+  high: 32,
+  ring: 15,
+  up: 15,
+  turn: 0.9,
+  near: 34,
+  sting: 2,
+  every: 0.7,
+  seek: 220,
+  hp: 4,
+  r: 2.2,
+  size: 1.5,
+  ams: 2,
+  sport: 0.35,
+  miss: 0.6,
+};
 // guns with moving parts jam when they are pushed. heat: from this much. hp: when less than this share of the section
 // that holds it is left. rate: chances a second of firing, at full heat, and with the section all but gone. clear:
 // seconds until it is free. Lasers have nothing in them to jam
@@ -844,6 +914,10 @@ const WAVES = [
       call: 'Wave three. An Echidna and two Magpies. Keep yer distance.',
       f: ['echidna', 'magpie', 'magpie'],
     },
+    {
+      call: 'Wave three. A Frogmouth and two Dingoes. Dinnae trust yer map.',
+      f: ['frogmouth', 'dingo', 'dingo'],
+    },
   ],
   [
     {
@@ -864,6 +938,10 @@ const WAVES = [
       call: 'Last wave. A Cassowary, an Echidna and a Kookaburra. This is it, lad.',
       f: ['cassowary', 'echidna', 'kookaburra'],
     },
+    {
+      call: 'Last wave. A Cassowary, a Goanna and a Frogmouth. This is it, lad.',
+      f: ['cassowary', 'goanna', 'frogmouth'],
+    },
   ],
 ];
 // each wave picks a direction. How far away they start, how wide they spread (radians), how far
@@ -874,7 +952,7 @@ const ENDLESS = {
   armour: 0.08,
   wavesPerMech: 2,
   maxExtra: 3,
-  extra: ['magpie', 'goanna', 'dingo', 'kookaburra'],
+  extra: ['magpie', 'goanna', 'dingo', 'kookaburra', 'frogmouth'],
 };
 /* ---------- missions in the harbour ---------- */
 // keep something standing, the bridge or a town. least: the share of its pieces that must stay up. share: how many of
@@ -916,7 +994,11 @@ const GUARD = {
   town: [
     [{ f: ['magpie', 'dingo'] }, { f: ['dingo', 'dingo'] }],
     [{ f: ['goanna', 'magpie', 'dingo'] }],
-    [{ f: ['kookaburra', 'dingo', 'dingo'] }, { f: ['echidna', 'magpie', 'magpie'] }],
+    [
+      { f: ['kookaburra', 'dingo', 'dingo'] },
+      { f: ['echidna', 'magpie', 'magpie'] },
+      { f: ['frogmouth', 'goanna', 'magpie'] },
+    ],
     [{ f: ['cassowary', 'dingo', 'magpie'] }],
   ],
 };
@@ -1092,6 +1174,7 @@ const FRAME = {
     magpie: 'wagtail',
     dingo: 'quoll',
     kookaburra: 'brolga',
+    frogmouth: 'bandicoot',
     goanna: 'currawong',
     echidna: 'wombat',
     cassowary: 'bunyip',
@@ -1107,6 +1190,8 @@ const FRAME = {
 };
 // all money is in thousands of dollars.
 const COMPANY = {
+  // places the campaign never goes to: under the great guns whole squads were lost
+  never: ['front'],
   money: 220,
   // for each day that passes: the bank and the ship, and each pilot
   bank: 7,
@@ -1446,6 +1531,8 @@ const SQUAD = {
     ['magpie', 'dingo'],
     ['goanna', 'kookaburra'],
     ['echidna', 'cassowary'],
+    // one is plenty, so it brings lighter friends
+    ['dingo', 'magpie', 'dingo', 'frogmouth'],
   ],
   // places beside and behind you
   spots: [
@@ -1470,7 +1557,17 @@ const SQUAD = {
   // share of a weapon's damage on top of the usual for pilots
   dmg: 1.5,
   // the distance each weapon likes
-  likes: { mg: 75, llaser: 170, laser: 200, cannon: 170, flak: 42, rail: 420, missile: 290, swarm: 320 },
+  likes: {
+    mg: 75,
+    llaser: 170,
+    laser: 200,
+    cannon: 170,
+    flak: 42,
+    rail: 420,
+    missile: 290,
+    swarm: 320,
+    hornet: 260,
+  },
   // closer than the first is a brawler, further than the second keeps its distance
   manner: [110, 235],
   // ideas for a squad, best mates first: mech and number of the layout in ROLE
@@ -1521,13 +1618,43 @@ const SQUAD = {
 // how far it stays from anybody it has found. fight: how near they must be before it shoots. sore: seconds it fights
 // back after a hit. rest: how far from you the others go meanwhile. eyes: how much further it sees while it does nothing else
 const SCOUT = { ahead: 280, keep: 200, fight: 60, sore: 5, rest: 90, eyes: 1.25 };
+// what a pilot does in every fight, picked before it. n: as short as it must be for the lists. does: after the weapons,
+// in a sentence. leash, wide: as for an order. role: how they fight, whatever their weapons are good for, and `range`
+// how much of the usual distance they want. keeps: stays with it under every order in `KEEP`, and not only the first.
+// shadow, station: metres from the enemy it follows, and `shy` how near one may come. A scout stays outside the enemy's
+// sight if its own reaches that far. calls: seconds before it names the same one again. sweep: how far to either side a
+// scout looks while it has found nobody, and how fast
+const JOB = {
+  own: { n: 'Own judgement', does: 'fights as the mech suits best' },
+  scout: {
+    n: 'Scout',
+    does: 'goes ahead, stays out of fights and tells you who is there',
+    keeps: true,
+    shadow: 340,
+    shy: 250,
+    calls: 25,
+    sweep: [0.8, 0.12],
+  },
+  jam: {
+    n: 'Jam',
+    does: 'follows the enemy at a distance, jams them and holds fire',
+    keeps: true,
+    station: 180,
+    shy: 140,
+  },
+  guard: { n: 'Guard me', does: 'stays at your side and shoots from there', leash: 140, wide: 0.6 },
+  push: { n: 'Go in hard', does: 'charges, and fights up close', leash: 420, role: 'brawl', range: 0.5 },
+  far: { n: 'Hang back', does: 'keeps its distance and shoots from far off', role: 'standoff', range: 1.25 },
+};
+// the orders under which a scout and a jammer carry on. Hold and Fall back call them in
+const KEEP = ['with', 'attack', 'spread', 'scout'];
 // what you can tell the squad, in the order of the keys. leash: metres from you they will fight. wide: how much
 // further apart they stand. near: they keep to their place and only shoot from it. target: needs somebody in your sights
 const ORDER = {
   with: {
     n: 'With me',
     say: 'with me',
-    d: 'Stay near you, and go after what any of you can see',
+    d: 'Everybody does the job you gave them, near you',
     leash: 260,
     wide: 1,
   },
@@ -1815,6 +1942,10 @@ Object.assign(MOD, {
 // skill: seconds longer for each point. sport: the share of the enemy that shoots at it, from `shot` metres, and `miss`
 // how much of their usual error they make. mate: what a squadmate goes by: heat to jam from, seconds without a sight of
 // anybody before the drone goes up, and how wrong its direction may be
+// foe: the raiders' own. jam: the share of your aim their jammer takes, on for `last` seconds and then off for `rest`.
+// heard: metres at which a running jammer gives itself away. drones: how many each brings, up for `life` seconds and `r`
+// metres to hit. blind: seconds without a sight of you before one goes up, from at most `from` metres. tells: seconds
+// everybody knows where you are after it has seen you. static: metres things wander on a jammed map
 const EWAR = {
   hide: {
     still: 0.84,
@@ -1848,6 +1979,19 @@ const EWAR = {
     miss: 0.25,
   },
   mate: { cool: 45, blind: 3, eager: 1, wild: 0.9 },
+  foe: {
+    jam: 0.35,
+    last: 16,
+    rest: 9,
+    heard: 500,
+    drones: 1,
+    life: 40,
+    r: 5,
+    blind: 4,
+    from: 700,
+    tells: 2,
+    static: 55,
+  },
 };
 // ready-made layouts. arm, sh: weapons for arms and torsos, best first. eng: engine sizes above the usual. mod: extras,
 // most wanted first. first: shoulders get first call on the weight. cool: share of the weapons' heat the sinks should carry off
@@ -1989,12 +2133,53 @@ const PILOT = {
   heat: 0.45,
   missiles: { missile: 5, swarm: 9 },
   // the distance at which they start to use each weapon
-  range: { mg: 125, llaser: 420, laser: 340, cannon: 420, flak: 95, rail: 640, missile: 520, swarm: 520 },
+  range: {
+    mg: 125,
+    llaser: 420,
+    laser: 340,
+    cannon: 420,
+    flak: 95,
+    rail: 640,
+    missile: 520,
+    swarm: 520,
+    hornet: 420,
+  },
   // share of the weapon's damage, and how much longer it takes to reload
-  dmg: { mg: 0.4, llaser: 0.5, laser: 0.33, cannon: 0.6, flak: 0.3, rail: 0.3, missile: 0.62, swarm: 0.55 },
-  reload: { mg: 1.6, llaser: 1.6, laser: 1.5, cannon: 1.6, flak: 1.8, rail: 1.8, missile: 1.5, swarm: 1.6 },
+  dmg: {
+    mg: 0.4,
+    llaser: 0.5,
+    laser: 0.33,
+    cannon: 0.6,
+    flak: 0.3,
+    rail: 0.3,
+    missile: 0.62,
+    swarm: 0.55,
+    hornet: 0.5,
+  },
+  reload: {
+    mg: 1.6,
+    llaser: 1.6,
+    laser: 1.5,
+    cannon: 1.6,
+    flak: 1.8,
+    rail: 1.8,
+    missile: 1.5,
+    swarm: 1.6,
+    hornet: 2,
+  },
   // seconds before the first shot, plus up to `more` at random
-  first: { mg: 1, llaser: 1.5, laser: 2, cannon: 2, flak: 1, rail: 4, missile: 4, swarm: 5, more: 1.5 },
+  first: {
+    mg: 1,
+    llaser: 1.5,
+    laser: 2,
+    cannon: 2,
+    flak: 1,
+    rail: 4,
+    missile: 4,
+    swarm: 5,
+    hornet: 6,
+    more: 1.5,
+  },
   // snipers aim better: share of the usual error
   steady: { rail: 0.3, llaser: 0.7 },
   // how a standoff pilot keeps away: too close below the first share of the range, content between the two
@@ -2214,6 +2399,7 @@ const RNG = {
   rail: [1500, '1,500 m'],
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
+  hornet: [500, '500 m'],
 };
 // a rare gun is used like the ordinary one
 for (const w in RARE) {
@@ -2314,6 +2500,7 @@ export {
   HEAD,
   HEAT,
   HOMING,
+  HORNET,
   JET,
   KIND,
   LIFE,
@@ -2321,6 +2508,8 @@ export {
   MASONRY,
   MOD,
   NIGHT,
+  JOB,
+  KEEP,
   ORDER,
   SCOUT,
   PILOT,

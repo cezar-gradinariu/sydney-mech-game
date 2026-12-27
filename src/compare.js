@@ -43,8 +43,15 @@ const guns = (K, sl) => {
   return {
     list: K.slots.map(s => [SLOT[s], WP[sl[s] ?? 'none'].n]),
     hit: sum(l, w => w.dmg * (w.cnt || 1)),
-    dps: sum(l, w => (w.dmg * (w.cnt || 1)) / w.cd),
-    hot: sum(l, w => w.heat / w.cd),
+    // what you can only do twice isn’t damage a second
+    dps: sum(
+      l.filter(w => !w.uses),
+      w => (w.dmg * (w.cnt || 1)) / w.cd,
+    ),
+    hot: sum(
+      l.filter(w => !w.uses),
+      w => w.heat / w.cd,
+    ),
     reach: Math.max(0, ...ids.map(w => RNG[w][0])),
   };
 };

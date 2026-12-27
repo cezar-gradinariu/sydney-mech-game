@@ -151,6 +151,10 @@ const NOTE = {
   'Beam barrel': 'Too weak to scratch a mech. Plenty for a missile.',
   'Beam lens': 'Nearly three shots a second, when it has something to shoot at.',
   Radar: 'Sees missiles about 150 metres out.',
+  'Drone box': 'Padded inside. Drones bruise easily.',
+  Hatches: 'Spring open all at once.',
+  Drones: 'Six to a launch. They have one job, and about half a minute.',
+  'Charging rail': 'Keeps the second launch warm while the first is out.',
 };
 const nf = v => (v < 10 ? String(+v.toFixed(v < 2 ? 2 : 1)) : String(Math.round(v)));
 const EX = (o, x, y, z) => {

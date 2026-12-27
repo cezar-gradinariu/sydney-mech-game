@@ -2,11 +2,12 @@
 import { R1, V } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, mechs, note, ours } from './state.js';
-import { AMS, CM, FLARE, PILOT } from './balance.js';
+import { AMS, CM, FLARE, HORNET, PILOT } from './balance.js';
 import { terrain } from './collision.js';
 import { emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
 import { beamsL, heatUp, msl } from './weapons.js';
+import { hitHornet, hornets } from './hornets.js';
 
 const flares = [];
 const from = V(0, 0, 0);
@@ -68,13 +69,22 @@ const shootDown = (m, dt) => {
       best = s;
     }
   }
+  for (const h of hornets) {
+    if (!h.alive || h.wait > 0 || ours(h) === ours(m)) continue;
+    const d = h.p.distanceTo(m.p);
+    if (d < near) {
+      near = d;
+      best = h;
+    }
+  }
   if (!best) return;
   m.cd.ams = AMS.cd * (m === game.me ? 1 : PILOT.cm.reload);
   heatUp(m, AMS.heat);
   m.cmz.getWorldPosition(from);
   const hit = Math.random() < AMS.hit;
   const end = best.p.clone();
-  if (hit) best.shot = true;
+  if (hit && best.hornet) hitHornet(best, HORNET.ams);
+  else if (hit) best.shot = true;
   else end.add(V(R1() * 5, R1() * 5, R1() * 5));
   beamsL.push({ a: from.clone(), b: end, l: 0.16, m, w: 0.4 });
   snd.ams(m);
