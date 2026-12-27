@@ -258,8 +258,10 @@ const think = (m, dt) => {
   // running, or holding fire out of good manners
   if (A.flee || A.calm > 0) return;
   // a scout gives nothing away, and nor does anybody on a night when nobody should
-  if (shy(m) && gap > SCOUT.fight) return;
-  if (!(A.sore > 0) && (hushed(m) || (scouting(m) && gap > SCOUT.fight))) return;
+  // measured afresh: `gap` is still to where it was going when it has only just seen them
+  const near = m.p.distanceTo(T.p) < SCOUT.fight;
+  if (shy(m) && !near) return;
+  if (!(A.sore > 0) && (hushed(m) || (scouting(m) && !near))) return;
   if ((A.see || up) && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       // somebody's jammer, if they are near enough to it

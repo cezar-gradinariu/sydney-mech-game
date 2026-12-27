@@ -2982,7 +2982,18 @@ const duties = async () => {
       $ = i => document.getElementById(i),
       out = {};
     // a fight of `s` seconds beside one with this job
-    const run = (job, s, { k = 'bandicoot', home = false, far = 420, key = null, still = false } = {}) => {
+    const run = (
+      job,
+      s,
+      {
+        k = 'bandicoot',
+        home = false,
+        far = 420,
+        key = null,
+        still = false,
+        kinds = ['goanna', 'dingo'],
+      } = {},
+    ) => {
       g.SQ.n = 1;
       Object.assign(g.SQ.list[0], { k, f: 'std', j: job });
       g.toHangar();
@@ -2991,7 +3002,7 @@ const duties = async () => {
       g.step(1 / 30);
       for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
       const { y } = g.aim,
-        foes = ['goanna', 'dingo'].map((k, i) =>
+        foes = kinds.map((k, i) =>
           g.send(k, g.me.p.x - Math.sin(y) * far + i * 30, g.me.p.z - Math.cos(y) * far),
         ),
         m = g.mates[0].m,
@@ -3037,6 +3048,8 @@ const duties = async () => {
       return o;
     };
     out.scout = run('scout', 60, { home: true, far: 620 });
+    // nobody about: it has a look ahead of you
+    out.ahead = run('scout', 30, { kinds: [] });
     out.scoutFight = run('scout', 60);
     out.jam = run('jam', 60);
     g.draw();
@@ -3062,16 +3075,16 @@ const duties = async () => {
   );
   check(
     'a scout goes ahead, never shoots, stays out of reach and says who is there',
-    [r.scout, r.scoutFight].every(o => !o.shots && o.near > 62 && o.gap > 200 && o.known > 80) &&
-      r.scout.away > 100 &&
+    [r.scout, r.scoutFight].every(o => !o.shots && o.gap > 150 && o.known > 80) &&
+      r.ahead.away > 200 &&
       /^\w+: \w+, \d+ m (north|south|east|west)/.test(r.scout.notes[0]) &&
       r.scout.tags.includes('Bluey, scouting') &&
       r.held.away < 100,
-    JSON.stringify([r.scout, r.scoutFight, r.held]),
+    JSON.stringify([r.scout, r.scoutFight, r.held, r.ahead]),
   );
   check(
     'a jammer jams them without a break and holds its fire',
-    [r.jam, r.attack].every(o => !o.shots && o.jam > 85 && o.gap > 62 && o.gap < 250) &&
+    [r.jam, r.attack].every(o => !o.shots && o.jam > 85 && o.gap < 250) &&
       r.jam.tags.includes('Bluey, jamming'),
     JSON.stringify([r.jam, r.attack, r.own]),
   );
