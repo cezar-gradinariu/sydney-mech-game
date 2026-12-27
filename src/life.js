@@ -3,8 +3,9 @@
 import * as T from 'three';
 import { R1, V, clamp, lerp, rnd } from './core.js';
 import { MAP } from './maps.js';
-import { BL, H, onB, park, sd } from './geography.js';
-import { LIFE } from './balance.js';
+import { BL, H, onB, sd } from './geography.js';
+import { LIFE, ROAD } from './balance.js';
+import { roads } from './roads.js';
 import { S, game } from './state.js';
 import { C, ink, scene, waveH } from './ink.js';
 import { boxG } from './geometry.js';
@@ -114,37 +115,6 @@ const birdStep = () => {
 };
 
 /* ---------- cars ---------- */
-// clear stretches along a line, as lists of points. `f` gives x and z at a distance along it
-const roads = [];
-const survey = (f, from, to, ok) => {
-  let run = [];
-  const end = () => {
-    if (run.length > 11) roads.push(run);
-    run = [];
-  };
-  for (let a = from; a <= to; a += 12) {
-    const p = f(a);
-    ok(...p) ? run.push(p) : end();
-  }
-  end();
-};
-if (MAP.city) {
-  const ok = (x, z) => open(x, z, 1) && park(x, z) < 0.3;
-  for (let k = -14; k <= 14; k++) {
-    // the same lines as the streets drawn on the ground
-    survey(a => [0.98 * 76 * k - 0.2 * a, 0.2 * 76 * k + 0.98 * a], -1300, 1600, ok);
-    survey(a => [0.98 * a - 0.2 * 92 * k, 0.2 * a + 0.98 * 92 * k], -1500, 1500, ok);
-  }
-} else {
-  const [hx, hz] = MAP.huts,
-    ok = (x, z) =>
-      open(x, z, 2) && Math.abs(H(x + 6, z) - H(x - 6, z)) + Math.abs(H(x, z + 6) - H(x, z - 6)) < 7;
-  // tracks out of the huts
-  for (let k = 0; k < 5; k++) {
-    const a = k * 1.256 + 0.3;
-    survey(d => [hx + Math.cos(a) * d + Math.sin(d * 0.01) * 22, hz + Math.sin(a) * d], 30, 900, ok);
-  }
-}
 const cars = [];
 const bridge = [];
 if (MAP.city) for (let s = -380; s <= BL + 360; s += 20) bridge.push(s);
@@ -155,7 +125,8 @@ for (let i = 0; i < LIFE.cars[MAP.id] * small && roads.length; i++) {
   cars.push({
     p,
     over,
-    side: over ? 0 : rnd() < 0.5 ? 2.2 : -2.2,
+    // they keep left
+    side: over ? 0 : -ROAD.lane,
     u0: rnd() * (p.length - 1),
     w0: rnd() < 0.5 ? 1 : -1,
     v0: 8 + rnd() * 5,
@@ -176,6 +147,12 @@ const carI = crowd(
   const paint = ['#b8372e', '#e9e9e6', '#2f5f96', '#3c4046', '#d9a02e', '#8fa6b2', '#3f7a5a'].map(C);
   cars.forEach((_, i) => carI[0].setColorAt(i, paint[i % paint.length]));
 }
+const along = (p, u) => {
+  const n = p.length - 1,
+    j = clamp(Math.floor(u), 0, n - 1),
+    f = clamp(u, 0, n) - j;
+  return [lerp(p[j][0], p[j + 1][0], f), lerp(p[j][1], p[j + 1][1], f)];
+};
 const carStep = dt => {
   const t = since();
   cars.forEach((c, i) => {
@@ -189,7 +166,7 @@ const carStep = dt => {
       c.way = d(c.p[n]) > d(c.p[0]) ? 1 : -1;
     }
     c.v = lerp(c.v, fled ? LIFE.carFlee : c.v0, 1 - Math.exp(-dt * 0.9));
-    const seg = c.over ? 20 : 12;
+    const seg = c.over ? 20 : ROAD.step;
     c.u += (c.way * c.v * dt) / seg;
     if (c.u < 0 || c.u > n) {
       c.u = clamp(c.u, 0, n);
@@ -200,16 +177,23 @@ const carStep = dt => {
       f = c.u - j,
       [ax, az] = c.p[j],
       [bx, bz] = c.p[j + 1],
-      ry = Math.atan2(-(bx - ax) * c.way, -(bz - az) * c.way),
+      // it turns gently from one stretch into the next
+      [px, pz] = along(c.p, c.u - 0.5),
+      [qx, qz] = along(c.p, c.u + 0.5),
+      ry = Math.atan2(-(qx - px) * c.way, -(qz - pz) * c.way),
       x = lerp(ax, bx, f) + Math.cos(ry) * c.side,
       z = lerp(az, bz, f) - Math.sin(ry) * c.side,
-      y = c.over ? (deckAt(x, z) ?? -300) : H(x, z),
+      deck = deckAt(x, z),
+      y = c.over ? (deck ?? -300) : Math.max(deck ?? -300, H(x, z)),
       // lean with the road
-      up = c.over ? 0 : Math.atan2(H(x - Math.sin(ry) * 2.5, z - Math.cos(ry) * 2.5) - y, 2.5);
+      up =
+        c.over || deck != null ? 0 : Math.atan2(H(x - Math.sin(ry) * 2.5, z - Math.cos(ry) * 2.5) - y, 2.5);
     c.x = x;
     c.z = z;
+    // the bridge ahead is gone
+    if (!c.over && deck == null && sd(x, z) <= 0) c.k = 0;
     show(carI, i, x, y - 0.1, z, ry, c.k, c.k, c.k, up);
-    if (!MAP.city && c.k > 0.5 && Math.random() < dt * c.v * 0.25)
+    if (!MAP.city && deck == null && c.k > 0.5 && Math.random() < dt * c.v * 0.25)
       emit(smoke, x, y + 0.4, z, 1.5, 1, 0.5, 1.4, 1.4);
   });
   done(carI);

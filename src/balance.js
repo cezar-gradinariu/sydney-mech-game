@@ -934,7 +934,7 @@ const CONVOY = {
 // search for somebody. reach: how close you must come to each place, on foot. first and more: metres to the first place
 // from where you start, and further for each one after it. groups: who waits near each, `near` metres from it
 const SEARCH = {
-  reach: 16,
+  reach: 30,
   first: 260,
   more: 90,
   near: 190,
@@ -2027,6 +2027,20 @@ const SIGHT = {
   hotSand: 0.6,
   change: 0.6,
 };
+/* ---------- roads ---------- */
+// out: how many leave the huts for the edge of the map. wide: metres from the middle to the edge. steep: metres up for
+// each one along that they can climb. step: metres between their points. lane: metres from the middle that cars keep
+// to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
+const ROAD = {
+  out: { forest: 5, outback: 5, mountains: 5 },
+  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4 },
+  steep: 0.3,
+  step: 12,
+  lane: 2.2,
+  span: 1.2,
+  dots: 2048,
+  reach: 16,
+};
 /* ---------- bystanders ---------- */
 // how many of each, by place; speeds in metres a second once they flee; and seconds until they are gone
 const LIFE = {
@@ -2195,6 +2209,7 @@ export {
   BLAST,
   FUEL,
   RIM,
+  ROAD,
   SPAN,
   BOSS,
   GUARD,

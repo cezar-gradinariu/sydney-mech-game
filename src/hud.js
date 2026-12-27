@@ -1,5 +1,5 @@
 // Armour, heat, target and weapon readouts.
-import { $, clamp, tmp, wrap } from './core.js';
+import { $, V, clamp, tmp, wrap } from './core.js';
 import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
 import { blankMap, paintMap } from './minimap.js';
@@ -11,6 +11,7 @@ import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
 import { paintAims } from './aims.js';
 import { ewarHud } from './ewar.js';
+import { terrain } from './geography.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
 
@@ -27,6 +28,9 @@ const paintGait = deg => {
   $('rev').style.display = back ? '' : 'none';
 };
 /* ---------- instruments ---------- */
+// spot: the place the arrow is for
+const spot = V(0, 0, 0),
+  ARROW = $('pp').getAttribute('d');
 const hud = dt => {
   const alive = foes(),
     dark = sightless();
@@ -65,23 +69,42 @@ const hud = dt => {
   // with nobody in sight, point to where they were last heard, or to what the mission wants next
   const goal = !dark && (evacGoal() ?? (leaving() ? null : mission().goal?.()));
   if (!dark && (n || goal || (alive.length && hint.t > 0))) {
-    if (goal) tmp.set(goal[0], game.pos.y + 6, goal[1]);
+    // where the goal stands, not level with you: on a hillside that is somewhere else altogether
+    if (goal) tmp.set(goal[0], Math.max(0, terrain(...goal)) + 34, goal[1]);
     else if (n) tmp.copy(n.hs[0].w);
     else tmp.set(hint.x, game.pos.y + 8, hint.z);
+    spot.copy(tmp);
     tmp.project(cam);
     $('pp').setAttribute('fill', goal ? '#4c7657' : n ? '#cf4d76' : '#8a8a8a');
     const bh = tmp.z > 1;
     let x = tmp.x * (bh ? -1 : 1),
       y = tmp.y * (bh ? -1 : 1);
     const off = bh || Math.abs(x) > 0.95 || Math.abs(y) > 0.95;
-    $('ptr').style.display = off ? '' : 'none';
+    // a goal in view keeps a diamond over it, seen through hills and trees
+    $('ptr').style.display = off || goal ? '' : 'none';
+    $('pp').setAttribute('d', off ? ARROW : 'M0-11L8 0L0 11L-8 0Z');
+    $('pd').textContent = goal
+      ? `${Math.round(Math.hypot(goal[0] - game.pos.x, goal[1] - game.pos.z))} m`
+      : '';
     if (off) {
+      // to the side or behind, it turns like a compass needle: up is ahead of you and down is behind
+      if (bh || Math.abs(x) > 0.95) {
+        const to = wrap(Math.atan2(spot.x - game.pos.x, game.pos.z - spot.z) + aim.y);
+        x = Math.sin(to);
+        y = Math.cos(to);
+      }
       const l = Math.hypot(x, y) || 1;
       x /= l;
       y /= l;
       const r = Math.min(innerWidth, innerHeight) * 0.27;
-      $('ptr').style.transform = `translate(${innerWidth / 2 + x * r}px,${innerHeight / 2 - y * r}px)`;
+      // clear of the dial below the sights
+      $('ptr').style.transform =
+        `translate(${innerWidth / 2 + x * r}px,${innerHeight / 2 - Math.max(y * r, -innerHeight * 0.12)}px)`;
       $('pp').setAttribute('transform', `rotate(${Math.atan2(x, y) * 57.3})`);
+    } else if (goal) {
+      $('ptr').style.transform =
+        `translate(${(x * 0.5 + 0.5) * innerWidth}px,${(0.5 - y * 0.5) * innerHeight}px)`;
+      $('pp').setAttribute('transform', '');
     }
   } else $('ptr').style.display = 'none';
   $('heat').style.transform = `scaleX(${Math.min(1, game.me.heat / 100)})`;

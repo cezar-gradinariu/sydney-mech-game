@@ -190,4 +190,10 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-27: ten skills, and two of the three for electronic warfare work in any mech.** Electronics is worth nothing without a jammer or a drone, so points in it were wasted on most pilots. Stealth and Decoys count whatever they drive. Tilly and Wes swapped what they knew for a point of one, so nobody costs more to sign.
 
+**2026-12-27: roads are found, not drawn by hand.** They leave the huts for the edge of the map by the easiest way round water, rocks and steep ground, over the bridges, and join each other where they can. So they still fit when a place changes. In Sydney only the stretches of street with room for a car are paved, because the towers never lined up with the grid.
+
+**2026-12-27: roads are only paint.** Mechs walk no faster on them, and craters don't break them. The enemy's trucks wear a track of their own, because their way has to pass near you, and it goes when they do.
+
+**2026-12-27: where to go is drawn over the hills, not only in the world.** A flag alone was lost among trees and slopes, and the arrow went away as soon as you looked the right way. Up on the arrow is now always ahead and down is always behind.
+
 **2026-12-27: GitHub runs the tests on three machines, a third on each.** On one slow machine they no longer fitted into 20 minutes. The check `test`, which `main` asks for, only passes when all three parts did.

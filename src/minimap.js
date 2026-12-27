@@ -8,6 +8,7 @@ import { S, aim, game } from './state.js';
 import { MAP } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
+import { roads } from './roads.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
 import { spans, tanks } from './works.js';
@@ -105,6 +106,18 @@ land.width = land.height = N;
       c.fill();
       c.stroke();
     }
+  }
+}
+
+{
+  const c = land.getContext('2d');
+  c.strokeStyle = MAP.city ? pale(TINT.road, 0.45) : pale(TINT.road, 0.1);
+  c.lineWidth = 9 * K;
+  c.lineJoin = c.lineCap = 'round';
+  for (const p of roads) {
+    c.beginPath();
+    p.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](X(x), Y(z)));
+    c.stroke();
   }
 }
 

@@ -3,7 +3,7 @@ import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
 import { G, sd } from './geography.js';
 import { MAP } from './maps.js';
-import { BLIND, SILT } from './balance.js';
+import { BLIND, ROAD, SILT } from './balance.js';
 import { siltT } from './silt.js';
 
 /* ---------- ink renderer ---------- */
@@ -41,6 +41,7 @@ const TINT = {
     mud: '#7d6443',
     sand: '#e6cf9c',
     dirt: '#7a5c3e',
+    road: '#686c74',
     deep: '#1f6186',
     shallow: '#4fb0a8',
     leaves: ['#4f8442', '#6b9a4a', '#3a6b42'],
@@ -54,6 +55,7 @@ const TINT = {
     mud: '#6b4f33',
     sand: '#c4ab78',
     dirt: '#5f432b',
+    road: '#a07c50',
     deep: '#3c5a48',
     shallow: '#7f8f58',
     leaves: ['#4f7a3c', '#7a9348', '#3b6440'],
@@ -67,6 +69,7 @@ const TINT = {
     mud: '#8c4f30',
     sand: '#e2a868',
     dirt: '#a84e28',
+    road: '#b25a30',
     deep: '#4a7a74',
     shallow: '#a89a68',
     leaves: ['#7f9a5c', '#94a266', '#64824e'],
@@ -80,6 +83,7 @@ const TINT = {
     mud: '#6a5844',
     sand: '#b8ae98',
     dirt: '#5c4a3a',
+    road: '#a59c8a',
     deep: '#1f6f86',
     shallow: '#5fc0b4',
     leaves: ['#3f7048', '#5c8a4c', '#2f5a44'],
@@ -93,6 +97,7 @@ const TINT = {
     mud: '#5f4a35',
     sand: '#bfa67c',
     dirt: '#5a4330',
+    road: '#6e553b',
     deep: '#4a5c50',
     shallow: '#8a8a62',
     leaves: ['#8a6f45', '#6f6a44', '#9a7b4c'],
@@ -110,11 +115,27 @@ for (let i = 0; i < G.n * G.n; i++) {
 const landT = new T.DataTexture(lt, G.n, G.n);
 landT.magFilter = landT.minFilter = T.LinearFilter;
 landT.needsUpdate = true;
+// how far the ground is from a road. Filled in by roads.js
+const dots = matchMedia('(pointer:coarse)').matches ? ROAD.dots / 2 : ROAD.dots,
+  roadT = new T.DataTexture(new Uint8Array(dots * dots).fill(255), dots, dots, T.RedFormat);
+roadT.magFilter = roadT.minFilter = T.LinearFilter;
+roadT.needsUpdate = true;
 const U = {
   uT: { value: 0 },
   uSun: { value: V(-0.83, 0.2, -0.5).normalize() },
   uLand: { value: landT },
   uG: { value: new T.Vector4(G.x0, G.z0, G.w, G.h) },
+  uRoad: { value: roadT },
+  // where its picture starts, how many metres it covers, and how wide a road is
+  uRoadG: {
+    value: new T.Vector4(
+      -50 - MAP.edge * ROAD.span,
+      100 - MAP.edge * ROAD.span,
+      MAP.edge * ROAD.span * 2,
+      ROAD.wide[MAP.id],
+    ),
+  },
+  cRd: { value: C(TINT.road) },
   uGull: { value: V(0, 0, 0) },
   cP: { value: PAPER },
   cI: { value: INK },
@@ -168,7 +189,8 @@ float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract(
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
-  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand;uniform vec4 uG;
+  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
+float road(vec2 p){return texture2D(uRoad,(p-uRoadG.xy)/uRoadG.z).r*${ROAD.reach.toFixed(1)};}
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
 const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,vec3(.86,.87,.87),uMurk),min(f,.985));}`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
@@ -320,7 +342,15 @@ const ink = (o = {}) => {
   vec4 L=land(vW.xz);float g=smoothstep(.3,.7,L.g+(n-.5)*.5);
   c=mix(mix(vC,cQ,smoothstep(.45,.7,fb(vW.xz*.011+4.))*.45),mix(cV,cD,smoothstep(.55,.8,fb(vW.xz*.02))*.35),g);dn=mix(.22,.55,g)+(n-.5)*.38;
   c=mix(c,cD,1.-smoothstep(3.,16.,(L.r-.5)*400.+(n-.5)*14.));
-  vec2 r=vec2(dot(vW.xz,vec2(.98,.2)),dot(vW.xz,vec2(-.2,.98)));dn+=(1.-g)*(stroke(r.x/76.,.03)+stroke(r.y/92.,.03))*.2;
+  vec2 r=vec2(dot(vW.xz,vec2(.98,.2)),dot(vW.xz,vec2(-.2,.98)));
+  // bitumen, with a kerb and a broken line down the middle of each street
+  float rd=road(vW.xz),wr=uRoadG.w,px=min(fwidth(rd),4.),ro=1.-smoothstep(wr-.4-px,wr+.4+px,rd);
+  dn+=(1.-g)*(1.-ro)*(stroke(r.x/76.,.03)+stroke(r.y/92.,.03))*.2;
+  c=mix(c,cRd,ro);dn=mix(dn,.62+(n-.5)*.3,ro);
+  dn+=smoothstep(.7+px,.1,abs(rd-wr))*.3*(1.-smoothstep(300.,700.,d));
+  vec2 ce=abs(fract(r/vec2(76.,92.)+.5)-.5)*vec2(76.,92.);
+  float li=max((1.-smoothstep(.12,.3,ce.x))*step(fract(r.y/9.),.45)*step(6.,ce.y),(1.-smoothstep(.12,.3,ce.y))*step(fract(r.x/9.),.45)*step(6.,ce.x))*ro*(1.-smoothstep(90.,240.,d));
+  c=mix(c,cP,li);dn=mix(dn,.05,li);
  #elif MODE==6
   vec4 L=land(vW.xz);float st=smoothstep(.1,.38,1.-N.y),g=smoothstep(.25,.75,L.g+(n-.5)*.6)*(1.-st),mu=smoothstep(.3,.7,L.b+(n-.5)*.4)*(1.-st);
   c=mix(vC,cD,smoothstep(.48,.72,fb(vW.xz*.013+vW.y*.02))*.42);
@@ -333,7 +363,13 @@ const ink = (o = {}) => {
   dn+=st*(.16+stroke(vW.y/6.+(n-.5)*.7,.14)*.26);
   // tufts and pebbles, close by
   dn+=smoothstep(.72,.8,ns(vW.xz*vec2(.9,.5)))*.22*(1.-smoothstep(60.,200.,d));
-  float sn=smoothstep(uSnow-14.,uSnow+16.,vW.y+(n-.5)*46.)*(1.-st*.85);dn=mix(dn,.03,sn);c=mix(c,vec3(.96,.98,1.),sn);
+  // a dirt road: ragged edges, wheel ruts for each side, and grass down the middle where there is any
+  float rd=road(vW.xz),wr=uRoadG.w,px=min(fwidth(rd),4.),near=1.-smoothstep(90.,320.,d);
+  float ro=1.-smoothstep(wr-.7-px,wr+.7+px,rd+(ns(vW.xz*.35)-.5)*1.8);
+  float ru=(smoothstep(.65,.15,abs(rd-1.4))+smoothstep(.65,.15,abs(rd-3.)))*near;
+  ro*=1.-g*near*smoothstep(1.,.3,rd)*.6;
+  c=mix(c,cRd,ro*.92);dn=mix(dn,.42+(n-.5)*.3+ru*.24,ro);
+  float sn=smoothstep(uSnow-14.,uSnow+16.,vW.y+(n-.5)*46.)*(1.-st*.85)*(1.-ro*.7);dn=mix(dn,.03,sn);c=mix(c,vec3(.96,.98,1.),sn);
  #elif MODE==4
   c=mix(cW*.5,cZ,.25+.35*n);dn=.72+.2*n;dn-=stroke(vU.x*22.,.12)*.42;dn-=stroke(vU.y*9.,.08)*.2;
  #elif MODE==7||MODE==8
@@ -662,6 +698,7 @@ export {
   pS,
   post,
   rt,
+  roadT,
   scene,
   sea,
   sky,

@@ -72,6 +72,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Rare guns, and what pilots take | `RARE` and `STIM` in `src/balance.js`, sold in `src/deals.js` |
 | Salvage, and mechs from pieces | `salvage` in `COMPANY` and `FRAME` in `src/balance.js`, `src/company.js` |
 | The campaign's screens, and everybody's portrait                         | `src/base.js`, `src/faces.js`                                                                        |
+| Roads: where they run, how they are drawn, and the trucks' track | `ROAD` in `src/balance.js`, `src/roads.js`, `road` in `TINT` in `src/ink.js` |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |

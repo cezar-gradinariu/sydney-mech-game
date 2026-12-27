@@ -57,6 +57,8 @@ New Year's Eve in the harbour is for the joy of it. The fireworks light the figh
 
 What to do is always on the screen: what you must, what you may, and how each is going. A named enemy is only listed once you have met them.
 
+Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country. Broken ground has none, and no cars.
+
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 
 The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides.

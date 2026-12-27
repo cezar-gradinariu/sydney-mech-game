@@ -7,6 +7,7 @@ import { S, foes, game, mechs, note, title } from './state.js';
 import { near } from './collision.js';
 import { sd, terrain } from './geography.js';
 import { clearTrees } from './trees.js';
+import { country, lay } from './roads.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { send } from './waves.js';
@@ -17,56 +18,20 @@ import { free } from './mechs.js';
 import { truck } from './still.js';
 
 /* ---------- a way across country ---------- */
-const CELL = 20,
-  R = MAP.edge * 0.92,
-  N = Math.ceil((R * 2) / CELL);
-const at = i => [-50 - R + ((i % N) + 0.5) * CELL, 100 - R + (((i / N) | 0) + 0.5) * CELL];
-const cellOf = (x, z) => Math.floor((z - 100 + R) / CELL) * N + Math.floor((x + 50 + R) / CELL);
-// how far it is by road from one place to everywhere else, round water, rocks and steep ground
-const spread = (x, z) => {
-  const far = new Float32Array(N * N).fill(1e9),
-    from = new Int32Array(N * N).fill(-1),
-    high = new Float32Array(N * N),
-    ok = new Uint8Array(N * N);
-  for (let i = 0; i < N * N; i++) {
-    const [a, b] = at(i);
-    high[i] = terrain(a, b);
-    ok[i] =
+const ways = () => {
+  const R = MAP.edge * 0.92;
+  return country(
+    R,
+    (a, b) =>
       Math.hypot(a + 50, b - 100) < R &&
       sd(a, b) > 8 &&
-      !near(a, b).some(s => !s.dead && !s.deck && Math.hypot(s.x - a, s.z - b) < Math.hypot(s.w, s.d) + 7);
-  }
-  // a list of places to look at next, nearest first, in steps of a few metres
-  const queue = [[cellOf(x, z)]];
-  far[queue[0][0]] = 0;
-  for (let q = 0; q < queue.length; q++)
-    for (const i of queue[q] ?? []) {
-      if (((far[i] / 4) | 0) !== q) continue;
-      const X = i % N;
-      for (let dz = -1; dz <= 1; dz++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const j = i + dz * N + dx;
-          if ((!dx && !dz) || X + dx < 0 || X + dx >= N || j < 0 || j >= N * N || !ok[j]) continue;
-          const l = Math.hypot(dx, dz) * CELL,
-            up = Math.abs(high[j] - high[i]) / l;
-          if (up > 0.42) continue;
-          const d = far[i] + l * (1 + up * 3);
-          if (d >= far[j]) continue;
-          far[j] = d;
-          from[j] = i;
-          (queue[(d / 4) | 0] ??= []).push(j);
-        }
-    }
-  return { far, from };
-};
-const back = (from, i) => {
-  const l = [];
-  for (; i >= 0; i = from[i]) l.push(at(i));
-  return l;
+      !near(a, b).some(s => !s.dead && !s.deck && Math.hypot(s.x - a, s.z - b) < Math.hypot(s.w, s.d) + 7),
+  );
 };
 // in from one side, past you, and out on another
 const survey = () => {
-  const [sx, sz] = MAP.start;
+  const [sx, sz] = MAP.start,
+    { at, back, spread } = ways();
   let best = null;
   for (let go = 0; go < 6 && !(best?.score > 1.2); go++) {
     const a = Math.random() * 6.283,
@@ -96,7 +61,7 @@ const survey = () => {
         ),
         score = turn * Math.min(1, top / TRUCKS.after);
       if (!best || score > best.score)
-        best = { score, l: [...back(from, p), ...back(from, q).reverse().slice(1)] };
+        best = { score, l: [...back(from, p), ...back(from, q).reverse().slice(1)].map(at) };
     }
   }
   return best.l;
@@ -137,6 +102,8 @@ const begin = () => {
     l.filter((_, i) => i % 3 === 0 || i === l.length - 1).map(([x, z]) => V(x, 0, z)),
   );
   L = way.getLength();
+  // they have worn a track, which shows
+  lay(Array.from({ length: Math.ceil(L / 10) + 1 }, (_, i) => point(i * 10)).map(p => [p.x, p.z]));
   for (let s = 0; s <= L; s += 14) {
     const p = point(s);
     clearTrees(p.x, p.z, 10);
@@ -225,6 +192,7 @@ const trucksStep = dt => {
   }
 };
 const clearTrucks = () => {
+  if (fleet) lay(null);
   fleet = null;
 };
 const got = () => fleet.filter(m => !m.alive && !m.away).length;

@@ -32,7 +32,8 @@ if (MAP.city) {
 const nearB = (x, z) => segD(x, z, BA, BB);
 const towers = [],
   houses = [],
-  crowns = [];
+  crowns = [],
+  footings = [];
 const fits = (x, z, r) =>
   !(Math.abs(x) < 105 && z > -140 && z < 150) && sd(x, z) > r && park(x, z) < 0.05 && nearB(x, z) > r + 30;
 if (MAP.city) {
@@ -91,18 +92,41 @@ if (MAP.city) {
       }
     }
 } else {
-  // a few huts in a loose cluster
-  const [cx, cz, n] = MAP.huts;
+  // a few huts in a loose cluster, each on the flattest ground near its place
+  const [cx, cz, n] = MAP.huts,
+    around = (x, z, r) => {
+      const l = [H(x, z)];
+      for (let k = 0; k < 8; k++) l.push(H(x + Math.cos(k * 0.785) * r, z + Math.sin(k * 0.785) * r));
+      return [Math.min(...l), Math.max(...l)];
+    };
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + rnd(),
       r = 22 + Math.sqrt(i) * 34,
-      x = cx + Math.cos(a) * r,
-      z = cz + Math.sin(a) * r,
+      x0 = cx + Math.cos(a) * r,
+      z0 = cz + Math.sin(a) * r,
       h = 6 + rnd() * 3,
       ry = rnd() * 3;
-    if (sd(x, z) < 20) continue;
-    houses.push([x, H(x, z) - 1, z, 12 + rnd() * 8, h, 10 + rnd() * 5, ry]);
-    solid(x, z, 16, 14, ry, 0, H(x, z) + h * 1.4);
+    if (sd(x0, z0) < 20) continue;
+    const w = 12 + rnd() * 8,
+      d = 10 + rnd() * 5,
+      reach = Math.hypot(w, d) / 2;
+    let best = null;
+    for (let k = 0; k < 90; k++) {
+      const x = x0 + Math.cos(k * 2.4) * Math.sqrt(k) * 5,
+        z = z0 + Math.sin(k * 2.4) * Math.sqrt(k) * 5;
+      if (k && (sd(x, z) < 20 || Math.hypot(x - cx, z - cz) < 22)) continue;
+      const [lo, hi] = around(x, z, reach),
+        // sooner a gentle slope here than level ground a long way off
+        // and never on top of a neighbour
+        next = Math.min(28, ...houses.map(q => Math.hypot(q[0] - x, q[2] - z))),
+        bad = Math.max(0, hi - lo - 1) + Math.sqrt(k) * 0.12 + (28 - next);
+      if (!best || bad < best.bad) best = { x, z, lo, hi, bad };
+    }
+    // the floor is level with the highest ground it touches, and stone fills the gap on the low side
+    const { x, z, lo, hi } = best;
+    houses.push([x, hi - 0.4, z, w, h, d, ry]);
+    footings.push([x, (lo - 1.5 + hi) / 2, z, w + 0.8, hi - lo + 1.5, d + 0.8, ry]);
+    solid(x, z, 16, 14, ry, 0, hi + h * 1.4);
     Object.assign(solids.at(-1), { ref: houses.length - 1, h, kind: 'h' });
   }
 }
@@ -158,6 +182,7 @@ const mStone = ink({ c: C('#7a7a7a'), id: 0.8, lo: 0.18, hi: 0.6, ink: 0.25 }),
   mWhite = ink({ c: C('#c9c9c9'), id: 0.4, lo: 0.05, hi: 0.6, ink: 0.14 }),
   mPink = ink({ c: PINK, id: 0.55, lo: 0.6, hi: 0.95, ink: 0.12 }),
   mDark = ink({ c: C('#3c3c3c'), id: 0.9, lo: 0.5, hi: 0.9, ink: 0.4 });
+if (footings.length) inst(boxG, mStone, footings);
 // Sydney Tower and the tall curve at Barangaroo
 if (MAP.city) {
   {
