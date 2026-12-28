@@ -539,7 +539,8 @@ const pose = (m, dt) => {
   m.torso.rotation.z = Math.sin(m.ph) * 0.025 * stp;
   for (const k in m.arms) m.arms[k].e.rotation.x = m.pitch;
   const wet = m.p.y < -0.6;
-  m.disc.visible = !wet && m.alive;
+  // where shadows show where it stands, only for one in the air, to see where it will land
+  m.disc.visible = !wet && m.alive && (!!m.air || !game.shaded);
   m.disc.position.set(m.p.x, (m.g ?? m.p.y) + 0.3, m.p.z);
   m.disc.scale.setScalar(5 * sc * (m.air ? 0.7 : 1));
   m.root.updateMatrixWorld(true);

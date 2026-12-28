@@ -3,7 +3,7 @@ import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
 import { G, sd } from './geography.js';
 import { MAP } from './maps.js';
-import { BLIND, OPAL, ROAD, SILT } from './balance.js';
+import { BLIND, OPAL, ROAD, SHADOW, SILT } from './balance.js';
 import { siltT } from './silt.js';
 
 /* ---------- ink renderer ---------- */
@@ -419,6 +419,18 @@ const U = {
   uWood: { value: 1 },
   uInks: { value: Object.values(BLOCKS).map(C) },
   uSun: { value: V(-0.83, 0.2, -0.5).normalize() },
+  // shadows: how strong, where they are drawn, towards the sun, and metres to a dot. See shadows.js
+  uShade: { value: 0 },
+  uShMap: { value: null },
+  uShM: { value: [new T.Matrix4(), new T.Matrix4()] },
+  uShD: { value: V(0, 1, 0) },
+  uShR: { value: V(1, 1, 1) },
+  // clouds in a clear sky: how much of each sort, where in the pattern this sky starts, how much land is in their shade,
+  // and the rainbow. See weather.js
+  uCloud: { value: V(0.8, 0, 0) },
+  uDrift: { value: 0 },
+  uCover: { value: 0 },
+  uBow: { value: 0 },
   uLand: { value: landT },
   uG: { value: new T.Vector4(G.x0, G.z0, G.w, G.h) },
   uRoad: { value: roadT },
@@ -512,6 +524,38 @@ vec3 opal(vec3 p,vec3 N,vec3 v){float a=fb(p.xz*.03+p.y*.021+dot(N,v)*.55),b=fb(
  return mix(c,vec3(1.,.55,.18),inlay(.62,.74,ns(p.yz*.07+p.x*.05+11.+dot(N,v)))*.9);}`;
 const FADE = `vec3 haze(vec3 c,float d,float most){return mix(c,mix(ihaze,cU,uMurk),(1.-exp(-pow(d/(uFar*.6),1.4)))*mix(most,.97,uMurk));}
 vec3 fade(vec3 c,float d,float y){if(uWood>.5)return haze(c,d,.75);float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,cU,uMurk),min(f,.985));}`;
+// 1 in shadow. Four looks at the map, blended and cut again, so the edge is a clean line and not stairs. There is no sun
+// in a cave
+const SHADE = MAP.under
+  ? 'float shade(vec3 w,vec3 N){return 0.;}'
+  : `uniform highp sampler2DShadow uShMap;uniform highp mat4 uShM[2];uniform float uShade,uCover,uDrift;uniform vec3 uShD,uShR;
+float thrown(vec3 w,vec3 N){
+ if(dot(N,uShD)<.04)return 1.;
+ vec3 q=(uShM[0]*vec4(w+N*uShR.x*1.6,1.)).xyz;vec2 e=abs(q.xy-.5);float m=max(e.x,e.y),k=1.;
+ if(m<.495)q.x*=.5;else{q=(uShM[1]*vec4(w+N*uShR.y*1.6,1.)).xyz;e=abs(q.xy-.5);m=max(e.x,e.y);if(m>.495)return 0.;k=smoothstep(.495,.45,m);q.x=q.x*.5+.5;}
+ q.z-=${(0.3 / SHADOW.deep).toFixed(6)};vec2 o=vec2(.375,.75)*uShR.z;
+ float a=texture(uShMap,q+vec3(-o.x,-o.y,0.))+texture(uShMap,q+vec3(o.x,-o.y,0.))+texture(uShMap,q+vec3(-o.x,o.y,0.))+texture(uShMap,q+vec3(o.x,o.y,0.));
+ return (1.-smoothstep(1.4,2.6,a))*k;}
+// clouds throw theirs in big patches that drift over the land. In the shadow of one, things throw none of their own
+float shade(vec3 w,vec3 N){
+ if(uShade<.01)return 0.;
+ float s=thrown(w,N);if(uCover<.01)return s*uShade;
+ vec2 p=(w.xz-uShD.xz/uShD.y*w.y)*.0034+uDrift*vec2(7.3,3.1)-uT*vec2(.011,.005);float t=mix(.86,.48,uCover);
+ return max(s,smoothstep(t-.008,t+.008,ns(p)*.72+ns(p*2.6+5.)*.28)*${SHADOW.cloud.toFixed(2)})*uShade;}`;
+// what a shadow does to a colour. Pink stays pink, because it says who the enemy is
+const DARKEN = `
+ #if !defined(PUFF)&&!defined(WISP)&&!defined(GLOW)&&!defined(HOLD)&&!defined(SHAFT)&&!defined(SOFT)
+ if(uView<.5&&d>3.6){float q=shade(vW,normalize(vN)*(gl_FrontFacing?1.:-1.));
+  if(uWood<.5)c=mix(c,c*vec3(.60,.64,.76),q*(.7+n*.4));
+  else{
+  #if MODE==3||MODE==6
+  c=mix(c,c*vec3(.55,.50,.64)+vec3(.015,.02,.05),q);
+  #else
+  float pk=smoothstep(.18,.34,own.r-own.g)*step(own.g,own.b);
+  c=mix(c,mix(c*vec3(.66,.67,.82)+vec3(.01,.015,.04),c*vec3(.86,.8,.88),pk),q);
+  #endif
+  }}
+ #endif`;
 // the woodblock look: every thing in two or three flat inks, with hard edges between them
 const CUT = `
  if(uWood>.5){
@@ -624,6 +668,7 @@ void main(){
     fragmentShader:
       HEAD +
       FADE +
+      SHADE +
       `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn,uMech;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
  // a soft edge in wash ink, a cut one in wood
  float cut(float x){if(uWood<.5)return x;float w=max(fwidth(x),.004);return smoothstep(.5-w,.5+w,x);}
@@ -804,6 +849,7 @@ ${
  vec3 own=c;float mark=dn-mix(uLo,uHi,sh);
  c=mix(mix(cP,c,uTone*(1.-uHold)),c,dn);c=mix(c,mix(cI,vec3(.15,.17,.30),COOL*(1.-uHold)),sh*uInk*(.6+n*.7)*(uMist>0.?mix(.4,1.,smoothstep(2.,uMist,vW.y)):1.));
 ${CUT}
+${DARKEN}
  float lit=0.;
  if(uView>1.5){float k=1.-exp(-pow(d/uFar,1.7));c=uHot>0.&&d>3.6?mix(vec3(.62,.34,.1),vec3(1.,.95,.72),uWood>.5?ceil(clamp(uHot*(.45+.7*l),0.,1.)*4.)/4.:clamp(uHot*(.45+.7*l),0.,1.)):mix(vec3(.1+.26*dot(c,vec3(.333))),vec3(.24),k);}
 
@@ -891,6 +937,7 @@ const sea = new T.Mesh(
       HEAD +
       WAVE +
       FADE +
+      SHADE +
       `varying vec3 vW;uniform sampler2D uSilt;uniform float uSiltW;
  void main(){vec2 p=vW.xz;float d=distance(cameraPosition,vW);float px=max(length(dFdx(p)),length(dFdy(p)));
  float s=-(land(p).r-.5)*400.;
@@ -938,8 +985,8 @@ const sea = new T.Mesh(
   float px2=dot(p,vec2(-sd2.y,sd2.x)),py=dot(p,sd2),pn=ns(vec2(px2*.09,py*.55+sin(px2*.07)*.7+uT*.25))*.65+ns(vec2(px2*.21+7.,py*1.1+uT*.3))*.35;
   c=mix(c,mix(ipath,vec3(.9,.93,1.),uNight),smoothstep(.5,.54,pn+(gl-.5)*.42)*step(.12,gl)*smoothstep(12.,40.,d)*.9*(1.-smoothstep(.05,.3,uMurk)));
   if(uShow.w>.02)c=mix(c,uShowC,step(.4,ga)*.8);
-  c=haze(c,d,.35);
- }else c=fade(c,d,20.);if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
+  c=mix(c,c*vec3(.62,.68,.8),shade(vec3(p.x,0.,p.y),vec3(0.,1.,0.)));c=haze(c,d,.35);
+ }else c=fade(mix(c,c*vec3(.66,.7,.8),shade(vec3(p.x,0.,p.y),vec3(0.,1.,0.))*.8),d,20.);if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
   }),
 );
 sea.frustumCulled = false;
@@ -955,10 +1002,23 @@ const sky = new T.Mesh(
     vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:
       HEAD +
-      `varying vec3 vD;uniform float uRain,uRange;void main(){float day=1.-uNight;vec3 v=normalize(vD);float a=atan(v.z,v.x),near=dot(v,uSun);vec3 c=mix(cH,cZ,pow(smoothstep(-.02,.8,v.y),.62));
+      `varying vec3 vD;uniform float uRain,uRange,uDrift,uBow;uniform vec3 uCloud;
+ // how far inside a cloud, and whether that is its shaded foot
+ vec2 heaps(float a,float y){float best=-1.,foot=0.;
+  for(int r=0;r<3;r++){float f=float(r),n=15.-f*3.,k=.038+f*.02,x=(a/6.28318+.5)*n+uT*.0016*(1.+f)+uDrift*3.,id=mod(floor(x),n)+f*31.+floor(uDrift*50.);
+   if(h2(vec2(id,2.))>uCloud.y*1.1)continue;
+   vec2 q=vec2((fract(x)-.5)*6.28318/n*.95,(y-.115-f*.1-h2(vec2(id,5.))*.05)*1.45);float d=-1.;
+   for(int j=0;j<5;j++){float o=float(j)-2.,s=k*(.5+.6*h2(vec2(id,float(j)+9.)))*(1.-.17*abs(o));d=max(d,s-length(q-vec2(o*k*.82,s*.35)));}
+   d=min(d,q.y);if(d>best){best=d;foot=step(q.y,k*(.2+.16*sin(q.x/k*3.+id)));}}
+  return vec2(best,foot);}
+ void main(){float day=1.-uNight;vec3 v=normalize(vD);float a=atan(v.z,v.x),near=dot(v,uSun);vec3 c=mix(cH,cZ,pow(smoothstep(-.02,.8,v.y),.62));
  c=mix(c,vec3(.98,.74,.44),pow(max(0.,near),7.)*.5*day*(1.-smoothstep(.1,.7,v.y)));
- vec2 q=v.xz/(abs(v.y)+.22);float n=fb(q*1.3+uT*.006),n2=fb(q*vec2(3.,1.2)+n*2.);
- float cl=smoothstep(.45,.8,n)*smoothstep(.02,.3,v.y);// white above, blue-grey below, warm towards the sun
+ vec2 q=v.xz/(abs(v.y)+.22);float n=fb(q*1.3+uT*.006+uDrift*17.),n2=fb(q*vec2(3.,1.2)+n*2.);
+ float lo=mix(.7,.42,uCloud.x);float cl=smoothstep(lo,lo+.35,n)*smoothstep(.02,.3,v.y);
+ vec2 hp=uCloud.y>.01?heaps(a,v.y):vec2(-1.,0.),rq=v.xz/(abs(v.y)+.16)*1.6;
+ float rowy=uCloud.z<.01?0.:inlay(mix(.72,.5,uCloud.z)-.04,mix(.72,.5,uCloud.z)+.1,fb(rq*.55+uDrift*23.))*inlay(.4,.6,ns(vec2(dot(rq,vec2(.8,.6))*2.6,dot(rq,vec2(-.6,.8))*7.)+uDrift*9.+uT*.004))*smoothstep(.1,.13,v.y);
+ cl=max(cl,max(smoothstep(-.006,.014,hp.x+(n-.5)*.02),rowy*.8));
+ // white above, blue-grey below, warm towards the sun
  vec3 cc=mix(vec3(1.,.99,.96),mix(cZ,vec3(.55,.56,.62),.65),smoothstep(.35,.75,n2));cc=mix(cc,vec3(1.,.80,.56),pow(max(0.,near),5.)*.55*day);c=mix(c,cc,cl*.88);
  // sun: one press of a yellow brush
  float sd=acos(clamp(dot(v,uSun),-1.,1.));float r=.105+(ns(vec2(a*30.,v.y*30.))-.5)*.006;
@@ -967,7 +1027,9 @@ const sky = new T.Mesh(
   c=mix(ilow,ipale,smoothstep(.05,.2,v.y));c=mix(c,imid,smoothstep(.14,.33,v.y));c=mix(c,itop,smoothstep(.33,.5,v.y));
   c=mix(c,iglow,(1.-smoothstep(.02,.11,v.y))*.55*day);
   // clouds are cut shapes, long and flat
-  cl=smoothstep(.62,.625,fb(vec2(cos(a),sin(a))*2.+vec2(v.y*19.,v.y*-11.)+uT*.002))*step(.1,v.y);c=mix(c,icloud,cl*.85);
+  float te=mix(.75,.59,uCloud.x);cl=uCloud.x<.01?0.:smoothstep(te,te+.005,fb(vec2(cos(a),sin(a))*2.+vec2(v.y*19.,v.y*-11.)*(.7+.7*fract(uDrift*7.))+uT*.002+uDrift*41.))*step(.1,v.y);
+  cl=max(cl,rowy);c=mix(c,icloud,cl*.85);
+  float he=smoothstep(0.,.0015,hp.x);c=mix(c,mix(icloud,mix(icloud,itop,.34),hp.y),he*.96);cl=max(cl,he);
   c=mix(c,isun,step(.5,dsk)*(1.-smoothstep(.05,.3,uMurk)));
  }
  // night: stars, fewer beside a bright moon, and the moon as it is on that day. South of the line it grows from the left
@@ -980,6 +1042,11 @@ const sky = new T.Mesh(
    float veil=1.-.75*uRain;c=mix(c,vec3(.72,.8,.95),(1.-smoothstep(.9,4.5,q))*.38*uMoon.x*uNight*veil);
    c=mix(c,vec3(.98,.97,.9)*(1.-.2*smoothstep(.5,.72,fb(m*1.7+3.))),lit*uNight*veil);lamp=max(lamp*(1.-on),lit*veil);}
  }
+ // a rainbow stands opposite the sun: six flat inks, red outside
+ if(uBow>.01){float an=degrees(acos(clamp(-near,-1.,1.))),i=(an-37.4)/5.6*6.,b=step(0.,i)*step(i,6.);if(uWood>.5)i=floor(i)+.5;
+  vec3 bw=mix(vec3(.46,.40,.68),vec3(.25,.50,.76),smoothstep(.6,1.4,i));bw=mix(bw,vec3(.36,.66,.46),smoothstep(1.6,2.4,i));bw=mix(bw,vec3(.97,.86,.42),smoothstep(2.6,3.4,i));
+  bw=mix(bw,vec3(.94,.60,.26),smoothstep(3.6,4.4,i));bw=mix(bw,vec3(.80,.29,.18),smoothstep(4.6,5.4,i));
+  c=mix(c,vec3(1.,.99,.95),step(an,37.4)*.1*uBow);c=mix(c,bw,(uWood>.5?b*.66:smoothstep(0.,1.5,i)*smoothstep(6.,4.6,i)*.5)*uBow);}
  // far ranges, washed wet into wet
  float west=(smoothstep(.55,-.6,v.x)*.75+.25)*uRange;
  for(int i=0;i<3;i++){float f=float(i);float h=(.075-.022*f)*(.35+fb(vec2(cos(a),sin(a))*(4.+f*3.)+f*11.)*1.3)*west;float e=smoothstep(h,h-.004,v.y)*smoothstep(-.012,h,v.y);if(uWood>.5)c=mix(c,mix(ihills,ihill,f*.5)*mix(1.,.45,uNight),step(.5,e));else c=mix(c,mix(mix(cQ,cV,.35)*.75,cZ,.55-.16*f),e*(.45+.14*f));}

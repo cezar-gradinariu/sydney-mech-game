@@ -8728,6 +8728,366 @@ const woodblock = async () => {
   );
 };
 
+// no house or tower stands on a road, in water, or in another
+const lots = async () => {
+  const bad = [];
+  for (const place of [
+    'sydney',
+    'forest',
+    'outback',
+    'mountains',
+    'front',
+    'reef',
+    'yards',
+    'plain',
+    'pit',
+    'opal',
+    'jungle',
+  ]) {
+    const { page, errors } = await open({ url: `${url}#${place}` });
+    const r = await page.evaluate(place => {
+      const g = __g,
+        wide = g.U.uRoadG.value.w,
+        out = { road: 0, wet: 0, into: 0 },
+        all = [...g.houses, ...g.towers],
+        // the walls, at every few metres
+        rim = ([x, , z, w, , d, a]) => {
+          const l = [];
+          for (let i = 0; i <= 6; i++)
+            for (let j = 0; j <= 6; j++) {
+              const p = (i / 6 - 0.5) * w,
+                q = (j / 6 - 0.5) * d;
+              l.push([x + p * Math.cos(a) + q * Math.sin(a), z - p * Math.sin(a) + q * Math.cos(a)]);
+            }
+          return l;
+        };
+      for (const e of all) {
+        const l = rim(e);
+        if (l.some(p => g.toRoad(...p) < wide - 0.5)) out.road++;
+        if (l.some(p => g.sd(...p) < 1 || g.terrain(...p) < 0.3)) out.wet++;
+        for (const q of all) {
+          if (q === e || Math.hypot(q[0] - e[0], q[2] - e[2]) > 60) continue;
+          const [x, , z, w, , d, a] = q;
+          if (
+            l.some(([px, pz]) => {
+              const dx = px - x,
+                dz = pz - z;
+              return (
+                Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < w / 2 &&
+                Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < d / 2
+              );
+            })
+          )
+            out.into++;
+        }
+      }
+      // from above, over the houses
+      if (place === 'sydney') {
+        document.getElementById('start').hidden = true;
+        g.cam.position.set(-640, 260, 330);
+        g.cam.lookAt(-620, 0, 200);
+        g.cam.updateMatrixWorld();
+        g.draw();
+      }
+      return { ...out, n: all.length };
+    }, place);
+    if (place === 'sydney') {
+      await page.screenshot({ path: new URL('streets.png', shots).pathname });
+      if (r.n < 4000) bad.push(`only ${r.n} buildings`);
+    }
+    if (r.road || r.wet || r.into || !r.n || errors.length)
+      bad.push(`${place} ${errors[0] || JSON.stringify(r)}`);
+    await page.close();
+  }
+  check('no house stands on a road, in water or in another', !bad.length, bad.join(', '));
+};
+
+// the sun throws shadows by day, and their edges stay put while you walk
+const shadows = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      R = g.R,
+      gl = R.getContext(),
+      out = { k: {} };
+    g.WANT.time = 'day';
+    g.WANT.weather = 'clear';
+    g.turn(true);
+    g.settle();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    const m = g.send('goanna', g.me.p.x - 40, g.me.p.z - 10);
+    m.still = true;
+    g.S.cock = false;
+    for (let i = 0; i < 20; i++) g.step(1 / 30);
+    g.draw();
+    g.step(1 / 60);
+    // how strong they are while the field is drawn, seen from the last thing drawn before it is over
+    const see = () => {
+      let k = 0;
+      const was = R.render;
+      R.render = function (...a) {
+        k = Math.max(k, g.U.uShade.value);
+        return was.apply(this, a);
+      };
+      g.draw();
+      R.render = was;
+      return k;
+    };
+    const sum = () => {
+      const w = gl.drawingBufferWidth,
+        h = gl.drawingBufferHeight,
+        px = new Uint8Array(w * h * 4);
+      g.draw();
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    };
+    out.k.day = see();
+    out.after = g.U.uShade.value;
+    out.disc = m.disc.visible;
+    const lit = sum();
+    g.shadows.off = true;
+    out.k.off = see();
+    const bare = sum();
+    let darker = 0,
+      lighter = 0;
+    for (let i = 0; i < lit.length; i += 4) {
+      const d = lit[i] + lit[i + 1] + lit[i + 2] - bare[i] - bare[i + 1] - bare[i + 2];
+      if (d < -40) darker++;
+      if (d > 40) lighter++;
+    }
+    out.darker = darker / (lit.length / 4);
+    out.lighter = lighter / (lit.length / 4);
+    g.step(1 / 60);
+    out.discOff = m.disc.visible;
+    g.shadows.off = false;
+    // a spot on the ground keeps its place between the dots of the map, however you move
+    const V = g.me.p.constructor,
+      at = [];
+    for (let i = 0; i < 12; i++) {
+      g.me.p.x += 0.37;
+      g.aim.y += 0.05;
+      g.step(1 / 60);
+      g.draw();
+      const dots = 1 / g.U.uShR.value.z,
+        q = new V(g.me.p.x * 0 + 200, 12, 180).applyMatrix4(g.U.uShM.value[0]).multiplyScalar(dots);
+      at.push([q.x, q.y]);
+    }
+    out.crawl = Math.max(
+      ...at.flatMap(p => [0, 1].map(j => p[j] - at[0][j])).map(d => Math.abs(d - Math.round(d))),
+    );
+    out.moved = Math.hypot(at[11][0] - at[0][0], at[11][1] - at[0][1]);
+    for (const [name, time, weather] of [
+      ['moon', 'night', 'clear'],
+      ['dark', 'dark', 'clear'],
+      ['rain', 'day', 'rain'],
+      ['fog', 'day', 'fog'],
+    ]) {
+      g.WANT.time = time;
+      g.WANT.weather = weather;
+      g.turn(true);
+      g.settle();
+      g.step(1 / 60);
+      out.k[name] = see();
+    }
+    g.WANT.time = 'day';
+    g.WANT.weather = 'clear';
+    g.turn(true);
+    g.settle();
+    g.step(1 / 60);
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('shadows.png', shots).pathname });
+  const cave = await open({ url: `${url}#opal` }),
+    under = await cave.page.evaluate(() => {
+      let k = 0;
+      const { R, U } = __g,
+        was = R.render;
+      R.render = function (...a) {
+        k = Math.max(k, U.uShade.value);
+        return was.apply(this, a);
+      };
+      __g.step(1 / 60);
+      __g.draw();
+      return k;
+    });
+  check(
+    'the sun throws shadows, the moon fainter ones, and nothing does on a dark night, in rain, fog or a cave',
+    r.k.day === 1 &&
+      !r.k.off &&
+      r.k.moon > 0.4 &&
+      r.k.moon < 1 &&
+      !r.k.dark &&
+      !r.k.rain &&
+      !r.k.fog &&
+      !under &&
+      r.after === 0 &&
+      r.darker > 0.01 &&
+      r.lighter < 0.004 &&
+      !r.disc &&
+      r.discOff &&
+      !errors.length &&
+      !cave.errors.length,
+    errors[0] || cave.errors[0] || JSON.stringify(r),
+  );
+  check(
+    'edges of shadows don’t crawl as you walk',
+    r.crawl < 0.02 && r.moved > 5,
+    JSON.stringify([r.crawl, r.moved]),
+  );
+};
+
+// clouds, the rainbow, what is left of a house, and the cockpit
+const skies = async () => {
+  const { page, errors } = await open({ url: `${url}#reef` }),
+    refused = [];
+  page.on('console', m => /GL_INVALID/.test(m.text()) && refused.push(m.text()));
+  // a game with no shadows from the first picture, as one from the campaign can be
+  await page.evaluate(() =>
+    localStorage.setItem('sumi-mech-brief', JSON.stringify({ time: 'dark', weather: 'clear' })),
+  );
+  await page.reload();
+  await page.waitForFunction('window.__ready');
+  // graphics cards refuse to draw with a shadow map that isn't there yet. The one used for tests may put up with it
+  const ready = await page.evaluate(() => {
+    const had = !!__g.R.properties.get(__g.U.uShMap.value).__webglTexture;
+    document.getElementById('go').click();
+    __g.S.next = 1e9;
+    __g.S.cock = false;
+    for (let i = 0; i < 5; i++) __g.step(1 / 30);
+    __g.draw();
+    return had;
+  });
+  await page.evaluate(() => {
+    __g.WANT.time = 'night';
+    __g.turn(true);
+    __g.settle();
+    __g.step(1 / 30);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('moonlight.png', shots).pathname });
+  check('a game that starts on a dark night draws its ground', ready && !refused.length, refused[0]);
+  const r = await page.evaluate(() => {
+    const g = __g,
+      W = g.WANT,
+      sky = g.weather,
+      out = {},
+      set = (time, weather) => {
+        W.time = time;
+        W.weather = weather;
+        g.turn();
+      },
+      run = s => {
+        for (let i = 0; i < s * 10; i++) g.step(0.1);
+      };
+    out.looks = new Set(
+      Array.from({ length: 30 }, () => {
+        g.turn(true);
+        return `${sky.look} ${g.U.uDrift.value}`;
+      }),
+    ).size;
+    // rain, then sun. And the same again after dark
+    set('day', 'rain');
+    g.settle();
+    run(2);
+    out.wet = sky.bow;
+    set('day', 'clear');
+    run(20);
+    out.bow = sky.bow;
+    run(80);
+    out.gone = sky.bow;
+    set('dark', 'rain');
+    run(30);
+    set('dark', 'clear');
+    let most = 0;
+    for (let i = 0; i < 30; i++) {
+      run(1);
+      most = Math.max(most, sky.bow);
+    }
+    out.night = most;
+    set('day', 'clear');
+    g.settle();
+    // a camera backed into every hill
+    out.under = 0;
+    for (let i = 0; i < 150; i++) {
+      const a = i * 2.4,
+        q = Math.sqrt(i / 150) * 900,
+        x = -50 + Math.cos(a) * q,
+        z = 100 + Math.sin(a) * q;
+      g.me.p.set(x, g.terrain(x, z), z);
+      g.aim.y = g.me.yaw = i;
+      g.step(1 / 30);
+      const c = g.cam.position;
+      if (c.y < g.terrain(c.x, c.z) + 0.4) out.under++;
+    }
+    return out;
+  });
+  check('no two clear skies are alike', r.looks > 25, r.looks);
+  check(
+    'a rainbow follows rain by day, for a while, and never at night',
+    !r.wet && r.bow === 1 && !r.gone && !r.night,
+    JSON.stringify(r),
+  );
+  check('the view from outside stays above the ground', !r.under, r.under);
+  const h = await page.evaluate(() => {
+    const g = __g,
+      s = g.solids.find(q => q.kind === 'h'),
+      at = [s.x + 26, s.z + 26];
+    g.me.p.set(at[0], g.terrain(...at), at[1]);
+    g.aim.y = g.me.yaw = Math.PI / 4;
+    g.aim.p = -0.1;
+    g.kill(s, g.me.p);
+    for (let i = 0; i < 60; i++) g.step(1 / 30);
+    const y = g.HS.instanceMatrix.array[s.ref * 16 + 13],
+      n = g.ruins.map(I => I.count);
+    g.draw();
+    return { y, n, s: s.ref };
+  });
+  await page.screenshot({ path: new URL('ruin.png', shots).pathname });
+  await page.evaluate(() => {
+    __g.reset();
+    __g.S.next = 1e9;
+  });
+  const back = await page.evaluate(
+    i => [__g.HS.instanceMatrix.array[i * 16 + 13], ...__g.ruins.map(I => I.count)],
+    h.s,
+  );
+  check(
+    'a house that comes down leaves a ruin, and stands again in the next game',
+    h.y < -200 && h.n[0] + h.n[1] === 1 && back[0] > -20 && !back[1] && !back[2],
+    JSON.stringify([h, back]),
+  );
+  const c = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    g.S.cock = true;
+    g.send('goanna', g.me.p.x + 60, g.me.p.z - 90).still = true;
+    for (let i = 0; i < 60; i++) g.step(1 / 30);
+    const { hands, lamps, cracks, blips } = g.dash;
+    out.cool = hands[0][1].rotation.z;
+    out.whole = cracks.filter(o => o.visible).length;
+    out.blips = blips[0].count;
+    g.draw();
+    g.me.heat = 90;
+    g.me.hp.CT = g.me.max.CT * 0.1;
+    for (let i = 0; i < 20; i++) {
+      g.me.heat = 90;
+      g.step(1 / 30);
+    }
+    out.hot = hands[0][1].rotation.z;
+    out.lamp = lamps[0][0].material.uniforms.uCol.value.r > 0.5;
+    out.cracked = cracks.filter(o => o.visible).length;
+    return out;
+  });
+  await page.screenshot({ path: new URL('cockpit.png', shots).pathname });
+  check(
+    'dials, lamps, scope and glass in the cockpit show how you are doing',
+    c.hot < c.cool - 1 && c.lamp && !c.whole && c.cracked === 3 && c.blips === 1 && !errors.length,
+    errors[0] || JSON.stringify(c),
+  );
+};
+
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
@@ -8778,6 +9138,9 @@ const parts = {
   objectives,
   newYear,
   woodblock,
+  shadows,
+  skies,
+  lots,
   compared,
   ewar,
   frogmouth,

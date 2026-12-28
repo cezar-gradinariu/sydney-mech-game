@@ -303,7 +303,7 @@ const toHangar = () => {
   game.noteTime = 0;
   $('note').style.opacity = $('place').style.opacity = 0;
   $('hud').hidden = $('end').hidden = true;
-  $('start').hidden = $('kana').hidden = $('cred').hidden = false;
+  $('start').hidden = $('cred').hidden = false;
   showKeys(false);
   S.keep = 0;
   $('go').textContent = 'Power up';

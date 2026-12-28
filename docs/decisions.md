@@ -299,3 +299,23 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: on the map, colour means danger, and an outline means out of sight.** An enemy out of sight used to be a paler pink. Now pale pink is a weak enemy, so a lost one is hollow instead. False echoes in the Opal caves are still paler than any enemy.
 
 **2026-12-28: danger is measured against your mech as it is now, not by the enemy's weight.** A heavy mech with one arm left is less dangerous than a fresh light one, and everything is more dangerous once your own guns are gone. A giant is always Deadly while it stands.
+
+**2026-12-28: shadows fall as if the sun stood at 27 degrees.** The red sun is drawn at 12, where a print wants it, but then shadows would be five times as long as things are high and cover most of the ground.
+
+**2026-12-28: shadows come from two maps.** A sharp one covers the 140 metres around you. A coarse one covers 840 metres and is redrawn every third picture, because what is far off moves little on the screen. Both move a whole dot at a time, or every edge would crawl as you walk.
+
+**2026-12-28: a struggling device loses its shadows once the picture is coarser than the screen.** They add about half again to the drawing time, so leaving them out helps more than making the picture blurrier still.
+
+**2026-12-28: pink hardly darkens in the shade.** It says who the enemy is, and most enemies have the sun behind them.
+
+**2026-12-28: Sydney's streets come first and the buildings fit in between.** Roads used to be drawn wherever the houses happened to leave room, over the faint lines of a street grid that the houses ignored. Now each building moves to the nearest free lot in a block, and is left out if there is none, which costs about 30 of 4,750.
+
+**2026-12-28: the shadow map is made before the first picture, even if nothing will use it.** Graphics cards refuse to draw anything that looks shadows up in a map that doesn't exist yet. A game that started at night, in rain or in fog then had no ground, trees or mechs, and looked as if you had fallen through the world. Games that start by day never showed it.
+
+**2026-12-28: moon shadows are as sharp as the sun's, only fainter.** Sun and moon look equally big in the sky, so their shadows have equally sharp edges. What changes is how dark they are, which follows the phase of the moon and the weather.
+
+**2026-12-28: the shadows of clouds are not those of the clouds you see.** The clouds are painted on the sky and have no place above the land. The patches on the ground are a pattern of their own that drifts with the wind, and covers more of the land the cloudier the sky is.
+
+**2026-12-28: the rainbow is about three times as wide as a real one.** Six flat inks in two degrees of sky would be too thin to print. It has a dull red on the outside instead of anything near pink.
+
+**2026-12-28: the dashboard sits between the panels of the page, not behind them.** Its dials repeat what the page already says, so nothing is lost where there is no room for it: a phone held upright has only the canopy.

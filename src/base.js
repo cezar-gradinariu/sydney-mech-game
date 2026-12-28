@@ -1447,7 +1447,7 @@ const openBase = () => {
   enter();
   stand();
   $('base').hidden = false;
-  for (const i of ['start', 'squad', 'end', 'hud', 'kana', 'cred']) $(i).hidden = true;
+  for (const i of ['start', 'squad', 'end', 'hud', 'cred']) $(i).hidden = true;
   // the fight's last words would still be fading
   $('place').style.opacity = $('note').style.opacity = 0;
   showKeys(false);

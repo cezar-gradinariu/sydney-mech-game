@@ -23,6 +23,8 @@ export const game = {
   zoom: 1,
   // false while frames are coming slowly
   smooth: true,
+  // whether the sun throws shadows just now: see shadows.js
+  shaded: false,
   // in a campaign: what this fight is, and who drops with you. See company.js
   plan: null,
   team: null,

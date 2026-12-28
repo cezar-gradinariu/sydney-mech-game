@@ -1,10 +1,11 @@
 // Sydney's land, towers and houses, and the few huts elsewhere.
 import * as T from 'three';
 import { V, rnd, sm } from './core.js';
-import { MAP } from './maps.js';
+import { MAP, onTrack } from './maps.js';
+import { ROAD } from './balance.js';
 import { BA, BB, G, H, LANDS, hill, ll, park, sd, segD } from './geography.js';
 import { C, GRN, PINK, TINT, ink } from './ink.js';
-import { boxG, inst, mesh, paint, solid, solids, surf } from './geometry.js';
+import { weld, boxG, inst, mesh, paint, solid, solids, surf } from './geometry.js';
 
 /* ---------- land ---------- */
 if (MAP.city) {
@@ -36,8 +37,52 @@ const towers = [],
   footings = [];
 const fits = (x, z, r) =>
   !(Math.abs(x) < 105 && z > -140 && z < 150) && sd(x, z) > r && park(x, z) < 0.05 && nearB(x, z) > r + 30;
+// what stands in Sydney already: x, z, half its width and depth, and which way it faces
+const TAKEN = MAP.city
+  ? [
+      [...ll(-33.8704, 151.2088), 16, 16, 0],
+      [...ll(-33.8615, 151.2022), 25, 25, 0],
+      // the ferry terminal, the wharf beside it, and a pylon of the bridge
+      [-480, 205, 17, 97, 0],
+      [-428, 190, 17, 120, 0],
+      [-425, -987, 6, 6, 0],
+    ]
+  : [];
+// every building stands square to the streets, so in their own directions they are plain boxes: u, v, half sizes
+const lots = new Map(),
+  cs = Math.cos(ROAD.askew),
+  sn = Math.sin(ROAD.askew);
+// the nearest place to x, z that is off the streets, dry, and clear of whatever stands there, or null
+const lot = (x, z, w, d) => {
+  const half = [w / 2, d / 2],
+    from = [x * cs + z * sn, z * cs - x * sn];
+  for (let k = 0; k < 24; k++) {
+    const p = from.map((q, i) => {
+      const a = q + (k ? (i ? Math.sin(k * 2.4) : Math.cos(k * 2.4)) * Math.sqrt(k) * 5 : 0),
+        g = ROAD.grid[i],
+        street = Math.round(a / g) * g,
+        need = half[i] + ROAD.wide.sydney + 2;
+      return Math.abs(a - street) < need ? street + (a < street ? -need : need) : a;
+    });
+    const X = p[0] * cs - p[1] * sn,
+      Z = p[0] * sn + p[1] * cs,
+      reach = Math.hypot(...half);
+    if (!fits(X, Z, reach + 3)) continue;
+    if (TAKEN.some(([a, b, i, j]) => Math.abs(X - a) < i + reach && Math.abs(Z - b) < j + reach)) continue;
+    const cell = p.map(a => Math.floor(a / 60)),
+      near = [];
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) near.push(...(lots.get(`${cell[0] + i},${cell[1] + j}`) ?? []));
+    if (near.some(q => [0, 1].every(i => Math.abs(q[i] - p[i]) < q[i + 2] + half[i] + 2))) continue;
+    const key = cell.join();
+    lots.has(key) || lots.set(key, []);
+    lots.get(key).push([...p, ...half]);
+    return [X, Z];
+  }
+  return null;
+};
 if (MAP.city) {
-  const A = 0.2;
+  const A = ROAD.askew;
   for (let i = -40; i < 40; i++)
     for (let j = -30; j < 45; j++) {
       const u = i * 72 + rnd() * 10,
@@ -51,13 +96,16 @@ if (MAP.city) {
           d = 26 + rnd() * 18,
           k = cbd ? sm(520, 900, z) * 0.7 + 0.3 : 0.55,
           h = (34 + Math.pow(rnd(), 1.4) * 205) * k,
-          y = H(x, z);
-        towers.push([x, y + h / 2 - 3, z, w, h + 6, d, -A]);
-        solid(x, z, w, d, -A, 0, y + h);
+          crown = h > 90 && rnd() > 0.35 && 12 + rnd() * 10,
+          at = lot(x, z, w, d);
+        if (!at) continue;
+        const y = H(...at);
+        towers.push([at[0], y + h / 2 - 3, at[1], w, h + 6, d, -A]);
+        solid(...at, w, d, -A, 0, y + h);
         const so = solids.at(-1);
         Object.assign(so, { ref: towers.length - 1, h, kind: 't' });
-        if (h > 90 && rnd() > 0.35) {
-          crowns.push([x, y + h + 5, z, w * 0.62, 12 + rnd() * 10, d * 0.62, -A]);
+        if (crown) {
+          crowns.push([at[0], y + h + 5, at[1], w * 0.62, crown, d * 0.62, -A]);
           so.cr = crowns.length - 1;
         }
       }
@@ -76,18 +124,28 @@ if (MAP.city) {
         (Math.abs(x + 330) < 190 && Math.abs(z - 530) < 50)
       )
         continue;
-      const y = H(x, z),
-        t = rnd() < 0.045,
-        a = rnd() * 0.5 - 0.25;
+      const t = rnd() < 0.045,
+        // square to the street, or very nearly
+        a = (rnd() - 0.5) * 0.1 - A;
       if (t) {
-        const h = 28 + rnd() * 34;
-        towers.push([x, y + h / 2 - 3, z, 17, h + 6, 17, a]);
-        solid(x, z, 17, 17, a, 0, y + h);
+        const h = 28 + rnd() * 34,
+          at = lot(x, z, 18, 18);
+        if (!at) continue;
+        const y = H(...at);
+        towers.push([at[0], y + h / 2 - 3, at[1], 17, h + 6, 17, a]);
+        solid(...at, 17, 17, a, 0, y + h);
         Object.assign(solids.at(-1), { ref: towers.length - 1, h, kind: 't' });
       } else if (hc++ < 4200) {
-        const h = 7 + rnd() * 8;
-        houses.push([x, y - 1, z, 13 + rnd() * 9, h, 12 + rnd() * 8, a + (rnd() < 0.5 ? 1.57 : 0)]);
-        solid(x, z, 17, 16, a, 0, y + h * 1.4);
+        const h = 7 + rnd() * 8,
+          w = 13 + rnd() * 9,
+          d = 12 + rnd() * 8,
+          turned = rnd() < 0.5,
+          // the eaves reach further than the walls
+          at = turned ? lot(x, z, d + 1, w * 1.25 + 1) : lot(x, z, w * 1.25 + 1, d + 1);
+        if (!at) continue;
+        const y = H(...at);
+        houses.push([at[0], y - 1, at[1], w, h, d, a + (turned ? 1.57 : 0)]);
+        solid(...at, 17, 16, a, 0, y + h * 1.4);
         Object.assign(solids.at(-1), { ref: houses.length - 1, h, kind: 'h' });
       }
     }
@@ -115,6 +173,7 @@ if (MAP.city) {
       const x = x0 + Math.cos(k * 2.4) * Math.sqrt(k) * 5,
         z = z0 + Math.sin(k * 2.4) * Math.sqrt(k) * 5;
       if (k && (sd(x, z) < 20 || Math.hypot(x - cx, z - cz) < 22)) continue;
+      if (onTrack(x, z, reach + ROAD.wide.plain + 4)) continue;
       const [lo, hi] = around(x, z, reach),
         // sooner a gentle slope here than level ground a long way off
         // and never on top of a neighbour
@@ -122,6 +181,7 @@ if (MAP.city) {
         bad = Math.max(0, hi - lo - 1) + Math.sqrt(k) * 0.12 + (28 - next);
       if (!best || bad < best.bad) best = { x, z, lo, hi, bad };
     }
+    if (!best) continue;
     // the floor is level with the highest ground it touches, and stone fills the gap on the low side
     const { x, z, lo, hi } = best;
     houses.push([x, hi - 0.4, z, w, h, d, ry]);
@@ -175,6 +235,87 @@ const HS = inst(
   houses,
   houses.map(() => WALL[(rnd() * WALL.length) | 0]),
 );
+// what is left of a house: walls broken off at all heights, the roof in pieces on top of what was inside. Two of them,
+// in the measure of a house that is 1 wide, high and deep
+const RUIN = {
+    floor: C('#54463a'),
+    beam: C('#4d3626'),
+    dark: C('#6d6257'),
+  },
+  ruinG = seed => {
+    const r = i => {
+        const x = Math.sin(seed * 91.7 + i * 47.3) * 9173.1;
+        return x - Math.floor(x);
+      },
+      parts = [[boxG, RUIN.floor, [0, 0.02, 0], [0, 0, 0], [1.04, 0.05, 1.04]]];
+    // each wall in a few stretches, tall at the corners. Some of it is gone altogether
+    for (let w = 0; w < 4; w++) {
+      const a = (w * Math.PI) / 2,
+        n = 5;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n - 0.5,
+          k = r(w * 9 + i),
+          h = i === 0 || i === n - 1 ? 0.45 + k * 0.4 : k < 0.3 ? 0 : 0.12 + k * 0.38;
+        if (!h) continue;
+        const s = new T.Shape(
+          [
+            [-0.5 / n, 0],
+            [0.5 / n, 0],
+            [0.5 / n, h * (0.7 + 0.3 * r(w * 9 + i + 50))],
+            [0.1 / n, h],
+            [-0.5 / n, h * (0.6 + 0.4 * r(w * 9 + i + 70))],
+          ].map(p => new T.Vector2(...p)),
+        );
+        parts.push([
+          new T.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }),
+          PLAIN,
+          [Math.cos(a) * u + Math.sin(a) * 0.45, 0, -Math.sin(a) * u + Math.cos(a) * 0.45],
+          [0, a, 0],
+        ]);
+      }
+    }
+    // slabs of roof, leaning where they fell
+    for (let i = 0; i < 4; i++)
+      parts.push([
+        boxG,
+        ROOF,
+        [(r(i + 100) - 0.5) * 0.7, 0.13 + r(i + 110) * 0.16, (r(i + 120) - 0.5) * 0.7],
+        [(r(i + 130) - 0.5) * 0.9, r(i + 140) * 3, (r(i + 150) - 0.5) * 1.1],
+        [0.32 + r(i + 160) * 0.22, 0.05, 0.3 + r(i + 170) * 0.2],
+      ]);
+    for (let i = 0; i < 5; i++)
+      parts.push([
+        boxG,
+        RUIN.beam,
+        [(r(i + 200) - 0.5) * 0.6, 0.22 + r(i + 210) * 0.12, (r(i + 220) - 0.5) * 0.6],
+        [(r(i + 230) - 0.5) * 1.3, r(i + 240) * 3, 0],
+        [0.035, 0.045, 0.6 + r(i + 250) * 0.4],
+      ]);
+    // rubble, inside and spilled round it
+    for (let i = 0; i < 16; i++) {
+      const a = r(i + 300) * 6.283,
+        q = i < 8 ? r(i + 310) * 0.42 : 0.5 + r(i + 310) * 0.22,
+        s = 0.05 + r(i + 320) * 0.09;
+      parts.push([
+        new T.IcosahedronGeometry(1, 0),
+        i % 3 ? RUIN.dark : i % 2 ? ROOF : PLAIN,
+        [Math.cos(a) * q, i < 8 ? 0.08 : 0.0, Math.sin(a) * q],
+        [r(i + 330) * 3, r(i + 340) * 3, 0],
+        [s, s * 0.8, s],
+      ]);
+    }
+    return weld(parts);
+  },
+  // nothing is drawn until a house comes down
+  ruins = [1, 2].map(k => {
+    const I = inst(
+      ruinG(k),
+      ink({ c: C('#ffffff'), vc: 1, id: 0.6, lo: 0.4, hi: 0.85, ink: 0.3, two: 1 }),
+      houses,
+    );
+    I.count = 0;
+    return I;
+  });
 const mStone = ink({ c: C('#7a7a7a'), id: 0.8, lo: 0.18, hi: 0.6, ink: 0.25 }),
   mSand = ink({ c: C('#c79a5c'), id: 0.8, lo: 0.2, hi: 0.66, ink: 0.25 }),
   mInk = ink({ c: C('#262626'), id: 0.95, lo: 0.62, hi: 0.95, ink: 0.4 }),
@@ -213,6 +354,7 @@ if (MAP.city) {
 export {
   CR,
   HS,
+  ruins,
   ROOF,
   TOWER,
   WALL,

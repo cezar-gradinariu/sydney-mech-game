@@ -65,7 +65,7 @@ const callEvac = () => {
   scene.add(mark);
   E = { at, mark, hold: hoist()[0] };
   fetch(at);
-  title('<span lang="ja">離脱</span>', 'Get to the green flag');
+  title('Get out', 'Get to the green flag');
   snd.horn();
   // nobody is left holding a hill
   if (mates.length) give('with');

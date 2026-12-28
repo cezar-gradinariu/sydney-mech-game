@@ -2,7 +2,7 @@
 import { lastAims } from './aims.js';
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note, ours } from './state.js';
-import { WRECK, AIM, AMBIENCE, LOCK, SHELL, USUAL, WP } from './balance.js';
+import { WRECK, AIM, AMBIENCE, CAMERA, LOCK, SHELL, USUAL, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { showStep } from './fireworks.js';
@@ -37,7 +37,7 @@ import { struck } from './damage.js';
 import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
 import { leafy, lockTime, stray } from './kit.js';
-import { cock } from './cockpit.js';
+import { cock, cockStep } from './cockpit.js';
 import { cur, drop, letGo, maxZoom } from './controls.js';
 import { bayStep } from './bay.js';
 import { think } from './enemies.js';
@@ -193,6 +193,8 @@ function step(dt) {
       const h = cast(o, dir, l + 2);
       if (h.hit) tmp.copy(o).addScaledVector(dir, Math.max(4, h.t - 2));
       camP.lerp(tmp, game.cameraReady ? 1 - Math.exp(-dt * 14) : 1);
+      // never inside a hillside behind you
+      camP.y = Math.max(camP.y, terrain(camP.x, camP.z) + CAMERA.over);
       game.cameraReady = true;
     }
     cam.position.copy(camP);
@@ -230,12 +232,7 @@ function step(dt) {
     if (o !== game.me.torso) o.visible = !inC;
   });
   game.me.disc.visible = game.me.disc.visible && !inC;
-  if (inC) {
-    cock.position.copy(cam.position);
-    cock.quaternion.copy(cam.quaternion);
-    cock.scale.set((cam.aspect / 1.75) * (cam.aspect < 1 ? 1.25 : 1), 1, 1);
-    cock.translateY(Math.sin(game.me.ph * 2) * 0.012 * clamp(Math.abs(game.me.v) / 8, 0, 1));
-  }
+  if (inC) cockStep(dt);
   if (playing && !S.dead) {
     ewarStep(dt);
     contactStep(dt);

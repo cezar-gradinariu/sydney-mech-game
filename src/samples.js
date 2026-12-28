@@ -35,7 +35,7 @@ const begin = () => {
       [e.ai.kx, e.ai.kz] = e.ai.home = [e.p.x, e.p.z];
     });
   });
-  title('<span lang="ja">最後の一人</span>', 'Collect her samples, then fetch her');
+  title('The last one out', 'Collect her samples, then fetch her');
   snd.horn();
   say(
     'ctl',
@@ -82,7 +82,7 @@ const samplesStep = dt => {
     Q.out = openGround(WET.lab[0] + Math.sin(a) * SAMPLES.out, WET.lab[1] + Math.cos(a) * SAMPLES.out);
     Q.flag = raise(Q.out, SAMPLES.reach);
     Q.left = SAMPLES.ramp;
-    title('<span lang="ja">離脱</span>', 'Get her to the green flag');
+    title('Get out', 'Get her to the green flag');
     say(
       'ctl',
       'Got her. Now, those tanks: break them on the way out, or leave them for somebody with money. Yer choice, lad.',

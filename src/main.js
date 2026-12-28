@@ -26,7 +26,7 @@ import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
 import { R, U, cam, scene } from './ink.js';
 import { solids } from './geometry.js';
-import { houses, towers } from './city.js';
+import { HS, houses, ruins, towers } from './city.js';
 import './wild.js';
 import { roads, toRoad, waysIn } from './roads.js';
 import { birds, cars, flocks, lifeStep, noise, walkers } from './life.js';
@@ -63,7 +63,7 @@ import { hurt, waterBlast } from './damage.js';
 import { fireW, msl, shotStep, shots } from './weapons.js';
 import './movement.js';
 import { place, reset, send, startWave } from './waves.js';
-import './cockpit.js';
+import { dash } from './cockpit.js';
 import { setMute, setView, setZoom } from './controls.js';
 import { counterStep, dropFlares, flares } from './counter.js';
 import {
@@ -109,6 +109,7 @@ import { picture } from './pictures.js';
 import * as deals from './deals.js';
 import { step } from './loop.js';
 import { draw, loop } from './render.js';
+import { SH } from './shadows.js';
 import './physics.js';
 
 const hot = window.claude?.hot;
@@ -129,6 +130,9 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  HS,
+  ruins,
+  dash,
   BOSS,
   CUTS,
   PARTS,
@@ -142,6 +146,7 @@ window.__g = {
   jungle: { clouds, crocs, rain, roosts, vats },
   WET,
   samplesGoal,
+  shadows: SH,
   opal: { bounce, columns, echoes, roof },
   ATLAS,
   advice,

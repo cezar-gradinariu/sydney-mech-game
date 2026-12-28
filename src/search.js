@@ -51,7 +51,7 @@ const begin = () => {
   Q.flag.add(flagOn(mHome, 26), (Q.ring = new T.Mesh(ringG(), mRing)));
   scene.add(Q.flag);
   mark();
-  title('<span lang="ja">捜索</span>', 'Look where they were last seen');
+  title('Search', 'Look where they were last seen');
   snd.horn();
   say('ctl', 'Follow yer compass, lad. Three places tae look.', 2, 'search', 1, 12);
 };

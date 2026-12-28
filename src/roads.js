@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { V, clamp } from './core.js';
 import { OPAL, PLAIN, ROAD } from './balance.js';
-import { MAP, fb, haul } from './maps.js';
+import { MAP, fb, haul, tracks } from './maps.js';
 import { park, sd, terrain, walled } from './geography.js';
 import { roadT } from './ink.js';
 import { solids } from './geometry.js';
@@ -139,6 +139,19 @@ const open = (x, z, r) =>
   ![-1, 1].some(s => walled(x + s * r, z) || walled(x, z + s * r)) &&
   !block.get(sq(x) * 4096 + sq(z))?.some(s => Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + r);
 if (MAP.city) {
+  // houses keep off the streets, so all that matters is how near the wall of anything comes
+  const free = (x, z, r) =>
+    sd(x, z) > 8 &&
+    !block.get(sq(x) * 4096 + sq(z))?.some(s => {
+      const dx = x - s.x,
+        dz = z - s.z;
+      return (
+        Math.hypot(
+          Math.max(0, Math.abs(dx * s.c - dz * s.s) - s.w),
+          Math.max(0, Math.abs(dx * s.s + dz * s.c) - s.d),
+        ) < r
+      );
+    });
   // clear stretches along a street. `f` gives x and z at a distance along it
   const survey = (f, from, to) => {
     let run = [];
@@ -148,22 +161,22 @@ if (MAP.city) {
     };
     for (let a = from; a <= to; a += ROAD.step) {
       const p = f(a);
-      open(...p, 4) && park(...p) < 0.3 ? run.push(p) : end();
+      free(...p, ROAD.wide.sydney + 1) && park(...p) < 0.3 ? run.push(p) : end();
     }
     end();
   };
   for (let k = -14; k <= 14; k++) {
     // the same lines as the streets drawn on the ground
-    survey(a => [0.98 * 76 * k - 0.2 * a, 0.2 * 76 * k + 0.98 * a], -1300, 1600);
-    survey(a => [0.98 * a - 0.2 * 92 * k, 0.2 * a + 0.98 * 92 * k], -1500, 1500);
+    survey(a => [0.98 * ROAD.grid[0] * k - 0.2 * a, 0.2 * ROAD.grid[0] * k + 0.98 * a], -1300, 1600);
+    survey(a => [0.98 * a - 0.2 * ROAD.grid[1] * k, 0.2 * a + 0.98 * ROAD.grid[1] * k], -1500, 1500);
   }
 } else if (MAP.id === 'plain') {
   // one, without a bend in it, a track to the lookout and one over the railway
   const line = (n, f) => roads.push(Array.from({ length: n + 1 }, (_, i) => f(i * ROAD.step))),
     from = -50 - MAP.edge * 1.08;
   line(Math.round((MAP.edge * 2.16) / ROAD.step), a => [from + a, PLAIN.road]);
-  line(30, a => [-300 + Math.sin(a * 0.012) * 14, PLAIN.road + a]);
-  line(112, a => [430 - Math.sin(a * 0.004) * 30, PLAIN.road - a]);
+  line(30, a => [tracks[0](a), PLAIN.road + a]);
+  line(112, a => [tracks[1](a), PLAIN.road - a]);
 } else if (ROAD.out[MAP.id]) {
   const [hx, hz] = MAP.huts,
     n = ROAD.out[MAP.id],

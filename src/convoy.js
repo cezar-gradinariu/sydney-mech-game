@@ -118,7 +118,7 @@ const begin = () => {
   const hull = Math.round(CONVOY.hp * (1 + (strength() - 1) * CONVOY.each));
   fleet = ferries.map((f, i) => ship(f, i, hull));
   for (const m of fleet) sail(m, 0);
-  title('<span lang="ja">護衛</span>', 'Get the ferries to the heads');
+  title('Escort', 'Get the ferries to the heads');
   snd.horn();
   say('ctl', 'Four ferries, full of families. See them safe tae the heads.', 2, 'convoy', 1, 12);
 };
