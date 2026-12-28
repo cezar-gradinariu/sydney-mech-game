@@ -42,11 +42,12 @@ CAST = {
     "mai": (49, 1.05, 1.06),  # p335, New Zealand
     "sparrow": (67, 1.05, 1.04),  # p229, southern England
     "mayor": (28, 0.9, 0.95),  # p326, Sydney
-    # the pilots of the four factions
+    # the pilots of the factions
     "portAce": (11, 0.9, 0.92),  # p374, Australia
     "rustAce": (92, 1.03, 1.06),  # p295, Dublin
     "mineAce": (60, 0.92, 0.93),  # p360, New Jersey
     "raidAce": (34, 1.0, 1.03),  # p323, Pretoria
+    "rootAce": (49, 0.92, 0.86),  # p335, New Zealand. Mai too, but lower and far slower
 }
 
 record.SAY.update({

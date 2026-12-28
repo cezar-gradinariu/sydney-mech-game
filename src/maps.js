@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, OPAL, PIT, WET, PLACE, PLAIN, YARDS } from './balance.js';
+import { FRONT, GROVE, OPAL, PIT, WET, PLACE, PLAIN, YARDS } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world
 const chosen = () => {
@@ -191,7 +191,25 @@ const WETS = [
   lake(...WET.pool),
   (x, z) => z - WET.shore + Math.sin(x * 0.003) * 90 + (ns(x * 0.008, z * 0.008) - 0.5) * 110,
 ];
+// Gondwana: its river, and pools you can wade through
+const slow = river(GROVE.river.slice(1), GROVE.river[0]),
+  // metres from the biolab, and how much of a marsh it is here
+  toHall = (x, z) => Math.hypot(x - GROVE.hall[0], z - GROVE.hall[1]),
+  marsh = (x, z) => sm(0.53, 0.63, fb(x * 0.0085 + 13, z * 0.0085 + 31)) * sm(170, 235, toHall(x, z));
 const SHAPE = {
+  gondwana: {
+    water: [slow, ...GROVE.pools.map(p => lake(...p))],
+    // low ridges, with flat wet ground between them
+    high: (x, z, d) =>
+      lerp(
+        LEVEL * sm(4, 80, d),
+        lerp(4 + fb(x * 0.0045 + 2, z * 0.0045 + 5) ** 1.4 * 46, 1.2, marsh(x, z)) * sm(2, 110, d) + 1.5,
+        sm(170, 270, toHall(x, z)),
+      ),
+    bed: (x, z, d) => (slow(x, z) < 0 ? Math.max(-6.5, d * 0.4) : Math.max(-2.8, d * 0.13)),
+    green: (x, z) => clamp(0.3 + fb(x * 0.008 + 20, z * 0.008) * 1.1, 0, 1) * sm(120, 190, toHall(x, z)),
+    mud: (x, z, d) => Math.max(marsh(x, z), 0.9 * sm(34, 12, d)) * sm(150, 200, toHall(x, z)),
+  },
   jungle: {
     water: WETS,
     high: (x, z, d) => {

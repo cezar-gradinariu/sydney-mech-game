@@ -2037,6 +2037,145 @@ const JOBS = [
       ],
     },
   },
+  {
+    id: 'weeding',
+    by: 'root',
+    in: ['gondwana'],
+    n: 'Weeding',
+    pay: 225,
+    days: 2,
+    brief:
+      'Somebody keeps landing mechs in the old forest. The client calls them weeds, and would like them out by the roots before they set seed.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'goanna'],
+      ],
+      3: [
+        ['kookaburra', 'goanna', 'dingo'],
+        ['echidna', 'kookaburra'],
+      ],
+    },
+  },
+  {
+    id: 'closing',
+    by: 'root',
+    from: 1,
+    in: ['gondwana'],
+    n: 'Closing time',
+    pay: 270,
+    days: 3,
+    brief:
+      'Raiders want what is in the tanks. You will be put down inside the biolab, in the great hall, and are asked to still be there afterwards. Please don’t lean on the glass.',
+    with: {
+      1: { start: [-52, 2, 0], waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
+      2: {
+        start: [-52, 2, 0],
+        waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]],
+      },
+      3: {
+        start: [-52, 2, 0],
+        waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['cassowary', 'goanna'] }]],
+      },
+    },
+  },
+  {
+    id: 'orchids',
+    by: 'root',
+    from: 1,
+    in: ['gondwana'],
+    kind: 'search',
+    n: 'Three went to count orchids',
+    pay: 265,
+    days: 3,
+    brief:
+      'Three botanists went in to count orchids, and have stopped answering. The client says they are perfectly happy where they are. Their university says to ask them in person.',
+    with: {
+      1: { groups: [['magpie'], ['dingo', 'magpie'], ['goanna', 'dingo']] },
+      2: {
+        groups: [
+          ['dingo', 'magpie'],
+          ['goanna', 'dingo'],
+          ['kookaburra', 'goanna'],
+        ],
+      },
+      3: {
+        groups: [
+          ['goanna', 'dingo'],
+          ['kookaburra', 'goanna'],
+          ['echidna', 'goanna', 'dingo'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'cuttings',
+    by: 'root',
+    from: 2,
+    in: ['gondwana'],
+    kind: 'trucks',
+    n: 'Taking cuttings',
+    pay: 275,
+    days: 3,
+    brief:
+      'Five trucks are leaving the forest with cuttings that nobody said they could take. The cuttings have been heard to object. Stop the trucks, gently if you can.',
+    with: {
+      2: { escort: ['dingo', 'magpie'], more: ['goanna', 'dingo'] },
+      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['kookaburra', 'dingo'] },
+    },
+  },
+  {
+    id: 'corehole',
+    by: 'mine',
+    in: ['gondwana'],
+    n: 'Third time lucky',
+    pay: 230,
+    days: 2,
+    brief:
+      'Red Range has drilled a hole in the old forest. The hole has healed, twice. Stand by the crew while they drill it again, and shoot anybody who comes to watch.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'goanna'],
+      ],
+      3: [
+        ['kookaburra', 'goanna', 'dingo'],
+        ['echidna', 'kookaburra'],
+      ],
+    },
+  },
+  {
+    id: 'downstream',
+    by: 'root',
+    in: ['jungle', 'reef'],
+    n: 'Downstream',
+    pay: 220,
+    days: 2,
+    brief:
+      'Raiders are washing their mechs in the river, and the river has complained. The client didn’t say how.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'goanna'],
+      ],
+      3: [
+        ['kookaburra', 'goanna', 'dingo'],
+        ['echidna', 'kookaburra'],
+      ],
+    },
+  },
   // a way back, for a faction that will have nothing else to do with you. They pay next to nothing
   {
     id: 'sorryPort',
@@ -2110,6 +2249,27 @@ const JOBS = [
     days: 2,
     brief:
       'The Stragglers will let it go, if you do them one small favour and don’t ask what is in the shed.',
+    waves: {
+      1: [['dingo'], ['goanna', 'magpie']],
+      2: [
+        ['dingo', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      3: [
+        ['goanna', 'dingo'],
+        ['echidna', 'dingo', 'magpie'],
+      ],
+    },
+  },
+  {
+    id: 'sorryRoot',
+    by: 'root',
+    peace: 1,
+    n: 'Turning the compost',
+    pay: 40,
+    days: 2,
+    brief:
+      'The Understorey says that everything can be forgiven once it has been broken down small enough. It has some raiders for you to start on.',
     waves: {
       1: [['dingo'], ['goanna', 'magpie']],
       2: [
@@ -2435,7 +2595,7 @@ const HELPERS = {
 
 // Who hires you for odd jobs, and lets smaller people hire you through them. rival: who they can't stand. sells: what the
 // company buys from them. says: what whoever speaks for them has to say, from despised to trusted. ace: the pilot they
-// send when they despise you, with the same data as in RIVALS. These lines have no recordings
+// send when they despise you, with the same data as in RIVALS. Only the ace’s lines are recorded
 const FACTIONS = {
   port: {
     n: 'The Port Trust',
@@ -2517,7 +2677,7 @@ const FACTIONS = {
     n: 'Red Range Mining',
     s: 'Red Range',
     d: 'Iron, dams and drills, from the Red centre to the High country. Your armour plate comes from them, and so do the bills.',
-    rival: 'rust',
+    rival: 'root',
     sells: 'Steel for repairs',
     p: { n: 'Celia Thorne', job: 'Site manager', look: { hair: 'bob', glasses: 'square', collar: 'high' } },
     says: [
@@ -2586,6 +2746,44 @@ const FACTIONS = {
         jab: 'Finders keepers!',
         breaks: 'Going, going, gone.',
         down: 'Worth it!',
+      },
+    },
+  },
+  root: {
+    n: 'The Understorey',
+    s: 'Understorey',
+    d: 'The people, or whatever they are by now, from a biolab that lost control of its experiments. They stayed. They hold the far north and the old forest behind it, and what they brew there Sunny sells in a tin.',
+    rival: 'rust',
+    sells: 'Pick-me-ups under Sunny’s counter',
+    p: {
+      n: 'Dr Maud Hallam',
+      job: 'Director, once',
+      look: { hair: 'long', mark: 'moss', collar: 'coat' },
+    },
+    says: [
+      'You are a blight. We are good with blights.',
+      'The forest has stopped moving aside for you. You’ll have noticed.',
+      'Wipe your feet. Both of them, if you still have two. And don’t mind the glow.',
+      'Something has flowered where you walked. That’s rarer than you think.',
+      'We’ve grown you a room. It has a door, and it likes you.',
+    ],
+    ace: {
+      n: 'Number Eleven',
+      job: 'Understorey',
+      look: { hair: 'hood', mark: 'moss', brow: 'light' },
+      k: 'currawong',
+      armour: 0.95,
+      skill: 0.85,
+      breaks: 0.35,
+      fits: {
+        first: { n: 'thorns', RA: 'cannon', LA: 'laser', LT: 'missile', range: 150, role: 'skirmish' },
+      },
+      lines: {
+        first: 'I am Number Eleven. There were ten before me. They say hello.',
+        again: 'You came back. We kept your footprints.',
+        jab: 'Does that sting? It is meant to.',
+        breaks: 'I am needed at home. Something is about to flower.',
+        down: 'It does not hurt. It only grows.',
       },
     },
   },

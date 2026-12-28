@@ -12,6 +12,7 @@ import {
   ENGINE,
   KIND,
   OPAL,
+  GROVE,
   WET,
   PLACE,
   PLATING,
@@ -38,6 +39,7 @@ import { blast, trucks } from './pit.js';
 import { bounce, columns, echoes } from './opal.js';
 import { samplesGoal } from './samples.js';
 import { clouds, crocs, rain, roosts, tanks as vats } from './jungle.js';
+import { trunks } from './gondwana.js';
 import { roof } from './geography.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
@@ -145,8 +147,10 @@ window.__g = {
   litter: { clods, wood, dry, hulks },
   pit: { blast, trucks },
   OPAL,
+  gondwana: { trunks },
   jungle: { clouds, crocs, rain, roosts, vats },
   WET,
+  GROVE,
   samplesGoal,
   shadows: SH,
   opal: { bounce, columns, echoes, roof },

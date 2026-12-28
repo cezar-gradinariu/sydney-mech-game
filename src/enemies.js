@@ -1,4 +1,5 @@
 // How the other pilots think: the enemy's, and your squad's.
+import { byDoor } from './gondwana.js';
 import { R1, clamp, wrap, dice, ri } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
 import { CREW, EWAR, FORT, GUARD, HORNET, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
@@ -222,8 +223,9 @@ const think = (m, dt) => {
   if (!fixed) {
     dodge(m, dt);
     if (A.flee) A.back = 0;
-    let gy = Math.atan2(-(A.gx - m.p.x), -(A.gz - m.p.z)),
-      gd = Math.hypot(A.gx - m.p.x, A.gz - m.p.z);
+    const [gx, gz] = A.see || A.flee || A.path ? [A.gx, A.gz] : byDoor(m, A.gx, A.gz, A.foe?.p.y ?? 0);
+    let gy = Math.atan2(-(gx - m.p.x), -(gz - m.p.z)),
+      gd = Math.hypot(gx - m.p.x, gz - m.p.z);
     if ((A.dodge -= dt) > 0) gy = A.dy;
     // standing where it was told to, it turns to face the enemy
     else if (m.ally && gd < 14 && up) gy = Math.atan2(m.p.x - up.p.x, m.p.z - up.p.z);

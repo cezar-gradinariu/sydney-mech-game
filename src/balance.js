@@ -780,7 +780,7 @@ const RARE = {
     jam: 1.8,
     d: 'A rail cannon that is ready a second sooner, runs hotter and jams more easily.',
   },
-  // these four are sold only by a faction that trusts you
+  // these are sold only by a faction that trusts you
   pilotfish: {
     of: 'missile',
     by: 'port',
@@ -823,6 +823,17 @@ const RARE = {
     cone: 0.085,
     fa: [35, 100, 0.08],
     d: 'A flak cannon that throws twenty balls very wide. 1.5 t lighter, slower to load, and no use past 100 metres.',
+  },
+  seedpod: {
+    of: 'swarm',
+    by: 'root',
+    n: 'Seed pods',
+    rare: 1.7,
+    t: 9,
+    cnt: 11,
+    cd: 4.6,
+    heat: 14,
+    d: 'A missile storm of eleven, not eighteen. 3 t lighter, and ready again in little more than half the time.',
   },
 };
 for (const w in RARE) WP[w] = { ...WP[RARE[w].of], ...RARE[w] };
@@ -1139,6 +1150,105 @@ const PLACE = {
     huts: [-340, 1010, 9],
     fort: [-700, -1080],
   },
+  gondwana: {
+    n: 'Gondwana',
+    d: 'The oldest rainforest there is. Trunks as wide as houses, leaves far over your head, marsh, vines and showers. In the middle stands a biolab big enough to fight in.',
+    start: [-50, 350],
+    level: 8,
+    edge: 1150,
+    // metres to each side that are worked out, more finely than elsewhere. Past that nobody can see
+    wide: 4200,
+    flat: true,
+    soft: 'Marsh. It slows you',
+    see: 0.66,
+    haze: 0.46,
+    // both ends of the village
+    fuel: [
+      [330, 480],
+      [520, 640],
+    ],
+    bridges: [
+      [130, -315],
+      [600, 100],
+    ],
+    // hot, and as wet as air gets
+    cool: 0.66,
+    grav: 1,
+    trees: 2700,
+    scrub: 4200,
+    rocks: 40,
+    huts: [420, 560, 8],
+    fort: [-380, -760],
+  },
+};
+// Gondwana. hall: the middle of the biolab, and its tanks from there. river: how wide to each side, then where it runs.
+// pools: x, z and how far each goes each way. trunks: `gap` metres apart, as thick as `r` and as tall as `h` before the
+// first leaf, both from and to. inside: trunks that have come up through the floor of the biolab, from its middle, with how
+// thick they are. logs: how many have fallen. lianas: how many hang down, and how many are slung from trunk to trunk.
+// The rest means the same as in WET
+const GROVE = {
+  hall: [-50, 0],
+  tanks: [
+    [0, -30],
+    [0, 30],
+    [-74, 30],
+    [-74, -30],
+    [80, -4],
+  ],
+  inside: [
+    [-34, 2, 4],
+    [94, 52, 5],
+    [70, -60, 4.4],
+  ],
+  river: [
+    24,
+    [-2700, -900],
+    [-900, -620],
+    [-480, -400],
+    [-60, -330],
+    [330, -300],
+    [560, -60],
+    [640, 260],
+    [900, 620],
+    [1400, 900],
+    [2700, 1100],
+  ],
+  pools: [
+    [-430, 190, 110, 60],
+    [230, 270, 72, 46],
+    [-260, 560, 80, 90],
+    [130, 800, 130, 70],
+    [-700, -170, 140, 80],
+    [800, -330, 120, 90],
+    [-680, 700, 120, 80],
+    [330, -560, 90, 60],
+    // smaller ones, round the biolab and further out
+    [-265, 115, 52, 36],
+    [112, 214, 44, 28],
+    [-200, -200, 62, 38],
+    [205, -130, 56, 40],
+    [215, 70, 40, 58],
+    [-120, 1000, 80, 44],
+    [470, 930, 90, 50],
+    [-900, 260, 80, 60],
+    [-560, 430, 60, 44],
+    [560, -330, 60, 44],
+  ],
+  trunks: { gap: 43, r: [2.6, 5.6], h: [54, 76] },
+  logs: 34,
+  lianas: [1500, 420],
+  lilies: 900,
+  roosts: [
+    [-330, 330],
+    [330, 60],
+    [-420, -250],
+    [60, 620],
+  ],
+  tank: { hp: 70 },
+  spores: { every: [11, 20], last: 40, most: 6, r: 28, heat: 9, v: 4, burst: 24 },
+  bats: { n: 46, near: 75, last: 9, far: 240, rest: 80 },
+  // more often than up north, and shorter
+  rain: { every: [35, 70], last: [22, 40] },
 };
 // the far north. river and creek: where they run, as x and z, and how wide to each side. pool: at the foot of the
 // falls, as x, z and how far it goes each way. cliff: x of the edge the falls come over, and `top` metres up. shore: z
@@ -2111,6 +2221,7 @@ const ATLAS = {
     pit: [118.6, 22.4],
     opal: [134.7, 29],
     jungle: [143.1, 14.6],
+    gondwana: [143.3, 18.6],
   },
   side: {
     sydney: [1, 14, 1],
@@ -2123,6 +2234,7 @@ const ATLAS = {
     pit: [1, 14],
     opal: [1, -6],
     jungle: [1, 0],
+    gondwana: [-1, 2],
   },
   holds: {
     sydney: 'port',
@@ -2134,7 +2246,8 @@ const ATLAS = {
     plain: 'raid',
     pit: 'mine',
     opal: 'rust',
-    jungle: 'raid',
+    jungle: 'root',
+    gondwana: 'root',
   },
   land: [
     [142.5, 10.7],
@@ -2522,7 +2635,7 @@ const STIM = {
     bad: 'sick',
     d: '1 more point of everything for one fight. 45 in 100 are out of sorts for days afterwards.',
   },
-  // and these four too
+  // and these too
   grog: {
     n: 'Harbour grog',
     by: 'port',
@@ -2556,6 +2669,15 @@ const STIM = {
     risk: 0.3,
     bad: 'fog',
     d: '2 more points of stealth and 1 of decoys for one fight. 30 in 100 remember nothing of it, and get no experience.',
+  },
+  sap: {
+    n: 'Warm sap',
+    by: 'root',
+    cost: 45,
+    up: { dodge: 1, cool: 1, hide: 1 },
+    risk: 0.2,
+    bad: 'sick',
+    d: '1 more point of dodging, of the heat skill and of stealth for one fight. 20 in 100 are out of sorts for days afterwards.',
   },
 };
 // what Sunny would give to whom. likes: what a point of each skill is worth to somebody with this job, or fighting this
@@ -3625,7 +3747,7 @@ const SIGHT = {
 // each one along that they can climb. grid: metres from street to street in Sydney, which run askew, `askew` radians. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
-  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5, opal: 5, jungle: 5 },
+  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5, opal: 5, jungle: 5, gondwana: 4 },
   wide: {
     sydney: 5,
     forest: 4.2,
@@ -3638,6 +3760,7 @@ const ROAD = {
     pit: 5.5,
     opal: 4.4,
     jungle: 5,
+    gondwana: 4.6,
   },
   steep: 0.3,
   grid: [76, 92],
@@ -3670,6 +3793,7 @@ const LIFE = {
     pit: 8,
     opal: 5,
     jungle: 7,
+    gondwana: 5,
   },
   carFlee: 30,
   people: {
@@ -3684,6 +3808,7 @@ const LIFE = {
     pit: 16,
     opal: 12,
     jungle: 14,
+    gondwana: 12,
   },
   roos: {
     forest: 4,
@@ -3696,6 +3821,7 @@ const LIFE = {
     pit: 5,
     opal: 0,
     jungle: 11,
+    gondwana: 9,
   },
   // people, kangaroos
   run: [6.5, 14],
@@ -3806,6 +3932,7 @@ const SKIES = {
     pit: ['bare', 'streaks', 'rows', 'bands'],
     plain: ['bare', 'streaks', 'bands', 'heaps'],
     jungle: ['heaps', 'towers', 'mixed'],
+    gondwana: ['heaps', 'towers', 'mixed'],
     reef: ['heaps', 'towers', 'rows', 'mixed', 'streaks'],
   },
 };
@@ -3923,6 +4050,8 @@ const AMBIENCE = {
     // it breathes through the holes
     opal: [150, 0.8, 0.8, 16],
     jungle: [330, 1, 1.1, 8],
+    // far up in the leaves
+    gondwana: [360, 0.9, 0.9, 11],
   },
 };
 
@@ -4008,6 +4137,7 @@ export {
   OPAL,
   SAMPLES,
   WET,
+  GROVE,
   PIT,
   PLAIN,
   RAILS,

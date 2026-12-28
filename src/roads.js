@@ -180,13 +180,15 @@ if (MAP.city) {
 } else if (ROAD.out[MAP.id]) {
   const [hx, hz] = MAP.huts,
     n = ROAD.out[MAP.id],
+    // room to each side, and more round trunks as thick as houses
+    berth = MAP.id === 'gondwana' ? 12 : 7,
     // both ends of each bridge, a little way onto the bank
     ends = spans.map(b =>
       [b.secs[0].s0 - 16, b.secs.at(-1).s1 + 16].map(s => [b.at[0] + b.dir[0] * s, b.at[1] + b.dir[1] * s]),
     ),
     land = country(
       MAP.edge * 1.12,
-      (x, z) => open(x, z, 7) && Math.hypot(x - MAP.fort[0], z - MAP.fort[1]) > 170,
+      (x, z) => open(x, z, berth) && Math.hypot(x - MAP.fort[0], z - MAP.fort[1]) > 170,
       ends,
     ),
     used = new Set(),
@@ -230,7 +232,7 @@ if (MAP.city) {
         if (q.fixed || !i || i === l.length - 1) return q;
         const p = [0, 1].map(a => (l[i - 1].p[a] + 2 * q.p[a] + l[i + 1].p[a]) / 4);
         // corners are cut only as far as there is room, and not down a bank
-        return open(...p, 7) && slope(p, l[i - 1].p) < ROAD.steep && slope(p, l[i + 1].p) < ROAD.steep
+        return open(...p, berth) && slope(p, l[i - 1].p) < ROAD.steep && slope(p, l[i + 1].p) < ROAD.steep
           ? { p }
           : q;
       });

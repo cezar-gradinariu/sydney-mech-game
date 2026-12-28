@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a rusty mech works, a plain that ends in cliffs, an iron mine, a cave of opal and a jungle in the wet, drawn as a Japanese woodblock print. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a rusty mech works, a plain that ends in cliffs, an iron mine, a cave of opal, a jungle in the wet and a rainforest older than all of them, drawn as a Japanese woodblock print. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -70,7 +70,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
 | The campaign's map: the coast, places, whose land it is | `ATLAS` in `src/balance.js`, `src/atlas.js` |
-| The four factions: standing, prices, ambushes, what they sell | `FACTION` in `src/balance.js`, `FACTIONS` in `src/tide.js`, `src/factions.js` |
+| The five factions: standing, prices, ambushes, what they sell | `FACTION` in `src/balance.js`, `FACTIONS` in `src/tide.js`, `src/factions.js` |
 | Headquarters and what is built on the airship, and how long jobs take | `HOME` in `src/balance.js`, `ROOMS` in `src/tide.js`, `src/home.js` |
 | The airship you see before and after a fight | `AIRSHIP` in `src/balance.js`, `src/airship.js` |
 | What sort of mission a job is, and what to do, on the campaign's cards | `type` and `task` in `src/missions.js` |
@@ -102,6 +102,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The Pilbara: the pit, trucks, blasting and the ore train | `PIT` in `src/balance.js`, `src/pit.js`, and the shape of the land in `src/maps.js` |
 | The Opal caves: roof, columns, town, story and echoes | `OPAL` in `src/balance.js`, `src/opal.js`, and the shape of floor, walls and roof in `src/maps.js` |
 | The far north: crocodiles, laboratory, spores, bats, rain and falls, and the scientist | `WET` and `SAMPLES` in `src/balance.js`, `src/jungle.js`, `src/samples.js` |
+| Gondwana: the great trunks, the leaves overhead, and the biolab with its doors and floors | `GROVE` in `src/balance.js`, `src/gondwana.js`, and the shape of the land in `src/maps.js` |
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |

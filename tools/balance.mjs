@@ -4,7 +4,7 @@
 //   --games 12          games for each line
 //   --mechs quokka,saltie     which of your mechs, all of them if left out
 //   --squad 0,2,4       squad sizes, just you if left out
-//   --place outback     sydney, forest, outback, mountains, front, reef, yards, plain, pit, opal or jungle
+//   --place outback     sydney, forest, outback, mountains, front, reef, yards, plain, pit, opal, jungle or gondwana
 //   --mission waves     or any other name from src/missions.js
 //                       or a mission of the campaign, as c:raid, which goes to its own place
 //                       or an odd job in one of the three acts, as c:pests.2, at --place

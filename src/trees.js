@@ -206,6 +206,8 @@ if (MAP.city) {
 } else {
   const forest = MAP.id === 'forest',
     jungle = MAP.id === 'jungle',
+    // what grows in the shade of the great trunks, which are in gondwana.js
+    under = MAP.id === 'gondwana',
     dry = ['outback', 'plain', 'pit'].includes(MAP.id),
     warm = MAP.id === 'reef',
     small = matchMedia('(pointer:coarse)').matches ? 0.45 : 1,
@@ -231,7 +233,7 @@ if (MAP.city) {
       thick = fb(x * 0.006 + 60, z * 0.006 + 8);
     if (
       rnd() >
-      (jungle
+      (jungle || under
         ? (thick - 0.24) * 5
         : forest
           ? (thick - 0.4) * 6
@@ -253,6 +255,15 @@ if (MAP.city) {
       else if (rnd() < (d < 60 ? 0.35 : 0.16)) palm(x, z, 9 + rnd() * 9, c);
       else if (rnd() < 0.42) fig(x, z, c, 8 + rnd() * 6);
       else gum(x, z, 18 + rnd() * 16, c);
+    } else if (under) {
+      const c = LEAF[(rnd() * 3) | 0],
+        k = rnd();
+      if (sd(x, z) < 13) continue;
+      // tree ferns, fan palms, and young trees waiting for a gap in the roof
+      if (k < 0.42) palm(x, z, 5 + rnd() * 4, c);
+      else if (k < 0.66) palm(x, z, 11 + rnd() * 8, c);
+      else if (k < 0.8) fig(x, z, c, 5 + rnd() * 4);
+      else gum(x, z, 17 + rnd() * 14, c);
     } else if (warm) {
       // palms along the shore, and jungle behind them
       const c = LEAF[(rnd() * 3) | 0],
@@ -266,7 +277,7 @@ if (MAP.city) {
     n++;
   }
   for (let i = 0, n = 0; i < 20000 && n < MAP.scrub * small; i++) {
-    const near = jungle ? rnd() ** 0.5 : 1,
+    const near = jungle || under ? rnd() ** 0.5 : 1,
       x = -50 + (rnd() * 2 - 1) * reach * near,
       z = 100 + (rnd() * 2 - 1) * reach * near;
     if (!clear(x, z, 5) || slope(x, z) > 0.4 || (MAP.snow && H(x, z) > MAP.snow)) continue;
@@ -274,7 +285,7 @@ if (MAP.city) {
       x,
       z,
       dry && rnd() < 0.6 ? OCHRE : LEAF[(rnd() * 3) | 0],
-      (dry ? 0.9 : jungle ? 2 + rnd() * 2 : 1.2) + rnd() * 1.6,
+      (dry ? 0.9 : jungle || under ? 2 + rnd() * 2 : 1.2) + rnd() * 1.6,
     );
     n++;
   }

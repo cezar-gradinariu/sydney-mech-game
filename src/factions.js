@@ -1,4 +1,4 @@
-// The four factions who hire the company, sell to it, and remember. Nothing here draws anything (see base.js). The
+// The five factions who hire the company, sell to it, and remember. Nothing here draws anything (see base.js). The
 // numbers are FACTION in balance.js, the words FACTIONS in tide.js.
 import { dice } from './core.js';
 import { FACTION, KIND, COMPANY, STIM, WP } from './balance.js';
@@ -61,13 +61,14 @@ const sorry = f => {
 
 /* ---------- when they trust you ---------- */
 const own = (l, f) => Object.keys(l).find(k => l[k].by === f);
-// what each of them has that nobody else sells
+// what each of them has that nobody else sells. The Understorey has no mech of its own
 const gear = f => ({ gun: `w:${own(WP, f)}`, stim: `s:${own(STIM, f)}`, mech: own(KIND, f) });
 const mechPrice = k => Math.round((KIND[k].t * COMPANY.mech * FACTION.mech.k) / 5) * 5;
 const has = f => C.d.mechs.some(m => m.k === gear(f).mech);
 // why it isn't for sale to you, or nothing
 const notYet = (f, what) => {
   const { gun, mech } = gear(f);
+  if (what === 'mech' && !mech) return 'none';
   if (what === 'mech')
     return score(f) < FACTION.mech.from ? 'top' : has(f) ? 'have' : mechPrice(mech) > C.d.money ? 'dear' : '';
   if (level(f) < 4) return 'trust';

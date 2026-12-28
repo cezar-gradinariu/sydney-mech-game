@@ -1,8 +1,9 @@
 // The far north in the wet season: a laboratory that the jungle is taking back, what drifts out of it, two crocodiles
 // in the river, bats, a waterfall and sudden rain. The numbers are WET in balance.js. The rivers and hills are in maps.js.
+// Gondwana has the same tanks, spores, bats and rain, with numbers of its own in GROVE.
 import * as T from 'three';
 import { R1, V, clamp, dice, lerp, rnd, wrap } from './core.js';
-import { WET } from './balance.js';
+import { GROVE, WET } from './balance.js';
 import { MAP } from './maps.js';
 import { H, sd, terrain } from './geography.js';
 import { C, TINT, ink, scene } from './ink.js';
@@ -17,6 +18,9 @@ import { snd } from './sound.js';
 import { box, boxes3, crates, lamps, lattice, panes, pipes, plot, raise, steel, wall } from './yards.js';
 
 const on = MAP.id === 'jungle',
+  grove = MAP.id === 'gondwana',
+  // the numbers both jungles have
+  OWN = grove ? GROVE : WET,
   { sin, cos, hypot, atan2 } = Math;
 if (on) {
   plot(...WET.lab, 210, 170);
@@ -79,7 +83,7 @@ const buildTank = ([x, z], i) => {
   }
   shards.visible = false;
   solid(x, z, 11, 11, 0, y - 3, y + 21);
-  const t = { x, y, z, c, full, thing, shards, lid, s: solids.at(-1), hp: WET.tank.hp, i };
+  const t = { x, y, z, c, full, thing, shards, lid, s: solids.at(-1), hp: OWN.tank.hp, i };
   t.s.hit = (d, by) => {
     if (t.hp <= 0 || (t.hp -= d) > 0) return;
     full.visible = false;
@@ -89,10 +93,10 @@ const buildTank = ([x, z], i) => {
     boom(p, 1.6);
     fling(p, 34, 17, 0.8, GLOW, 0.8);
     snd.boom(p, 1);
-    puff(x, z, WET.spores.burst, WET.spores.r * 1.35);
+    puff(x, z, OWN.spores.burst, OWN.spores.r * 1.35);
     const left = whole();
     note(left ? `A tank is broken. ${left} left` : 'The last tank is broken. The spores will stop');
-    if (!left && by === game.me)
+    if (!left && on && by === game.me)
       say('ctl', "That's the last of the tanks. Whatever it was, lad, it's in the river now.", 2, 'tanks', 1);
   };
   tanks.push(t);
@@ -100,13 +104,13 @@ const buildTank = ([x, z], i) => {
 const whole = () => tanks.filter(t => t.hp > 0).length;
 const vines = [];
 // thick ropes that hang from an edge and lie over the roof
-const vine = (a, b, n = 5) => {
+const vine = (a, b, n = 5, thick = 0.5) => {
   let p = a.clone();
   for (let i = 1; i <= n; i++) {
     const q = a.clone().lerp(b, i / n);
     q.x += (rnd() - 0.5) * 3;
     q.z += (rnd() - 0.5) * 3;
-    vines.push([p, q, 0.5 + rnd() * 0.5]);
+    vines.push([p, q, thick + rnd() * thick]);
     p = q;
   }
 };
@@ -202,7 +206,7 @@ const buildTraps = () => {
 const puff = (x, z, t, r) => clouds.push({ x, z, r, t, a: dice() * 6.283 });
 let next = 6;
 const sporeStep = dt => {
-  const Q = WET.spores;
+  const Q = OWN.spores;
   if (S.mode !== 'play') return void ((clouds.length = 0), (next = 6));
   const live = tanks.filter(t => t.hp > 0);
   if ((next -= dt) <= 0) {
@@ -510,7 +514,7 @@ const mendJungle = () => {
     Object.assign(c, { x: c.home[0], z: c.home[1], hp: c.full, state: 'lurk', rest: 4, prey: null, sore: 0 });
   }
   for (const t of tanks) {
-    t.hp = WET.tank.hp;
+    t.hp = OWN.tank.hp;
     t.full.visible = true;
     t.shards.visible = false;
     t.s.y1 = t.y + 21;
@@ -519,7 +523,7 @@ const mendJungle = () => {
 };
 
 /* ---------- bats ---------- */
-const roosts = on ? WET.roosts.map(([x, z]) => ({ x, z, t: 0, wait: 0 })) : [];
+const roosts = on || grove ? OWN.roosts.map(([x, z]) => ({ x, z, t: 0, wait: 0 })) : [];
 let batI = null;
 const buildBats = () => {
   const g = new T.BufferGeometry();
@@ -537,14 +541,14 @@ const buildBats = () => {
   batI = new T.InstancedMesh(
     g,
     ink({ c: C('#2a2228'), id: 0.9, lo: 0.7, hi: 1, ink: 0.3, two: 1, hot: 0.5 }),
-    roosts.length * WET.bats.n,
+    roosts.length * OWN.bats.n,
   );
   batI.frustumCulled = false;
   scene.add(batI);
 };
 const O = new T.Object3D();
 const batStep = dt => {
-  const Q = WET.bats;
+  const Q = OWN.bats;
   let jam = false;
   roosts.forEach((b, r) => {
     const { me } = game,
@@ -591,7 +595,7 @@ const rainStep = dt => {
   if (S.mode !== 'play' || WANT.weather !== 'clear') return void Object.assign(rain, { t: 40, on: false });
   if ((rain.t -= dt) <= 0) {
     rain.on = !rain.on;
-    rain.t = lerp(...(rain.on ? WET.rain.last : WET.rain.every), dice());
+    rain.t = lerp(...(rain.on ? OWN.rain.last : OWN.rain.every), dice());
     sky.kind = rain.on ? 'rain' : 'clear';
     if (rain.on) note('Here comes the rain');
   }
@@ -652,6 +656,24 @@ const buildRoots = () => {
   }
 };
 
+// vines and roots are green and brown, not rust
+const rods = (l, c) => {
+  const o = new T.Object3D(),
+    I = new T.InstancedMesh(
+      new T.CylinderGeometry(1, 1, 1, 5).rotateX(Math.PI / 2),
+      ink({ c, id: 0.7, lo: 0.3, hi: 0.9, ink: 0.4 }),
+      l.length,
+    );
+  l.forEach(([a, b, r], i) => {
+    o.position.copy(a).lerp(b, 0.5);
+    o.lookAt(b);
+    o.scale.set(r, r, a.distanceTo(b));
+    o.updateMatrix();
+    I.setMatrixAt(i, o.matrix);
+  });
+  I.frustumCulled = false;
+  scene.add(I);
+};
 const buildJungle = () => {
   buildLab();
   buildTraps();
@@ -660,37 +682,19 @@ const buildJungle = () => {
   buildFalls();
   buildRoots();
   raise();
-  // vines and roots are green and brown, not rust
-  const rods = (l, c) => {
-    const o = new T.Object3D(),
-      I = new T.InstancedMesh(
-        new T.CylinderGeometry(1, 1, 1, 5).rotateX(Math.PI / 2),
-        ink({ c, id: 0.7, lo: 0.3, hi: 0.9, ink: 0.4 }),
-        l.length,
-      );
-    l.forEach(([a, b, r], i) => {
-      o.position.copy(a).lerp(b, 0.5);
-      o.lookAt(b);
-      o.scale.set(r, r, a.distanceTo(b));
-      o.updateMatrix();
-      I.setMatrixAt(i, o.matrix);
-    });
-    I.frustumCulled = false;
-    scene.add(I);
-  };
   rods(vines, VINE);
   rods(roots, C(TINT.mud));
 };
 let was = 0;
 const jungleStep = dt => {
-  if (!on) return;
+  if (!on && !grove) return;
   if (S.time < was) mendJungle();
   was = S.time;
   for (const c of crocs) crocStep(c, dt);
   sporeStep(dt);
   batStep(dt);
   rainStep(dt);
-  fallsStep(dt);
+  if (on) fallsStep(dt);
   for (const t of tanks) t.thing.rotation.y = sin(game.time * 0.4 + t.i * 2) * 0.5;
 };
 // drawn on the map: rows of x, z, width, depth, and a colour
@@ -704,4 +708,21 @@ const jungleMap = () =>
         ...WET.tanks.map(([u, v]) => [WET.lab[0] + u, WET.lab[1] + v, 14, 14, '#6f86d8']),
       ];
 
-export { buildJungle, clouds, crocs, jungleMap, jungleStep, rain, roosts, tanks, whole };
+export {
+  GLOW,
+  VINE,
+  buildBats,
+  buildJungle,
+  buildTank,
+  clouds,
+  crocs,
+  jungleMap,
+  jungleStep,
+  rain,
+  rods,
+  roosts,
+  tanks,
+  vine,
+  vines,
+  whole,
+};

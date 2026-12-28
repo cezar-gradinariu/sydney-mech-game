@@ -80,8 +80,10 @@ const smuggle = () => {
     ),
   ];
 };
-// nobody gives a rare gun away. Sunny buys from the Stragglers, and passes on what they think of you
-const cheap = p => Math.round(price(p) * (p[0] === 's' || rare(p) ? 1 : DEAL.counter.k) * cut('raid'));
+// nobody gives a rare gun away. Sunny gets parts from the Stragglers and pick-me-ups from the Understorey, and passes on
+// what they think of you
+const cheap = p =>
+  Math.round(price(p) * (p[0] === 's' || rare(p) ? 1 : DEAL.counter.k) * cut(p[0] === 's' ? 'root' : 'raid'));
 const buyPart = p => {
   const i = C.d.counter.indexOf(p);
   if (i < 0 || cheap(p) > C.d.money) return false;

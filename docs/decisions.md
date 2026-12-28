@@ -339,3 +339,13 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: `npm test -- --changed` goes by the code that ran, not by file names.** Nearly every part of the test loads every file, so file names would rule out nothing. Numbers in `src/balance.js` that are read as the game loads still touch every part. GitHub always runs everything.
 
 **2026-12-28: the land is worked out faster instead of being stored in the packed file.** Storing eleven places would have added megabytes to a file that people send to each other, to save about a tenth of a second more.
+
+**2026-12-28: Gondwana stands in the ranges behind the tropical coast.** The rainforests that carry that name on real maps are further south, in New South Wales and southern Queensland, and are cooler. The hot, wet and equally ancient ones are in Far North Queensland, and that is the forest this place is after. The name says how old it is, not where.
+
+**2026-12-28: nothing fells the great trunks.** Every other tree in the game falls, but two thousand trunks as thick as houses are the walls of this place. If they fell, it would be a clearing after ten minutes. Their leaves don't count when the game works out who sees whom, because all of them are far above any mech.
+
+**2026-12-28: pilots know the doors of the biolab.** Everywhere else enemies walk straight at you and slide along what is in the way, which left some of them outside its walls for minutes. Now those who can't see anybody walk to the nearest door first, and up the stairs if you are upstairs.
+
+**2026-12-28: Gondwana is worked out for 4.2 kilometres instead of 8, at the same number of points.** Its pools are too small for the usual grid, and nobody can see past the trunks.
+
+**2026-12-28: the Understorey has no mech of its own.** The other four sell one. This one can follow, and the Factions page leaves the line out until then. Red Range Mining can't stand them instead of the Ironmongers, so that each faction is disliked by exactly one other.

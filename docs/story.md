@@ -30,14 +30,17 @@ Each of them owns one decision.
 
 ## The factions
 
-Most odd jobs come from one of four. None of them belongs to Voss, and each can't stand one of the others.
+Most odd jobs come from one of five. None of them belongs to Voss, and each can't stand one of the others.
 
 | Who | Where | Who speaks for them | Their pilot | Can't stand |
 | --- | --- | --- | --- | --- |
 | **The Port Trust** | Sydney and the Coral coast | Iris Blackwood, harbour master | Dunmore | The Stragglers |
 | **The Ironmongers** | The Rust yards | Gus Petrakis, breaker of mechs | Tink | Red Range Mining |
-| **Red Range Mining** | The red centre and the high country | Celia Thorne, site manager | Boyd Marsh | The Ironmongers |
+| **Red Range Mining** | The red centre and the high country | Celia Thorne, site manager | Boyd Marsh | The Understorey |
 | **The Stragglers** | Tasmania | Kit Moran | Ash | The Port Trust |
+| **The Understorey** | The far north and Gondwana | Dr Maud Hallam, director, once | Number Eleven | The Ironmongers |
+
+The Understorey are the people, or whatever they are by now, from a biolab that lost control of its experiments. They stayed, and what they became is never explained. They are polite about it. Sunny's pick-me-ups come from them.
 
 ## Getting about
 

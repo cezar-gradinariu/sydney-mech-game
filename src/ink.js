@@ -172,6 +172,21 @@ const TINT = {
     shallow: '#a08a5c',
     leaves: ['#2f6e38', '#4c8a3c', '#235a3c'],
   },
+  // red earth from old volcanoes, black water, and green light
+  gondwana: {
+    zenith: '#7fa8a4',
+    horizon: '#d8e2c0',
+    ground: '#6a5a3c',
+    grass: '#4a7434',
+    rock: '#5e6358',
+    mud: '#3c4028',
+    sand: '#8a7850',
+    dirt: '#7c3e28',
+    road: '#a4583a',
+    deep: '#26382e',
+    shallow: '#5e6e44',
+    leaves: ['#1f5c3a', '#3a7a34', '#5f9438'],
+  },
   // the glow has colours of its own: see opal() below
   opal: {
     zenith: '#4a96d8',
@@ -373,6 +388,24 @@ const BLOCKS = {
     foam: '#eee6cc',
     path: '#d89a60',
     haze: '#c0ceb4',
+  },
+  gondwana: {
+    glow: '#e2c080',
+    low: '#e4e2b0',
+    pale: '#dfe8cc',
+    mid: '#9cc0a8',
+    top: '#3a6c62',
+    cloud: '#eef2dc',
+    sun: '#cc5a34',
+    hills: '#7ea488',
+    hill: '#3c6a54',
+    shoal: '#6c7c50',
+    deep: '#2c4438',
+    feet: '#1c2e28',
+    crest: '#9cb088',
+    foam: '#dce2c4',
+    path: '#c89a58',
+    haze: '#a8c0a0',
   },
   // below ground: the sky is only what the holes in the roof show
   opal: {

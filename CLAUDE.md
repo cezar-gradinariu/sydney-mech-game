@@ -1,6 +1,6 @@
 # Working on Sumi mech
 
-A three.js mech game set in Sydney Harbour and ten wilder ones. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
+A three.js mech game set in Sydney Harbour and eleven wilder ones. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
 
 ## Rules for the look
 
@@ -13,7 +13,7 @@ A three.js mech game set in Sydney Harbour and ten wilder ones. Plain JavaScript
   - yellow smoke: behind missiles only
   - white to yellow, orange, red and then black: anything hot or burning, in that order as it cools
   - in the Opal caves only: glowing opal, in blue, milk, violet and fire-orange (`opal()` in `src/ink.js`). Never pink or green
-  - in the far north only: the laboratory's tanks and the spores out of them, glowing blue and violet
+  - in the far north and in Gondwana only: the tanks of the laboratories and the spores out of them, glowing blue and violet
   - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
   - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
   - on the campaign's map and Factions page only: one flat colour for each faction (`.of-…` in `styles.css`)

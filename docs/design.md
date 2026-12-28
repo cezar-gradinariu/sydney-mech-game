@@ -74,11 +74,13 @@ The Opal caves are about light and about the roof. It is the only place that glo
 
 The Far north is about not seeing far, and about water you want and shouldn't trust. The river cools you, and the crocodiles live in it. Everything that lives there gives a sign first: eyes and ripples on the water, a cloud you can see, a mouth that opens. They belong to nobody, and take a raider's leg as gladly as yours. The laboratory's tanks are a choice between money and doing the decent thing, and the game doesn't say which is right.
 
+Gondwana is about scale and about going indoors. The trunks are cover that nothing fells, so a fight there is a matter of who sees whom first between them, and the leaves are far enough up that nobody gets caught in them. The marsh slows everybody, and the roads and the biolab's floor are the dry ways through. The biolab is the only building anybody fights in on two floors: it has four ways in, stairs that every mech can climb, a bridge you can walk over or under, and holes in the roof. No place in it is safe for long, because enemies know the doors and the stairs. Its tanks do what those in the Far north do.
+
 New Year's Eve in the harbour is for the joy of it. The fireworks light the fight, but never hurt, block or mislead anybody.
 
 What to do is always on the screen: what you must, what you may, and how each is going. A named enemy is only listed once you have met them.
 
-Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast, broken concrete in the Rust yards, one straight road on the Nullarbor, red dirt in the Pilbara, where the trucks have a wide one to themselves, tracks between the tunnels in the Opal caves, and mud in the Far north. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
+Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast, broken concrete in the Rust yards, one straight road on the Nullarbor, red dirt in the Pilbara, where the trucks have a wide one to themselves, tracks between the tunnels in the Opal caves, mud in the Far north, and red earth in Gondwana. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 
@@ -102,7 +104,7 @@ Fifteen missions, three of them only if you want them, told in `docs/story.md`, 
 - Every page of the campaign takes about one screen. What isn't needed at once is behind a tab or a press.
 - Where a job is matters: the map shows it, and near is quicker than far.
 - Working for somebody annoys somebody else, and you see who before you agree. No faction is the right one, and there is always a way back from being despised.
-- What a faction sells is different, not stronger. Its own mech is a reward for the look of it and for a new way to fight.
+- What a faction sells is different, not stronger. Its own mech is a reward for the look of it and for a new way to fight. The Understorey has none yet.
 - What standing you have never blocks the story.
 - Whatever you build at headquarters or on the airship does one thing you will notice, and says it in numbers before you pay.
 - A side mission makes the next big one easier, and is never needed.
