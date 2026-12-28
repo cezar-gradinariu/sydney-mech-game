@@ -131,6 +131,44 @@ Lose the last mission, and you can go back and try again. What became of Hallora
 - **An end in the middle.** Act 3 closes one story properly, so anybody who stops there has had a whole one.
 - **Something new in every act:** Sunny's counter in act 1, Wren and the laboratory in act 2, the rivals' last word in act 3, chairs in act 4, and the factions' pilots beside you in act 5.
 
+## Told as a comic
+
+Wanted: every mission begins and ends with a page of a comic book. Noted, not started.
+
+**How a page works**
+
+- Four to six panels, in ink on paper like the rest of the game. The words go in speech bubbles and captions, not in a list.
+- Panels appear one after another as you press. A second press shows the whole page, and Skip is always there.
+- **Before a mission:** where it is, who is asking, what is wrong, and a last panel with your mechs setting out. What you need for planning, such as pay, days, weather and enemies, stays on the mission's card.
+- **After it:** the page depends on how it went: won, lost, who was spared, and who is hurt. Choices are the last panel, with your answers as empty bubbles to pick from.
+- Odd jobs get a strip of one to three panels. There are too many for a page each.
+- On a phone, one panel at a time.
+
+**Where the pictures come from**
+
+- **Places and machines** are drawn by the game itself, posed and photographed in the same ink. `src/pictures.js` already does this for the mechs in the report after a fight. So every panel matches the game, shows the mechs you really have, and needs no picture files.
+- **One panel after a mission is a real moment from your fight,** such as the last enemy falling. The game has to take the picture at the time. If there is none, a posed one takes its place.
+- **People** are drawn by hand, as lines in code, like the portraits today.
+
+**Faces**
+
+Everybody who speaks has a portrait today, but it is a small head with one expression, made for the size of a stamp. In a panel it would look empty. Needed:
+
+- Head and shoulders at panel size, with hands where it matters: Sunny's tin, Nan's mug, Voss's pen.
+- Five expressions each: calm, pleased, worried, angry, hurt. And facing left or right, so that people look at each other.
+- A shape for each that you know from its outline alone, as with the mechs.
+- **In full,** 19 people: Fergus, Dot, Dr Pham, Nan, Wren, Sunny, Priya, Voss, Halloran, Minh, Mai, Sparrow, the mayor, Joss, Len, Bess Tully, the Auditor, and Unit Nine, which is a cockpit with nobody in it. And you: always in a helmet, never with a face.
+- **More simply,** the five who speak for the factions and their five pilots, with two expressions.
+- Your own pilots appear in their mechs, with today's portrait beside the bubble.
+
+**To watch for**
+
+- The Look rules hold: pink only for the enemy, no foreign script, and text of at least 13px.
+- Bubbles hold about 20 words, so long talk has to be cut. That is good for it, but every line changed after recording has to be recorded again. So the comic comes before the voices.
+- 28 missions with a page before, a page for winning and one for losing make about 84 pages. They have to be written as data, a line or two for each panel, from a small set of layouts, or this never gets finished.
+
+**How to begin:** one mission, Sunny's, with all three of its pages. If those are good, the rest follows the same way.
+
 ## What the game needs for it
 
 | What | Why | Size |
@@ -145,6 +183,8 @@ Lose the last mission, and you can go back and try again. What became of Hallora
 | Three rivals and Len, with portraits | | Small |
 | Starting a defence inside the biolab | One odd job does it already | Small |
 | Checking missions in places they have not been in | The night raid's camp in Sydney, the fortresses in the Rust yards and at the cliffs | Medium |
+| Comic pages: layouts, bubbles, posed pictures, a picture from the fight | See above | Large |
+| Faces at panel size, with expressions | See above | Large |
 | Recording the voices | Everything can be read, so this can come last | Large |
 
 **Saved campaigns** carry on. New missions in acts you are past count as done, with Sunny, Wren and Priya at the company. A campaign that has ended stays ended.
@@ -153,7 +193,7 @@ Lose the last mission, and you can go back and try again. What became of Hallora
 
 The game can be played from start to end after every step.
 
-1. **Act 1**, with Sunny. Today's acts 2 and 3 follow it as they are.
+1. **Act 1**, with Sunny, whose mission is also the trial for the comic pages. Today's acts 2 and 3 follow it as they are.
 2. **Act 2**, with Wren and Priya.
 3. **Act 3**, with page nine. This is a finished campaign of 18 missions.
 4. **Acts 4 and 5** together, because the story can't stop between them.
