@@ -154,7 +154,7 @@ Wanted: every mission begins and ends with a page of a comic book. Noted, not st
 
 **They have to be realistic the way a serious comic book is:** drawn, not photographed. Real proportions, age, wrinkles and scars, in confident ink lines, with solid black shadows, some hatching and flat colours. Not cartoons, and not photos. Today's portraits are a few strokes in code, the size of a stamp, and can't be made realistic that way. So the faces have to be pictures, the first in the game.
 
-- **Two ways to make them.** From outside, by an image generator or an artist. Or in code: a head sculpted from formulas, lit from one side and cut into ink, flat colour and hatching. A trial of the second, for Sunny, came out well. It keeps a person the same from every angle and in every expression, needs no picture files, and owes nobody a credit. Whether it does as well for eyes without dark glasses, long hair and old faces is not known yet.
+- **Two ways to make them.** From outside, by an image generator or an artist. Or drawn here as clean curves. Heads sculpted from formulas were tried for the whole cast and turned down: they looked disfigured. The style is being chosen from five drawings of Voss.
 - **Then matched to the game's inks:** the same paper, the same black and a few flat colours, so the people and the game's own pictures of places and mechs look like one artist's work. The line work stays as drawn.
 - **The same person every time.** This is the hard part. One approved portrait of each comes first, and every other expression is made from it.
 - **Invented people only.** Nobody may look like an actor or anybody else real. Where the pictures came from, and on what terms, goes in `CREDITS.md`.
