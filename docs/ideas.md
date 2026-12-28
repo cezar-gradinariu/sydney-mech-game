@@ -1,0 +1,11 @@
+# Ideas for later
+
+Rough thoughts, not planned yet and in no order. When one is picked up, it gets worked out properly, and leaves this list once it is in the game.
+
+1. **Heavy armoured infantry.** A platoon of its own, with its own sergeant and an electronic warfare heavy. Their armour is lighter equipment of 2 to 5 tonnes, with a superlight variant of 0.5 tonnes. They do special missions: infiltration, preparing the terrain, scouting, removing electronic warfare, and sabotage.
+2. **A Tasmanian place of its own.** Cold coast, cliffs and an old mine. Until then Tall timber stands for Tasmania on the campaign's map. Effort: large.
+3. **Factions in the story.** Standing changes odd jobs, prices and ambushes today. It could open main jobs, change endings, or move the borders on the map.
+4. **More for the Understorey.** The fifth faction holds the Far north and Gondwana, but is the only one without a mech of its own to sell. Something giant could live in its biolab too. Effort: medium for the mech, large for the giant.
+5. **Replay your own fights.** The game would keep the seed and every key you press, play the fight again, and let you watch it from any camera. Rubble would fall differently each time, because the physics can't be repeated exactly. Effort: medium to large.
+6. **Daily challenge.** The same place, mission, mech and line-up of enemies for everybody that day, and a best score to beat. Effort: small to medium.
+7. **Longer bug hunts.** `npm run hunt` plays single fights. It could play whole campaigns, with money, repairs, crew and the shop. Effort: medium.
