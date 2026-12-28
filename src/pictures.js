@@ -116,7 +116,7 @@ const areas = m => {
   ]);
   return o => {
     for (let q = o; q; q = q.parent) if (of.has(q)) return of.get(q);
-    return o.material === mats.glass ? 'HD' : 'CT';
+    return [mats.glass, mats.pane].includes(o.material) ? 'HD' : 'CT';
   };
 };
 const batter = (m, hp) => {

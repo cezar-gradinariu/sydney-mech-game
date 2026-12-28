@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A new start page.** One half is the campaign, and says how far you are. The other half is a fight right now, with your own mech standing in the world
+- **An instant fight is planned on the map of the country.** Press a place to see a picture of it, what it is like and which missions it has. Missions that only one place has are pinned to it. Weather, time and difficulty are small drawings to press, and your mech and squad are along the bottom. You can look at every place before anything has to load, and then fly there. Broken ground is on the map too, though the campaign never goes there
+- **Pink is only for the enemy now.** The windscreens, lenses, tube caps and coils of your own mechs and your squad's are green
+- The Kangaroo and the Great White are tougher and stay cooler, the Wallaby comes with a cannon, the Stingray is quicker and tougher, and the Cockatosaurus is a little tougher. They were weak for their weight
 - **Eleven mechs are made from 3D models now.** They have cut armour plates, legs that fold in three, and guns of their own. The Wombat, the Thylacine, the Dingo and the Cassowary were redrawn this way, with the weights and strengths they had
 - **Two new light mechs.** The Lorikeet (35 t) has three light lasers, and jets that are soon ready again. The Stingray (35 t) is one wide wing with a spinning gun under each tip
 - **Three new medium mechs.** The Wallaby (45 t) hops hard and often, and its tail swings behind it. The Cockatosaurus (60 t) has a crest, missiles on its left arm and six barrels on its right. The Palm Cockatoo (65 t) has six barrels, ten missile tubes on its left arm and a laser in its chest
@@ -20,7 +24,7 @@
 - For whoever changes the game: `npm run hunt` plays odd games in search of bugs, and any of them can be played again from its number. The tests and `npm run balance` come out the same every time too. `npm test -- --changed` runs only the tests that a change can have touched
 - The Japanese words are gone. What comes up at the start of a wave or a mission is in English, such as Wave 2, Ambush or Fall back
 - Pictures a second (FPS) are shown under the map
-- **Sydney Harbour can still be drawn in wash ink.** Choose it under Drawn as on the start screen, or press K or the Wash ink button at any time, even in a fight. The game remembers
+- **Sydney Harbour can still be drawn in wash ink.** Choose it on the picture of the harbour, on the map of an instant fight, or press K or the Wash ink button at any time, even in a fight. The game remembers
 - **Mechs in pieces are small cards now.** The outline shows what you have, dark, and what is missing, white, as it does after a battle. The hammer builds it: point at it, or tap it once on a phone, to see what it does and what it costs
 - **Every mech has its own shape wherever its sections are shown:** mechs in pieces, salvage, the details of a mech with its guns, and the damage in a fight, yours and your target's. It used to be one figure for all of them
 - **What you destroy stays destroyed, and stays there.** Wrecks, torn-off arms, scrap, rubble, splinters, dried oil and craters lie where they fell until the fight is over. Wrecks used to vanish when the next wave came. Their smoke thins out after a while, but never quite stops

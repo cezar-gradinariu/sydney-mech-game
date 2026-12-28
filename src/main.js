@@ -94,7 +94,7 @@ import { mines, setOff } from './mines.js';
 import { lob, shells } from './shells.js';
 import { clods, wood } from './effects.js';
 import { hulks } from './litter.js';
-import './brief.js';
+import { choices, front } from './brief.js';
 import { closeBase, openBase, resume } from './base.js';
 import { STORY } from './tide.js';
 import { BIN } from './fitting.js';
@@ -117,6 +117,7 @@ import './physics.js';
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ w: S.mode === 'play' ? Math.max(0, S.wave - 1) : 0 }));
 const boot = d => {
+  choices();
   setMech();
   reset();
   S.keep = d?.w | 0;
@@ -125,9 +126,9 @@ const boot = d => {
   draw();
   window.__ready = true;
   paintHangar();
-  $('go').textContent = S.keep ? `Resume at wave ${S.keep + 1}` : 'Power up';
   requestAnimationFrame(loop);
   resume();
+  if ($('base').hidden) front(S.keep ? 'ready' : game.front, true);
 };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
@@ -192,6 +193,7 @@ window.__g = {
   openBase,
   BIN,
   closeBase,
+  front,
   onSpan,
   cast,
   spans,

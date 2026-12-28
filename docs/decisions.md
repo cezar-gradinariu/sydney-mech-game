@@ -353,3 +353,11 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: Gondwana is worked out for 4.2 kilometres instead of 8, at the same number of points.** Its pools are too small for the usual grid, and nobody can see past the trunks.
 
 **2026-12-28: the Understorey has no mech of its own.** The other four sell one. This one can follow, and the Factions page leaves the line out until then. Red Range Mining can't stand them instead of the Ironmongers, so that each faction is disliked by exactly one other.
+
+**2026-12-28: a place is loaded when you fly to it, not when you press it on the map.** The land is made while the page loads, so every look at another place used to cost a wait. Now the map shows a picture and the missions at once. The browser only lets a page take the mouse and make sounds after a click, so there is one more button once you have arrived.
+
+**2026-12-28: the pictures of the places are photographs of the game, stored as files.** Drawing twelve worlds for one page would take far too long. They add about a megabyte to the packed game, and have to be taken again when the look changes.
+
+**2026-12-28: Broken ground is in the empty west of the map.** The campaign stays out of it, so it had no spot. Nobody's land goes where nobody lives.
+
+**2026-12-28: your own glass and lenses are green, although other mechs of the same kind have pink ones.** Pink says who the enemy is, and raiders with a name may drive the same mech as you.

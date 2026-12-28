@@ -4,6 +4,8 @@ import { mk } from './mechs.js';
 
 export const game = {
   physics: null,
+  // which part of the start page is open: home, fight or ready. See brief.js
+  front: 'home',
   muted: false,
   me: null,
   pos: null,

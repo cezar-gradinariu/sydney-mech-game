@@ -13,41 +13,74 @@
   </head>
   <body>
     <canvas id="c" aria-label="View from a mech over Sydney Harbour, drawn as a woodblock print"></canvas>
-    <div id="start">
-      <h1>Sumi mech</h1>
-      <p id="msg">
-        Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.
-      </p>
-      <p id="sum"></p>
-      <p id="sqsum"></p>
-      <div id="brief">
-        <label>Place<select id="oplace"></select></label>
-        <label>Mission<select id="omission"></select></label>
-        <label>Weather<select id="oweather"></select></label>
-        <label>Time<select id="otime"></select></label>
-        <label>Difficulty<select id="olevel"></select></label>
-        <label id="drawn" hidden
-          >Drawn as<span class="desk"> (K changes it any time)</span
-          ><select id="odrawn">
-            <option value="wood">Woodblock print</option>
-            <option value="ink">Wash ink</option>
-          </select></label
-        >
-      </div>
-      <p id="pdesc"></p>
-      <p class="touch">Left thumb walks and turns, right thumb aims.</p>
-      <div id="row">
-        <button class="go" id="go" disabled>Grinding the ink…</button
-        ><button class="go alt" id="fit">Fit your mech</button
-        ><button class="go alt" id="sqd">Pick a squad</button
-        ><button class="go alt" id="camp">Campaign</button>
-      </div>
-      <div id="row2">
-        <button id="kb" class="desk ln kbd" aria-expanded="false">Controls (H)</button
-        ><button class="ln compare">Compare mechs</button
-        ><button id="mut2" class="ln mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
-        ><button id="rad2" class="rad" aria-pressed="false"><i></i>Voices</button>
-      </div>
+    <div id="start" data-at="home">
+      <section id="home" aria-label="Start">
+        <h1>Sumi mech</h1>
+        <button class="door" id="camp">
+          <img id="poster" alt="" /><span class="sign"
+            ><b>Campaign</b><i>The Long Tide</i><small id="campd"></small
+            ><em class="go" id="campgo">Begin</em></span
+          >
+        </button>
+        <button class="door" id="fight">
+          <span class="sign"
+            ><b>Instant fight</b><i>Straight into it</i
+            ><small>Pick a place on the map, a mission, the weather and a mech.</small
+            ><em class="go">Choose</em></span
+          >
+        </button>
+        <svg id="split" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="wide" d="M54 0L46 100" />
+          <path class="tall" d="M0 54L100 46" />
+        </svg>
+        <div id="row2">
+          <button class="ln" id="tobay">Mech bay</button><button class="ln compare">Compare mechs</button
+          ><button id="kb" class="desk ln kbd" aria-expanded="false">Controls (H)</button
+          ><button id="mut2" class="ln mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
+          ><button id="rad2" class="rad" aria-pressed="false"><i></i>Voices</button>
+        </div>
+      </section>
+      <section id="plan" aria-label="Instant fight">
+        <header>
+          <button class="ln" id="pback">Back</button>
+          <h2>Instant fight</h2>
+        </header>
+        <div id="pwhere">
+          <div id="pmap" class="map"></div>
+          <div id="sky">
+            <div id="oweather" role="group" aria-label="Weather"></div>
+            <div id="otime" role="group" aria-label="Time"></div>
+            <div id="olevel" role="group" aria-label="Difficulty"></div>
+          </div>
+        </div>
+        <div id="pwhat">
+          <figure>
+            <img id="pview" alt="" />
+            <figcaption id="pname"></figcaption>
+            <div id="drawn" role="group" aria-label="Drawn as" hidden>
+              <button data-drawn="wood">Woodblock</button><button data-drawn="ink">Wash ink</button>
+              <small class="desk">K changes it any time</small>
+            </div>
+          </figure>
+          <p id="pdesc"></p>
+          <div id="omission" role="group" aria-label="Mission"></div>
+          <p id="msg" role="status"></p>
+        </div>
+        <footer>
+          <button class="chip" id="fit" title="Choose and fit your mech"></button
+          ><button class="chip" id="sqd" title="Choose who comes with you"></button
+          ><button class="go" id="go" disabled>Grinding the ink…</button>
+        </footer>
+      </section>
+      <section id="ready" aria-label="Ready">
+        <h2 id="here"></h2>
+        <p id="herem"></p>
+        <p id="hereb"></p>
+        <p class="touch">Left thumb walks and turns, right thumb aims.</p>
+        <div>
+          <button class="go" id="now">Power up</button><button class="ln" id="tomap">Back to the map</button>
+        </div>
+      </section>
     </div>
     <div id="squad" hidden>
       <h2>Your squad</h2>

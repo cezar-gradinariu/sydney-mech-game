@@ -6,35 +6,38 @@ import { S } from './state.js';
 const KEY = 'sumi-mech-drawn';
 let ink = false;
 try {
-  ink = WASH && localStorage.getItem(KEY) === 'ink';
+  ink = localStorage.getItem(KEY) === 'ink';
 } catch {}
 
 const paint = () => {
-  $('odrawn').value = ink ? 'ink' : 'wood';
+  for (const b of document.querySelectorAll('[data-drawn]'))
+    b.setAttribute('aria-pressed', (b.dataset.drawn === 'ink') === ink);
   // the button says what you get when you press it
   $('look').firstChild.data = ink ? 'Woodblock' : 'Wash ink';
 };
-const setLook = (v = !ink) => {
-  if (!WASH) return;
+// `ahead`: chosen on the map, before the harbour is loaded
+const setLook = (v = !ink, ahead = false) => {
+  if (!WASH && !ahead) return;
   ink = v;
   try {
     localStorage.setItem(KEY, ink ? 'ink' : 'wood');
   } catch {}
   paint();
 };
-$('look').hidden = $('drawn').hidden = !WASH;
+$('look').hidden = !WASH;
 $('look').onclick = () => {
   $('look').blur();
   setLook();
 };
-$('odrawn').onchange = e => setLook(e.target.value === 'ink');
+for (const b of document.querySelectorAll('[data-drawn]'))
+  b.onclick = () => setLook(b.dataset.drawn === 'ink', true);
 paint();
 
 // before every picture. The bay is a print wherever it is
 let was = null;
 const look = () => {
   cam.updateMatrixWorld();
-  U.uWood.value = +!(ink && S.mode !== 'bay');
+  U.uWood.value = +!(ink && WASH && S.mode !== 'bay');
   const e = cam.matrixWorld.elements,
     now = [Math.atan2(e[8], e[10]), Math.asin(Math.max(-1, Math.min(1, -e[9])))];
   if (was) {

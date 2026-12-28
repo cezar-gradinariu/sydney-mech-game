@@ -31,7 +31,7 @@ const C = h => new T.Color(h),
   WHITE = C('#fdfdfd');
 // what each place is made of. zenith and horizon are the sky, and the horizon is also the haze things fade into.
 // ground is bare, grass grows on it, rock shows on the slopes, dirt is what explosions throw up
-const TINT = {
+const TINTS = {
   sydney: {
     zenith: '#4f8fc6',
     horizon: '#f0dcc0',
@@ -202,7 +202,8 @@ const TINT = {
     shallow: '#3f8fc0',
     leaves: ['#8fa07a', '#a9b08a', '#6f8a64'],
   },
-}[MAP.id];
+};
+const TINT = TINTS[MAP.id];
 // the inks each place is printed in
 const BLOCKS = {
   sydney: {
@@ -1233,6 +1234,7 @@ export {
   SAND,
   SUN,
   TINT,
+  TINTS,
   U,
   VIOLET,
   cam,
