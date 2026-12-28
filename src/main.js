@@ -3,7 +3,7 @@ import { figures } from './compare.js';
 import { showNow, showSites } from './fireworks.js';
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { CROWD, ENGINE, KIND, PLACE, PLATING, ROAD, ROLE, WAVES, WP, YARDS } from './balance.js';
+import { ATLAS, CROWD, ENGINE, KIND, PLACE, PLATING, ROAD, ROLE, WAVES, WP, YARDS } from './balance.js';
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
@@ -74,6 +74,9 @@ import { closeBase, openBase, resume } from './base.js';
 import { STORY } from './tide.js';
 import { BIN } from './fitting.js';
 import { callEvac, evacGoal } from './evac.js';
+import { airship, airshipStep } from './airship.js';
+import * as home from './home.js';
+import * as factions from './factions.js';
 import { murk } from './silt.js';
 import * as company from './company.js';
 import * as crew from './crew.js';
@@ -103,6 +106,7 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  ATLAS,
   advice,
   assists,
   picture,
@@ -288,6 +292,10 @@ window.__g = {
   shotStep,
   waterBlast,
   callEvac,
+  airship,
+  airshipStep,
+  home,
+  factions,
   evacGoal,
   murk,
   boom,

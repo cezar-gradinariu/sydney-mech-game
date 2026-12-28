@@ -3,7 +3,7 @@
 import { $ } from './core.js';
 import { ARMOUR, CM, ENGINE, EWAR, KIND, MOD, RNG, SEC, SIGHT, USUAL, WP } from './balance.js';
 import { S } from './state.js';
-import { HG, MINE, SLOT, cooling, lively, load, off, plate, quick, sight } from './hangar.js';
+import { HG, SLOT, SOLD, cooling, lively, load, off, plate, quick, sight } from './hangar.js';
 import { fitted } from './squad.js';
 import { C } from './company.js';
 
@@ -26,8 +26,8 @@ const groups = () => {
         q.map(([v, n], i) => [v, q.some(([, o], j) => o === n && j !== i) ? `${n} (${i + 1})` : n]);
     l.push(['The company’s', count(C.d.mechs.map(own))]);
     if (C.d.yard.length) l.push(['For sale in the yard', count(C.d.yard.map(own))]);
-  } else l.push(['Yours, as you have them', MINE.map(k => ['now:' + k, kinds(k)])]);
-  l.push(['Yours, as they come', MINE.map(k => ['std:' + k, `${kinds(k)}, standard`])]);
+  } else l.push(['Yours, as you have them', SOLD.map(k => ['now:' + k, kinds(k)])]);
+  l.push(['Yours, as they come', SOLD.map(k => ['std:' + k, `${kinds(k)}, standard`])]);
   l.push([
     'The enemy’s',
     Object.keys(KIND)

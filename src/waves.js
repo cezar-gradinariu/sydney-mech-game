@@ -3,6 +3,7 @@ import { clearEwar } from './ewar.js';
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
 import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, ROAD, SEC, WAVES } from './balance.js';
 import { clearEvac } from './evac.js';
+import { clearAirship } from './airship.js';
 import { clearAssists } from './assists.js';
 import { putAway } from './report.js';
 import { clearSilt } from './silt.js';
@@ -245,6 +246,7 @@ const reset = () => {
   skulls();
   clearMissions();
   clearEvac();
+  clearAirship();
   clearSilt();
   clearEwar();
   clearShow();

@@ -1,4 +1,4 @@
-// The shapes of your seven later mechs. The Wagtail, the Currawong and the Bunyip are drawn in mechs.js with the enemies.
+// The shapes of your seven later mechs, and of the four that factions sell. The Wagtail, the Currawong and the Bunyip are drawn in mechs.js with the enemies.
 import * as T from 'three';
 import { V } from './core.js';
 import { mesh } from './geometry.js';
@@ -254,6 +254,179 @@ const CHASSIS = {
       });
       add(tg(1.5, 1.1, 3.2, 0.7, 0.8), 'mineD', [0, 0.9, 4], 'tail', [0, 0, 4], [-0.2, 0, 0]);
       add(tg(0.8, 0.7, 2.6, 0.6, 0.7), 'mineG', [0, 1.35, 6.5], 'tail', [0, 0.2, 5.4], [-0.1, 0, 0]);
+    },
+  },
+  // striped, long in the jaw, with a stiff tail
+  thylacine: {
+    a: 'mineL',
+    b: 'mineG',
+    shell: [[2.4, 2.4, 4.8, 0.75, 0.8, 0.1], 1.75, 0],
+    nose: [[1.5, 1.4, 2.8, 0.6, 0.4, 0.2], 1.6, -3.5],
+    glass: [2.65, -2.1],
+    side: [1.4, 2, 3.3, 0.75, 0.7, 0.2],
+    pad: [1.5, 1.3, 2.3, 0.6, 0.65, 0.2],
+    leg: 0.9,
+    arm: 0.9,
+    back: [3.4, 1.4],
+    trim: add => {
+      add(tg(1, 0.35, 2.4, 0.7, 0.7), 'mineG', [0, 0.85, -4], 'jaw', [0, -1, -5.4], [0.12, 0, 0]);
+      both(s =>
+        add(
+          tg(0.7, 1.2, 0.35, 0.5, 0.7),
+          'mineG',
+          [s * 0.8, 3.6, -1.2],
+          'ears',
+          [s * 1.2, 5.4, 0],
+          [0, 0, -s * 0.2],
+        ),
+      );
+      // the stripes, over its back
+      for (let i = 0; i < 5; i++)
+        add(tg(2.1 - i * 0.12, 0.16, 0.34, 0.9, 1), 'mineD', [0, 2.98, 0.1 + i * 0.52], 'stripes', [
+          0,
+          5.4,
+          1 + i * 0.7,
+        ]);
+      add(tg(0.6, 0.6, 3.8, 0.6, 0.4), 'mineL', [0, 1.7, 4], 'tail', [0, 0.4, 5], [-0.12, 0, 0]);
+    },
+  },
+  // broad and low, with claws at its shoulders and a fan behind
+  yabby: {
+    a: 'mineD',
+    b: 'mineL',
+    shell: [[3.8, 2.4, 4.8, 0.8, 0.75, 0.1], 1.6, 0.1],
+    nose: [[2.4, 1.3, 1.7, 0.7, 0.5, 0.2], 1.5, -2.9],
+    glass: [2.35, -1.95],
+    side: [2.1, 2.2, 3.7, 0.7, 0.75, 0],
+    pad: [2.6, 1.9, 3.2, 0.7, 0.6, 0.3],
+    leg: 1.2,
+    arm: 1.25,
+    back: [3.3, 2],
+    trim: add => {
+      both(s => {
+        // a claw, open
+        add(
+          tg(1.2, 0.8, 2.7, 0.7, 0.8),
+          'mineD',
+          [s * 2.6, 1, -3.1],
+          'claws',
+          [s * 3.4, 0.4, -5.6],
+          [0, s * 0.18, 0],
+        );
+        add(
+          tg(0.5, 0.6, 2, 0.6, 0.5),
+          'mineL',
+          [s * 1.75, 0.95, -4.5],
+          'claws',
+          [s * 2, 0, -7],
+          [0, -s * 0.3, 0],
+        );
+        add(
+          tg(0.65, 0.7, 2.2, 0.6, 0.5),
+          'mineL',
+          [s * 3, 1.05, -5],
+          'claws',
+          [s * 4, 0.2, -7.4],
+          [0, s * 0.3, 0],
+        );
+        add(
+          new T.CylinderGeometry(0.04, 0.08, 4.4, 6),
+          'frame',
+          [s * 0.8, 3.1, -3.6],
+          'feelers',
+          [s * 1.6, 4.4, -5],
+          [-0.95, 0, -s * 0.3],
+        );
+        add(ball(0.28), 'frame', [s * 0.75, 2.75, -2.7], 'eyes', [s, 4.6, -3.6]);
+      });
+      for (let i = 0; i < 3; i++)
+        add(
+          tg(2.6 - i * 0.4, 0.9 - i * 0.14, 1),
+          i % 2 ? 'mineL' : 'mineD',
+          [0, 1.5 - i * 0.24, 2.9 + i * 0.95],
+          'tail',
+          [0, 0.5, 4 + i],
+          [-0.16, 0, 0],
+        );
+      add(tg(3, 0.2, 1.5, 0.6, 0.8), 'mineL', [0, 0.75, 5.7], 'tail', [0, 0, 7.4], [-0.2, 0, 0]);
+    },
+  },
+  // long folded wings and a hooked bill
+  albatross: {
+    a: 'mineL',
+    b: 'mineD',
+    shell: [[2.7, 2.9, 4.4, 0.8, 0.75, 0.2], 1.8, 0],
+    nose: [[1.7, 1.5, 1.7, 0.7, 0.6, 0.2], 1.9, -2.7],
+    glass: [2.95, -1.8],
+    side: [1.9, 2.4, 3.4, 0.8, 0.75, 0.1],
+    pad: [1.5, 1.3, 2.7, 0.7, 0.7],
+    leg: 0.86,
+    arm: 0.88,
+    back: [3.7, 1.8],
+    trim: add => {
+      add(tg(0.7, 0.6, 3.1, 0.75, 0.85), 'mineG', [0, 2.2, -4.2], 'bill', [0, 1, -5.8], [-0.05, 0, 0]);
+      add(tg(0.5, 0.9, 0.5, 0.9, 0.7), 'mineG', [0, 1.7, -5.6], 'bill', [0, 0.4, -7.2]);
+      both(s => {
+        // in three parts, folded back along its sides
+        for (let i = 0; i < 3; i++)
+          add(
+            tg(0.2, 1.3 - i * 0.25, 3.4 - i * 0.3, 1, 0.6, 0.2),
+            i % 2 ? 'mineL' : 'mineD',
+            [s * (1.75 + i * 0.3), 3.7 - i * 0.32, 1.7 + i * 1.5],
+            'wings',
+            [s * (3 + i), 4.4, 2.4 + i * 1.6],
+            [0.16, s * 0.1, -s * 0.35],
+          );
+      });
+      add(tg(1.4, 0.25, 1.8, 0.8, 0.7), 'mineD', [0, 1.7, 3.1], 'tail', [0, 0.6, 4.8], [-0.2, 0, 0]);
+    },
+  },
+  // a very long lizard with radiators down its back
+  perentie: {
+    a: 'mineG',
+    b: 'mine',
+    shell: [[3.2, 2.9, 5.6, 0.8, 0.8, 0.1], 1.7, 0.2],
+    nose: [[2, 1.4, 2.6, 0.7, 0.5, 0.2], 1.7, -3.6],
+    glass: [2.85, -2.4],
+    side: [2.1, 2.5, 4.2, 0.75, 0.75, 0],
+    pad: [2.3, 1.6, 3.2, 0.65, 0.7],
+    leg: 1.15,
+    arm: 1.02,
+    back: [4.6, 2.6],
+    trim: add => {
+      add(tg(1.4, 0.4, 2.6, 0.7, 0.7), 'mineL', [0, 0.95, -4], 'jaw', [0, -1.2, -5.6], [0.08, 0, 0]);
+      both(s => {
+        for (let i = 0; i < 5; i++)
+          add(
+            tg(0.12, 1.5 - Math.abs(i - 2) * 0.22, 0.75, 1, 0.7, 0.1),
+            i % 2 ? 'mineL' : 'mineD',
+            [s * 0.7, 3.7, -1 + i * 0.95],
+            'radiators',
+            [s * 1.6, 5.8, -0.6 + i],
+            [0, 0, -s * 0.16],
+          );
+        for (const [y, z, r] of [
+          [2.1, -0.9, 0.34],
+          [1.5, 0.4, 0.3],
+          [2.3, 1.5, 0.32],
+        ])
+          add(
+            new T.CylinderGeometry(r, r, 0.12, 9).rotateZ(Math.PI / 2),
+            'mineL',
+            [s * (1.62 - (y - 1.7) * 0.2), y, z],
+            'spots',
+            [s * 2.8, 2.4, 1.6],
+          );
+      });
+      for (let i = 0; i < 3; i++)
+        add(
+          tg(1.4 - i * 0.35, 1 - i * 0.22, 2.5, 0.8, 0.8),
+          i % 2 ? 'mine' : 'mineG',
+          [0, 1.05 - i * 0.12, 4.1 + i * 2.1],
+          'tail',
+          [0, 0, 4.6 + i * 1.4],
+          [-0.08, 0, 0],
+        );
     },
   },
 };

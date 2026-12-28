@@ -13,7 +13,7 @@ import { hush } from './radio.js';
 import { roomTone, shop, sound } from './sound.js';
 import { hall, workshop } from './workshop.js';
 import { drop, letGo } from './controls.js';
-import { HG, MINE, SLOT, inMount, inside, paintHangar, plate, toHangar } from './hangar.js';
+import { HG, SLOT, SOLD, inMount, inside, paintHangar, plate, toHangar } from './hangar.js';
 import {
   H,
   about,
@@ -90,6 +90,12 @@ const FACT = {
   fins: ['Fins', 'Shed heat, and look fast.'],
   stacks: ['Exhaust stacks', 'Extra cooling. The Bunyip loses heat a third faster than the others.'],
   aerial: ['Radio aerial', 'Harbour Control’s line to you.'],
+  stripes: ['Stripes', 'Painted on by hand. No two are the same, and nobody has said why.'],
+  claws: ['Claws', 'For taking other mechs to pieces. The guns do that now, and the claws still twitch.'],
+  feelers: ['Feelers', 'They bend before the rest of it does.'],
+  eyes: ['Eyes', 'Lamps on stalks. They light up the shed very nicely.'],
+  wings: ['Wings', 'It doesn’t fly. It comes down slower than you’d think, and further off.'],
+  radiators: ['Radiators', 'Red Range built it for the outback, and it shows.'],
   ears: ['Ears', 'Aerials in disguise. They don’t hear a thing.'],
   snout: ['Nose', 'Always first round the corner.'],
   bars: ['Bars', 'They break up its outline. The paint does the rest.'],
@@ -528,7 +534,7 @@ const swapMech = d => {
   if (B.slide) return;
   // in a campaign you change the one you came for
   if (C.on) return;
-  const to = MINE[(MINE.indexOf(HG.kind) + d + MINE.length) % MINE.length];
+  const to = SOLD[(SOLD.indexOf(HG.kind) + d + SOLD.length) % SOLD.length];
   document.querySelector(`[data-mech=${to}]`).click();
 };
 const openBay = () => {

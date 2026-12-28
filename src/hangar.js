@@ -36,6 +36,8 @@ import { AREA, paintFit } from './fitting.js';
 
 /* ---------- hangar: ten machines, lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
+  // the factions' own mechs are only for a campaign that has earned one
+  SOLD = MINE.filter(k => !KIND[k].by),
   SLOT = {
     RA: 'Right arm',
     LA: 'Left arm',
@@ -113,7 +115,7 @@ const load = k =>
 try {
   const d = JSON.parse(localStorage.getItem('sumi-mech-hangar') || 'null');
   if (d) {
-    if (MINE.includes(d.kind)) HG.kind = d.kind;
+    if (SOLD.includes(d.kind)) HG.kind = d.kind;
     for (const k of MINE) {
       for (const sl of [...KIND[k].slots, 'CM'])
         // rare guns belong to a campaign
@@ -231,7 +233,7 @@ const paintHangar = () => {
     ['prevm', -1],
     ['nextm', 1],
   ]) {
-    const to = MINE[(MINE.indexOf(k) + d + MINE.length) % MINE.length];
+    const to = SOLD[(SOLD.indexOf(k) + d + SOLD.length) % SOLD.length];
     $(i).querySelector('svg').innerHTML = `<use href="#i-${to}"/>`;
     $(i).querySelector('span').textContent = KIND[to].name;
   }
@@ -318,8 +320,8 @@ for (const b of document.querySelectorAll('[data-mech]'))
     moveHouse();
     // it rides in from the side its button is on
     if (S.mode === 'bay' && !B.solo) {
-      const n = MINE.length,
-        step = (MINE.indexOf(HG.kind) - MINE.indexOf(was) + n) % n;
+      const n = SOLD.length,
+        step = (SOLD.indexOf(HG.kind) - SOLD.indexOf(was) + n) % n;
       B.slide = { t: 0, dir: step === 1 ? 1 : -1, fresh: true };
       shop.roll();
     }
@@ -347,6 +349,7 @@ export {
   bare,
   cooling,
   MINE,
+  SOLD,
   SLOT,
   crammed,
   fits2,

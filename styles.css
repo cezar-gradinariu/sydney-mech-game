@@ -3260,9 +3260,19 @@ h2 {
 /* the board: a tile for every job, and one of them in full */
 .slip.board {
   grid-template-columns: 1fr 470px;
+  grid-template-rows: auto auto 1fr;
 }
 .board .stock {
-  grid-row: 1 / 3;
+  grid-area: 1 / 1 / 4 / 2;
+}
+.slip.board > .bench {
+  grid-area: 2 / 2;
+  position: static;
+}
+#base .board > .meta {
+  margin: 2px 4px;
+  font-size: 15px;
+  line-height: 1.35;
 }
 .board .bots {
   grid-template-columns: repeat(3, 1fr);
@@ -3286,6 +3296,444 @@ h2 {
 .bot.work span {
   font-size: 17px;
   color: var(--green);
+}
+/* the map: a pin for every job, on the land of whoever holds it. The colours of the factions are used here and on their
+   page only */
+.of-port {
+  --of: #7ea6ba;
+}
+.of-rust {
+  --of: #b8673c;
+}
+.of-mine {
+  --of: #d9aa45;
+}
+.of-raid {
+  --of: #c8668a;
+}
+.map {
+  position: relative;
+}
+.board .bots {
+  display: none;
+}
+.atlas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.atlas .shore {
+  fill: none;
+  stroke: #b9d3da;
+  stroke-width: 22;
+  opacity: 0.55;
+}
+.atlas .earth {
+  fill: #efe6d2;
+}
+.atlas circle[class^='of-'] {
+  fill: var(--of);
+  opacity: 0.62;
+}
+.atlas .coast {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.atlas .way {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 3;
+  stroke-dasharray: 9 7;
+  stroke-linecap: round;
+}
+.atlas .town {
+  fill: var(--ink);
+}
+.atlas .ship path {
+  fill: var(--paper);
+  stroke: var(--green);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.atlas .ship .cab {
+  fill: var(--green);
+}
+.atlas .far {
+  font-size: 19px;
+  text-anchor: middle;
+  fill: var(--green);
+  stroke: var(--paper);
+  stroke-width: 5;
+  paint-order: stroke;
+}
+.spot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.spot.west {
+  align-items: flex-end;
+  transform: translate(-100%, -50%);
+}
+.spot.up {
+  transform: translateY(-100%);
+}
+.spot small {
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--paper),
+    0 0 3px var(--paper),
+    0 0 5px var(--paper);
+}
+.pins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 128px;
+}
+.west .pins {
+  justify-content: flex-end;
+  max-width: 200px;
+}
+.pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 5px 1px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  text-decoration: none;
+  pointer-events: auto;
+  background: var(--paper);
+  border: 2px solid #8b8b89;
+  border-radius: 12px 9px 13px 8px;
+}
+.pin .ic {
+  width: 25px;
+  height: 25px;
+  color: var(--ink);
+}
+.pin span {
+  font-size: 14px;
+  color: var(--green);
+}
+.pin.main {
+  border-color: var(--ink);
+  border-width: 3px;
+}
+.pin.main .ic {
+  width: 38px;
+  height: 38px;
+}
+.pin[aria-pressed='true'] {
+  z-index: 1;
+  border-color: var(--green);
+  background: #dcebe0;
+}
+.key {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.key i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 6px;
+  background: var(--of);
+  border: 1.5px solid var(--ink);
+  border-radius: 5px 4px 6px 4px;
+}
+.client {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 9px;
+}
+.client b {
+  font-weight: 400;
+  color: var(--green);
+}
+.client b.less {
+  color: var(--pink);
+}
+.crest {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 12px 9px 13px 8px;
+  background: color-mix(in srgb, var(--of) 60%, var(--paper));
+}
+.crest .ic {
+  width: 24px;
+  height: 24px;
+  color: var(--ink);
+}
+/* sick bay, laboratory, headquarters, factions and books: tiles, and one of them in full */
+.slip.things {
+  grid-template-columns: 1fr 440px;
+  grid-template-rows: none;
+}
+.slip.things > .bench {
+  grid-area: 1 / 2;
+}
+.things .bench p {
+  margin: 5px 0;
+}
+.things .bench {
+  font-size: 16px;
+}
+.things .bench .foot {
+  margin: 8px 0 4px;
+}
+.things .stock > h3:first-child {
+  margin-top: 0;
+}
+.things h3 small {
+  margin-left: 6px;
+  font-size: 15px;
+  letter-spacing: 0.2px;
+  color: var(--grey);
+}
+.things .bench > .bar {
+  display: block;
+  height: 9px;
+  margin: 6px 0;
+}
+.things .bench > .bar i,
+.bot.thing .bar i {
+  display: block;
+  background: var(--green);
+}
+.bot.thing {
+  padding: 8px 6px 6px;
+  text-align: center;
+}
+.bot.thing > .ic {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 3px;
+  color: #8b8b89;
+}
+.bot.thing.made > .ic {
+  color: var(--green);
+}
+.bot.thing > small {
+  margin-top: auto;
+}
+.bot.thing > .crest {
+  position: static;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  margin-bottom: 3px;
+  border-radius: 14px 10px 16px 9px;
+  background: color-mix(in srgb, var(--of) 60%, var(--paper));
+}
+.bot.thing .crest .ic {
+  width: 32px;
+  height: 32px;
+}
+.dots {
+  font-size: 14px;
+  letter-spacing: 3px;
+  color: var(--green);
+}
+.things .who-is > .ic {
+  width: 46px;
+  height: 46px;
+}
+.trade {
+  color: var(--grey);
+}
+.goes {
+  display: block;
+  margin: 8px 0;
+}
+.goes select {
+  display: block;
+  width: 100%;
+}
+.ladder {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.ladder li {
+  display: grid;
+  grid-template-columns: 122px 1fr;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--grey);
+  border-top: 1.5px solid #dcdcda;
+}
+.ladder b {
+  font-weight: 400;
+}
+.ladder .on {
+  color: var(--ink);
+  background: #e6eee8;
+  box-shadow: inset 4px 0 0 var(--green);
+}
+.slip.factions {
+  grid-template-columns: 1fr 530px;
+}
+.factions .stock > .bots {
+  grid-template-columns: repeat(4, 1fr);
+}
+.scale {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 4px 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.scale::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px solid var(--ink);
+}
+.scale i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--green);
+}
+.scale i.less {
+  background: var(--pink);
+}
+.gear {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gear li {
+  display: grid;
+  grid-template-columns: 34px 1fr 112px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  line-height: 1.2;
+  border-top: 1.5px solid #dcdcda;
+}
+.gear b {
+  display: block;
+  font-weight: 400;
+}
+.gear :is(small, em, button) {
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.gear :is(small, em) {
+  color: var(--grey);
+}
+.gear :is(.ic, .mi) {
+  width: 32px;
+  height: 36px;
+}
+.choice {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 7px 0;
+  padding: 7px 12px;
+  text-align: left;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-decoration: none;
+  border: 2px solid var(--ink);
+  border-radius: 14px 10px 16px 9px;
+}
+.choice b {
+  font-size: 18px;
+  font-weight: 400;
+}
+.choice .ic {
+  width: 34px;
+  height: 34px;
+}
+.choice small {
+  display: block;
+  font-size: 14px;
+}
+.bot.bed {
+  justify-content: center;
+  min-height: 112px;
+  padding-top: 6px;
+  color: var(--grey);
+  border-style: dashed;
+}
+.bot.gone {
+  text-align: center;
+}
+.bot.gone .face {
+  opacity: 0.5;
+}
+.sums .big {
+  font-size: 30px;
+}
+.sums .facts {
+  grid-template-columns: 1fr;
+}
+.graph {
+  display: block;
+  width: 100%;
+  height: 90px;
+}
+.graph path {
+  fill: none;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.graph .nil {
+  stroke: #a9a9a7;
+  stroke-width: 1.5;
+}
+.graph .sum {
+  stroke: var(--green);
+}
+.things .books {
+  margin-top: 6px;
+  font-size: 15px;
+}
+.things .stalls + .bots {
+  margin-top: 8px;
+}
+.bot.work.lost {
+  border-color: var(--pink);
+}
+.bot.work.lost span {
+  color: var(--pink);
 }
 /* before a job: what was agreed on one side, and who goes on the other */
 .slip.ready {
@@ -3364,8 +3812,9 @@ h2 {
   .slip.ready {
     grid-template-columns: 1fr;
   }
+  .slip.board > .bench,
   .board .stock {
-    grid-row: auto;
+    grid-area: auto;
   }
   /* the button comes last, under everybody who goes */
   .terms {
@@ -3378,7 +3827,11 @@ h2 {
     grid-template-columns: 1fr;
     grid-template-rows: none;
   }
-  .slip > .bench {
+  .slip:is(.things, .factions) {
+    grid-template-columns: 1fr;
+  }
+  .slip > .bench,
+  .slip.things > .bench {
     grid-area: auto;
     position: static;
   }
@@ -3407,6 +3860,30 @@ h2 {
   .bots {
     grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
     gap: 6px;
+  }
+  /* too small to press: the map shows where, and the tiles under it are the jobs */
+  .map {
+    max-width: 330px;
+  }
+  .atlas .far {
+    font-size: 30px;
+  }
+  .pins {
+    display: none;
+  }
+  .spot small {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .key {
+    font-size: 13px;
+  }
+  .board .bots {
+    display: grid;
+    margin-top: 8px;
+  }
+  .factions .stock > .bots {
+    grid-template-columns: 1fr 1fr;
   }
 }
 .mech {

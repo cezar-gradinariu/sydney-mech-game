@@ -4,6 +4,8 @@ import { BOSS, COMPANY, DEAL, KIND, LAB, SPY, STIM, WP } from './balance.js';
 import { G1, S } from './state.js';
 import { STORY } from './tide.js';
 import { MISSIONS } from './missions.js';
+import { cut } from './factions.js';
+import { protoCost, protoDays } from './home.js';
 import { C, has, part, pay, price, rare, save, oneOff } from './company.js';
 
 const about = id => STORY.helpers[id];
@@ -70,11 +72,15 @@ const smuggle = () => {
       'w:',
       n,
     ),
-    ...any(Object.keys(STIM), 's:', stims),
+    ...any(
+      Object.keys(STIM).filter(k => !STIM[k].by),
+      's:',
+      stims,
+    ),
   ];
 };
-// nobody gives a rare gun away
-const cheap = p => (p[0] === 's' || rare(p) ? price(p) : Math.round(price(p) * DEAL.counter.k));
+// nobody gives a rare gun away. Sunny buys from the Stragglers, and passes on what they think of you
+const cheap = p => Math.round(price(p) * (p[0] === 's' || rare(p) ? 1 : DEAL.counter.k) * cut('raid'));
 const buyPart = p => {
   const i = C.d.counter.indexOf(p);
   if (i < 0 || cheap(p) > C.d.money) return false;
@@ -138,9 +144,9 @@ const tougher = J => (J.wren && SPY[J.wren.what].armour) || 1;
 const lab = () => (C.d.lab ??= { at: null, until: 0, made: [] });
 const projects = () => Object.keys(LAB).filter(k => !lab().made.includes(k) && lab().at !== k);
 const build = k => {
-  if (lab().at || !projects().includes(k) || LAB[k].cost > C.d.money) return false;
-  pay(-LAB[k].cost, `Laboratory: ${about('priya').things[k].n.toLowerCase()}`);
-  Object.assign(lab(), { at: k, until: C.d.day + LAB[k].days });
+  if (lab().at || !projects().includes(k) || protoCost(k) > C.d.money) return false;
+  pay(-protoCost(k), `Laboratory: ${about('priya').things[k].n.toLowerCase()}`);
+  Object.assign(lab(), { at: k, from: C.d.day, until: C.d.day + protoDays(k) });
   save();
   return true;
 };

@@ -44,6 +44,7 @@ import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
 import { fireStep, veil } from './trees.js';
 import { evacStep } from './evac.js';
+import { airshipStep } from './airship.js';
 import { siltStep } from './silt.js';
 import { mates, squadTally } from './squad.js';
 import { orderStep } from './orders.js';
@@ -306,6 +307,7 @@ function step(dt) {
   run(clods, dt);
   craterStep(dt);
   siltStep(dt);
+  airshipStep(dt);
   U.uBlast.value.w *= Math.exp(-dt * 7);
   run(spray, dt);
   run(soot, dt);

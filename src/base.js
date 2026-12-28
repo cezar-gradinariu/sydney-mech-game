@@ -2,10 +2,13 @@
 // to the company is in company.js.
 import { $, cap } from './core.js';
 import {
+  ATLAS,
   COMPANY,
   CREW,
   DEAL,
+  FACTION,
   FRAME,
+  HOME,
   JOB,
   KIND,
   LAB,
@@ -28,6 +31,7 @@ import {
   C,
   act,
   begin,
+  asked,
   assemble,
   bill,
   kits,
@@ -68,9 +72,26 @@ import {
   sellPart,
   sells,
   stand,
+  tag,
   take,
   worth,
 } from './company.js';
+import { IDS as FACTIONS, buyGear, gear, level, mechPrice, notYet, score, sorry, swing } from './factions.js';
+import {
+  at,
+  does as brings,
+  mates,
+  plan,
+  protoCost,
+  protoDays,
+  raise,
+  state as building,
+  step,
+  trip,
+  worth as built,
+} from './home.js';
+import { ground, key, spot } from './atlas.js';
+import { dropOff } from './airship.js';
 import {
   SKILLS,
   daysLeft,
@@ -225,15 +246,33 @@ const enemy = m => {
   return cap(text);
 };
 const sort = m => (['devil', 'fox'].includes(m.kind) ? 'j:giant' : `j:${m.kind}`);
+// a job that was taken already counts the way there
+const away = m => (m === C.d.going ? m.days : trip(m));
 const facts = m =>
   `<ul class="facts">${[
     ['place', PLACE[m.place].n],
-    ['days', days(m.days)],
+    ['days', `${days(away(m))}${away(m) < m.days ? `, not ${m.days}` : ''}`],
     [night(m) ? 'night' : m.weather || 'clear', WEATHER[m.weather || 'clear'].n + night(m)],
     ['foe', enemy(m)],
   ]
     .map(([k, t]) => `<li>${drawing(`q:${k}`)}${t}</li>`)
     .join('')}</ul>`;
+const signed = n => `${n < 0 ? '−' : '+'}${Math.abs(n)}`,
+  faction = f => STORY.factions[f],
+  // in the middle of a sentence
+  called = f => faction(f).n.replace(/^The /, 'the '),
+  crest = f => `<i class="crest of-${f}">${drawing(`f:${f}`)}</i>`;
+// who asks for a job, what winning it does to them and to whoever can't stand them, and who may turn up because of it
+const client = m =>
+  !m.by
+    ? ''
+    : `<p class="client">${crest(m.by)}<span>For ${called(m.by)}. Win, and ${swing(m)
+        .map(([f, n]) => `${faction(f).s} <b class="${n < 0 ? 'less' : ''}">${signed(n)}</b>`)
+        .join(', ')}</span></p>${
+        m.grudge
+          ? `<p class="warn">${faction(m.grudge).n} can’t stand you: ${Math.round(FACTION.ambush * 100)} in 100 that ${faction(m.grudge).ace.n} turns up.</p>`
+          : ''
+      }`;
 // a job in full. What sort of mission it is comes first, and then whatever the client has to say about it
 const poster = (m, acts) => {
   const M = { ...MISSIONS[m.kind], ...m.with };
@@ -242,38 +281,44 @@ const poster = (m, acts) => {
   <h4>${esc(m.n)}</h4>
   <p class="brief">${esc(m.brief)}</p>
   <p class="task"><b>To do:</b> ${M.task(M)}</p>
-  ${facts(m)}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
+  ${facts(m)}${client(m)}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
 </section>`;
 };
-// the job shown in full, out of all those on the board
+// the job shown in full, out of all those on the map
 let looked = null;
+const kindOf = m => ({ ...MISSIONS[m.kind], ...m.with }).type;
+const pin = (m, on) =>
+  `<button class="pin${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}" title="${kindOf(m)}: ${esc(m.n)}" aria-label="${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${cash(m.pay)}">${drawing(sort(m))}<span>${cash(m.pay)}</span></button>`;
 const jobTile = (m, on) =>
-  `<button class="bot work" data-act="job:${m.id}" aria-pressed="${m === on}">${drawing(sort(m))}<b>${{ ...MISSIONS[m.kind], ...m.with }.type}</b><small>${esc(m.n)}</small><span>${cash(m.pay)}</span><small>${PLACE[m.place].n}, ${days(m.days)}</small></button>`;
+  `<button class="bot work${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}">${drawing(sort(m))}<b>${kindOf(m)}</b><small>${esc(m.n)}</small><span>${cash(m.pay)}</span><small>${PLACE[m.place].n}, ${days(trip(m))}</small></button>`;
+const chart = (all, on) =>
+  `<div class="map">${ground({ at: at(), to: on?.place, days: on && days(trip(on)) })}${Object.keys(ATLAS.at)
+    .map(p => {
+      const { left, top, way, up } = spot(p),
+        here = all.filter(m => m.place === p);
+      return `<div class="spot${way < 0 ? ' west' : ''}${up ? ' up' : ''}" style="left:${left}%;top:${top}%"><small>${PLACE[p].n}</small>${here.length ? `<div class="pins">${here.map(m => pin(m, on)).join('')}</div>` : ''}</div>`;
+    })
+    .join('')}${key()}</div>`;
 const workPage = () => {
   if (C.d.over) return endPage();
   if (C.d.going) return readyPage();
   const l = offers(),
-    side = chores(MAP.id),
-    urgent = l.some(m => m.now),
-    on = [...l, ...side].find(m => m.id === looked) ?? l[0] ?? side[0],
-    tiles = l => `<div class="bots">${l.map(m => jobTile(m, on)).join('')}</div>`;
-  return (
-    `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
-      urgent
-        ? 'No time. Go!'
-        : C.d.money < 0
-          ? 'We owe more than we own. Take the first odd job and we’ll climb out of it.'
-          : l.length > 1
-            ? 'There’s more than one thing wants doing. Your choice which comes first.'
-            : 'This is what’s on the board.'
-    }</p></div>
-    <div class="slip board"><div class="stock">` +
-    (l.length ? `<h3>${l.length > 1 ? 'Main jobs' : 'Main job'}</h3>${tiles(l)}` : '') +
-    (side.length
-      ? `<h3>Odd jobs</h3>${tiles(side)}<p class="meta">New ones tomorrow. The first is always easy and close by, and the Quokka on loan is mended free. A day costs ${cash(costs())}.</p>`
-      : '') +
-    `</div>${on ? poster(on, `<div class="foot">${btn(`${l.includes(on) ? 'take' : 'chore'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}</div>`
-  );
+    side = chores(at()),
+    all = [...l, ...side],
+    on = all.find(m => m.id === looked) ?? all[0],
+    urgent = l.some(m => m.now);
+  return `<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
+    urgent
+      ? 'No time. Go!'
+      : C.d.money < 0
+        ? 'We owe more than we own. Take the first odd job and we’ll climb out of it.'
+        : l.length > 1
+          ? 'There’s more than one thing wants doing. Your choice which comes first.'
+          : 'This is what’s on the board.'
+  }</p></div>
+  <div class="stock">${chart(all, on)}
+  <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}
+  <p class="meta">${side.length ? `The big ones are the story, the others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Quokka on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
 };
 // somebody of the company, and what they say
 const speak = (who, text) => {
@@ -320,28 +365,62 @@ const spying = J => {
         : `<ul class="counter favours">${l.map(k => `<li><span>${btn(`wren:${k}`, `${H.asks[k].n}, ${price(SPY[k])}`, SPY[k].cost > C.d.money ? 'disabled' : '')}<small>${does(J, k)}</small></span></li>`).join('')}</ul>`
     }</section>`;
 };
+// what is shown in full on the pages below, by page
+const open = { lab: null, home: null, factions: null, books: 'sums' };
+// a tile with a drawing, for anything that isn't a mech, a pilot or a job
+const thing = (at, k, on, art, name, small, more = '', cls = '') =>
+  `<button class="bot thing ${cls}" data-act="pick:${at}:${k}" aria-pressed="${on}">${art}<b>${name}</b>${more}<small>${small}</small></button>`;
+const along = (from, until) =>
+  bar(Math.min(1, Math.max(0.04, (C.d.day - from) / Math.max(1, until - from))), 'good');
 const labPage = () => {
   const H = STORY.helpers.priya,
     L = lab(),
     left = projects(),
-    fits = C.d.mechs.filter(m => !m.loan);
-  const thing = (k, tail) =>
-    `<article class="mech lab"><div><h4>${H.things[k].n}</h4><p class="meta">${H.things[k].d}</p><div class="acts">${tail}</div></div></article>`;
+    fits = C.d.mechs.filter(m => !m.loan),
+    wears = k => C.d.mechs.find(m => m.proto === k),
+    all = [...L.made, ...(L.at ? [L.at] : []), ...left],
+    on = all.includes(open.lab) ? open.lab : (L.at ?? left[0] ?? all[0]),
+    made = L.made.includes(on),
+    // an older save doesn't say when it was begun
+    from = L.from ?? L.until - LAB[L.at ?? on].days,
+    state = k =>
+      k === L.at
+        ? `Ready in ${days(Math.max(1, L.until - C.d.day))}`
+        : !L.made.includes(k)
+          ? `${cash(protoCost(k))}, ${days(protoDays(k))}`
+          : LAB[k].flag
+            ? 'In use'
+            : wears(k)
+              ? `On the ${KIND[wears(k).k].name}`
+              : 'On the shelf';
   return `${speak('priya', word || (L.at ? H.busy : left.length ? H.idle : H.done))}
-  ${L.made
+  <div class="slip things"><div class="stock"><div class="bots">${all
     .map(k =>
       thing(
+        'lab',
         k,
-        LAB[k].flag
-          ? '<span class="meta">In use.</span>'
-          : `<select data-proto="${k}" aria-label="${H.things[k].n} goes on">${options([['', 'On the shelf'], ...fits.map(m => [m.id, `On the ${label(m)}`])], C.d.mechs.find(m => m.proto === k)?.id ?? '')}</select>`,
+        k === on,
+        drawing(`l:${k}`),
+        H.things[k].n,
+        state(k),
+        k === L.at ? along(from, L.until) : '',
+        L.made.includes(k) ? 'made' : '',
       ),
     )
-    .join('')}
-  ${L.at ? thing(L.at, `<span class="who">Ready in ${days(Math.max(1, L.until - C.d.day))}</span>`) : ''}
-  ${left.length ? '<h3>What she could build</h3>' : ''}
-  ${left.map(k => thing(k, btn(`build:${k}`, `Build it, ${cash(LAB[k].cost)}, ${days(LAB[k].days)}`, L.at || LAB[k].cost > C.d.money ? 'disabled' : ''))).join('')}
-  <p class="meta">There is only one of each, and a mech has room for one.</p>`;
+    .join(
+      '',
+    )}</div><p class="meta">She builds one at a time. There is only one of each, and a mech has room for one.</p></div>
+  <section class="bench lab" aria-label="${H.things[on].n}"><div class="who-is">${drawing(`l:${on}`)}<div><h4>${H.things[on].n}</h4><p class="trade">${state(on)}</p></div></div>
+    <p>${H.things[on].d}</p>${on === L.at ? along(from, L.until) : ''}
+    ${
+      made && !LAB[on].flag
+        ? `<label class="goes">Goes on <select data-proto="${on}" aria-label="${H.things[on].n} goes on">${options([['', 'Nothing: on the shelf'], ...fits.map(m => [m.id, `The ${label(m)}`])], wears(on)?.id ?? '')}</select></label>`
+        : ''
+    }${
+      !made && on !== L.at
+        ? `<div class="foot">${btn(`build:${on}`, `Build it, ${cash(protoCost(on))}, ${days(protoDays(on))}`, `class="go"${L.at || protoCost(on) > C.d.money ? ' disabled' : ''}`)}</div>${L.at ? '<p class="meta">Priya has her hands full.</p>' : ''}`
+        : ''
+    }</section></div>`;
 };
 const options = (list, now) =>
   list
@@ -568,8 +647,6 @@ const why = p => {
   const l = SKILLS.filter(s => p.skills?.[s]).sort((a, b) => p.skills[b] - p.skills[a]);
   return `${points(p)} of ${CREW.cap} points. ${l.length ? `Knows ${l.map(s => `${CREW.skills[s].n.toLowerCase()} ${p.skills[s]}`).join(', ')}` : 'Knows nothing yet'}`;
 };
-const person = (p, more, acts = '') =>
-  `<article class="mech pilot${p.due && due(p) ? ' ready' : ''}">${face({ look: p.look, n: p.name ?? p.n })}<div><h4>${p.name ?? p.n}${p.due && due(p) ? `<b class="badge">${many(due(p), 'point', 'points')} to use</b>` : ''}</h4><p class="trade" title="${esc(why(p))}">${title(p)}</p><p class="meta">${esc(p.about ?? '')}</p>${more}<div class="acts">${acts}</div></div></article>`;
 const skills = (p, tail = () => '') =>
   `<ul class="skills">${SKILLS.map(s => `<li title="${CREW.skills[s].d}">${CREW.skills[s].n} ${dots(p.skills?.[s] ?? 0)}${tail(s)}</li>`).join('')}</ul>`;
 // the mechs they have got to know
@@ -652,7 +729,7 @@ const file = p => {
     tip = ours ? next(p) : null,
     m = ours && byId(p.mech),
     school = ours && wellness(p) === 'fit' && !topped(p),
-    full = C.d.pilots.length >= CREW.most;
+    full = C.d.pilots.length >= mates();
   return `<section class="bench file" aria-label="${p.name ?? p.n}">
     <div class="who-is">${face({ look: p.look, n: p.name ?? p.n })}<div><h4>${p.name ?? p.n}</h4><p class="trade" title="${esc(why(p))}">${title(p)}</p><p class="meta">${esc(p.about ?? '')}</p></div></div>
     ${ours ? `<p class="${wellness(p) === 'grave' ? 'warn' : 'meta'}">${how(p)}${m ? ` Drives the ${KIND[m.k].name}.` : ''}</p>${record(p)}` : ''}
@@ -682,7 +759,7 @@ const file = p => {
     }</div></section>`;
 };
 const crewPage = () => {
-  const full = C.d.pilots.length >= CREW.most,
+  const full = C.d.pilots.length >= mates(),
     green = C.d.pilots.find(p => Object.values(p.skills).every(n => !n)),
     gone = C.d.fallen.at(-1),
     on = inTalks();
@@ -712,35 +789,47 @@ const sickPage = () => {
   const ill = C.d.pilots.filter(p => p.ill && !ready(p)),
     grave = ill.filter(p => p.ill === 'grave'),
     { surgery } = CREW,
-    risk = Math.round(surgery.risk * (C.d.flags.ward ? surgery.ward : 1) * 100);
+    rests = built('ward'),
+    risk = Math.round(surgery.risk * (C.d.flags.ward ? surgery.ward : 1) * 100),
+    on = ill.find(p => String(p.id) === mate) ?? grave[0] ?? ill[0],
+    m = on && byId(on.mech),
+    long = on?.ill === 'surgery' ? surgery.days : rests,
+    way = (act, art, name, facts, more = '') =>
+      `<button class="choice" data-act="${act}" ${more}>${drawing(art)}<span><b>${name}</b>${facts.map(([t, bad]) => `<small${bad ? ' class="warn"' : ''}>${t}</small>`).join('')}</span></button>`;
   return `<div class="say">${face(STORY.people.pham)}<p><b>Dr Anh Pham</b> <small>Doctor</small><br>${
     word ||
     (grave.length
-      ? `I can operate, and about ${risk} in 100 don’t wake up. Or they lie still, and it takes as long as it takes. I won’t be hurried, and I won’t choose for you.`
+      ? 'I can operate, or they can lie still, and it takes as long as it takes. I won’t be hurried, and I won’t choose for you.'
       : ill.length
         ? 'Nothing that won’t mend. Let it.'
         : 'Empty beds. My favourite kind.')
   }</p></div>
-  ${ill
-    .map(p =>
-      person(
-        p,
-        `<p class="${p.ill === 'grave' ? 'warn' : 'meta'}">${how(p)}</p>`,
-        p.ill !== 'grave'
-          ? ''
-          : btn(
-              `operate:${p.id}`,
-              `Operate: ${cash(surgery.cost)}, back in ${days(surgery.days)}, ${risk}% may die`,
-              surgery.cost > C.d.money ? 'disabled' : '',
-            ) + btn(`rest:${p.id}`, `Rest: free, back in ${days(CREW.rest.days)}, and a little rustier`),
-      ),
-    )
-    .join('')}
+  <div class="slip things"><div class="stock"><div class="bots">${ill.map(p => pilotTile(p, on)).join('')}${'<span class="bot bed"><b>A free bed</b></span>'.repeat(Math.max(0, 4 - ill.length))}</div>
   ${
     C.d.fallen.length
-      ? `<h3>Not coming back</h3><ul class="store">${C.d.fallen.map(p => `<li>${p.n}, day ${p.day}, ${p.how}</li>`).join('')}</ul>`
+      ? `<h3>Not coming back</h3><div class="bots">${C.d.fallen.map(p => `<span class="bot pilot gone">${face({ look: p.look, n: p.n })}<b>${p.n}</b><small>Day ${p.day}</small><small>${cap(p.how)}</small></span>`).join('')}</div>`
       : ''
-  }`;
+  }</div>${
+    on
+      ? `<section class="bench ill" aria-label="${on.name}"><div class="who-is">${face({ look: on.look, n: on.name })}<div><h4>${on.name}</h4><p class="trade">${title(on)}</p></div></div>
+    <p class="${on.ill === 'grave' ? 'warn' : 'meta'}">${how(on)}${m ? ` The ${KIND[m.k].name} waits.` : ''}</p>
+    ${
+      on.ill === 'grave'
+        ? way(
+            `operate:${on.id}`,
+            'r:berth',
+            'Operate',
+            [[`${cash(surgery.cost)}, back in ${days(surgery.days)}`], [`${risk} in 100 don’t wake up`, 1]],
+            surgery.cost > C.d.money ? 'disabled' : '',
+          ) +
+          way(`rest:${on.id}`, 'r:bunks', 'Rest', [
+            [`Free, back in ${days(rests)}`],
+            ['Safe, but it costs a point of their best skill'],
+          ])
+        : `${along(on.until - long, on.until)}<p class="meta">Back in ${days(daysLeft(on))}.</p>`
+    }</section>`
+      : ''
+  }</div>`;
 };
 const HURT = {
   dead: n => `${n} didn’t come home.`,
@@ -822,7 +911,7 @@ const spec = p => {
       ...(frame ? [] : [['Slots', size(p)]]),
       ...('cm'.includes(p[0]) ? [['Gives', gives(p).join(', ')]] : []),
       ['Worth', cash(price(p))],
-      ['Sells for', cash(Math.round(price(p) * COMPANY.sell))],
+      ['Sells for', cash(Math.round(price(p) * built('store')))],
       ['You have', all],
       ...(spare && on.length ? [['In the store', spare]] : []),
       ...on.map(([m, n]) => [`On the ${KIND[m.k].name}`, n]),
@@ -851,8 +940,8 @@ const worthIt = p =>
   `<b class="cost">${cash(price(p))}</b>, ${note(p)}${p[0] === 'f' ? (C.d.store[p] ? ', this one too' : '') : `, you have ${owned(p).all}`}`;
 const store = l => {
   const all = l.reduce((a, [, n]) => a + n, 0),
-    half = p => cash(Math.round(price(p) * COMPANY.sell)),
-    sum = l.reduce((a, [p, n]) => a + n * Math.round(price(p) * COMPANY.sell), 0);
+    half = p => cash(Math.round(price(p) * built('store'))),
+    sum = l.reduce((a, [p, n]) => a + n * Math.round(price(p) * built('store')), 0);
   return `<p class="meta">${many(all, 'part', 'parts')}, worth ${cash(sum)} if you sold the lot.</p>
   ${shelf(l, (p, c) => btn(`part:${p}`, `Sell, ${half(p)}`, `aria-label="Sell ${c > 1 ? 'one ' : ''}${part(p).n}, ${half(p)}"`))}`;
 };
@@ -877,7 +966,7 @@ const tile = m => {
     who = driver(m),
     down = m.hp.CT <= 0;
   return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}">${icon(m.k)}<b>${KIND[m.k].name}</b><small>${KIND[m.k].t} t${m.loan ? ', on loan' : ''}</small>${bar(k, k < 0.35 ? 'low' : 'good')}<small class="${down ? 'warn' : ''}">${
-    m.price ? cash(m.price) : down ? 'Knocked out' : n ? `Repair ${cash(n)}` : 'Ready'
+    m.price ? cash(asked(m)) : down ? 'Knocked out' : n ? `Repair ${cash(n)}` : 'Ready'
   }</small>${who ? `<i>${who}</i>` : ''}</button>`;
 };
 // the one in full, and everything that can be done with it
@@ -888,7 +977,7 @@ const bench = () => {
     price = Math.max(5, worth(m));
   return `<section class="bench" aria-label="${KIND[m.k].name}">${glance(m)}<div class="acts">${
     C.d.yard.includes(m)
-      ? btn(`buy:${m.id}`, `Buy, ${cash(m.price)}`, m.price > C.d.money ? 'disabled' : '') +
+      ? btn(`buy:${m.id}`, `Buy, ${cash(asked(m))}`, asked(m) > C.d.money ? 'disabled' : '') +
         btn(`compare:${m.id}`, 'Compare')
       : (who ? `<span class="who">${who}</span>` : '') +
         (m.proto ? `<span class="who">${STORY.helpers.priya.things[m.proto].n}</span>` : '') +
@@ -940,8 +1029,8 @@ const stalls = () => {
         p =>
           btn(
             `order:${p}`,
-            `Buy, ${cash(price(p))}`,
-            `aria-label="Buy ${part(p).n}, ${cash(price(p))}"${price(p) > C.d.money ? ' disabled' : ''}`,
+            `Buy, ${cash(tag(p))}`,
+            `aria-label="Buy ${part(p).n}, ${cash(tag(p))}"${tag(p) > C.d.money ? ' disabled' : ''}`,
           ),
         p => `${part(p).t} t, you have ${owned(p).all}`,
         'shop',
@@ -987,42 +1076,176 @@ const mechPage = () => {
     .join('')}</div>
   ${S[open][2]()}</div></div>`;
 };
-const bookPage = () => `<h3>Where we have been</h3>
-  <ul class="store">${
-    STORY.missions
-      .filter(m => C.d.done[m.id])
-      .map(m => `<li>${esc(m.n)}, ${PLACE[m.place].n}: ${C.d.done[m.id]}</li>`)
-      .join('') || '<li>Nowhere yet.</li>'
-  }</ul>
-  ${
-    Object.keys(C.d.rivals ?? {}).length
-      ? `<h3>The other side</h3>${Object.entries(C.d.rivals)
+// the money after each line of the books, oldest first
+const balance = () => {
+  let n = C.d.money;
+  const l = [n];
+  for (const [, , q] of [...C.d.log].reverse()) l.unshift((n -= q));
+  return l;
+};
+const graph = l => {
+  const top = Math.max(1, ...l),
+    low = Math.min(0, ...l),
+    y = n => (76 - ((n - low) / (top - low)) * 70).toFixed(1),
+    x = i => ((i / Math.max(1, l.length - 1)) * 320).toFixed(1);
+  return `<svg class="graph" viewBox="0 0 320 80" preserveAspectRatio="none" role="img" aria-label="Money, from ${cash(l[0])} to ${cash(l.at(-1))}"><path class="nil" d="M0 ${y(0)}H320"/><path class="sum" d="M${l.map((n, i) => `${x(i)} ${y(n)}`).join('L')}"/></svg>`;
+};
+const PAPERS = {
+  sums: [
+    'Money in and out',
+    () =>
+      `<table class="books">${[...C.d.log]
+        .reverse()
+        .slice(0, 16)
+        .map(
+          ([d, t, n]) =>
+            `<tr><td>Day ${d}</td><td>${esc(t)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`,
+        )
+        .join('')}</table>`,
+  ],
+  been: [
+    'Where we have been',
+    () =>
+      `<div class="bots">${
+        STORY.missions
+          .filter(m => C.d.done[m.id])
+          .map(
+            m =>
+              `<span class="bot work ${C.d.done[m.id]}">${drawing(sort(m))}<b>${esc(m.n)}</b><small>${PLACE[m.place].n}</small><span>${cap(C.d.done[m.id])}</span></span>`,
+          )
+          .join('') || '<p class="meta">Nowhere yet.</p>'
+      }</div>`,
+  ],
+  others: [
+    'The other side',
+    () =>
+      `<div class="kits">${
+        Object.entries(C.d.rivals ?? {})
           .map(
             ([id, r]) =>
               `<div class="say foe">${face(STORY.people[id])}<p><b>${STORY.people[id].n}</b> <small>${STORY.people[id].job}</small><br>Met ${r.met === 1 ? 'once' : `${r.met} times`}. ${FATE[r.last]}</p></div>`,
           )
-          .join('')}`
-      : ''
-  }
-  <h3>The books</h3>
-  <table class="books">${[...C.d.log]
-    .reverse()
-    .slice(0, 24)
-    .map(
-      ([d, t, n]) =>
-        `<tr><td>Day ${d}</td><td>${esc(t)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`,
-    )
-    .join('')}</table>
-  <h3>Difficulty</h3>
-  <p class="meta">It can be changed whenever you like. Mending costs less on easy and more on hard, and so it goes for pilots getting hurt.</p>
+          .join('') || '<p class="meta">Nobody with a name yet.</p>'
+      }</div>`,
+  ],
+  safe: [
+    'Difficulty and saving',
+    () => `<p class="meta">Mending costs less on easy and more on hard, and so it goes for pilots getting hurt. Change it whenever you like.</p>
   <select data-level="1" aria-label="Difficulty">${options(
     Object.entries(LEVEL).map(([k, l]) => [k, l.n]),
     C.d.level ?? 'normal',
   )}</select>
-  <h3>Keep it safe</h3>
   <p class="meta">The campaign saves itself in this browser. A file keeps it if the browser forgets, or takes it to another computer.</p>
-  <p class="warn" role="status">${word}</p>
-  <div class="foot">${btn('file', 'Save to a file', 'class="go alt"')}${btn('open', 'Load a file', 'class="go alt"')}${btn('again', sure === 'again' ? 'Really? This one will be gone' : 'Start again from day one', 'class="ln"')}</div>`;
+  <div class="foot">${btn('file', 'Save to a file', 'class="go alt"')}${btn('open', 'Load a file', 'class="go alt"')}${btn('again', sure === 'again' ? 'Really? This one will be gone' : 'Start again from day one', 'class="ln"')}</div>`,
+  ],
+};
+const bookPage = () => {
+  const day = costs(),
+    done = Object.values(C.d.done);
+  return `<p class="warn" role="status">${word}</p><div class="slip things"><div class="stock"><div class="stalls" role="group" aria-label="Papers">${Object.entries(
+    PAPERS,
+  )
+    .map(([k, [n]]) => btn(`pick:books:${k}`, n, `aria-pressed="${k === open.books}"`))
+    .join('')}</div>${PAPERS[open.books][1]()}</div>
+  <section class="bench sums" aria-label="The company"><p class="big${C.d.money < 0 ? ' warn' : ''}">${cash(C.d.money)}</p>${graph(balance())}
+    <ul class="facts"><li>${drawing('q:days')}A day costs ${cash(day)}</li><li>${drawing('r:hold')}${C.d.money > 0 ? `Enough for ${days(Math.floor(C.d.money / day))} without work` : 'We owe more than we own'}</li><li>${drawing('j:waves')}${done.filter(q => q === 'won').length} of ${done.length} missions of the story won</li></ul></section></div>`;
+};
+
+/* ---------- headquarters and the airship ---------- */
+const homePage = () => {
+  const H = building(),
+    here2 = k => !HOME.rooms[k]?.from || here(HOME.rooms[k].from),
+    rooms = Object.keys(HOME.rooms).filter(here2),
+    ship = Object.keys(HOME.ship),
+    on = [...rooms, ...ship].includes(open.home) ? open.home : (H.job ?? rooms[0]),
+    R = STORY.rooms[on],
+    n = step(on),
+    q = plan(on),
+    who = STORY.people[R.who],
+    left = Math.max(1, H.until - C.d.day),
+    pips = k => `<span class="dots">${'●'.repeat(step(k))}${'○'.repeat(2 - step(k))}</span>`,
+    tiles = l =>
+      `<div class="bots">${l
+        .map(k =>
+          thing(
+            'home',
+            k,
+            k === on,
+            drawing(`r:${k}`),
+            STORY.rooms[k].n,
+            k === H.job ? `Ready in ${days(left)}` : plan(k) ? cash(plan(k).cost) : 'Finished',
+            pips(k) + (k === H.job ? along(H.from, H.until) : ''),
+            step(k) ? 'made' : '',
+          ),
+        )
+        .join('')}</div>`;
+  return `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
+    word ||
+    (H.job
+      ? `The builders are at it. ${STORY.rooms[H.job].n} in ${days(left)}.`
+      : 'It leaks, but it’s ours. Tell me what to spend it on.')
+  }</p></div>
+  <div class="slip things"><div class="stock"><h3>The slip <small>Cockatoo Island, Sydney</small></h3>${tiles(rooms)}
+  <h3>${STORY.ship.n} <small>${STORY.ship.d}</small></h3>${tiles(ship)}
+  <p class="meta">One thing is built at a time, while days go by.</p></div>
+  <section class="bench room" aria-label="${R.n}"><div class="who-is">${drawing(`r:${on}`)}<div><h4>${R.n}</h4><p class="trade">${who.n}’s</p></div></div>
+    <p>${R.d}</p>
+    <ul class="ladder">${[1, 2].map(i => `<li class="${i <= n ? 'on' : ''}"><b>${i <= n ? 'Built' : i === n + 1 ? 'Next' : 'Then'}</b><span>${brings(on, i)}</span></li>`).join('')}</ul>
+    ${
+      on === H.job
+        ? `${along(H.from, H.until)}<p class="meta">Ready in ${days(left)}.</p>`
+        : q
+          ? `<div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? '<p class="meta">The builders are busy.</p>' : ''}`
+          : '<p class="meta">There is nothing more to do here.</p>'
+    }</section></div>`;
+};
+
+/* ---------- the factions ---------- */
+const STANDS = ['Despises you', 'Dislikes you', 'Barely knows you', 'Likes you', 'Trusts you'],
+  // red from the middle to the left, green to the right
+  scale = f => {
+    const n = score(f) / FACTION.most;
+    return `<span class="scale" role="img" aria-label="${signed(score(f))} of ${FACTION.most}"><i class="${n < 0 ? 'less' : ''}" style="left:${n < 0 ? 50 + n * 50 : 50}%;width:${Math.abs(n) * 50}%"></i></span>`;
+  };
+const WHY = {
+  trust: 'When they trust you',
+  top: `When they think the world of you: +${FACTION.mech.from}`,
+  have: 'You have one',
+  later: 'Another when the port has new things',
+  dear: 'Too dear',
+};
+const factionPage = () => {
+  const on = open.factions ?? FACTIONS.find(f => level(f) === 0) ?? FACTIONS[0],
+    F = faction(on),
+    now = level(on),
+    share = (n, more, less) =>
+      n === 1 ? 'The usual' : `${Math.round(Math.abs(n - 1) * 100)}% ${n > 1 ? more : less}`,
+    g = gear(on),
+    sell = (what, art, name, text, price) => {
+      const no = notYet(on, what);
+      return `<li>${art}<span><b>${name}</b><small>${text}</small></span>${no && no !== 'dear' ? `<em>${WHY[no]}</em>` : btn(`deal:${on}:${what}`, `Buy it, ${cash(price)}`, no ? 'disabled' : '')}</li>`;
+    };
+  return `<div class="slip things factions"><div class="stock"><div class="bots">${FACTIONS.map(f =>
+    thing(
+      'factions',
+      f,
+      f === on,
+      crest(f),
+      faction(f).s,
+      `${STANDS[level(f)]}, ${signed(score(f)).replace('+0', '0')}`,
+      scale(f),
+    ),
+  ).join('')}</div>
+  <p class="meta">Every odd job is for one of them. Win it and they like you better, and whoever can’t stand them likes you less. The story’s own missions change nothing.</p>
+  <ul class="ladder">${STANDS.map((t, i) => `<li class="${i === now ? 'on' : ''}"><b>${t.replace(' you', '')}</b><span>${i ? `Odd jobs pay ${share(FACTION.pay[i], 'more', 'less').toLowerCase()}` : `No work, and ${F.ace.n} comes after you`}. Prices: ${share(FACTION.cut[i], 'more', 'less').toLowerCase()}.${i === 4 ? ' Sells you what nobody else can.' : ''}</span></li>`).join('')}</ul></div>
+  <section class="bench" aria-label="${F.n}"><div class="who-is">${face(F.p)}<div><h4>${F.n}</h4><p class="trade">${F.p.n}, ${F.p.job.toLowerCase()}</p></div></div>
+    <p class="quote">“${F.says[now]}”</p>
+    <p class="meta">${F.d}</p>
+    <p><b class="tag">Sells:</b> ${F.sells[0].toLowerCase()}${F.sells.slice(1)}. <b class="tag">Can’t stand:</b> ${called(F.rival)}.</p>
+    <ul class="gear">${sell('gun', drawing(g.gun), part(g.gun).n, part(g.gun).d, price(g.gun))}${sell('stim', drawing(g.stim), part(g.stim).n, part(g.stim).d, price(g.stim))}${sell('mech', icon(g.mech), `${KIND[g.mech].name}, ${KIND[g.mech].t} t`, KIND[g.mech].desc, mechPrice(g.mech))}</ul>
+    ${now ? '' : `<div class="foot">${btn(`sorry:${on}`, `Make peace, ${cash(FACTION.sorry.cost)}`, `class="go"${FACTION.sorry.cost > C.d.money ? ' disabled' : ''}`)}</div><p class="meta">Or look for their peace job on the map.</p>`}
+  </section></div>`;
+};
 const FATE = {
   down: 'Out of the fight for good.',
   spared: 'You let them go. They will remember it.',
@@ -1070,6 +1293,7 @@ const resultPage = () => {
   return `<h3>${headline(R)}</h3>
     <table class="books">${R.lines.map(([w, n]) => `<tr><td>${esc(w)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`).join('')}<tr class="sum"><td>In the end</td><td class="${sum < 0 ? 'out' : ''}">${cash(sum)}</td></tr></table>
     ${R.squad ? '' : R.mechs.map(q => (byId(q.id) ? `<p class="hurt">${icon(byId(q.id).k)}<span>${q.name === 'You' ? 'Your' : `${q.name}’s`} ${KIND[byId(q.id).k].name}: ${q.wreck ? 'dragged home, a wreck' : `${Math.round(q.after * 100)}% armour left`}</span></p>` : '')).join('')}${R.squad ? btn('look', 'The squad again', 'class="ln"') : ''}
+    ${(R.standing ?? []).map(([f, n, l]) => `<p class="client">${crest(f)}<span>${faction(f).n} <b class="${n < 0 ? 'less' : ''}">${signed(n)}</b>. ${STANDS[l]}.</span></p>`).join('')}
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
     ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<div><p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p>${lessons(q)}</div></div>`).join('')}
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
@@ -1109,6 +1333,8 @@ const TABS = {
   crew: ['nan', 'Crew'],
   sick: ['pham', 'Sick bay'],
   lab: ['priya', 'Laboratory'],
+  home: ['fergus', 'Headquarters'],
+  factions: [null, 'Factions'],
   books: [null, 'Books'],
 };
 const paint = top => {
@@ -1137,10 +1363,7 @@ const paint = top => {
   // side by side where there is room for it
   $('base').classList.toggle(
     'boards',
-    !!d &&
-      !d.result &&
-      !d.over &&
-      (page === 'mechs' || page === 'crew' || (page === 'work' && !(d.going?.talk && !d.told))),
+    !!d && !d.result && !d.over && (page !== 'work' || !(d.going?.talk && !d.told)),
   );
   $('bbody').innerHTML = !d
     ? newPage()
@@ -1148,9 +1371,16 @@ const paint = top => {
       ? squad
         ? squadPage()
         : resultPage()
-      : { work: workPage, mechs: mechPage, crew: crewPage, sick: sickPage, lab: labPage, books: bookPage }[
-          page
-        ]();
+      : {
+          work: workPage,
+          mechs: mechPage,
+          crew: crewPage,
+          sick: sickPage,
+          lab: labPage,
+          home: homePage,
+          factions: factionPage,
+          books: bookPage,
+        }[page]();
   if (squad) hang(d.result.squad, $('bbody'));
   $('base').scrollTop = top ? 0 : at;
   place();
@@ -1204,7 +1434,7 @@ const go = {
     return true;
   },
   chore: id => {
-    take(chores(MAP.id).find(m => m.id === id));
+    take(chores(at()).find(m => m.id === id));
     return true;
   },
   told: () => {
@@ -1235,6 +1465,7 @@ const go = {
   launch: () => {
     voice(null);
     launch();
+    dropOff();
     $('base').hidden = true;
     play();
     hello();
@@ -1252,6 +1483,14 @@ const go = {
   job: id => {
     looked = id;
   },
+  pick: (at, k) => {
+    open[at] = k;
+  },
+  raise: k => {
+    if (raise(k)) word = STORY.rooms[k].say;
+  },
+  deal: (f, what) => void buyGear(f, what),
+  sorry: f => void sorry(f),
   mate: id => {
     mate = id;
   },
@@ -1272,7 +1511,7 @@ const go = {
   counter: p => void buyPart(p),
   wren: what => void ask(what),
   build: k => {
-    if (build(k)) word = STORY.helpers.priya.things[k].say;
+    if (build(k)) word = STORY.helpers.priya.things[(open.lab = k)].say;
   },
   train: (id, s) => {
     const p = C.d.pilots.find(q => q.id === +id);
@@ -1377,13 +1616,14 @@ $('base').addEventListener('click', e => {
   if (top === null) return;
   paint(top);
   // on a phone the mech in full can be off the screen
-  if (['mech', 'mate', 'job'].includes(act))
+  if (['mech', 'mate', 'job', 'pick'].includes(act))
     document.querySelector('.bench').scrollIntoView({
       block: document.querySelector('.bench').offsetHeight > innerHeight ? 'start' : 'nearest',
     });
   // the button was drawn again, and the keyboard should still be on it
-  const again = a => document.querySelector(`#base [data-act="${a}"]`);
-  if (['spec', 'mech', 'mate', 'job', 'stall'].includes(act))
+  const again = a =>
+    [...document.querySelectorAll(`#base [data-act="${a}"]`)].find(e => e.offsetParent !== null);
+  if (['spec', 'mech', 'mate', 'job', 'pick', 'stall'].includes(act))
     again(b.dataset.act)?.focus({ preventScroll: true });
   // the last point went, or came back: then on its other half
   if (/learn/.test(act))
@@ -1469,19 +1709,19 @@ const fitDeal = () => {
       const n = d.store[p] || 0;
       if (n) return ['own', `You own ${n} spare`];
       if (rare(p)) return ['', 'On this mech. There isn’t another'];
-      const more = sells(p) ? `Another: ${cash(price(p))}` : 'No more for sale now';
+      const more = sells(p) ? `Another: ${cash(tag(p))}` : 'No more for sale now';
       if (on[p] > (buying[p] || 0)) return ['', `On this mech. ${more}`];
       if (buying[p] && !sells(p)) return ['none', 'On this mech, but not for sale now'];
-      if (buying[p]) return ['', `On this mech, to buy: ${cash(price(p))}`];
+      if (buying[p]) return ['', `On this mech, to buy: ${cash(tag(p))}`];
       const other = C.d.mechs.find(m => m !== fitting && !m.loan && parts(m).includes(p));
       if (other) return ['', `On your ${KIND[other.k].name}. ${more}`];
-      return sells(p) ? ['', `Not yours. Costs ${cash(price(p))}`] : ['none', 'Not for sale now'];
+      return sells(p) ? ['', `Not yours. Costs ${cash(tag(p))}`] : ['none', 'Not for sale now'];
     },
   };
 };
 const listed = o =>
   Object.entries(o)
-    .map(([p, n]) => `${n > 1 ? `${n} × ` : ''}${part(p).n} ${cash(price(p) * n)}`)
+    .map(([p, n]) => `${n > 1 ? `${n} × ` : ''}${part(p).n} ${cash(tag(p) * n)}`)
     .join(', ');
 // a long list is on the mech itself, with a price on each
 // the bill, and the two ways out of the bay

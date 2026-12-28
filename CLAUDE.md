@@ -13,6 +13,7 @@ A three.js mech game set in Sydney Harbour and six wilder ones. Plain JavaScript
   - white to yellow, orange, red and then black: anything hot or burning, in that order as it cools
   - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
   - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
+  - on the campaign's map and Factions page only: one wash for each faction (`.of-…` in `styles.css`)
 - The page itself stays paper, ink, pink and green.
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
 - Everything should read as Japanese wash ink. New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials.

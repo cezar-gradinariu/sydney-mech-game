@@ -484,7 +484,7 @@ const bayAndFights = async () => {
   const body = await page.evaluate(() => {
     const g = __g,
       bad = [];
-    for (const k of [...g.MINE.filter(q => q !== 'currawong'), 'currawong']) {
+    for (const k of [...g.MINE.filter(q => q !== 'currawong' && !g.KIND[q].by), 'currawong']) {
       document.querySelector(`[data-mech=${k}]`).click();
       for (let i = 0; i < 60; i++) g.step(0.04);
       for (const e of document.querySelectorAll('.sec')) {
@@ -500,7 +500,8 @@ const bayAndFights = async () => {
   const sizes = await page.evaluate(() => {
     const g = __g,
       out = [];
-    for (let k = 0; k < g.MINE.length; k++) {
+    // the factions' own mechs aren't in the hangar
+    for (const k of g.MINE.filter(k => !g.KIND[k].by)) {
       document.getElementById('nextm').click();
       for (let i = 0; i < 120; i++) g.step(0.04);
       const r = q => document.querySelector(`.sec[data-sec=${q}]`).getBoundingClientRect();
@@ -537,7 +538,7 @@ const bayAndFights = async () => {
         dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
         return said;
       };
-    for (const k of g.MINE) {
+    for (const k of g.MINE.filter(k => !K[k].by)) {
       click(`[data-mech=${k}]`);
       click('#std');
       for (let i = 0; i < 40; i++) g.step(0.04);
@@ -2126,7 +2127,7 @@ const extras = async () => {
         g.fitRole(k, R);
         const l = g.HG.lo[k],
           empty = g.KIND[k].slots.filter(s => l[s] === 'none').length;
-        if (g.unfit(k) || empty > (k === 'wagtail' ? 1 : 0) || g.cooling(k, 1) < 3)
+        if (g.unfit(k) || empty > (['wagtail', 'thylacine'].includes(k) ? 1 : 0) || g.cooling(k, 1) < 3)
           out.layouts.push(`${k} ${R.n} ${Object.values(l)} ${g.cooling(k, 1)} ${g.unfit(k)}`);
       }
     // the button goes round them and ends with your own
@@ -4479,7 +4480,7 @@ const jobsFront = async () => {
       word,
       going: C.d.going,
       now: board().some(j => j.place === 'front'),
-      shown: document.querySelectorAll('.board .bots:last-of-type .bot').length,
+      shown: document.querySelectorAll('.pin:not(.main)').length,
       still: 'front' in __g.PLACE,
     };
   });
@@ -4555,6 +4556,7 @@ const jobs = place => async () => {
     }
     // the board: other jobs every day, and the same while the day lasts
     C.d.done = done(2);
+    C.d.standing = {};
     const seen = new Set();
     let last = '',
       again = 0;
@@ -4568,7 +4570,9 @@ const jobs = place => async () => {
             .map(b => b.id)
             .join() ||
         new Set(l).size !== l.length ||
-        l.length !== 3
+        l.length !== 4 ||
+        // all of them on the map
+        board().some(b => !__g.ATLAS.at[b.place])
       )
         bad.push('board');
       if (l.some(i => last.includes(i))) again++;
@@ -4897,7 +4901,7 @@ const campaign = async () => {
   // out with a broken arm: it stays broken, whatever the field repairs do
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.board .bots:last-of-type .bot');
+  await page.click('.pin:not(.main)');
   await page.click('.bench [data-act^="chore:"]');
   await act('launch');
   const armless = await page.evaluate(() => {
@@ -4916,7 +4920,7 @@ const campaign = async () => {
   // getting out is a loss too, and the loan mech goes out when nothing else can
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.board .bots:last-of-type .bot');
+  await page.click('.pin:not(.main)');
   await page.click('.bench [data-act^="chore:"]');
   const grounded = await page.isDisabled('[data-act="launch"]');
   await page.selectOption('[data-sel="mine"]', { label: 'Quokka, 20 t, on loan' });
@@ -5004,6 +5008,7 @@ const campaign = async () => {
   });
   // saved with the page, and in a file
   await act('page:books');
+  await act('pick:books:safe');
   const [file] = await Promise.all([page.waitForEvent('download'), act('file')]);
   const kept = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
   await act('again');
@@ -5218,7 +5223,9 @@ const pilots = async () => {
   // on offer for a job or in the sick bay, never both: Kez is badly hurt, Macca only bruised
   const beds = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll('.pilot h4')].map(e => e.firstChild.textContent).join(),
+        [...document.querySelectorAll('.pilot h4, .stock .bot.pilot:not(.gone) > b')]
+          .map(e => e.firstChild.textContent)
+          .join(),
       ),
     where = [];
   await act('page:sick');
@@ -5702,6 +5709,319 @@ const wayOut = async () => {
   );
 };
 
+// the map, who holds what on it, what they remember, and what is built for the money
+const atlas = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a),
+    text = q => page.evaluate(q => document.querySelector(q)?.textContent.replace(/\s+/g, ' ') ?? '', q),
+    // as many jobs as there can be, some of them in one place
+    full = where =>
+      page.evaluate(where => {
+        const { C, chores } = __g.company,
+          { d } = C;
+        d.going = null;
+        d.board = {
+          day: d.day,
+          jobs: ['scrap', 'hill', 'quiet', 'market', 'early'].map((id, i) => ({
+            id,
+            place: where[i % where.length],
+            weather: 'clear',
+            time: 'day',
+          })),
+        };
+        chores('sydney');
+        __g.openBase();
+      }, where);
+  await page.click('#camp');
+  await page.click('[data-act=new]');
+  await act('page:work');
+  await page.evaluate(() => {
+    for (const m of ['raid', 'ferries']) __g.company.C.d.done[m] = 'won';
+    __g.company.C.d.money = 2000;
+  });
+  // every pin can be pressed where it is, and none leaves the map
+  const pins = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('.map').getBoundingClientRect();
+      return [...document.querySelectorAll('.pin')].map(e => {
+        const r = e.getBoundingClientRect(),
+          top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return e.contains(top) && r.right <= box.right + 8 && r.left >= box.left && r.top >= box.top;
+      });
+    });
+  const spread = [];
+  for (const w of [
+    Object.keys((await import('../src/balance.js')).ATLAS.at),
+    ['sydney'],
+    ['outback', 'yards'],
+  ]) {
+    await full(w);
+    spread.push(await pins());
+  }
+  await full(['reef', 'outback', 'yards', 'forest', 'mountains']);
+  const said = [];
+  for (const id of ['scrap', 'quiet']) {
+    await page.click(`.pin[data-act="job:${id}"]`);
+    said.push([
+      await text('.bench h4'),
+      await text('.bench .client'),
+      await text('.atlas .far'),
+      await page.evaluate(() => document.querySelectorAll('.atlas .way').length),
+      await page.evaluate(() => document.activeElement?.className),
+    ]);
+  }
+  await page.screenshot({ path: new URL('campaign-map.png', shots).pathname });
+  check(
+    'the map has a pin for every job, and pressing one says who for, how far and what it does to whom',
+    spread.every(l => l.length >= 5 && l.every(Boolean)) &&
+      said.every(s => s[0] && /^For the? ?.+Win, and .+\+2.+−1/i.test(s[1]) && /day/.test(s[2] || s[1])) &&
+      said[1][3] === 1 &&
+      said[1][4] === 'pin' &&
+      !errors.length,
+    errors[0] || JSON.stringify([spread, said]),
+  );
+  // what they think of you, and what follows from it
+  const f = await page.evaluate(() => {
+    const g = __g,
+      { C, chores, take, launch, debrief, price, tag, board, repairs } = g.company,
+      F = g.factions,
+      { d } = C,
+      out = {},
+      { random } = Math,
+      job = (id, by) => {
+        d.going = null;
+        d.result = null;
+        d.board = { day: d.day, jobs: [{ id, place: 'forest', weather: 'clear', time: 'day' }] };
+        return chores('sydney')[0];
+      },
+      play = (J, how) => {
+        take(J);
+        launch();
+        debrief(how);
+      };
+    d.standing = {};
+    const plain = job('quiet').pay,
+      part = 'w:laser';
+    play(job('quiet'), 'won');
+    out.won = JSON.stringify(d.standing);
+    out.told = d.result.standing.map(q => q.join()).join('|');
+    out.at = d.at;
+    play(job('quiet'), 'lost');
+    out.lost = JSON.stringify(d.standing);
+    // the same job and the same part, by what they think
+    out.pay = [-3, 0, 4, 8]
+      .map(n => ((d.standing.raid = n), job('quiet').pay / plain))
+      .map(n => +n.toFixed(2));
+    out.tag = [-6, -3, 0, 4, 8].map(n => ((d.standing.port = n), +(tag(part) / price(part)).toFixed(2)));
+    // despised: no work from them but a way back, and their pilot may come along to somebody else's fight
+    d.standing = { port: -6 };
+    const by = id => g.STORY.jobs.find(j => j.id === id),
+      seen = [];
+    for (let i = 0; i < 20; i++) {
+      d.day++;
+      seen.push(...board().map(b => by(b.id)));
+    }
+    out.shut = seen.filter(j => j.by === 'port' && !j.peace && !j.here).length;
+    out.way = seen.filter(j => j.peace && j.by === 'port').length;
+    const J = job('quiet');
+    out.grudge = J.grudge;
+    Math.random = () => 0.1;
+    out.ace = (F.ambush(J) ?? []).map(q => q.id).join();
+    Math.random = () => 0.9;
+    out.none = (F.ambush(J) ?? []).map(q => q.id).join();
+    Math.random = random;
+    // a peace job, or money
+    play(job('sorryPort'), 'won');
+    out.peace = d.standing.port;
+    d.standing.port = -8;
+    const was = d.money;
+    out.sorry = [F.sorry('port'), d.standing.port, was - d.money, F.sorry('port')].join();
+    // their own things, and only when they trust you
+    d.result = null;
+    d.going = null;
+    d.shop.until = d.day + 9;
+    out.shut2 = F.buyGear('port', 'gun');
+    d.standing.port = 10;
+    const { gun, stim, mech } = F.gear('port');
+    out.buy = ['gun', 'gun', 'stim', 'mech', 'mech'].map(w => F.buyGear('port', w));
+    out.mine = [d.store[gun], d.stims[stim.slice(2)], d.mechs.filter(m => m.k === mech).length].join();
+    out.unfit = g.unfit(mech);
+    // never sold by anybody else
+    out.yard =
+      d.shop.mechs?.some(m => g.KIND[m.k].by) ||
+      d.shop.items.some(p => /pilotfish|rivet|cutter|blunder/.test(p));
+    g.openBase();
+    return out;
+  });
+  await act('page:factions');
+  const tiles = await page.$$eval('.factions .bot.thing', l => l.length);
+  await act('pick:factions:rust');
+  const rust = await text('.factions .bench');
+  await page.screenshot({ path: new URL('campaign-factions.png', shots).pathname });
+  check(
+    'factions remember who you worked for: pay, prices, work and what they sell follow',
+    f.won === '{"raid":2,"port":-1}' &&
+      f.told === 'raid,2,2|port,-1,2' &&
+      f.at === 'forest' &&
+      f.lost === '{"raid":1,"port":-1}' &&
+      f.pay.every((n, i) => Math.abs(n - [0.9, 1, 1.1, 1.2][i]) < 0.03) &&
+      f.tag.every((n, i) => Math.abs(n - [1.25, 1.1, 1, 0.93, 0.85][i]) < 0.02) &&
+      f.shut === 0 &&
+      f.way > 0 &&
+      f.grudge === 'port' &&
+      f.ace.includes('portAce') &&
+      f.none === '' &&
+      f.peace === -2 &&
+      f.sorry === 'true,-5,150,false' &&
+      f.shut2 === false &&
+      f.buy.join() === 'true,false,true,true,false' &&
+      f.mine === '1,1,1' &&
+      !f.unfit &&
+      !f.yard &&
+      tiles === 4 &&
+      /Yabby/.test(rust) &&
+      !/undefined|NaN/.test(rust) &&
+      !errors.length,
+    errors[0] || JSON.stringify([f, tiles, rust]),
+  );
+};
+
+// headquarters: a room at a time, days later it is there, and it does what it says. And the airship
+const slipway = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
+  await page.click('#camp');
+  await page.click('[data-act=new]');
+  await page.evaluate(() => {
+    __g.company.C.d.money = 9000;
+    __g.openBase();
+  });
+  await act('page:home');
+  await act('pick:home:bunks');
+  await act('raise:bunks');
+  const half = await page.evaluate(() => [
+      __g.home.state().job,
+      __g.home.mates(),
+      __g.company.C.d.money,
+      __g.home.raise('ward'),
+    ]),
+    page1 = await page.evaluate(() => document.querySelector('#bbody').innerText);
+  await page.screenshot({ path: new URL('campaign-home.png', shots).pathname });
+  const h = await page.evaluate(() => {
+    const g = __g,
+      { C, chores, take, debrief, board, offers } = g.company,
+      { d } = C,
+      H = g.home,
+      out = { odd: [] },
+      build = k => {
+        const ok = H.raise(k);
+        d.day += 9;
+        H.builders();
+        return ok;
+      };
+    d.day += 9;
+    H.builders();
+    out.mates = H.mates();
+    // every room, all the way, with words for each step
+    const rooms = Object.keys(g.STORY.rooms);
+    for (const k of rooms) {
+      while (H.plan(k)) if (!build(k)) return { stuck: k };
+      for (const n of [1, 2])
+        if (/#|undefined|NaN/.test(H.does(k, n))) out.odd.push(`${k} ${n}: ${H.does(k, n)}`);
+    }
+    out.steps = rooms.map(k => H.step(k)).join('');
+    d.standing = {};
+    d.board = null;
+    out.jobs = board().length;
+    // nearer, and quicker engines
+    const J = { days: 5, place: 'reef' };
+    d.at = 'sydney';
+    const with2 = H.trip(J);
+    d.home.lv.engine = 0;
+    out.trip = [with2, H.trip(J), H.trip({ ...J, place: 'sydney' })].join();
+    d.home.lv.engine = 2;
+    // mended on the way, and more taken home
+    const m = d.mechs[0];
+    m.hp.LT = 0.5;
+    d.board = { day: d.day, jobs: [{ id: 'scrap', place: 'sydney', weather: 'clear', time: 'day' }] };
+    take(chores('sydney')[0]);
+    out.days = d.going.days;
+    g.openBase();
+    d.told = true;
+    d.teach = false;
+    g.openBase();
+    document.querySelector('[data-act="page:work"]').click();
+    out.button = document.querySelector('[data-act=launch]')?.disabled;
+    document.querySelector('[data-act=launch]')?.click();
+    const up = g.airship();
+    out.over = up && [
+      up.what,
+      up.at.y - g.me.p.y > 40,
+      Math.round(Math.hypot(up.at.x - g.me.p.x, up.at.z - g.me.p.z)),
+    ];
+    for (let i = 0; i < 30 * 45; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      g.airshipStep(1 / 30);
+    }
+    out.gone = g.airship();
+    // called off: it comes to the flag, sooner with the better hoist
+    g.callEvac();
+    const at = g.evacGoal();
+    out.hoist = H.worth('hoist')[0];
+    out.comes = g.airship()?.what;
+    for (let i = 0; i < 30 * 12; i++) g.airshipStep(1 / 30);
+    const there = g.airship()?.at;
+    out.near = there && Math.round(Math.hypot(there.x - at[0], there.z - at[1]));
+    g.toHangar();
+    g.reset();
+    out.cleared = g.airship();
+    // a save from before any of this
+    const old = structuredClone(d);
+    for (const k of ['home', 'standing', 'at']) delete old[k];
+    old.going = null;
+    out.old = [g.company.restore(JSON.stringify(old)), JSON.stringify(C.d.standing), C.d.at, H.mates()];
+    g.openBase();
+    return out;
+  });
+  const pages = {};
+  for (const p of ['work', 'sick', 'home', 'factions', 'books']) {
+    await act(`page:${p}`);
+    pages[p] = await page.evaluate(() =>
+      /undefined|NaN|\[object/.test(document.querySelector('#bbody').textContent),
+    );
+  }
+  check(
+    'headquarters is built a room at a time, and every room does something',
+    half[0] === 'bunks' &&
+      half[2] === 8930 &&
+      half[3] === false &&
+      /Ready in 3 days/.test(page1) &&
+      h.mates === half[1] + 1 &&
+      !h.odd?.length &&
+      h.steps === '2'.repeat(12) &&
+      h.jobs === 6 &&
+      h.trip === '4,5,4' &&
+      h.days === 1 &&
+      !h.old[0] &&
+      h.old[1] === '{}' &&
+      h.old[2] === 'sydney' &&
+      h.old[3] === half[1] &&
+      !Object.values(pages).some(Boolean) &&
+      !errors.length,
+    errors[0] || JSON.stringify([half, h, pages]),
+  );
+  check(
+    'the airship drops you, leaves, and comes back for you',
+    h.over?.join() === 'leave,true,70' &&
+      !h.gone &&
+      h.comes === 'come' &&
+      h.near < 3 &&
+      !h.cleared &&
+      h.hoist === 3,
+    JSON.stringify(h),
+  );
+};
+
 // what the port has for sale: little, never the same for long, and nothing else can be ordered
 const shop = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -5848,8 +6168,8 @@ const slip = async () => {
   });
   const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.bot.work .ic').length)];
   // press an odd job, and it is the one in full
-  const odd = page.locator('.bot.work').last();
-  work.push((await text('.bench .task')).length > 20, await odd.locator('small').first().textContent());
+  const odd = page.locator('.pin').last();
+  work.push((await text('.bench .task')).length > 20, (await odd.getAttribute('title')).split(': ')[1]);
   await odd.click();
   work.push(await text('.bench h4'), await page.$$eval('.bench .facts li', l => l.length));
   await page.screenshot({ path: new URL('campaign-work.png', shots).pathname });
@@ -5924,7 +6244,7 @@ const slip = async () => {
       work[2] &&
       work[3] === work[4] &&
       work[5] === 4 &&
-      work[6] <= 830 &&
+      work[6] <= 870 &&
       work[7] >= 4 &&
       says.includes('I’d start with the Currawong and Wagtail') &&
       mended === 'false,false,true' &&
@@ -6361,9 +6681,7 @@ const endings = async () => {
         g.openBase();
       }, flags);
       await act('page:work');
-      return page.$$eval('.stock .bots:first-of-type [data-act^="job:"]', l =>
-        l.map(b => b.dataset.act.slice(4)).join(),
-      );
+      return page.$$eval('.board .bots .main', l => l.map(b => b.dataset.act.slice(4)).join());
     },
     fight = async (id, how) => {
       await act(`job:${id}`);
@@ -7580,6 +7898,8 @@ const parts = {
   shop,
   counter,
   slip,
+  atlas,
+  slipway,
   biscuits,
   wayOut,
   endings,

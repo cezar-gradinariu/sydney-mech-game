@@ -8,7 +8,7 @@ Forty years ago the storms grew worse and the sea came up. Australia built walki
 
 ## You
 
-Harbour Control was a tug and salvage office. It is now the last independent company in Sydney: one leaking transport ship, four pilots, and more debt than money. You are its new lead pilot. The last one, Nan's student, went out to the mountains and never came back.
+Harbour Control was a tug and salvage office. It is now the last independent company in Sydney: one leaking transport ship, a patched airship, four pilots, and more debt than money. You are its new lead pilot. The last one, Nan's student, went out to the mountains and never came back.
 
 ## The enemy
 
@@ -27,6 +27,21 @@ Each of them owns one decision.
 | **Wren**, spy                                             | Nobody knows Wren's real name, or who else is paying                                 | What to find out                               |
 | **Sunny Marchetti**, fixer                                | A struck-off lawyer. Every contract has a catch, and Sunny usually tells you         | Clean contract, or a dirty one                 |
 | **Dr Priya Raman**, scientist                             | Left Voss's laboratories in a hurry, and won't say why                               | Whether to fit a prototype                     |
+
+## The factions
+
+Most odd jobs come from one of four. None of them belongs to Voss, and each can't stand one of the others.
+
+| Who | Where | Who speaks for them | Their pilot | Can't stand |
+| --- | --- | --- | --- | --- |
+| **The Port Trust** | Sydney and the Coral coast | Iris Blackwood, harbour master | Dunmore | The Stragglers |
+| **The Ironmongers** | The Rust yards | Gus Petrakis, breaker of mechs | Tink | Red Range Mining |
+| **Red Range Mining** | The red centre and the high country | Celia Thorne, site manager | Boyd Marsh | The Ironmongers |
+| **The Stragglers** | Tasmania | Kit Moran | Ash | The Port Trust |
+
+## Getting about
+
+The company flies in **the Shearwater**, an old survey airship with a lot of patches. The whole squad hangs under it. Tall timber is in Tasmania. Headquarters is a leaking slip on Cockatoo Island.
 
 ## The rivals
 

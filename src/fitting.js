@@ -26,7 +26,7 @@ import {
 } from './hangar.js';
 import { fitDeal } from './base.js';
 import { copy, paste } from './layouts.js';
-import { C, price, sells } from './company.js';
+import { C, sells, tag } from './company.js';
 import { B, buildBay, paintInfo, setX, view2 } from './bay.js';
 
 /* ---------- the sections, and what each one takes ---------- */
@@ -762,7 +762,7 @@ const toBuy = () => {
         if (!left[it]) return;
         left[it]--;
         // crossed out if there is none to be had
-        return sells(it) ? price(it) : -1;
+        return sells(it) ? tag(it) : -1;
       }),
     ]),
   );
