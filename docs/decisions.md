@@ -277,3 +277,25 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: everybody sees less far in the jungle, not only you.** Raiders use the same shorter sight, so it favours whoever keeps still and listens to the radar.
 
 **2026-12-28: six machines now, a sixth of the tests on each, and two pages at a time.** With nine places a third no longer fitted into 20 minutes either, and three pages at once made GitHub's machines stall for minutes. The checks and their time limits are the same.
+
+**2026-12-28: the woodblock look is drawn by the same materials, not by a filter over the wash.** Each material puts down flat ink itself when `uWood` is 1, so the picture is still drawn once, and pink, green, fire and yellow smoke keep their meaning. A filter would have needed the scene drawn four times.
+
+**2026-12-28: woodblock everywhere, and wash ink only in the harbour.** Two looks everywhere would mean checking every new thing twice. In the harbour the old one stays as a choice. Elsewhere `uWood` is a constant, so the wash half of each shader is never compiled.
+
+**2026-12-28: land and leaves are printed quieter than machines.** With the same strong inks, a green mech disappeared on green hills.
+
+**2026-12-28: pictures of mechs and the bay are prints even when the harbour is in wash ink.** They belong to the whole game, not to one place.
+
+**2026-12-28: the grain of the wood turns with the view.** Fixed to the screen, it would look like a dirty window as soon as you turned.
+
+**2026-12-28: no sun in the rain or fog of a woodblock print.** A red sun washed out by mist turns pink, and pink means the enemy.
+
+**2026-12-28: a finger taps a button that is only a drawing twice.** The hammer that builds a mech keeps its price in its card, and a finger can't rest on it to read that. The first tap shows the card and the second one pays.
+
+**2026-12-28: a mech on a card faces you, and in a fight you see it from behind.** On cards its left arm is on the right, as on its tile and in the mech bay. In a fight your left arm has to be on your left. The outline of your target is turned the same way as yours, as it always was.
+
+**2026-12-28: what has come to rest stops being simulated.** Rubble, scrap and wrecks stay for the whole fight, so once still they are joined into a few meshes and the physics leaves them fixed. Fourteen fallen towers cost no more to draw than before. There are still limits, set in `BLAST`, `WEAR` and `src/craters.js`, far above what a normal fight leaves. At the limit the oldest or smallest marks make room.
+
+**2026-12-28: on the map, colour means danger, and an outline means out of sight.** An enemy out of sight used to be a paler pink. Now pale pink is a weak enemy, so a lost one is hollow instead. False echoes in the Opal caves are still paler than any enemy.
+
+**2026-12-28: danger is measured against your mech as it is now, not by the enemy's weight.** A heavy mech with one arm left is less dangerous than a fresh light one, and everything is more dangerous once your own guns are gone. A giant is always Deadly while it stands.

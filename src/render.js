@@ -3,6 +3,7 @@ import { S, game } from './state.js';
 import { R, cam, pC, pS, post, rt, scene } from './ink.js';
 import { bay } from './bay.js';
 import { step } from './loop.js';
+import { look } from './look.js';
 
 let q = Math.min(devicePixelRatio || 1, 1.5);
 const size = () => {
@@ -20,6 +21,7 @@ const size = () => {
 addEventListener('resize', size);
 size();
 const draw = () => {
+  look();
   R.setRenderTarget(rt);
   R.render(S.mode === 'bay' ? bay : scene, cam);
   R.setRenderTarget(null);

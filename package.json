@@ -2,7 +2,7 @@
   "name": "sumi-mech",
   "version": "1.0.1",
   "private": true,
-  "description": "Mech combat around Sydney Harbour, drawn in Japanese wash ink with three.js",
+  "description": "Mech combat around Sydney Harbour, drawn as a Japanese woodblock print with three.js",
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",

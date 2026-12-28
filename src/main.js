@@ -1,10 +1,13 @@
 // Start here. Loads everything and boots the game.
 import { figures } from './compare.js';
+import { CUTS, PARTS, shape } from './shapes.js';
+import { bite, danger, hide } from './danger.js';
 import { showNow, showSites } from './fireworks.js';
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
 import {
   ATLAS,
+  BOSS,
   CROWD,
   ENGINE,
   KIND,
@@ -83,11 +86,12 @@ import { sightOf, think } from './enemies.js';
 import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
 import { give, order } from './orders.js';
 import { hud } from './hud.js';
-import { stains } from './wear.js';
+import { dry, stains } from './wear.js';
 import { craters, dig } from './craters.js';
 import { mines, setOff } from './mines.js';
 import { lob, shells } from './shells.js';
-import { clods } from './effects.js';
+import { clods, wood } from './effects.js';
+import { hulks } from './litter.js';
 import './brief.js';
 import { closeBase, openBase, resume } from './base.js';
 import { STORY } from './tide.js';
@@ -125,6 +129,14 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  BOSS,
+  CUTS,
+  PARTS,
+  shape,
+  danger,
+  bite,
+  hide,
+  litter: { clods, wood, dry, hulks },
   pit: { blast, trucks },
   OPAL,
   jungle: { clouds, crocs, rain, roosts, vats },

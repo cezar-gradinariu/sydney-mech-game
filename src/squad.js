@@ -191,7 +191,7 @@ const squadHud = slow => {
     for (const { m, name } of mates) {
       const row = document.createElement('small'),
         tag = document.createElement('span');
-      row.innerHTML = `<span class="who">${name}</span><span class="bar"><i></i></span><span class="got"></span>`;
+      row.innerHTML = `<svg aria-hidden="true"><use href="#i-${m.kind}"/></svg><span class="who">${name}</span><span class="bar"><i></i></span><span class="got"></span>`;
       tag.textContent = name;
       $('mates').append(row);
       $('tags').append(tag);

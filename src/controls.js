@@ -10,6 +10,7 @@ import { startAmbience } from './ambience.js';
 import { dropFlares } from './counter.js';
 import { nextSight } from './weather.js';
 import { VO, hush, say } from './radio.js';
+import { setLook } from './look.js';
 import { HG, toHangar, unfit } from './hangar.js';
 import { openBay } from './bay.js';
 import { deploy } from './squad.js';
@@ -112,6 +113,7 @@ addEventListener('keydown', e => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'KeyO') foldAims();
   if (e.code === 'KeyM') setMute(!game.muted);
+  if (e.code === 'KeyK') setLook();
   if (e.code === 'KeyH') showKeys($('keys').hidden);
 });
 let turned = 0;

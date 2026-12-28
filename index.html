@@ -5,14 +5,14 @@
     <title>Sumi mech</title>
     <meta
       name="claude:search"
-      content="A 3D mech combat game drawn in Japanese sumi-e wash ink. You pilot a walking war machine from its cockpit around Sydney Harbour, the Opera House, the Harbour Bridge, Circular Quay and the city, firing an autocannon, a laser and homing missiles while managing heat and sectional armour. Waves of enemy mechs, collapsing towers, jump jets. Black, grey and white, with a few quiet accents. Robot shooter, mech simulator, three.js."
+      content="A 3D mech combat game drawn like a Japanese woodblock print. You pilot a walking war machine from its cockpit around Sydney Harbour, the Opera House, the Harbour Bridge, Circular Quay and the city, firing an autocannon, a laser and homing missiles while managing heat and sectional armour. Waves of enemy mechs, collapsing towers, jump jets. Flat inks, a red sun and carved waves. Robot shooter, mech simulator, three.js."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <canvas id="c" aria-label="View from a mech over Sydney Harbour, drawn in ink"></canvas>
+    <canvas id="c" aria-label="View from a mech over Sydney Harbour, drawn as a woodblock print"></canvas>
     <div id="start">
       <h1>Sumi mech</h1>
       <p id="msg">
@@ -26,6 +26,13 @@
         <label>Weather<select id="oweather"></select></label>
         <label>Time<select id="otime"></select></label>
         <label>Difficulty<select id="olevel"></select></label>
+        <label id="drawn" hidden
+          >Drawn as<span class="desk"> (K changes it any time)</span
+          ><select id="odrawn">
+            <option value="wood">Woodblock print</option>
+            <option value="ink">Wash ink</option>
+          </select></label
+        >
       </div>
       <p id="pdesc"></p>
       <p class="touch">Left thumb walks and turns, right thumb aims.</p>
@@ -79,7 +86,7 @@
     <svg id="icons" aria-hidden="true">
       <symbol id="i-wagtail" viewBox="0 0 48 56">
         <path
-          d="M20 26h8l2 5-2 6h-8l-2-6zM22 22h4v4h-4zM14 27h4v3l-1 7h-3zM30 27h4v10h-3l-1-7zM10 36h6v3h-6zM32 36h6v3h-6zM20 38h3l-1 7-3 6h2v3h-6v-3l3-6zM25 38h3l2 7 3 6v3h-6v-3h2l-3-6zM23 14l1 8h1z"
+          d="M20 26h8l2 5-2 6h-8l-2-6zM22 22h4v4h-4zM14 27h4v3l-1 7h-3zM30 27h4v10h-3l-1-7zM10 36h6v3h-6zM32 36h6v3h-6zM18 37h4.500l-1 7-1 7v3h-6.500v-3l2-7zM25.500 37h4.500l2 7 2 7v3h-6.500v-3l-1-7zM23 14l1 8h1z"
         />
       </symbol>
       <symbol id="i-currawong" viewBox="0 0 48 56">
@@ -99,17 +106,17 @@
       </symbol>
       <symbol id="i-quoll" viewBox="0 0 48 56">
         <path
-          d="M18 20h12l2 10H16zM20 16h2v4h-2zM26 16h2v4h-2zM11 19h5v5h-5zM32 19h5v5h-5zM9 25h5v9H9zM34 25h5v9h-5zM20 30h8v4h-8zM18 34h5l-1 7-2 8h3v4h-7v-4l2-8zM25 34h5v7l2 8v4h-7v-4h3l-2-8z"
+          d="M18 20h12l2 10H16zM20 16h2v4h-2zM26 16h2v4h-2zM11 19h5v5h-5zM32 19h5v5h-5zM9 25h5v9H9zM34 25h5v9h-5zM20 30h8v4h-8zM17 35h5.500l-1 7-1 7v4h-7.500v-4l2-7zM25.500 35h5.500l2 7 2 7v4h-7.500v-4l-1-7z"
         />
       </symbol>
       <symbol id="i-bandicoot" viewBox="0 0 48 56">
         <path
-          d="M19 21h10l1 10H18zM18 9l3 1 1 9h-4zM30 9l-3 1-1 9h4zM23 13h2l1 8h-4zM12 20h4v4h-4zM32 20h4v4h-4zM10 26h4v9h-4zM34 26h4v9h-4zM13 11h1v9h-1zM20 31h8v4h-8zM18 35h5l-1 7-2 7h3v4h-7v-4l2-7zM25 35h5v7l2 7v4h-7v-4h3l-2-7z"
+          d="M19 21h10l1 10H18zM18 9l3 1 1 9h-4zM30 9l-3 1-1 9h4zM23 13h2l1 8h-4zM12 20h4v4h-4zM32 20h4v4h-4zM10 26h4v9h-4zM34 26h4v9h-4zM13 11h1v9h-1zM20 31h8v4h-8zM17.500 36h5l-1 7-1 6v4h-7v-4l2-6zM25.500 36h5l2 7 2 6v4h-7v-4l-1-6z"
         />
       </symbol>
       <symbol id="i-brolga" viewBox="0 0 48 56">
         <path
-          d="M20 10h8l2 13H18zM21 6h6v3h-6zM13 11h4v5h-4zM31 11h4v5h-4zM11 17h5v10h-5zM32 17h5v10h-5zM20 23h8v3h-8zM19 26h4l-1 12-1 12h2v3h-7v-3l2-12zM25 26h4l1 12 2 12v3h-7v-3h2l-1-12z"
+          d="M20 10h8l2 13H18zM21 6h6v3h-6zM13 11h4v5h-4zM31 11h4v5h-4zM11 17h5v10h-5zM32 17h5v10h-5zM20 23h8v3h-8zM18 27h4.500l-1 12-1 11v3h-7v-3l2-11zM25.500 27h4.500l2.500 12 2 11v3h-7v-3l-1-11z"
         />
       </symbol>
       <symbol id="i-wombat" viewBox="0 0 48 56">
@@ -129,7 +136,7 @@
       </symbol>
       <symbol id="i-thylacine" viewBox="0 0 48 56">
         <path
-          d="M18 21h12l2 10H16zM19 14l3 2v5h-4zM29 14l-3 2v5h4zM22 16h4v5h-4zM11 20h5v5h-5zM32 20h5v5h-5zM9 26h5v9H9zM34 26h5v9h-5zM20 31h8v4h-8zM17 35h6l-1 7-2 7h3v4h-7v-4l2-7zM25 35h6l-1 7 2 7v4h-7v-4h3l-2-7z"
+          d="M18 21h12l2 10H16zM19 14l3 2v5h-4zM29 14l-3 2v5h4zM22 16h4v5h-4zM11 20h5v5h-5zM32 20h5v5h-5zM9 26h5v9H9zM34 26h5v9h-5zM20 31h8v4h-8zM16.500 36h6l-1 7-1 6v4h-7.500v-4l2-6zM25.500 36h6l1.500 7 2 6v4h-7.500v-4l-1-6z"
         />
       </symbol>
       <symbol id="i-yabby" viewBox="0 0 48 56">
@@ -150,12 +157,12 @@
       <!-- the enemy, for the map only -->
       <symbol id="i-magpie" viewBox="0 0 48 56">
         <path
-          d="M18 22h12l2 10H16zM20 17h8v5h-8zM22 12l2-5 2 5v5h-4zM10 24h5v10h-5zM33 24h5v10h-5zM20 33h8v4h-8zM18 37h5l-2 8 2 4v3h-7v-3l2-4zM25 37h5v8l2 4v3h-7v-3l2-4z"
+          d="M18 22h12l2 10H16zM20 17h8v5h-8zM22 12l2-5 2 5v5h-4zM10 24h5v10h-5zM33 24h5v10h-5zM20 33h8v4h-8zM17 37h5.500l-1 7-1 5v3h-7v-3l2-5zM25.500 37h5.500l1.500 7 2 5v3h-7v-3l-1-5z"
         />
       </symbol>
       <symbol id="i-dingo" viewBox="0 0 48 56">
         <path
-          d="M16 22h16l1 9H15zM16 12l6 10h-6zM32 12l-6 10h6zM9 25h5v8H9zM34 25h5v8h-5zM19 32h10v4H19zM17 36h6l-2 8 2 5v3h-7v-3l1-5zM25 36h6l1 8 1 5v3h-7v-3l2-5z"
+          d="M16 22h16l1 9H15zM16 12l6 10h-6zM32 12l-6 10h6zM9 25h5v8H9zM34 25h5v8h-5zM19 32h10v4H19zM16 37h6.500l-1 7-1 5v3h-7.500v-3l2-5zM25.500 37h6.500l1 7 2 5v3h-7.500v-3l-1-5z"
         />
       </symbol>
       <symbol id="i-goanna" viewBox="0 0 48 56">
@@ -165,7 +172,7 @@
       </symbol>
       <symbol id="i-kookaburra" viewBox="0 0 48 56">
         <path
-          d="M15 16h18l1 14H14zM11 10h26v5H11zM5 18h7v7H5zM36 18h7v7h-7zM37 26h5v17h-5zM6 26h5v8H6zM18 31h12v4H18zM16 36h6l-1 9 1 5v3h-8v-3l2-5zM26 36h6l1 9 1 5v3h-8v-3l1-5z"
+          d="M15 16h18l1 14H14zM11 10h26v5H11zM5 18h7v7H5zM36 18h7v7h-7zM37 26h5v17h-5zM6 26h5v8H6zM18 31h12v4H18zM15.500 36h6.500l-1 8-1 6v3h-7.500v-3l2-6zM26 36h6.500l1 8 2 6v3h-7.500v-3l-1-6z"
         />
       </symbol>
       <symbol id="i-frogmouth" viewBox="0 0 48 56">
@@ -185,25 +192,27 @@
       </symbol>
       <symbol id="i-devil" viewBox="0 0 48 56">
         <path
-          d="M19 6l3 6h4l3-6 1 9 4 6v20l-6 6-4 8-4-8-6-6V21l4-6zM3 14l11 5v5L6 20l-3 5zM45 14l-11 5v5l8-4 3 5zM1 31l13-3v5L5 35l-1 5zM47 31l-13-3v5l9 2 1 5zM4 51l10-13v7l-7 8zM44 51L34 38v7l7 8z"
+          d="M19 13L29 13L33 18L34 33L30 40L26 50L22 50L18 40L14 33L15 18zM22.5 1L25.5 1L25.5 20L22.5 20zM19.5 25L28.5 25L28.5 34L19.5 34zM9.5 19L14 19L14 28L9.5 28zM34 19L38.5 19L38.5 28L34 28zM14 17L8 14L4 5L1 7L5 17L13.5 21zM13 29L6 29L0 34L2 37L7 33L13.5 33zM14.5 35L8 40L5 50L8 51L11 43L17 39zM34.5 21L43 17L47 7L44 5L40 14L34 17zM34.5 33L41 33L46 37L48 34L42 29L35 29zM31 39L37 43L40 51L43 50L40 40L33.5 35z"
         />
       </symbol>
       <symbol id="i-bilby" viewBox="0 0 48 56">
         <path
-          d="M24 1a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM22 17h4v7h6v14h-4v14h-8V38h-4V24h6zM5 20h9v9H5zM34 20h9v9h-9zM5 36h9v9H5zM34 36h9v9h-9z"
+          d="M18 18L30 18L33 23L33 40L29 45L19 45L15 40L15 23zM19 1L29 1L33 5L33 12L29 16L19 16L15 12L15 5zM21.5 43L26.5 43L26.5 54L21.5 54zM8.5 24L14 24L14 33L8.5 33zM39.5 33L34 33L34 24L39.5 24zM3 12L13 12L13 21L3 21zM3 37L13 37L13 47L3 47zM45 21L35 21L35 12L45 12zM45 47L35 47L35 37L45 37z"
         />
       </symbol>
       <symbol id="i-mole" viewBox="0 0 48 56">
-        <path d="M24 1l7 15 5 2 8-7 2 9-7 8-1 4h6v19H34v-3H14v3H4V32h6l-1-4-7-8 2-9 8 7 5-2zM20 38v5h8v-5z" />
+        <path
+          d="M17 16L31 16L34 21L34 40L30 46L18 46L14 40L14 21zM24 0L30 14L18 14zM19.5 28L28.5 28L28.5 36L19.5 36zM8.5 25L13 25L13 33L8.5 33zM39.5 33L35 33L35 25L39.5 25zM13 23L6 20L0 10L4 12L4 6L8 11L10 6L13 15zM5 35L13 35L13 52L5 52zM35 15L38 6L40 11L44 6L44 12L48 10L42 20L35 23zM43 52L35 52L35 35L43 35z"
+        />
       </symbol>
       <symbol id="i-croc" viewBox="0 0 48 56">
         <path
-          d="M22 1h4l3 13 4 5 8-3-6 9v6l8 5-10 1-3 5 2 6-5 8-1-6-2 6-2-6-1 6-5-8 2-6-3-5-10-1 8-5v-6l-6-9 8 3 4-5z"
+          d="M18 16L30 16L33 21L33 34L29 41L19 41L15 34L15 21zM22 0L26 0L29 14L19 14zM20 42L28 42L27 49L24 56L21 49zM21 23L27 23L27 31L21 31zM10.5 23L14 23L14 34L10.5 34zM37.5 34L34 34L34 23L37.5 23zM14 17L8 16L4 10L1 12L5 20L13 21zM14 36L7 37L2 45L5 47L9 41L16 40zM35 21L43 20L47 12L44 10L40 16L34 17zM32 40L39 41L43 47L46 45L41 37L34 36z"
         />
       </symbol>
       <symbol id="i-fox" viewBox="0 0 48 56">
         <path
-          d="M20 12l1 5h6l1-5 2 7-1 4 17-3 1 14-6-4-3 6-5-5-3 6h-2l-2 12h-4l-2-12h-2l-3-6-5 5-3-6-6 4 1-14 17 3-1-4z"
+          d="M21 14L20 7L23 11L25 11L28 7L27 14L29 22L27 40L29 47L24 44L19 47L21 40L19 22zM22.5 1L25.5 1L25.5 9L22.5 9zM18 17L9 11L1 17L0 33L5 28L8 34L12 28L18 31zM30 31L36 28L40 34L43 28L48 33L47 17L39 11L30 17zM12 31L16 31L16 41L12 41zM36 41L32 41L32 31L36 31z"
         />
       </symbol>
       <symbol id="i-engine" viewBox="0 0 48 60">
@@ -377,6 +386,8 @@
       <dd>Fold or unfold the objectives</dd>
       <dt>M</dt>
       <dd>Mute everything</dd>
+      <dt>K</dt>
+      <dd>Woodblock print or wash ink, only in Sydney Harbour</dd>
       <dt>H</dt>
       <dd>Show or hide this list</dd>
     </dl>
@@ -425,6 +436,7 @@
         <button id="lskip"></button>
       </div>
       <div id="boss" class="hud" hidden>
+        <svg id="bossi" viewBox="0 0 48 56" aria-hidden="true"></svg>
         <span id="bossn"></span>
         <div class="bar"><i></i></div>
         <div id="bossp"></div>
@@ -465,7 +477,7 @@
         />
       </svg>
       <div id="tgt" class="hud">
-        <span id="tn"></span><svg width="54" height="58" viewBox="0 0 80 86" id="td"></svg>
+        <span id="tn"></span><b id="danger"></b><svg width="54" height="58" viewBox="0 0 80 86" id="td"></svg>
       </div>
       <svg id="ptr" class="hud" width="28" height="28" viewBox="-14 -14 28 28">
         <path id="pp" d="M0-12Q5 0 10 10Q0 4-10 10Q-5 0 0-12" fill="#cf4d76" />
@@ -514,6 +526,7 @@
         ><button id="snd" class="mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
         ><button id="rad" class="rad" aria-pressed="false">Radio off</button
         ><button id="amb" aria-pressed="true">Ambience</button
+        ><button id="look" hidden>Wash ink<span class="desk"> (K)</span></button
         ><button id="evac" hidden>Call for a way out (X)</button><button id="hang" hidden>Hangar</button
         ><button id="pause">Pause</button><button class="desk kbd" aria-expanded="false">Controls (H)</button>
       </div>

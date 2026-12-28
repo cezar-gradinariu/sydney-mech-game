@@ -16,7 +16,7 @@ import { theirSight } from './weather.js';
 import { faint, misled } from './ewar.js';
 import { move } from './movement.js';
 import { hitSolid } from './demolition.js';
-import { bits, hurt, slain } from './damage.js';
+import { bits, hurt, slain, dolls, paintDoll } from './damage.js';
 import { beamsL, can, fireW } from './weapons.js';
 import { muster, strength } from './squad.js';
 import { approach, place, send, tape } from './waves.js';
@@ -47,7 +47,7 @@ const tear = (m, sec) => {
     .multiplyScalar(9);
   v.y = 13;
   if (game.physics) game.physics.limb(g, v, 2.4);
-  else bits.push({ g, v, r: V(R1() * 2, R1() * 2, R1() * 2), t: 16 });
+  else bits.push({ g, v, r: V(R1() * 2, R1() * 2, R1() * 2) });
 };
 // everybody on your side patches up while it reels
 const mend = k => {
@@ -785,6 +785,7 @@ const bossHud = () => {
   }`;
   $('boss').querySelector('i').style.transform = `scaleX(${m.hp.CT / m.max.CT})`;
   $('boss').classList.toggle('bare', k >= 1);
+  paintDoll(dolls.boss, m);
   for (const e of $('bossp').children) {
     const s = e.dataset.s;
     if (s === 'legs') {

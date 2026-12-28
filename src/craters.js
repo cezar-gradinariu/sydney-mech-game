@@ -8,6 +8,8 @@ import { deckAt, terrain } from './collision.js';
 import { O, earth, emit, fire, soot } from './effects.js';
 
 const craters = [];
+// those with a rim worth hiding behind
+let rims = [];
 // a ring of thrown-up earth: the floor is burnt and the rim is bare. Its skirt runs into the ground
 const bowlG = (() => {
   const round = 22,
@@ -70,8 +72,7 @@ const steep = r => 1 + clamp((r - RIM.from) / (RIM.full - RIM.from), 0, 1) * RIM
 // how far the earth stands above the ground here
 const rimAt = (x, z) => {
   let h = 0;
-  for (const c of craters) {
-    if (!big(c)) continue;
+  for (const c of rims) {
     const u = Math.hypot(x - c.x, z - c.z) / c.r;
     if (u < 0.55 || u > 1.5) continue;
     const i = SIDE.findIndex(q => q[0] >= u) || 1,
@@ -86,8 +87,7 @@ const rimHit = (o, d, max) => {
   let t = Infinity;
   const l = Math.hypot(d.x, d.z);
   if (l < 0.01) return t;
-  for (const c of craters) {
-    if (!big(c)) continue;
+  for (const c of rims) {
     const k = ((c.x - o.x) * d.x + (c.z - o.z) * d.z) / (l * l),
       off = Math.hypot(o.x + d.x * k - c.x, o.z + d.z * k - c.z),
       R = c.r * 1.5;
@@ -109,21 +109,21 @@ const rimHit = (o, d, max) => {
   }
   return t;
 };
-let stale = false;
+// those whose place on the ground has to be drawn again
+const fresh = new Set();
 const up = V(0, 1, 0),
   n = V(0, 0, 0);
 // r 0 is only a burn, `burnt` metres across. A hit in an old crater makes that one bigger
 const dig = (x, z, r, burnt = r * 2.5) => {
   if (sd(x, z) < 3 || deckAt(x, z) != null) return;
   const old = r && craters.find(c => c.r && Math.hypot(c.x - x, c.z - z) < Math.max(c.r, r) * 0.8);
-  stale = true;
   if (old) {
+    fresh.add(old);
     old.r = Math.min(BLAST.widest, Math.hypot(old.r, r * 0.6));
     old.burnt = Math.max(old.burnt, old.r * 2.5);
     old.t = 0;
     return;
   }
-  if (craters.length >= BLAST.craters) craters.shift();
   const e = 1.5 + r;
   n.set(terrain(x - e, z) - terrain(x + e, z), 2 * e, terrain(x, z - e) - terrain(x, z + e)).normalize();
   const c = { x, y: terrain(x, z), z, r, burnt, a: Math.random() * 6.283, n: n.clone(), t: 0 };
@@ -132,8 +132,12 @@ const dig = (x, z, r, burnt = r * 2.5) => {
         .clone()
         .multiplyScalar(1 + R1() * 0.12)
     : null;
-  craters.push(c);
+  // they stay for the whole fight. Only when there is no room at all does the smallest burn make way
+  c.i = craters.length < BLAST.craters ? craters.length : least();
+  craters[c.i] = c;
+  fresh.add(c);
 };
+const least = () => craters.reduce((a, c, i) => (c.burnt < craters[a].burnt ? i : a), 0);
 const lay = (I, i, c, r, lift, tall) => {
   O.position.set(c.x, c.y, c.z).addScaledVector(c.n, lift);
   O.quaternion.setFromUnitVectors(up, c.n).multiply(turn.setFromAxisAngle(up, c.a));
@@ -152,23 +156,24 @@ const craterStep = dt => {
     if (k > 0.55 && Math.random() < dt * 7 * k)
       emit(fire, c.x + R1() * c.r * 0.5, c.y + 0.3, c.z + R1() * c.r * 0.5, 0.4, 2, s * 0.5, 0.45, -0.3);
   }
-  if (!stale) return;
-  stale = false;
-  let b = 0;
-  craters.forEach((c, i) => {
-    lay(burntI, i, c, c.burnt, 0.22, 1);
-    if (!c.r) return;
-    lay(bowlI, b, c, c.r, 0.1, c.r * steep(c.r));
-    bowlI.setColorAt(b++, c.c);
-  });
-  burntI.count = craters.length;
-  bowlI.count = b;
+  if (!fresh.size) return;
+  for (const c of fresh) {
+    if (craters[c.i] !== c) continue;
+    lay(burntI, c.i, c, c.burnt, 0.22, 1);
+    lay(bowlI, c.i, c, c.r, 0.1, c.r * steep(c.r));
+    bowlI.setColorAt(c.i, c.c ?? WHITE);
+  }
+  fresh.clear();
+  burntI.count = bowlI.count = craters.length;
   burntI.instanceMatrix.needsUpdate = bowlI.instanceMatrix.needsUpdate = true;
-  if (bowlI.instanceColor) bowlI.instanceColor.needsUpdate = true;
+  bowlI.instanceColor.needsUpdate = true;
+  rims = craters.filter(big);
 };
+const WHITE = C('#ffffff');
 const fillIn = () => {
-  craters.length = 0;
-  stale = true;
+  craters.length = burntI.count = bowlI.count = 0;
+  fresh.clear();
+  rims = [];
 };
 
 export { craterStep, craters, dig, fillIn, rimAt, rimHit };

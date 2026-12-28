@@ -1,4 +1,4 @@
-// A list that explains itself: every line can have a picture and a card beside it, which the browser's own lists can't.
+// A list that explains itself (and a button that is only a drawing, which gets the card alone): every line can have a picture and a card beside it, which the browser's own lists can't.
 // The <select> stays where it is and keeps the value, so everything else goes on as if nothing had changed. A finger
 // still gets the phone's own list.
 import { $, clamp } from './core.js';
@@ -33,12 +33,15 @@ const card = (l, v, by = l, beside = false) => {
     e.style.left = `${side}px`;
     e.style.top = `${clamp(r.top - 6, 6, Math.max(6, innerHeight - h - 6))}px`;
   } else {
-    const box = beside ? $('pick').getBoundingClientRect() : r,
+    const box = beside && open ? $('pick').getBoundingClientRect() : r,
       top = beside ? box.top - h - 8 : over;
     e.style.left = `${clamp(r.right - w, 6, Math.max(6, innerWidth - w - 6))}px`;
     e.style.top = `${top > 6 ? top : clamp(box.bottom + 8, 6, Math.max(6, innerHeight - h - 6))}px`;
   }
 };
+
+// a button's goes beside the tile it is on, so as not to hide it
+const press = b => card(b, b.value, b.closest('.bot') ?? b, true);
 
 /* ---------- the list ---------- */
 let open = null,
@@ -105,7 +108,29 @@ const pick = i => {
 };
 
 let finger = false;
-addEventListener('pointerdown', e => (finger = e.pointerType === 'touch'), true);
+// the button whose card was there already when a finger came down
+let seen = null;
+addEventListener(
+  'pointerdown',
+  e => {
+    finger = e.pointerType === 'touch';
+    seen = on;
+    if (finger && on && !on.contains(e.target)) untip();
+  },
+  true,
+);
+// a finger can't rest on a button to read about it, so the first tap shows the card and the second one presses
+document.addEventListener(
+  'click',
+  e => {
+    const b = finger && e.target.closest?.('button');
+    if (!b || !about(b) || seen === b) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    press(b);
+  },
+  true,
+);
 document.addEventListener('mousedown', e => {
   if (open && !e.target.closest('#pick')) {
     const was = open;
@@ -168,7 +193,7 @@ for (const come of ['pointerover', 'focusin', 'change'])
     // a page drawn again takes its lists with it
     if (on && !on.isConnected) untip();
     if (!open && e.pointerType !== 'touch' && e.target.isConnected && about(e.target))
-      card(e.target, e.target.value);
+      e.target.matches('button') ? press(e.target) : card(e.target, e.target.value);
   });
 for (const go of ['pointerout', 'focusout'])
   document.addEventListener(go, e => !open && e.target === on && untip());
@@ -183,4 +208,4 @@ addEventListener(
 );
 addEventListener('resize', () => close());
 
-export { explain };
+export { explain, untip };

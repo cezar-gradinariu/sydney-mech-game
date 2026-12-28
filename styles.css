@@ -192,7 +192,8 @@ h2 {
   color: var(--grey);
   min-height: 2.7em;
 }
-#brief label:last-child {
+/* difficulty has a row to itself, unless the harbour asks how to draw it as well */
+#brief label:has(+ #drawn[hidden]) {
   grid-column: 1 / -1;
 }
 #brief label {
@@ -1682,6 +1683,32 @@ h2 {
   display: block;
   margin: 0 auto;
 }
+/* how dangerous it is, the darker the worse */
+#danger {
+  display: table;
+  margin: 1px auto 4px;
+  padding: 0 9px 1px;
+  font-weight: 400;
+  font-size: 14px;
+  color: #181818;
+  text-shadow: none;
+  background: #cfcfcc;
+  border-radius: 9px 7px 10px 6px;
+}
+#danger[data-k='1'] {
+  background: #e795b0;
+}
+#danger[data-k='2'] {
+  background: #d75f87;
+}
+#danger[data-k='3'] {
+  color: #fff;
+  background: #b8285a;
+}
+#danger[data-k='4'] {
+  color: #fff;
+  background: #6e0a2e;
+}
 /* over a drone of theirs */
 #eye {
   left: 0;
@@ -2209,6 +2236,13 @@ h2 {
 #jtip .free {
   color: var(--green);
 }
+/* the state of the armour in a fight */
+:is(#doll, #td, #bossi) path {
+  stroke: #181818;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
 /* a mech's layout: its outline, with the guns where they are, and everything in it by name */
 .plan {
   display: flex;
@@ -2222,8 +2256,9 @@ h2 {
 }
 .plan > svg > path {
   stroke: var(--ink);
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
   fill: #a9c4b0;
 }
 .plan > svg > .low {
@@ -2237,7 +2272,8 @@ h2 {
 .plan circle {
   fill: var(--paper);
   stroke: var(--ink);
-  stroke-width: 1.2;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
 }
 .plan circle + .ic {
   color: #a63d2f;
@@ -2531,8 +2567,13 @@ h2 {
 }
 #mates small {
   display: grid;
-  grid-template-columns: 60px 70px auto;
+  grid-template-columns: 22px 60px 70px auto;
   align-items: center;
+}
+#mates svg {
+  width: 18px;
+  height: 21px;
+  fill: var(--green);
 }
 #mates .bar {
   display: block;
@@ -2568,6 +2609,20 @@ h2 {
   background: #f5f5f4d9;
   border-radius: 18px 12px 22px 14px/14px 20px 12px 18px;
 }
+#boss {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  column-gap: 10px;
+  align-items: center;
+}
+#boss[hidden] {
+  display: none;
+}
+#bossi {
+  grid-row: 1 / 4;
+  width: 62px;
+  height: 72px;
+}
 #boss i {
   background: var(--grey);
 }
@@ -2590,15 +2645,27 @@ h2 {
   text-decoration: line-through;
 }
 @media (max-width: 900px) {
+  #mates small {
+    grid-template-columns: 22px 56px 54px auto;
+  }
   #boss {
     top: auto;
-    bottom: 190px;
+    bottom: 176px;
     left: 12px;
     transform: none;
-    width: 170px;
+    width: 184px;
+    padding: 4px 10px 6px;
     font-size: 15px;
+    grid-template-columns: 40px 1fr;
+  }
+  #bossi {
+    grid-row: 1 / 3;
+    width: 40px;
+    height: 47px;
   }
   #bossp {
+    grid-column: 1 / 3;
+    margin-top: 0;
     font-size: 13px;
     gap: 0 8px;
   }
@@ -3248,14 +3315,6 @@ h2 {
 }
 .counter.wares button {
   margin-left: auto;
-}
-.kit {
-  display: grid;
-  grid-template-columns: 46px 1fr;
-  gap: 12px;
-  padding: 7px 12px;
-  border: 2px solid #a9a9a7;
-  border-radius: 14px 10px 16px 9px;
 }
 /* the board: a tile for every job, and one of them in full */
 .slip.board {
@@ -4409,25 +4468,44 @@ em.good {
 em.bad {
   color: var(--pink);
 }
-/* a mech that could be put together, and which of its pieces are here */
-.kit ul {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 4px 0 6px;
+/* a mech that could be put together: its outline, and a button that builds it */
+.frames {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}
+.bot.kit {
+  padding: 10px 8px 9px;
+}
+.kit > svg {
+  width: 88px;
+  height: 100px;
+  margin-bottom: 4px;
+}
+#base .make {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin-top: 6px;
   padding: 0;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 14px 10px 16px 9px;
 }
-.kit li {
-  border: 2px dashed #8a8a8a;
-  border-radius: 9px 7px 10px 6px;
-  padding: 0 9px;
-  font-size: 15px;
-  color: var(--grey);
+#base .make.whole {
+  color: var(--paper);
+  background: var(--green);
+  border-color: var(--green);
 }
-.kit .got {
-  border: 2px solid var(--green);
-  color: var(--green);
+#base .make[aria-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.make .ic {
+  width: 26px;
+  height: 26px;
+  color: inherit;
+  pointer-events: none;
 }
 .g-f {
   --g: var(--ink);
@@ -4554,16 +4632,20 @@ em.bad {
   width: 88px;
   height: 100px;
 }
-.profile path {
+.profile path,
+.kit > svg path {
   stroke: var(--ink);
-  stroke-width: 2.4;
+  stroke-width: 1.8;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
   fill: #fff;
 }
-.profile path.got {
+.profile path.got,
+.kit > svg path.got {
   fill: #4b5057;
 }
-.profile path.new {
+.profile path.new,
+.kit > svg path.new {
   fill: var(--green);
   animation: gap 1.6s ease-in-out infinite alternate;
 }
@@ -4678,7 +4760,7 @@ em.bad {
   #brief {
     grid-template-columns: repeat(3, 1fr);
   }
-  #brief label:last-child {
+  #brief label:has(+ #drawn[hidden]) {
     grid-column: auto;
   }
   /* between the panel and the map, above the sight */

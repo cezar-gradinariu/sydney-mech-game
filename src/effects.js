@@ -10,11 +10,12 @@ import { stir } from './silt.js';
 import { boxG } from './geometry.js';
 import { terrain } from './collision.js';
 import { dig } from './craters.js';
+import { bed } from './litter.js';
 
 /* ---------- ink, smoke, sparks ---------- */
 const O = new T.Object3D();
 O.rotation.order = 'YXZ';
-// o: streak draws each one along its way, and lies lets it fall to the ground and stay there
+// o: streak draws each one along its way, and lies is the bed it stays in once it has fallen to the ground
 const pool = (n, g, m, o = {}) => {
   const I = new T.InstancedMesh(g.clone(), m, n);
   I.frustumCulled = false;
@@ -55,15 +56,14 @@ const shardG = new T.TetrahedronGeometry(1, 0),
   sparks = pool(900, boxG, ink({ burn: 1, spark: 1, hot: 1 }), { streak: 1 }),
   // burning trees have flames of their own, so they never use up the ones for guns
   blaze = pool(220, puffG, ink({ burn: 1, hot: 1 })),
-  // earth, stone and scrap: thrown up, then left lying about
-  clods = pool(BLAST.bits, shardG, ink({ c: C('#ffffff'), id: 0.6, lo: 0.6, hi: 1, ink: 0.45, flat: 1 }), {
-    lies: 1,
-  }),
-  wood = pool(
-    110,
-    new T.BoxGeometry(0.35, 2.6, 0.3),
-    ink({ c: OCHRE, id: 0.7, lo: 0.5, hi: 0.9, ink: 0.35 }),
-  );
+  // earth, stone, scrap and splinters: thrown up, then left lying about for good
+  phone = matchMedia('(pointer:coarse)').matches,
+  few = n => (phone ? Math.round(n / 4) : n),
+  clodM = ink({ c: C('#ffffff'), id: 0.6, lo: 0.6, hi: 1, ink: 0.45, flat: 1 }),
+  clods = pool(BLAST.bits, shardG, clodM, { lies: bed(few(BLAST.litter), shardG, clodM) }),
+  woodG = new T.BoxGeometry(0.35, 2.6, 0.3),
+  woodM = ink({ c: OCHRE, id: 0.7, lo: 0.5, hi: 0.9, ink: 0.35 }),
+  wood = pool(110, woodG, woodM, { lies: bed(few(BLAST.splinters), woodG, woodM), flat: 1 });
 Object.assign(sparks.material, {
   depthWrite: false,
   blending: T.CustomBlending,
@@ -115,6 +115,16 @@ const run = (I, dt) => {
         if (q.vy < 0 && q.y < 200) settle(q);
       }
     }
+    if (q.still) {
+      O.position.set(q.x, q.y, q.z);
+      O.rotation.set(I.flat ? Math.PI / 2 : q.r, q.r, 0);
+      O.scale.setScalar(q.s);
+      O.updateMatrix();
+      I.lies.lay(O.matrix, q.c);
+      // where it lies is written down, and its place in the air is free again
+      q.l = 0;
+      continue;
+    }
     const u = 1 - q.l / q.L;
     O.position.set(q.x, q.y, q.z);
     if (I.streak) {
@@ -122,7 +132,7 @@ const run = (I, dt) => {
       const v = Math.hypot(q.vx, q.vy, q.vz);
       O.scale.set(q.s * (1 - u * 0.6), q.s * (1 - u * 0.6), Math.max(q.s, v * 0.045 * (1 - u * 0.5)));
     } else {
-      O.rotation.set(q.r, q.r + (q.g && !q.still ? q.l * 3 : 0), 0);
+      O.rotation.set(q.r, q.r + (q.g ? q.l * 3 : 0), 0);
       O.scale.setScalar(q.s * Math.min(1, (q.l / q.L) * (I.lies ? 14 : 2.5)));
     }
     O.updateMatrix();

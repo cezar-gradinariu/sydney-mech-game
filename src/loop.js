@@ -2,13 +2,14 @@
 import { lastAims } from './aims.js';
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note, ours } from './state.js';
-import { AIM, AMBIENCE, LOCK, SHELL, USUAL, WP } from './balance.js';
+import { WRECK, AIM, AMBIENCE, LOCK, SHELL, USUAL, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { showStep } from './fireworks.js';
 import { lifeStep } from './life.js';
 import { cast, terrain } from './collision.js';
 import { craterStep } from './craters.js';
+import { hulks } from './litter.js';
 import {
   clods,
   sparks,
@@ -155,13 +156,16 @@ function step(dt) {
       }
       if (Math.random() < dt * 9)
         boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
-    } else if (!m.alive && m !== game.me && Math.random() < dt * 2.5)
+    } else if (!m.alive && m !== game.me && Math.random() < dt * reek(m, dt))
       emit(soot, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
     if (m.alive) {
       pose(m, dt);
       wear(m, dt);
     }
   }
+  for (const h of hulks)
+    if (Math.random() < dt * WRECK.least)
+      emit(soot, h.x + R1() * 2, h.y + 3, h.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
   fallStep(dt);
   hazardStep(dt);
   game.physics?.step(dt);
@@ -342,6 +346,11 @@ function step(dt) {
     hum.gain.value = game.me.off > 0 ? 0.01 : AMBIENCE.engine[0] + Math.abs(game.me.v) * AMBIENCE.engine[1];
   if (playing) hud(dt);
 }
+// puffs a second from a wreck: thick at first, then a thread
+const reek = (m, dt) => {
+  m.cold = (m.cold ?? 0) + dt;
+  return Math.max(WRECK.least, WRECK.smoke * 3 ** (-m.cold / WRECK.calm));
+};
 const finish = w => {
   S.mode = 'end';
   // nobody walks on the spot

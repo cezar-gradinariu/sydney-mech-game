@@ -19,7 +19,9 @@ import { guess } from './contacts.js';
 import { setSight, settle, turn } from './weather.js';
 import { stains } from './wear.js';
 import { fillIn } from './craters.js';
-import { clods } from './effects.js';
+import { hulk, sweep } from './litter.js';
+import { scene } from './ink.js';
+import { clods, wood } from './effects.js';
 import { clearShow } from './fireworks.js';
 import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
@@ -119,6 +121,23 @@ const send = (kind, x, z, armour = 1, fit) => {
   pose(m, 0);
   return m;
 };
+const wreck = m => {
+  if (m.gone) return;
+  const lims = game.physics?.lims ?? [],
+    // its arms, if they have come to rest. One still in the air stays as it is
+    loose = Object.values(m.arms)
+      .filter(a => a.off && a.g.parent === scene && !lims.some(l => l.g === a.g && l.b))
+      .map(a => a.g);
+  hulk(m, ...loose);
+  free(m);
+  for (const g of loose) {
+    scene.remove(g);
+    for (const l of [lims, bits]) {
+      const i = l.findIndex(q => q.g === g);
+      if (i >= 0) l.splice(i, 1);
+    }
+  }
+};
 const startWave = () => {
   S.wave++;
   const plan = lines(),
@@ -127,7 +146,8 @@ const startWave = () => {
     extra = Math.max(0, S.wave - plan.length);
   for (let i = mechs.length - 1; i > 0; i--)
     if (!mechs[i].alive) {
-      free(mechs[i]);
+      // wrecks stay where they fell, joined into a few meshes, and only leave the list
+      wreck(mechs[i]);
       mechs.splice(i, 1);
     }
   const line = [...w.f];
@@ -210,7 +230,8 @@ const patch = (me, k) => {
       if (i >= 0) bits.splice(i, 1);
       const li = game.physics ? game.physics.lims.findIndex(l => l.g === a.g) : -1;
       if (li >= 0) {
-        game.physics.world.removeRigidBody(game.physics.lims[li].b);
+        const { b } = game.physics.lims[li];
+        if (b) game.physics.world.removeRigidBody(b);
         game.physics.lims.splice(li, 1);
       }
       me.torso.add(a.g);
@@ -226,7 +247,10 @@ const reset = () => {
   mechs.length = 1;
   shots.length = msl.length = beamsL.length = flares.length = stains.length = 0;
   fillIn();
-  for (const q of clods.p) q.l = 0;
+  sweep();
+  for (const I of [clods, wood]) for (const q of I.p) q.l = 0;
+  for (const b of bits) scene.remove(b.g);
+  bits.length = 0;
   game.physics?.clear();
   Object.assign(S, {
     wave: 0,
