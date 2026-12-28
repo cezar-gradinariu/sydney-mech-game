@@ -353,3 +353,27 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: Gondwana is worked out for 4.2 kilometres instead of 8, at the same number of points.** Its pools are too small for the usual grid, and nobody can see past the trunks.
 
 **2026-12-28: the Understorey has no mech of its own.** The other four sell one. This one can follow, and the Factions page leaves the line out until then. Red Range Mining can't stand them instead of the Ironmongers, so that each faction is disliked by exactly one other.
+
+**2026-12-28: a place is loaded when you fly to it, not when you press it on the map.** The land is made while the page loads, so every look at another place used to cost a wait. Now the map shows a picture and the missions at once. The browser only lets a page take the mouse and make sounds after a click, so there is one more button once you have arrived.
+
+**2026-12-28: the pictures of the places are photographs of the game, stored as files.** Drawing twelve worlds for one page would take far too long. They add about a megabyte to the packed game, and have to be taken again when the look changes.
+
+**2026-12-28: Broken ground is in the empty west of the map.** The campaign stays out of it, so it had no spot. Nobody's land goes where nobody lives.
+
+**2026-12-28: your own glass and lenses are green, although other mechs of the same kind have pink ones.** Pink says who the enemy is, and raiders with a name may drive the same mech as you.
+
+**2026-12-28: long-range enemies give ground for five seconds and then stand for eight, instead of keeping away.** Keeping away was the clever thing for them to do, but running after somebody you can't catch is no fun, and a slow mech never got there. They walk backwards at the usual 60% of their speed, so they face you and you gain on them. Long-range mechs in your own squad still keep away as before, because nobody has to chase them. The numbers are `yield` in `PILOT`.
+
+**2026-12-28: houses are as large as real ones.** The old ones were made larger, to stand up to the mechs. Beside a cottage of the right size a mech looks as big as it is.
+
+**2026-12-28: only Sydney's houses are drawn in three ways.** There are almost six thousand: in full near you, then their large pieces only, and beyond 620 metres a box in the colour of the roof. The few houses elsewhere are always drawn in full, and bend with the ground so that fences follow it.
+
+**2026-12-28: Sydney's trees lose their sides and then their trunks far away.** It has over twenty thousand. Beyond 600 metres a ball of leaves is drawn with 20 sides instead of 80, which nobody can see, and that is most of the cost. With the new houses, the harbour takes a quarter of a millisecond a picture longer than it did, and half a second longer to load.
+
+**2026-12-28: every terrace is a house of its own.** They could be drawn as whole rows, which is cheaper, but then the neighbours would share their colours and a hit would bring down the lot. The terrace with one storey and the set of colours that prints as pink aren't used.
+
+**2026-12-28: `park()` means a public park, not green ground.** Streets and houses keep out of a park, so the lawns of the suburbs aren't in it. The ground is green wherever `stony()` in `src/geography.js` says no.
+
+**2026-12-28: a town can have three houses.** An outback station is one homestead with its quarters and woolshed, not a village. The mission to guard a town counts only houses within 240 metres of its middle, and shares the same strength out among them, so a small town isn't lost sooner.
+
+**2026-12-28: two sets of colours that came with the houses aren't used.** The last of the cottages and the fifth of the Queenslanders print as pink, and pink is the enemy's.

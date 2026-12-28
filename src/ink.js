@@ -1,7 +1,7 @@
 // The brush-and-paper look: palette, wash shader, sea, sky and the final outline pass.
 import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
-import { G, sd } from './geography.js';
+import { G, sd, stony } from './geography.js';
 import { MAP } from './maps.js';
 import { BLIND, OPAL, ROAD, SHADOW, SILT } from './balance.js';
 import { siltT } from './silt.js';
@@ -31,7 +31,7 @@ const C = h => new T.Color(h),
   WHITE = C('#fdfdfd');
 // what each place is made of. zenith and horizon are the sky, and the horizon is also the haze things fade into.
 // ground is bare, grass grows on it, rock shows on the slopes, dirt is what explosions throw up
-const TINT = {
+const TINTS = {
   sydney: {
     zenith: '#4f8fc6',
     horizon: '#f0dcc0',
@@ -202,7 +202,8 @@ const TINT = {
     shallow: '#3f8fc0',
     leaves: ['#8fa07a', '#a9b08a', '#6f8a64'],
   },
-}[MAP.id];
+};
+const TINT = TINTS[MAP.id];
 // the inks each place is printed in
 const BLOCKS = {
   sydney: {
@@ -225,7 +226,7 @@ const BLOCKS = {
     foam: '#f8f1df',
     path: '#e89a68',
     // what far things fade into
-    haze: '#d9c6a4',
+    haze: '#c6cfae',
   },
   forest: {
     glow: '#e9b27a',
@@ -435,7 +436,12 @@ for (let i = 0; i < G.n * G.n; i++) {
   const out = MAP.beach && G.sd[i] < 0 ? Math.max(G.sd[i], -4 - (-G.hi[i]) ** 1.9 * 3.4) : G.sd[i];
   lt[i * 4] = clamp((out / 400) * 255 + 127.5, 0, 255);
   lt[i * 4 + 1] = G.gr[i] * 255;
-  lt[i * 4 + 2] = G.mud[i] * 255;
+  // Sydney has no mud, so there it says where the lawns are
+  lt[i * 4 + 2] = MAP.city
+    ? stony(G.x0 + ((i % G.n) / (G.n - 1)) * G.w, G.z0 + (((i / G.n) | 0) / (G.n - 1)) * G.h)
+      ? 0
+      : 255
+    : G.mud[i] * 255;
   lt[i * 4 + 3] = 255;
 }
 const landT = new T.DataTexture(lt, G.n, G.n);
@@ -793,7 +799,8 @@ void main(){
   dn+=stroke(vU.x*13.,.045)*.22*smoothstep(.02,.3,vU.y)+stroke(vU.y*16.,.03)*.07;
   c=mix(c,cK,smoothstep(.45,1.,l)*.32*smoothstep(.35,.75,n+.15));
  #elif MODE==3
-  vec4 L=land(vW.xz);float g=smoothstep(.3,.7,L.g+(n-.5)*.5),dry=smoothstep(.55,.8,fb(vW.xz*.02)),bare=smoothstep(.45,.7,fb(vW.xz*.011+4.)),shore=1.-smoothstep(3.,16.,(L.r-.5)*400.+(n-.5)*14.);
+  // lawns in the parks and round the houses, and stone in the middle of the city
+  vec4 L=land(vW.xz);float g=smoothstep(.3,.7,max(L.g,L.b)+(n-.5)*.5),dry=smoothstep(.55,.8,fb(vW.xz*.02)),bare=smoothstep(.55,.8,fb(vW.xz*.011+4.)),shore=1.-smoothstep(1.,7.,(L.r-.5)*400.+(n-.5)*6.);
   g=cut(g);dry=cut(dry);bare=cut(bare);shore=cut(shore);
   c=mix(mix(vC,cQ,bare*.45),mix(cV,cD,dry*.35),g);dn=mix(.22,.55,g)+(n-.5)*.38;
   c=mix(c,cD,shore);
@@ -1233,6 +1240,7 @@ export {
   SAND,
   SUN,
   TINT,
+  TINTS,
   U,
   VIOLET,
   cam,

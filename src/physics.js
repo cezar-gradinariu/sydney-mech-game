@@ -130,6 +130,7 @@ import { hurt } from './damage.js';
         fixed.has(s) ||
         s.dead ||
         s.kind === 'h' ||
+        s.of ||
         s.y1 - s.y0 < 4 ||
         Math.hypot(s.x - x, s.z - z) > r + s.w
       )

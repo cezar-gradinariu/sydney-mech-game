@@ -207,7 +207,8 @@ function step(dt) {
     cam.position.set(e.x + Math.sin(a) * ds, Math.max(3, e.y + 5.5), e.z + Math.cos(a) * ds);
     cam.lookAt(
       e.x + (wd ? -Math.cos(a) * 8.5 * z : 0),
-      e.y + (cam.aspect < 1 ? 0 : 8 * z),
+      // on a phone it stands in the lower half of the first page, and above the words of the last
+      e.y + (cam.aspect < 1 ? (game.front === 'home' && S.mode === 'menu' ? 13 * z : 0) : 8 * z),
       e.z + (wd ? Math.sin(a) * 8.5 * z : 0),
     );
     if (MAP.under) cam.position.y = Math.min(cam.position.y, roof(cam.position.x, cam.position.z) - 3);

@@ -25,6 +25,7 @@ import {
   FORT,
   GUARD,
   LAMPS,
+  PLACE,
   PLANS,
   SAMPLES,
   RAILS,
@@ -141,9 +142,7 @@ const MISSIONS = {
     type: 'Hold the line',
     task: M =>
       `Fight off ${word((M.waves ?? WAVES).length)} ${(M.waves ?? WAVES).length === 1 ? 'wave' : 'waves, one after another'}.`,
-    brief: MAP.city
-      ? 'Five waves of hostile mechs are wading into Sydney Harbour. You’re what stands in the way.'
-      : 'Five waves of hostile mechs are closing in. You’re what stands in the way.',
+    brief: 'Five waves of hostile mechs are closing in. You’re what stands in the way.',
     foes: inWaves,
     step: dt => waveStep(dt),
     aims: () => waveAims(),
@@ -408,11 +407,11 @@ const MISSIONS = {
     place: 'pit',
   },
 };
-const fits = k =>
-  (!MISSIONS[k].place || MISSIONS[k].place === MAP.id) &&
-  !(MISSIONS[k].wild && MAP.city) &&
+const fits = (k, at = MAP.id) =>
+  (!MISSIONS[k].place || MISSIONS[k].place === at) &&
+  !(MISSIONS[k].wild && at === 'sydney') &&
   // nothing with wings gets under a roof
-  !(k === 'fox' && MAP.under);
+  !(k === 'fox' && PLACE[at].under);
 // the one that was asked for, or the waves where it can't happen
 const job = () => game.plan?.kind ?? (MISSIONS[WANT.mission] && fits(WANT.mission) ? WANT.mission : 'waves'),
   // a campaign changes the details: see `with` in tide.js

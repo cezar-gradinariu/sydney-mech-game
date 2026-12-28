@@ -332,10 +332,9 @@ const threat = () => {
 };
 const paintSquad = () => {
   const team = chosen();
-  $('sqsum').textContent = team.length
-    ? `With ${names(team.map((q, i) => `${SQUAD.pilots[i]} (${KIND[q.k].name})`))}`
-    : '';
-  $('sqd').textContent = team.length ? `Squad of ${team.length + 1}` : 'Pick a squad';
+  $('sqd').innerHTML = team.length
+    ? `${team.map(q => `<svg class="mi" aria-hidden="true"><use href="#i-${q.k}"/></svg>`).join('')}<span>Squad of ${team.length + 1}<small>${names(team.map((q, i) => SQUAD.pilots[i]))}</small></span>`
+    : '<span>Pick a squad<small>You go alone</small></span>';
   if ($('squad').hidden) return;
   $('go2').disabled = !window.__ready;
   for (const b of $('sqn').children) b.setAttribute('aria-pressed', +b.dataset.n === SQ.n);

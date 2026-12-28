@@ -2,7 +2,7 @@
 import { R1, dice } from './core.js';
 import { G1, S, game, note } from './state.js';
 import { BUILDING } from './balance.js';
-import { CR, HS, TW, crowns, houses, ruins, towers } from './city.js';
+import { CR, HS, TW, crowns, houses, ruins, stale, towers } from './city.js';
 import { terrain } from './collision.js';
 import { C } from './ink.js';
 import { solids } from './geometry.js';
@@ -14,6 +14,7 @@ import { say } from './radio.js';
 
 const falling = [];
 const kill = (s, dir) => {
+  if (s.of) s = s.of;
   if (s.dead) return;
   if (s.kind === 'w') return breach(s, dir);
   s.dead = true;
@@ -57,6 +58,7 @@ const kill = (s, dir) => {
 const hitSolid = (s, d, dir, by) => {
   // things that know for themselves what a hit does
   if (s?.hit) return s.hit(d, by);
+  if (s?.of) s = s.of;
   if (s?.ref == null || s.dead) return;
   if (s.kind === 'b') return strike(s.sec, d, by);
   if (s.kind === 'f') {
@@ -88,6 +90,7 @@ const setI = (I, i, e, y, sy, rx, rz) => {
   O.updateMatrix();
   I.setMatrixAt(i, O.matrix);
   I.instanceMatrix.needsUpdate = true;
+  if (I === HS) stale();
 };
 // houses are built again for the next game. Towers are not: what is left of them is rock by then
 const mendHouses = () => {

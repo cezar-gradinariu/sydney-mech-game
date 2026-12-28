@@ -93,7 +93,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
 | Shapes of the later mechs                                         | `src/chassis.js`                                                                                     |
-| Mechs that come as 3D models | `tools/models/*.glb`, made into `src/models/*.js` by `node tools/model.mjs`, read by `src/model.js` and put together by `src/frames.js` |
+| Mechs that come as 3D models | `tools/models/mechs/*.glb`, made into `src/models/mechs/*.js` by `node tools/model.mjs`, read by `src/model.js` and put together by `src/frames.js` |
+| Houses | `tools/models/houses`, made into `src/models/houses/*.js` by `node tools/house.mjs`, read by `src/homes.js` and put in their places by `src/city.js`. Where they stand outside Sydney is `VILLAGE` in `src/balance.js` |
 | Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |
 | Engines, plating, heat sinks and other parts                             | `ENGINE`, `PLATING` and `MOD` in `src/balance.js`, `src/kit.js`                                      |
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                                                |
@@ -109,7 +110,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | New Year's Eve | `SHOW` in `src/balance.js`, `src/fireworks.js` |
 | Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
 | Who can see whom                                                         | `src/contacts.js`                                                                                    |
-| The start screen's choices                                               | `src/brief.js`                                                                                       |
+| The start page: its two halves, the map of an instant fight and its choices | `src/brief.js`, `src/atlas.js` |
+| The pictures on the start page | `assets/views`, made by `npm run views` (`tools/views.mjs`) |
 | How the world is drawn                                                             | `src/ink.js`                                                                                         |
 | The inks of each place, and wash ink in the harbour | `BLOCKS` in `src/ink.js`, `src/look.js` |
 | Ruins of houses | `ruinG()` in `src/city.js`, `src/demolition.js` |
@@ -156,6 +158,8 @@ An autopilot plays all seventeen mechs, opens the bay, knocks down a tower, chec
 `npm test -- --changed` leaves out whatever your changes can't have touched since it last passed. Run everything once before you finish.
 
 Chance is the same every time, so a test that fails will usually fail again. `SEED=7 npm test` plays with other luck.
+
+`npm run views` takes the pictures on the start page again, from the game itself. Run it after changing how a place, or the world, looks: `npm run views -- reef` for one of them.
 
 `npm run hunt` looks for bugs by playing games nobody would think of, in any place, from odd spots and with keys pressed at random. When something goes wrong it prints the line that plays the same game again.
 

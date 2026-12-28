@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **New houses everywhere.** There are 42 of them, in five families: glass houses by the harbour, terraces in The Rocks, weathered cottages, outback stations with windmills that turn, and high Queenslanders. Sydney has more than 400 houses on the water, side by side, most with a jetty and some with a boat shed
+- **Sydney is green.** Its suburbs have lawns instead of bare ground, and twenty thousand trees and hedges stand in the gardens and along the streets. The Botanic Garden runs from the steps of the Opera House round Farm Cove to Mrs Macquaries Point, and nobody has a house there. The far shore is seen through a greener haze
+- **The Rocks and Circular Quay look like themselves.** Terraces with iron lace, dormers and chimneys stand wall to wall round every block, with a shop on the corner. Two rows of towers line the quay beside the Opera House, and the city behind it is denser. Under the southern end of the bridge is a green hill with benches
+- **Places outside Sydney are laid out like real ones.** The Red centre has one cattle station and an outstation far away. The Nullarbor has a motel by the highway and a railway siding with six houses in a row. The Pilbara has a mining camp in a grid, Tall timber a village along one street, the Coral coast houses facing the beach, and the High country farms far apart. They used to stand in a ring
+- A shed comes down with its house. Where a town to be guarded has only a few houses, each of them takes more
+- **Long-range enemies no longer run away from you.** When you come near they walk backwards for a few seconds, facing you, and then stand and fight. Once you are close they stay. They used to turn round and run at full speed, and most mechs could hardly catch them
+- **A new start page.** One half is the campaign, and says how far you are. The other half is a fight right now, with your own mech standing in the world
+- **An instant fight is planned on the map of the country.** Press a place to see a picture of it, what it is like and which missions it has. Missions that only one place has are pinned to it. Weather, time and difficulty are small drawings to press, and your mech and squad are along the bottom. You can look at every place before anything has to load, and then fly there. Broken ground is on the map too, though the campaign never goes there
+- **Pink is only for the enemy now.** The windscreens, lenses, tube caps and coils of your own mechs and your squad's are green
+- The Kangaroo and the Great White are tougher and stay cooler, the Wallaby comes with a cannon, the Stingray is quicker and tougher, and the Cockatosaurus is a little tougher. They were weak for their weight
 - **Eleven mechs are made from 3D models now.** They have cut armour plates, legs that fold in three, and guns of their own. The Wombat, the Thylacine, the Dingo and the Cassowary were redrawn this way, with the weights and strengths they had
 - **Two new light mechs.** The Lorikeet (35 t) has three light lasers, and jets that are soon ready again. The Stingray (35 t) is one wide wing with a spinning gun under each tip
 - **Three new medium mechs.** The Wallaby (45 t) hops hard and often, and its tail swings behind it. The Cockatosaurus (60 t) has a crest, missiles on its left arm and six barrels on its right. The Palm Cockatoo (65 t) has six barrels, ten missile tubes on its left arm and a laser in its chest
@@ -20,7 +30,7 @@
 - For whoever changes the game: `npm run hunt` plays odd games in search of bugs, and any of them can be played again from its number. The tests and `npm run balance` come out the same every time too. `npm test -- --changed` runs only the tests that a change can have touched
 - The Japanese words are gone. What comes up at the start of a wave or a mission is in English, such as Wave 2, Ambush or Fall back
 - Pictures a second (FPS) are shown under the map
-- **Sydney Harbour can still be drawn in wash ink.** Choose it under Drawn as on the start screen, or press K or the Wash ink button at any time, even in a fight. The game remembers
+- **Sydney Harbour can still be drawn in wash ink.** Choose it on the picture of the harbour, on the map of an instant fight, or press K or the Wash ink button at any time, even in a fight. The game remembers
 - **Mechs in pieces are small cards now.** The outline shows what you have, dark, and what is missing, white, as it does after a battle. The hammer builds it: point at it, or tap it once on a phone, to see what it does and what it costs
 - **Every mech has its own shape wherever its sections are shown:** mechs in pieces, salvage, the details of a mech with its guns, and the damage in a fight, yours and your target's. It used to be one figure for all of them
 - **What you destroy stays destroyed, and stays there.** Wrecks, torn-off arms, scrap, rubble, splinters, dried oil and craters lie where they fell until the fight is over. Wrecks used to vanish when the next wave came. Their smoke thins out after a while, but never quite stops

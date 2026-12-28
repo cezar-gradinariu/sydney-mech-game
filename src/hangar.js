@@ -25,6 +25,7 @@ import { terrain } from './collision.js';
 import { mk, pose } from './mechs.js';
 import { WHO, hush } from './radio.js';
 import { reset } from './waves.js';
+import { front } from './brief.js';
 import { lineUp, paintSquad } from './squad.js';
 import { drop, letGo, setPause, showKeys } from './controls.js';
 import { shop } from './sound.js';
@@ -275,9 +276,9 @@ const paintHangar = () => {
     `${w} of ${K.t} t${over < 0 && quick(k) > 1.005 ? `. Spare weight adds ${Math.round((quick(k) - 1) * 100)}% speed` : ''}`;
   $('wn').textContent = msg;
   paintBill();
-  $('sum').innerHTML =
-    `<b>${K.name}</b>, ${K.desc.split('.')[0].toLowerCase()}, ${K.t} t<br>${stop || cap(names.join(', '))}`;
-  $('go').disabled = $('bgo').disabled = !!stop || !window.__ready;
+  $('fit').innerHTML =
+    `<svg class="mi" aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${K.name}</b> ${K.t} t<small class="${stop ? 'stop' : ''}">${stop || cap(names.join(', '))}</small></span>`;
+  $('go').disabled = $('bgo').disabled = $('now').disabled = !!stop || !window.__ready;
   paintFit();
   paintSquad();
 };
@@ -311,10 +312,10 @@ const toHangar = () => {
   $('start').hidden = $('cred').hidden = false;
   showKeys(false);
   S.keep = 0;
-  $('go').textContent = 'Power up';
   paintHangar();
   if (C.on) return openBase();
-  $('go').focus({ preventScroll: true });
+  // arriving is over once you have been in a fight
+  front(game.front === 'ready' ? 'fight' : game.front);
 };
 for (const b of document.querySelectorAll('[data-mech]'))
   b.onclick = () => {

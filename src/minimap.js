@@ -84,7 +84,7 @@ land.width = land.height = N;
         c.fill();
       }
     };
-    wash(LANDS, pale(TINT.sand, 0.3));
+    wash(LANDS, pale(TINT.grass, 0.68));
     wash(GREEN, pale(TINT.grass, 0.3));
     c.strokeStyle = '#222';
     c.lineWidth = 2;

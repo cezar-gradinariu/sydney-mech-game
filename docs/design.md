@@ -35,7 +35,7 @@ Four more belong to factions, and are sold only to a friend:
 - **Albatross** (70 t) jumps further than anything near its weight, and is thin when it lands.
 - **Perentie** (85 t) runs cool and takes its time.
 
-Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away and back off when crowded. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear. The Frogmouth hides, and helps the others to hurt you: find it first.
+Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear. The Frogmouth hides, and helps the others to hurt you: find it first.
 
 ## The squad
 

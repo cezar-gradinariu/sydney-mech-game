@@ -15,6 +15,7 @@ import { HG, toHangar, unfit } from './hangar.js';
 import { openBay } from './bay.js';
 import { deploy } from './squad.js';
 import { repair, reset } from './waves.js';
+import { fly } from './brief.js';
 import { skipLesson } from './lesson.js';
 import { callEvac, canEvac } from './evac.js';
 import { voice } from './voices.js';
@@ -216,7 +217,7 @@ const grounded = () => {
   return true;
 };
 $('go').onclick = () => {
-  if (grounded()) return;
+  if (grounded() || fly()) return;
   $('go').blur();
   const w = S.keep | 0;
   reset();

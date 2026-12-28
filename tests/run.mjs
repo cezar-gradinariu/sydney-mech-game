@@ -132,6 +132,8 @@ const open = async (options = {}) => {
   );
   await page.goto(options.url || url, { timeout: 180000 });
   await page.waitForFunction('window.__ready', null, { timeout: 180000 });
+  // straight to the map, where the buttons are, unless it's the first page that is wanted
+  if (!options.home) await page.evaluate(() => __g.front('fight', true));
   return { page, errors };
 };
 
@@ -206,7 +208,6 @@ const bayAndFights = async () => {
   const { page, errors } = await open();
   await page.waitForFunction('__g.phy', null, { timeout: 60000 });
   check('game starts, physics loads', true);
-  await page.screenshot({ path: new URL('start.png', shots).pathname });
 
   // mech bay
   await page.click('#fit');
@@ -855,9 +856,12 @@ const bayAndFights = async () => {
       }
       return Math.round(was - total(to));
     };
+    // a stretch of the Gardens without a tree in the way
+    let bare = 300;
+    while (g.trees.some(t => t.x > 85 && t.x < 205 && Math.abs(t.z - bare) < 9)) bare += 3;
     // open water off the Opera House, and the Gardens
     for (const [name, x, z] of [
-      ['land', 100, 500],
+      ['land', 100, bare],
       ['water', 330, -150],
     ]) {
       const depth = Math.round(g.ground(x, z, 0));
@@ -959,9 +963,12 @@ const bayAndFights = async () => {
       g.reset();
       g.smooth = smooth;
       g.kill(g.solids.find(t => t.kind === 't' && !t.dead && t.h > 90));
-      const chunks = g.phy.chunks.length;
+      const chunks = g.phy.chunks.length,
+        up = () => g.solids.filter(t => t.kind === 't' && !t.dead).length,
+        left = up();
       for (let i = 0; i < 1500; i++) g.step(1 / 30);
-      stay.push([g.phy.chunks.length, g.phy.bedded.length, g.phy.piles.length]);
+      // towers stand close together, so one may take the next with it
+      stay.push([g.phy.chunks.length, g.phy.bedded.length, g.phy.piles.length, 1 + left - up()]);
       return chunks;
     });
     return [...chunks, stay];
@@ -971,7 +978,9 @@ const bayAndFights = async () => {
     tower[0] > 10 &&
       tower[1] >= tower[0] * 2 &&
       // long afterwards the heap is still there, in a few meshes
-      tower[2].every(([moving, lying, meshes], i) => !moving && lying > tower[i] * 0.7 && meshes < 12),
+      tower[2].every(
+        ([moving, lying, meshes, fell], i) => !moving && lying > tower[i] * 0.7 && meshes < 12 * fell,
+      ),
     `${tower[0]} and ${tower[1]} chunks, ${JSON.stringify(tower[2])}`,
   );
 
@@ -1792,6 +1801,34 @@ const combat = async () => {
         out.stand[`${kind} ${f.n}`] = got;
         if (!right(got)) out.odd.push([`${kind} ${f.n}`, ...got]);
       });
+    // run at a sniper and at missiles: seconds until you are there, and the share of it they had their back to you
+    out.chase = [
+      ['kookaburra', 0],
+      ['goanna', 0],
+      ['dingo', 2],
+    ].map(([kind, fit]) => {
+      const start = g.KIND[kind].fits[fit].range * 0.9,
+        m = foe(kind, fit, start);
+      g.me.p.set(200, g.ground(200, 180, 60), 180);
+      let back = 0,
+        i = 0;
+      for (; i < 1800; i++) {
+        const dx = m.p.x - g.me.p.x,
+          dz = m.p.z - g.me.p.z,
+          to = Math.atan2(-dx, -dz),
+          off = a => Math.atan2(Math.sin(to - a), Math.cos(to - a));
+        if (Math.hypot(dx, dz) < 70) break;
+        for (const q of [m, g.me]) Object.assign(q.hp, q.max);
+        g.me.heat = 0;
+        g.aim.y = to;
+        Object.assign(g.keys, { KeyA: off(g.me.yaw) > 0.1, KeyD: off(g.me.yaw) < -0.1, KeyW: 1 });
+        // legs pointing the way you are going, and walking
+        if (Math.abs(off(m.yaw)) < 1 && m.v > 4) back++;
+        g.step(1 / 30);
+      }
+      Object.assign(g.keys, { KeyA: 0, KeyD: 0, KeyW: 0 });
+      return [kind, Math.round(i / 30), +(back / i).toFixed(2)];
+    });
     // what explosions leave behind
     {
       g.reset();
@@ -1942,6 +1979,11 @@ const combat = async () => {
     JSON.stringify(r.odd.length ? r.odd : r.stand),
   );
   check(
+    'long-range enemies can be caught, and don’t turn their backs to run',
+    r.chase.every(([, s, back]) => s < 45 && back < 0.35),
+    JSON.stringify(r.chase),
+  );
+  check(
     'the fortress is hard, breakable, and rebuilt for the next game',
     r.wall >= 20 &&
       r.wall < 60 &&
@@ -1985,13 +2027,22 @@ const sight = async () => {
     g.startWave();
     g.mechs.length = 2;
     const m = g.mechs[1],
-      t =
-        g.solids.find(
-          s =>
-            s.kind === 't' &&
-            s.h > 90 &&
-            !g.solids.some(o => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < 55 && o.y1 > 30),
-        ) || g.solids.find(s => s.kind === 't' && s.h > 90);
+      // with nothing where the two will stand, nor between them in the open
+      spots = [
+        [0, -40],
+        [15, -50],
+        [30, -60],
+        [0, 40],
+      ],
+      t = g.solids.find(
+        s =>
+          s.kind === 't' &&
+          s.h > 60 &&
+          spots.every(([x, z]) => g.sd(s.x + x, s.z + z) > 5) &&
+          !g.solids.some(o =>
+            spots.some(([x, z]) => Math.hypot(o.x - s.x - x, o.z - s.z - z) < Math.hypot(o.w, o.d) + 6),
+          ),
+      );
     const put = (x, z) => {
       g.me.p.set(t.x, g.ground(t.x, t.z - 40, 10), t.z - 40);
       m.p.set(x, g.ground(x, z, 10), z);
@@ -3210,7 +3261,7 @@ const duties = async () => {
 // what pilots are called, what each point costs, who gets the credit for helping, and the squad side by side afterwards
 const aftermath = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   const rules = await page.evaluate(() => {
     const { crew, company } = __g,
@@ -3997,6 +4048,7 @@ const newMissions = async () => {
 // two mechs side by side, wherever they come from
 const compared = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
+  await page.click('#pback');
   await page.click('#row2 .compare');
   const read = () =>
     page.evaluate(() => ({
@@ -4041,6 +4093,7 @@ const compared = async () => {
   });
   await page.keyboard.press('Escape');
   const shut = !(await read()).open;
+  await page.click('#fight .sign');
   // the game's own typeface isn't loaded here, so a wide one stands in for it: nothing runs into anything in the bay
   await page.click('#fit');
   const tight = await page.evaluate(() => {
@@ -4061,7 +4114,7 @@ const compared = async () => {
   });
   await page.click('#bback');
   // the company's: two of a kind, one of them damaged, from the Mechs page
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   const own = await page.evaluate(() => {
     const g = __g,
       c = g.company;
@@ -4129,13 +4182,18 @@ const compared = async () => {
 // New Year's Eve: only in the harbour, always clear, and it hurts nobody
 const newYear = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.selectOption('#oweather', 'rain');
-  await page.selectOption('#otime', 'show');
+  await page.click('[data-weather=rain]');
+  await page.click('[data-time=show]');
   const r = await page.evaluate(() => {
     const g = __g,
       out = {},
       $ = i => document.getElementById(i);
-    out.sky = [$('oweather').disabled, $('oweather').value, g.weather.kind, g.weather.dark];
+    out.sky = [
+      $('oweather').querySelectorAll(':disabled').length > 0,
+      $('oweather').querySelector('[aria-pressed=true]').dataset.weather,
+      g.weather.kind,
+      g.weather.dark,
+    ];
     $('go').click();
     out.sites = g.showSites.length;
     let most = 0,
@@ -4174,13 +4232,13 @@ const newYear = async () => {
     g.draw();
   });
   await page.screenshot({ path: new URL('new-year.png', shots).pathname });
-  await page.selectOption('#otime', 'day', { force: true });
+  await page.evaluate(() => document.querySelector('[data-time=day]').click());
   const after = await page.evaluate(() => {
     for (let i = 0; i < 200; i++) __g.step(1 / 30);
     return [__g.showNow()[0], __g.weather.kind];
   });
   const bush = await open({ url: `${url}#forest` }),
-    there = await bush.page.evaluate(() => !!document.querySelector('#otime [value=show]'));
+    there = await bush.page.evaluate(() => !!document.querySelector('#otime [data-time=show]'));
   check(
     'New Year’s Eve lights up the harbour, and only the harbour',
     r.sky.join() === 'true,clear,clear,true' &&
@@ -4488,7 +4546,7 @@ const front = async () => {
 const lesson = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   await act('take:raid');
   await act('told');
@@ -4599,7 +4657,7 @@ const jobsFront = async () => {
       word,
       going: C.d.going,
       now: board().some(j => j.place === 'front'),
-      shown: document.querySelectorAll('.pin:not(.main)').length,
+      shown: document.querySelectorAll('#base .pin:not(.main)').length,
       still: 'front' in __g.PLACE,
     };
   });
@@ -4880,7 +4938,7 @@ const fresh = page =>
 
 const levels = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.selectOption('#olevel', 'hard');
+  await page.click('[data-level=hard]');
   const r = await page.evaluate(() => {
     const g = __g,
       out = {};
@@ -4900,7 +4958,8 @@ const levels = async () => {
   await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 3000 }).catch(() => {});
   await page.evaluate(() => __g.toHangar());
   await page.waitForFunction(() => !document.pointerLockElement);
-  await page.click('#camp');
+  await page.click('#pback');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.check('#bbody [value=easy]');
   await page.screenshot({ path: new URL('campaign-level.png', shots).pathname });
   await page.click('[data-act=new]');
@@ -4972,7 +5031,7 @@ const wilds = async () => {
       if (p && !foes().length) g.me.p.set(p[0], g.terrain(...p), p[1]);
       clear(i);
     });
-    out.menu = [...document.getElementById('omission').options].map(o => o.value).join();
+    out.menu = [...document.getElementById('omission').children].map(o => o.dataset.duty).join();
     return out;
   });
   check(
@@ -5038,7 +5097,7 @@ const campaign = async () => {
     answer = async () => {
       while (await page.$('#base [data-act^="say:"]')) await page.click('#base [data-act^="say:"]');
     };
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.screenshot({ path: new URL('campaign-new.png', shots).pathname });
   await act('new');
   const first = await state();
@@ -5061,7 +5120,7 @@ const campaign = async () => {
   // out with a broken arm: it stays broken, whatever the field repairs do
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.pin:not(.main)');
+  await page.click('#base .pin:not(.main)');
   await page.click('.bench [data-act^="chore:"]');
   await act('launch');
   const armless = await page.evaluate(() => {
@@ -5080,7 +5139,7 @@ const campaign = async () => {
   // getting out is a loss too, and the loan mech goes out when nothing else can
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.pin:not(.main)');
+  await page.click('#base .pin:not(.main)');
   await page.click('.bench [data-act^="chore:"]');
   const grounded = await page.isDisabled('[data-act="launch"]');
   await page.selectOption('[data-sel="mine"]', { label: 'Quokka, 20 t, on loan' });
@@ -5339,7 +5398,7 @@ const pilots = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`),
     id = n => page.evaluate(n => __g.company.C.d.pilots.find(p => p.name === n).id, n);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   const r = await page.evaluate(() => {
     const g = __g,
@@ -5412,11 +5471,11 @@ const pilots = async () => {
   );
   await page.screenshot({ path: new URL('campaign-absent.png', shots).pathname, fullPage: true });
   // a job for whoever comes along, kept until you change it. Without a jammer nobody can be told to jam
-  await page.selectOption('[data-job]', 'scout');
+  await page.selectOption('#base [data-job]', 'scout');
   check(
     'a pilot in the campaign has a job too',
     await page.evaluate(() => {
-      const e = document.querySelector('[data-job]'),
+      const e = document.querySelector('#base [data-job]'),
         p = __g.company.C.d.pilots.find(q => q.id === +e.dataset.job);
       return (
         p.job === 'scout' &&
@@ -5428,7 +5487,7 @@ const pilots = async () => {
     }),
   );
   await page.mouse.move(5, 5);
-  await page.hover('[data-job]');
+  await page.hover('#base [data-job]');
   await page.screenshot({ path: new URL('campaign-job.png', shots).pathname });
   const card = () =>
     page.evaluate(() => {
@@ -5439,7 +5498,7 @@ const pilots = async () => {
         : `${e.firstChild.textContent},${r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight},${e.contains(document.elementFromPoint(r.x + 20, r.y + 20)) || getComputedStyle(e).pointerEvents === 'none'}`;
     });
   const cards = [await card()];
-  await page.selectOption('[data-job]', 'own');
+  await page.selectOption('#base [data-job]', 'own');
   cards.push(await card());
   await page.mouse.move(5, 5);
   await page.evaluate(() => document.activeElement.blur());
@@ -5888,7 +5947,7 @@ const atlas = async () => {
         chores('sydney');
         __g.openBase();
       }, where);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   await act('page:work');
   await page.evaluate(() => {
@@ -5898,8 +5957,8 @@ const atlas = async () => {
   // every pin can be pressed where it is, and none leaves the map
   const pins = () =>
     page.evaluate(() => {
-      const box = document.querySelector('.map').getBoundingClientRect();
-      return [...document.querySelectorAll('.pin')].map(e => {
+      const box = document.querySelector('#base .map').getBoundingClientRect();
+      return [...document.querySelectorAll('#base .pin')].map(e => {
         const r = e.getBoundingClientRect(),
           top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return e.contains(top) && r.right <= box.right + 8 && r.left >= box.left && r.top >= box.top;
@@ -6055,7 +6114,7 @@ const atlas = async () => {
 const slipway = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   await page.evaluate(() => {
     __g.company.C.d.money = 9000;
@@ -6191,7 +6250,7 @@ const slipway = async () => {
 const shop = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   const odds = await page.evaluate(() => {
     const { C, restock, rare } = __g.company,
@@ -6305,7 +6364,7 @@ const slip = async () => {
     act = a => page.click(`[data-act="${a}"]`),
     tall = () => page.evaluate(() => document.getElementById('base').scrollHeight),
     text = q => page.textContent(q);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   // seven mechs, three of them hurt, and money for the first two
   const ids = await page.evaluate(() => {
@@ -6333,7 +6392,7 @@ const slip = async () => {
   });
   const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.bot.work .ic').length)];
   // press an odd job, and it is the one in full
-  const odd = page.locator('.pin').last();
+  const odd = page.locator('#base .pin').last();
   work.push((await text('.bench .task')).length > 20, (await odd.getAttribute('title')).split(': ')[1]);
   await odd.click();
   work.push(await text('.bench h4'), await page.$$eval('.bench .facts li', l => l.length));
@@ -6433,7 +6492,7 @@ const counter = async () => {
   await page.evaluate(() => __g.openBay());
   const hidden = await page.evaluate(() => document.querySelectorAll('#bin [data-it="w:longarm"]').length);
   await page.evaluate(() => __g.closeBay());
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   await page.evaluate(() => {
     const { C } = __g.company;
@@ -6591,7 +6650,7 @@ const counter = async () => {
 // the biscuit tin before a fight: dragging, pressing, the keyboard, and what Sunny would do
 const biscuits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   const ids = await page.evaluate(() => {
     const { C, freshFit, offers, take } = __g.company,
@@ -6713,7 +6772,7 @@ const biscuits = async () => {
 const deals = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   const early = await page.evaluate(() => {
     const { C, offers, take } = __g.company;
@@ -6829,7 +6888,7 @@ const endings = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`),
     title = () => page.textContent('#bbody h3');
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   // everything up to the last night is behind you, with these flags
   const night = async flags => {
       await page.evaluate(flags => {
@@ -7817,12 +7876,13 @@ const grove = async () => {
     walk(hx - 90, hz, -Math.PI / 2, 4);
     out.under = [me.p.x > hx - 45, Math.round(me.p.y - g.terrain(hx, hz))];
     // enemies find the doors, and the stairs
+    // from ten seconds to fifty, by luck
     const come = (y, up) => {
       g.reset();
       S.next = 1e9;
       const m = g.send('dingo', hx + 40, hz - 190);
       let got = false;
-      for (let i = 0; i < 30 * 60 && !got; i++) {
+      for (let i = 0; i < 30 * 120 && !got; i++) {
         put(hx - 25, up ? hz - 76 : hz + 6, y);
         Object.assign(me.hp, me.max);
         Object.assign(m.hp, m.max);
@@ -8230,25 +8290,33 @@ const caves = async () => {
   );
 };
 
-// no hut stands in the ground, and none in another
+// no house stands in the ground, and none in another. Each place has the kind it should, near the middle and far from it
 const homes = async () => {
-  for (const place of [
-    'forest',
-    'outback',
-    'mountains',
-    'front',
-    'reef',
-    'yards',
-    'plain',
-    'pit',
-    'opal',
-    'jungle',
-    'gondwana',
-  ]) {
+  const { VILLAGE } = await import('../src/balance.js'),
+    KIND = {
+      forest: 'cottage',
+      outback: 'station',
+      mountains: 'cottage',
+      front: 'cottage',
+      reef: 'queenslander',
+      yards: 'cottage',
+      plain: 'station',
+      pit: 'station',
+      opal: 'cottage',
+      jungle: 'queenslander',
+      gondwana: 'queenslander',
+    };
+  for (const place in KIND) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
-        out = { n: g.houses.length, sunk: 0, close: 999, drop: 0 };
+        out = {
+          n: g.houses.length,
+          sunk: 0,
+          close: 999,
+          drop: 0,
+          kinds: [...new Set(g.homes.map(q => q.n.split('_')[0]))],
+        };
       for (const [x, y, z, w, , d, a] of g.houses) {
         let lo = 1e9;
         for (const i of [-0.5, 0, 0.5])
@@ -8279,8 +8347,13 @@ const homes = async () => {
     });
     await page.screenshot({ path: new URL(`homes-${place}.png`, shots).pathname });
     check(
-      `${place}: its huts stand on the ground, not in it`,
-      r.n >= 5 && r.sunk < 1 && r.drop < 6 && r.close > 20 && !errors.length,
+      `${place}: its houses stand on the ground, not in it`,
+      r.n === VILLAGE[place].length &&
+        r.kinds.includes(KIND[place]) &&
+        r.sunk < 1 &&
+        r.drop < 6 &&
+        r.close > 20 &&
+        !errors.length,
       errors[0] || JSON.stringify(r),
     );
   }
@@ -8836,8 +8909,7 @@ const woodblock = async () => {
       K = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK' }));
     const shown = !$('drawn').hidden && !$('look').hidden;
     see();
-    $('odrawn').value = 'ink';
-    $('odrawn').onchange({ target: $('odrawn') });
+    document.querySelector('[data-drawn=ink]').click();
     see();
     $('go').click();
     see();
@@ -8847,7 +8919,13 @@ const woodblock = async () => {
     says.push($('look').textContent);
     $('look').click();
     see();
-    return { out, says, shown, kept: localStorage.getItem('sumi-mech-drawn'), menu: $('odrawn').value };
+    return {
+      out,
+      says,
+      shown,
+      kept: localStorage.getItem('sumi-mech-drawn'),
+      menu: document.querySelector('[data-drawn][aria-pressed=true]').dataset.drawn,
+    };
   });
   await page.screenshot({ path: new URL('wash-ink.png', shots).pathname });
   const bay = await page.evaluate(() => {
@@ -8884,6 +8962,116 @@ const woodblock = async () => {
   );
 };
 
+// Sydney's houses: those by the water have their jetties in it, near ones are drawn in full and none is drawn twice, and
+// a shed is part of its house. Where a town has only a few houses each takes more
+const suburb = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.evaluate(() => document.getElementById('go').click());
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      { HOMES, outOf } = await import(`${location.origin}/src/homes.js`),
+      out = {},
+      shore = g.homes.filter(q => q.jetty);
+    out.shore = [shore.length, shore.filter(q => g.sd(...outOf(q.x, q.z, q.a, 0, 31)) > -5).length];
+    // side by side: how far it is from the middle of each to the next
+    const gaps = shore
+      .map(q => Math.min(...shore.map(p => (p === q ? 1e9 : Math.hypot(p.x - q.x, p.z - q.z)))))
+      .sort((a, b) => a - b);
+    out.gap = Math.round(gaps[gaps.length >> 1]);
+    // trees between the houses, and none in a wall
+    const near = (l, x, z, r) => l.filter(s => Math.abs(s.x - x) < r && Math.abs(s.z - z) < r);
+    const some = g.homes.filter((_, i) => i % 25 === 0);
+    out.green = some.filter(q => near(g.trees, q.x, q.z, 45).length > 2).length / some.length;
+    out.inside = g.trees
+      .filter((_, i) => i % 7 === 0)
+      .filter(t =>
+        near(g.solids, t.x, t.z, 30).some(s => {
+          const dx = t.x - s.x,
+            dz = t.z - s.z;
+          return !s.deck && Math.abs(dx * s.c - dz * s.s) < s.w && Math.abs(dx * s.s + dz * s.c) < s.d;
+        }),
+      ).length;
+    g.S.next = 1e9;
+    g.step(1 / 30);
+    g.draw();
+    const drawn = () =>
+      g.scene.children
+        .filter(o => o.isInstancedMesh && o.visible && o.material === g.HS.material)
+        .reduce((n, o) => n + o.count, 0);
+    out.drawn = [drawn(), g.homes.length];
+    // the garage is hit, and the house comes down
+    const shed = g.solids.find(s => s.of && Math.hypot(s.x - g.me.p.x, s.z - g.me.p.z) < 900);
+    g.hitSolid(shed, 1e4, new g.me.p.constructor(1, 0, 0));
+    for (let i = 0; i < 40; i++) g.step(1 / 30);
+    g.draw();
+    out.fell = [shed.dead, shed.of.dead, drawn(), g.ruins[0].count + g.ruins[1].count];
+    g.reset();
+    g.draw();
+    out.back = [shed.dead, drawn()];
+    out.sheds =
+      g.homes.reduce((n, q) => n + HOMES[q.n].boxes.length - 1, 0) === g.solids.filter(s => s.of).length;
+    return out;
+  });
+  const quay = await page.evaluate(() => {
+    const g = __g,
+      old = g.homes.filter(q => q.n.startsWith('terrace')),
+      // the hill, and the grass from there to the water
+      hill = [...g.houses, ...g.towers].filter(
+        ([x, , z]) => Math.hypot(x + 592, z + 111) < 80 || (z < 0 && x < -400 && x > -640 - z * 0.45),
+      ).length;
+    return {
+      terraces: old.length,
+      // how many touch another, end to end
+      joined:
+        old.filter(q => old.some(p => p !== q && Math.hypot(p.x - q.x, p.z - q.z) < 11.5)).length /
+        old.length,
+      other: g.homes.filter(q => q.x > -1150 && q.x < -450 && q.z < 520 && q.z > -290 && !old.includes(q))
+        .length,
+      towers: g.towers.filter(([x, , z]) => x > -280 && x < -20 && z > 150 && z < 530).length,
+      hill,
+      up: Math.round(g.terrain(-592, -111)),
+    };
+  });
+  check(
+    'The Rocks are terraces, towers line the quay, and nobody lives on the hill under the bridge',
+    quay.terraces > 800 && quay.joined > 0.9 && !quay.other && quay.towers > 15 && !quay.hill && quay.up > 14,
+    JSON.stringify(quay),
+  );
+  const cove = await page.evaluate(
+    () =>
+      [...__g.houses, ...__g.towers].filter(([x, , z]) => x > -30 && x < 640 && z > -150 && z < 1200).length,
+  );
+  check('nobody lives by the Opera House or round Farm Cove', cove === 0, `${cove} buildings`);
+  check(
+    'houses by the harbour stand close together with jetties and trees, each is drawn once, and falls with its garage',
+    r.shore[0] > 150 &&
+      r.gap < 45 &&
+      r.green > 0.9 &&
+      !r.inside &&
+      !r.shore[1] &&
+      r.drawn[0] === r.drawn[1] &&
+      r.fell.join() === `true,true,${r.drawn[1] - 1},1` &&
+      r.back.join() === `false,${r.drawn[1]}` &&
+      r.sheds &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  await page.close();
+  const town = await open({ url: `${url}#outback` });
+  const t = await town.page.evaluate(() => {
+    const g = __g;
+    g.WANT.mission = 'town';
+    document.getElementById('go').click();
+    for (let i = 0; i < 10; i++) g.step(1 / 30);
+    return g.solids.filter(s => s.kind === 'h' && s.firm).map(s => s.full);
+  });
+  check(
+    'a town is only its middle, and three houses take more than eight',
+    t.length === 3 && t.every(n => n === 1800) && !town.errors.length,
+    town.errors[0] || JSON.stringify(t),
+  );
+};
 // no house or tower stands on a road, in water, or in another
 const lots = async () => {
   const bad = [];
@@ -8926,12 +9114,13 @@ const lots = async () => {
           if (q === e || Math.hypot(q[0] - e[0], q[2] - e[2]) > 60) continue;
           const [x, , z, w, , d, a] = q;
           if (
+            // terraces share a wall, so touching is allowed
             l.some(([px, pz]) => {
               const dx = px - x,
                 dz = pz - z;
               return (
-                Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < w / 2 &&
-                Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < d / 2
+                Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < w / 2 - 0.1 &&
+                Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < d / 2 - 0.1
               );
             })
           )
@@ -9260,7 +9449,7 @@ const SOLE = `(m, l) => {
 
 // every mech that comes as a 3D model, yours and theirs: feet on the ground, guns pointing ahead, all its sections there
 const modelled = async () => {
-  const kinds = fs.readdirSync(new URL('src/models/', root)).map(f => f.replace('.js', '')),
+  const kinds = fs.readdirSync(new URL('src/models/mechs/', root)).map(f => f.replace('.js', '')),
     { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(
     async ([kinds, SOLE]) => {
@@ -9297,7 +9486,7 @@ const modelled = async () => {
             m.root.updateMatrixWorld(true);
           };
         // as it comes, it is the model and nothing else: as many triangles, with one leg drawn twice
-        const { parts } = (await import(`${location.origin}/src/models/${k}.js`)).default,
+        const { parts } = (await import(`${location.origin}/src/models/mechs/${k}.js`)).default,
           want = Object.entries(parts).reduce(
             (n, [p, [, , l]]) => n + (l / 3) * (/^(thigh|knee|shin|foot)\./.test(p) ? 2 : 1),
             0,
@@ -9440,9 +9629,112 @@ const hunted = async () => {
   check('the game takes its chances from dice()', !loose.length, loose.join(', '));
 };
 
+// the first page has two doors. Behind one is the map: every place on it can be chosen, and is flown to
+const startPage = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney`, home: true });
+  await page.evaluate(() => (__g.step(1 / 30), __g.draw()));
+  await page.waitForFunction(() => document.getElementById('poster').naturalWidth > 0);
+  await page.screenshot({ path: new URL('start.png', shots).pathname });
+  await page.click('#fight .sign');
+  const all = await page.evaluate(async () => {
+    const $ = i => document.getElementById(i),
+      out = [];
+    for (const p of Object.keys(__g.PLACE)) {
+      document.querySelector(`.dest[data-place=${p}]`).click();
+      await $('pview')
+        .decode()
+        .catch(() => out.push(`${p} has no picture`));
+      const jobs = [...$('omission').children].map(b => b.dataset.duty),
+        name = $('pname').textContent,
+        go = $('go').textContent;
+      if (name !== __g.PLACE[p].n) out.push(`${p} says ${name}`);
+      if (go !== (p === 'sydney' ? 'Power up' : `Fly to ${name}`)) out.push(`${p}: ${go}`);
+      if (jobs.length < 8) out.push(`${p} has ${jobs.length} missions`);
+      if ($('drawn').hidden !== (p !== 'sydney')) out.push(`${p}: drawn as`);
+      // names and pins don't cover each other, and nothing runs out of the page
+      const l = [...document.querySelectorAll('#pmap .pin')].map(e => e.getBoundingClientRect());
+      l.forEach((a, i) =>
+        l.slice(i + 1).forEach(b => {
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1)
+            if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(`${p}: pins meet`);
+        }),
+      );
+      const { scrollHeight: h, clientHeight: H, scrollWidth: w, clientWidth: W } = $('plan');
+      if (h > H + 1 || w > W + 1) out.push(`${p} runs out of the page: ${[h, H, w, W]}`);
+    }
+    return out;
+  });
+  // a pin is a place and what to do there, and that mission is always at night
+  await page.click('.pin[data-duty=samples]');
+  await page.click('.duty[data-duty=lamps]');
+  const dark = await page.evaluate(() => [
+    document.querySelector('#otime [aria-pressed=true]').dataset.time,
+    document.querySelectorAll('#otime :disabled').length,
+  ]);
+  await page.click('.pin[data-duty=samples]');
+  await page.screenshot({ path: new URL('start-map.png', shots).pathname });
+  await page.click('#go');
+  await page.waitForFunction(() => window.__ready && __g.MAP.id === 'jungle');
+  await page.evaluate(() => (__g.step(1 / 30), __g.draw()));
+  const there = await page.evaluate(() => [
+    document.getElementById('start').dataset.at,
+    document.getElementById('here').textContent,
+    document.getElementById('herem').textContent,
+  ]);
+  await page.screenshot({ path: new URL('start-ready.png', shots).pathname });
+  await page.click('#now');
+  const on = await page.evaluate(() => {
+    const was = [__g.S.mode, __g.mission().n];
+    __g.toHangar();
+    return [...was, document.getElementById('start').dataset.at];
+  });
+  await page.keyboard.press('Escape');
+  const home = await page.evaluate(() => document.getElementById('start').dataset.at);
+  // on a phone nothing is wider than the screen
+  const small = await open({ url: `${url}#reef`, context: { viewport: { width: 390, height: 844 } } });
+  const wide = await small.page.evaluate(() => {
+    const p = document.getElementById('plan');
+    return p.scrollWidth - p.clientWidth;
+  });
+  await small.page.screenshot({ path: new URL('start-phone.png', shots).pathname });
+  check(
+    'the first page leads to the campaign or to the map, and from there to every place',
+    !all.length &&
+      dark.join() === 'dark,3' &&
+      there.join() === 'ready,Far north,The last one out' &&
+      on.join() === 'play,The last one out,fight' &&
+      home === 'home' &&
+      wide <= 0 &&
+      !errors.length &&
+      !small.errors.length,
+    errors[0] || small.errors[0] || JSON.stringify([all, dark, there, on, home, wide]),
+  );
+  // pink is the enemy's: nothing on your own mechs has it, and theirs keep it
+  const paints = await page.evaluate(() => {
+    const g = __g,
+      pinks = m => {
+        let n = 0;
+        m.root.traverse(o => {
+          const c = o.material?.uniforms?.uCol?.value?.getHSL?.({});
+          if (c && c.s > 0.3 && c.h > 0.88) n++;
+        });
+        return n;
+      },
+      bad = [];
+    for (const k of g.MINE) {
+      g.HG.kind = k;
+      g.setMech();
+      if (pinks(g.me)) bad.push(k);
+    }
+    return [bad, pinks(g.send('goanna', 300, 300)) > 0];
+  });
+  check('none of your mechs has any pink on it', !paints[0].length && paints[1], JSON.stringify(paints));
+};
+
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
+  startPage,
   light: later(['quokka', 'lorikeet', 'stingray', 'quoll', 'bandicoot', 'wallaby', 'brolga']),
   heavy: later(['cockatosaurus', 'wombat', 'cockatoo', 'pelican', 'kangaroo', 'greatwhite', 'saltie']),
   ambience,
@@ -9493,6 +9785,7 @@ const parts = {
   woodblock,
   shadows,
   skies,
+  suburb,
   modelled,
   cockatoo,
   lots,
@@ -9557,7 +9850,8 @@ const worker = async () => {
         : [...mine.seen, ...(await Promise.all(mine.pages.map(p => p.coverage.stopJSCoverage()))).flat()];
       // the packed game can't be followed either
       const ours = seen?.filter(s => s.url.startsWith(`${url}src/`));
-      remember(next[0], ours?.length ? ours : null);
+      // now and then the browser has lost the text of a file, and then it can't tell either
+      remember(next[0], ours?.length && ours.every(s => s.source) ? ours : null);
     }
     await Promise.all(mine.pages.map(p => p.context().close()));
   }

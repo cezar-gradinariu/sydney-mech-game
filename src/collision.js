@@ -35,7 +35,7 @@ const ground = (x, z, y) => {
   const k = deckAt(x, z);
   if (k !== null && y > k - 7) g = Math.max(g, k);
   for (const s of near(x, z)) {
-    if (s.dead || s.deck || s.kind === 'h' || s.y1 > y + 3.6 || s.y1 < g) continue;
+    if (s.dead || s.deck || s.kind === 'h' || s.of || s.y1 > y + 3.6 || s.y1 < g) continue;
     const dx = x - s.x,
       dz = z - s.z;
     if (Math.abs(dx * s.c - dz * s.s) < s.w + 1 && Math.abs(dx * s.s + dz * s.c) < s.d + 1) g = s.y1;
