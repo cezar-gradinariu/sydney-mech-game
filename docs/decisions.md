@@ -361,3 +361,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: Broken ground is in the empty west of the map.** The campaign stays out of it, so it had no spot. Nobody's land goes where nobody lives.
 
 **2026-12-28: your own glass and lenses are green, although other mechs of the same kind have pink ones.** Pink says who the enemy is, and raiders with a name may drive the same mech as you.
+
+**2026-12-28: long-range enemies give ground for five seconds and then stand for eight, instead of keeping away.** Keeping away was the clever thing for them to do, but running after somebody you can't catch is no fun, and a slow mech never got there. They walk backwards at the usual 60% of their speed, so they face you and you gain on them. Long-range mechs in your own squad still keep away as before, because nobody has to chase them. The numbers are `yield` in `PILOT`.

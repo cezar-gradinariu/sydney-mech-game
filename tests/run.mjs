@@ -1793,6 +1793,34 @@ const combat = async () => {
         out.stand[`${kind} ${f.n}`] = got;
         if (!right(got)) out.odd.push([`${kind} ${f.n}`, ...got]);
       });
+    // run at a sniper and at missiles: seconds until you are there, and the share of it they had their back to you
+    out.chase = [
+      ['kookaburra', 0],
+      ['goanna', 0],
+      ['dingo', 2],
+    ].map(([kind, fit]) => {
+      const start = g.KIND[kind].fits[fit].range * 0.9,
+        m = foe(kind, fit, start);
+      g.me.p.set(200, g.ground(200, 180, 60), 180);
+      let back = 0,
+        i = 0;
+      for (; i < 1800; i++) {
+        const dx = m.p.x - g.me.p.x,
+          dz = m.p.z - g.me.p.z,
+          to = Math.atan2(-dx, -dz),
+          off = a => Math.atan2(Math.sin(to - a), Math.cos(to - a));
+        if (Math.hypot(dx, dz) < 70) break;
+        for (const q of [m, g.me]) Object.assign(q.hp, q.max);
+        g.me.heat = 0;
+        g.aim.y = to;
+        Object.assign(g.keys, { KeyA: off(g.me.yaw) > 0.1, KeyD: off(g.me.yaw) < -0.1, KeyW: 1 });
+        // legs pointing the way you are going, and walking
+        if (Math.abs(off(m.yaw)) < 1 && m.v > 4) back++;
+        g.step(1 / 30);
+      }
+      Object.assign(g.keys, { KeyA: 0, KeyD: 0, KeyW: 0 });
+      return [kind, Math.round(i / 30), +(back / i).toFixed(2)];
+    });
     // what explosions leave behind
     {
       g.reset();
@@ -1941,6 +1969,11 @@ const combat = async () => {
     'enemies keep the distance their weapons want',
     !r.odd.length,
     JSON.stringify(r.odd.length ? r.odd : r.stand),
+  );
+  check(
+    'long-range enemies can be caught, and don’t turn their backs to run',
+    r.chase.every(([, s, back]) => s < 45 && back < 0.35),
+    JSON.stringify(r.chase),
   );
   check(
     'the fortress is hard, breakable, and rebuilt for the next game',
