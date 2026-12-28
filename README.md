@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a rusty mech works, a plain that ends in cliffs, an iron mine and a cave of opal, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a rusty mech works, a plain that ends in cliffs, an iron mine, a cave of opal and a jungle in the wet, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -96,6 +96,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The Nullarbor: roadhouse, trains, blowholes and whales, and the armoured train | `PLAIN` and `RAILS` in `src/balance.js`, `src/plain.js`, `src/rails.js` |
 | The Pilbara: the pit, trucks, blasting and the ore train | `PIT` in `src/balance.js`, `src/pit.js`, and the shape of the land in `src/maps.js` |
 | The Opal caves: roof, columns, town, story and echoes | `OPAL` in `src/balance.js`, `src/opal.js`, and the shape of floor, walls and roof in `src/maps.js` |
+| The far north: crocodiles, laboratory, spores, bats, rain and falls, and the scientist | `WET` and `SAMPLES` in `src/balance.js`, `src/jungle.js`, `src/samples.js` |
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |

@@ -1050,6 +1050,129 @@ const PLACE = {
     ],
     fort: [260, -560],
   },
+  jungle: {
+    n: 'Far north',
+    d: 'The wet season. Jungle too thick to see through, brown rivers, rain from nowhere, and a laboratory nobody shuts the door of any more. Something in the river is longer than a train carriage.',
+    start: [-60, 1160],
+    level: 13,
+    edge: 2250,
+    soft: 'Strangler vines. They slow you',
+    // how far anybody sees here, as a share of the usual
+    see: 0.62,
+    // and how far until everything is lost in the steam
+    haze: 0.5,
+    fuel: [
+      [-250, 980],
+      [-440, 1060],
+    ],
+    bridges: [
+      [-330, -330],
+      [1000, 700],
+      [690, -760],
+      [250, -60],
+    ],
+    cool: 0.72,
+    grav: 1,
+    trees: 10500,
+    scrub: 5200,
+    rocks: 60,
+    huts: [-340, 1010, 9],
+    fort: [-700, -1080],
+  },
+};
+// the far north. river and creek: where they run, as x and z, and how wide to each side. pool: at the foot of the
+// falls, as x, z and how far it goes each way. cliff: x of the edge the falls come over, and `top` metres up. shore: z
+// of the sea in the north. mangroves: they grow north of here. lab: its middle, and the tanks and traps, from there and
+// on the map. crocs: x, z and size, where 1 is twenty metres long
+const WET = {
+  river: [
+    34,
+    [-1190, -330],
+    [-860, -240],
+    [-540, -420],
+    [-170, -300],
+    [110, -80],
+    [470, -60],
+    [760, -330],
+    [690, -700],
+    [860, -1060],
+    [700, -1500],
+    [780, -2700],
+  ],
+  creek: [24, [2700, 1500], [1700, 1160], [1160, 880], [820, 520], [600, 220], [470, -60]],
+  pool: [-1240, -330, 115, 90],
+  cliff: -1345,
+  top: 88,
+  shore: -1780,
+  mangroves: -900,
+  roots: 700,
+  // at: where the water lands. lip: x of the edge it comes over
+  falls: { at: [-1330, -330], lip: -1386, top: 91.6, wide: 50 },
+  lab: [340, -440],
+  tanks: [
+    [-14, 26],
+    [10, 26],
+    [34, 26],
+  ],
+  traps: [
+    [560, -640],
+    [90, -210],
+    [610, -190],
+  ],
+  crocs: [
+    [120, -90, 2.2],
+    [735, -520, 1.3],
+  ],
+  roosts: [
+    [-60, 620],
+    [480, 420],
+    [-420, -80],
+    [60, -760],
+    [930, -640],
+  ],
+  // what one tank takes, and what a buyer gives for each that is left, in thousands
+  tank: { hp: 70 },
+  buyer: 35,
+  // seconds between clouds and how long each lasts, metres across to each side, heat a second, and metres a second.
+  // burst: seconds the cloud out of a broken tank lasts
+  spores: { every: [9, 17], last: 46, most: 6, r: 32, heat: 9, v: 5, burst: 24 },
+  // hp: of one twenty-six metres long. far: metres it feels you from, once you are within `bank` of the water. shore: how
+  // far from dry land it stays. lunge: from how near, for each size. warn: seconds the water boils first. letGo: damage
+  // that makes it drop you. heavy: tonnes it can hardly move. bite, chew: at once, and each second after that
+  croc: {
+    hp: 260,
+    far: 330,
+    bank: 9,
+    shore: -5,
+    v: 15,
+    lunge: 24,
+    warn: 0.9,
+    dash: 34,
+    hold: 5,
+    letGo: 34,
+    heavy: 75,
+    pull: 11,
+    bite: 13,
+    chew: 7,
+    rest: 26,
+  },
+  // how near you come before they fly, how long that lasts, how far it spoils your map, and seconds until they are back
+  bats: { n: 46, near: 75, last: 9, far: 240, rest: 80 },
+  rain: { every: [60, 115], last: [20, 34] },
+};
+// the last one out. reach: metres from a trap, the tower or the flag. hold: seconds at each. near: metres the guards
+// keep from a trap. out: metres to the flag from the laboratory, and `ramp` seconds there
+const SAMPLES = {
+  reach: 26,
+  hold: 6,
+  near: 120,
+  out: 720,
+  ramp: 8,
+  guards: [['dingo', 'magpie'], ['goanna'], ['magpie', 'dingo']],
+  more: [
+    ['goanna', 'dingo'],
+    ['kookaburra', 'dingo', 'magpie'],
+  ],
 };
 // the opal caves. roof: metres up in most places. holes: x, z and radius of each hole in it. rocks: walls in the middle
 // of the cave, from floor to roof, as x, z and radius. columns: of opal. column: what one nine metres thick takes,
@@ -1927,6 +2050,7 @@ const ATLAS = {
     plain: [128.9, 31.7],
     pit: [118.6, 22.4],
     opal: [134.7, 29],
+    jungle: [143.1, 14.6],
   },
   side: {
     sydney: [1, 14, 1],
@@ -1938,6 +2062,7 @@ const ATLAS = {
     plain: [-1, 14],
     pit: [1, 14],
     opal: [1, -6],
+    jungle: [1, 0],
   },
   holds: {
     sydney: 'port',
@@ -1949,6 +2074,7 @@ const ATLAS = {
     plain: 'raid',
     pit: 'mine',
     opal: 'rust',
+    jungle: 'raid',
   },
   land: [
     [142.5, 10.7],
@@ -2532,6 +2658,63 @@ const BOSS = {
     sling: { far: 480, near: 55, n: 6, fly: 3.2, stray: 13, every: 8 },
     bomb: { dmg: 13, far: 12 },
     ram: 160,
+    with: [
+      ['magpie', 'dingo'],
+      ['dingo', 'magpie'],
+    ],
+    mend: 0.1,
+  },
+  // the old one, in the river up north. Flesh and hide, plates that somebody bolted on, and a mortar from the laboratory
+  croc: {
+    name: 'Landlord',
+    t: 800,
+    sc: 2.4,
+    spd: 11,
+    turn: 0.42,
+    acc: 1.2,
+    torso: 0.5,
+    plate: 0.24,
+    mass: 0.6,
+    each: 1.2,
+    fierce: 0.42,
+    open: 4,
+    stand: 3,
+    weak: 'Down its throat',
+    range: 0,
+    close: 31,
+    // how much faster it is in water
+    swim: 2.6,
+    jaws: 'Its jaws have you. Get out',
+    parts: {
+      CT: { n: 'Hide', hp: 950 },
+      WHEEL: { n: 'Jaws', hp: 460 },
+      TAIL: { n: 'Tail', hp: 330 },
+      SLING: { n: 'Spore mortar', hp: 250 },
+      PL: { n: 'Left plates', hp: 250 },
+      PR: { n: 'Right plates', hp: 250 },
+      L1: { n: 'Leg', hp: 260, leg: -1 },
+      L2: { n: 'Leg', hp: 260, leg: -1 },
+      R1: { n: 'Leg', hp: 260, leg: 1 },
+      R2: { n: 'Leg', hp: 260, leg: 1 },
+    },
+    guns: {},
+    // bite: seconds the jaws hold you, and seconds until they can bite again
+    wheel: { reach: 13, dmg: 34, chew: 600, bite: [1.5, 5] },
+    // the tail: seconds of warning, how near you are when it swings, how far that reaches, damage to each leg
+    stomp: {
+      warn: 0.9,
+      near: 32,
+      far: 40,
+      every: 13,
+      dmg: 18,
+      part: 'TAIL',
+      say: 'It’s swinging its tail. Jump',
+    },
+    // a rush: from how far, seconds of warning, seconds it lasts, metres a second, and between rushes
+    lunge: { near: 34, far: 95, warn: 1.4, last: 1, v: 56, every: 10 },
+    sling: { far: 420, near: 50, n: 4, fly: 2.8, stray: 13, every: 8, say: 'Spore bombs coming down' },
+    bomb: { dmg: 11, far: 13, heat: 16 },
+    ram: 170,
     with: [
       ['magpie', 'dingo'],
       ['dingo', 'magpie'],
@@ -3382,7 +3565,7 @@ const SIGHT = {
 // each one along that they can climb. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
-  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5, opal: 5 },
+  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5, opal: 5, jungle: 5 },
   wide: {
     sydney: 5,
     forest: 4.2,
@@ -3394,6 +3577,7 @@ const ROAD = {
     plain: 6,
     pit: 5.5,
     opal: 4.4,
+    jungle: 5,
   },
   steep: 0.3,
   step: 12,
@@ -3423,6 +3607,7 @@ const LIFE = {
     plain: 7,
     pit: 8,
     opal: 5,
+    jungle: 7,
   },
   carFlee: 30,
   people: {
@@ -3436,8 +3621,20 @@ const LIFE = {
     plain: 14,
     pit: 16,
     opal: 12,
+    jungle: 14,
   },
-  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3, plain: 9, pit: 5, opal: 0 },
+  roos: {
+    forest: 4,
+    outback: 7,
+    mountains: 3,
+    front: 0,
+    reef: 0,
+    yards: 3,
+    plain: 9,
+    pit: 5,
+    opal: 0,
+    jungle: 11,
+  },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -3584,6 +3781,7 @@ const AMBIENCE = {
     pit: [290, 1.7, 1.8, 10],
     // it breathes through the holes
     opal: [150, 0.8, 0.8, 16],
+    jungle: [330, 1, 1.1, 8],
   },
 };
 
@@ -3662,6 +3860,8 @@ export {
   PILOT,
   PLACE,
   OPAL,
+  SAMPLES,
+  WET,
   PIT,
   PLAIN,
   RAILS,

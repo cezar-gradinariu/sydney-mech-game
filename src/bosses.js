@@ -214,8 +214,10 @@ const stamp = (m, dt) => {
   m.stamp = null;
   m.rear = 0;
   m.cd.stomp = Q.every;
-  const x = m.p.x - Math.sin(m.yaw) * 13,
-    z = m.p.z - Math.cos(m.yaw) * 13;
+  // a foot comes down in front, a tail behind
+  const by = Q.part ? -20 : 13,
+    x = m.p.x - Math.sin(m.yaw) * by,
+    z = m.p.z - Math.cos(m.yaw) * by;
   boom(tmp.set(x, terrain(x, z) + 1, z).clone(), 2.2);
   for (let i = 0; i < 34; i++) {
     const a = (i / 34) * 6.283,
@@ -244,6 +246,15 @@ const grind = (m, dt) => {
   if (m.down) return;
   for (const o of mechs) {
     if (!ours(o) || !o.alive || Math.hypot(o.p.x - w.x, o.p.z - w.z) > Q.reach || o.p.y > w.y + 9) continue;
+    // jaws let go after a bite, and need a moment before the next
+    if (Q.bite) {
+      if (m.cd.bite > 0) continue;
+      m.bitten = (m.bitten || 0) + 0.25;
+      if (m.bitten >= Q.bite[0]) {
+        m.bitten = 0;
+        m.cd.bite = Q.bite[1];
+      }
+    }
     hurt(o, ri(['LL', 'RL', 'CT', 'LT', 'RT', 'LA', 'RA']), Q.dmg * m.fierce * 0.25);
     o.v *= 0.6;
     for (let i = 0; i < 8; i++)
@@ -252,7 +263,7 @@ const grind = (m, dt) => {
     game.shake = Math.max(game.shake, 0.5);
     if (!(m.cd.told > game.time)) {
       m.cd.told = game.time + 9;
-      note(`You’re under the ${m.kind === 'mole' ? 'drill' : 'wheel'}. Get out`);
+      note(Q.say ?? m.boss.jaws ?? `You’re under the ${m.kind === 'mole' ? 'drill' : 'wheel'}. Get out`);
     }
   }
 };
@@ -278,7 +289,7 @@ const sling = (m, T1, d) => {
       v: V((x - from.x) / t, (terrain(x, z) - from.y) / t + 15 * MAP.grav * t, (z - from.z) / t),
     });
   }
-  if (T1 === game.me) note('Rocks coming down');
+  if (T1 === game.me) note(m.boss.sling.say ?? 'Rocks coming down');
 };
 // what it can't knock down it goes round: along it, until the way to you is clear, and the other way if that leads
 // nowhere. The way to walk
@@ -393,6 +404,34 @@ const burrow = (m, dt) => {
   m.p.y = top() - m.dive * Q.deep;
   return true;
 };
+// it opens its mouth, waits, and comes
+const rush = (m, d, rel, T1, dt) => {
+  const Q = m.boss.lunge;
+  if (m.lunge == null) {
+    if (
+      m.cd.lunge > 0 ||
+      m.stamp != null ||
+      d < Q.near ||
+      d > Q.far ||
+      Math.abs(rel) > 0.3 ||
+      m.hp.WHEEL <= 0
+    )
+      return;
+    m.lunge = 0;
+    snd.horn();
+    if (T1 === game.me) note('It’s going to rush you. Get out of the way');
+  }
+  m.lunge += dt;
+  if (m.lunge < Q.warn) return;
+  m.bonus = Q.v / m.K.spd;
+  m.v = Q.v;
+  if (Math.random() < dt * 40)
+    emit(smoke, m.p.x + R1() * 8, m.p.y + 2, m.p.z + R1() * 8, 8, 4, 2.6, 1.4, 2.2);
+  if (m.lunge < Q.warn + Q.last && d > 16) return;
+  m.lunge = null;
+  m.v = m.K.spd * 0.5;
+  m.cd.lunge = Q.every * (0.8 + Math.random() * 0.5);
+};
 const walk = (m, dt) => {
   if (m.boss.burrow && burrow(m, dt)) return;
   const K = m.boss,
@@ -406,10 +445,17 @@ const walk = (m, dt) => {
     legs = m.legs.filter(l => m.hp[l.key] > 0).length,
     rel = wrap(skirt(m, want, d, dt) - m.yaw);
   // each leg it loses slows it down. With no guns left it comes for you
-  m.bonus = (legs / m.legs.length) * (armed ? 1 : 1.5);
+  m.bonus = (legs / m.legs.length) * (armed || K.swim ? 1 : 1.5);
+  if (K.swim && m.p.y < -3) m.bonus *= K.swim;
+  if (K.lunge && !m.down) rush(m, d, rel, T1, dt);
   if (!m.down) {
     const keep = armed && A.see ? K.range : 0,
-      go = m.stamp != null || d < keep || d < (K.close ?? 20) ? 0 : 1;
+      go =
+        m.lunge != null
+          ? +(m.lunge > K.lunge.warn)
+          : m.stamp != null || d < keep || d < (K.close ?? 20)
+            ? 0
+            : 1;
     const r = move(
       m,
       Math.abs(rel) < 0.9 ? go : go * 0.3,
@@ -425,9 +471,16 @@ const walk = (m, dt) => {
       for (const s of [...near(m.p.x, m.p.z)])
         if (!s.dead && Math.hypot(s.x - m.p.x, s.z - m.p.z) < Math.hypot(s.w, s.d) + 14)
           hitSolid(s, K.ram * dt, { x: s.x - m.p.x, y: 0, z: s.z - m.p.z });
-    if (K.stomp && m.stamp == null && d < K.stomp.near && !(m.cd.stomp > 0)) {
+    if (
+      K.stomp &&
+      m.stamp == null &&
+      m.lunge == null &&
+      !(m.hp[K.stomp.part] <= 0) &&
+      d < K.stomp.near &&
+      !(m.cd.stomp > 0)
+    ) {
       m.stamp = 0;
-      if (T1 === game.me) note('It’s going to stamp. Jump');
+      if (T1 === game.me) note(K.stomp.say ?? 'It’s going to stamp. Jump');
     }
     if (K.stomp) stamp(m, dt);
   }
@@ -449,7 +502,7 @@ const walk = (m, dt) => {
     ['GL', 1],
     ['GR', -1],
   ]) {
-    if (m.hp[k] <= 0) continue;
+    if (!(m.hp[k] > 0)) continue;
     const u = m.at[k].userData.turn,
       reach = rel * s > -0.3 && rel * s < 2.6;
     u.rotation.y += clamp(wrap((reach ? rel : 0) - u.rotation.y), -dt * 1.6, dt * 1.6);
@@ -491,6 +544,8 @@ const bombStep = dt => {
           ['LL', 'RL', 'CT', 'LT', 'RT'][(Math.random() * 5) | 0],
           B.dmg * b.m.fierce * (1 - (d / B.far) * 0.6),
         );
+      // spores in the vents
+      if (B.heat && ours(o) && o.alive && d < B.far) o.heat = Math.min(120, o.heat + B.heat);
     }
     scene.remove(b.o);
     bombs.splice(i, 1);
@@ -616,7 +671,7 @@ const flyFox = (m, dt) => {
     });
   }
 };
-const THINK = { devil: walk, bilby: walk, mole: walk, fox: flyFox };
+const THINK = { croc: walk, devil: walk, bilby: walk, mole: walk, fox: flyFox };
 const thinkGiant = (m, dt) => {
   const A = m.ai;
   m.heat = 0;
@@ -642,6 +697,7 @@ const thinkGiant = (m, dt) => {
 const COMES = {
   devil: ['歩く城', 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.'],
   fox: ['空の影', 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.'],
+  croc: ['川の主', "The Landlord's in the river, lad, and the rent is due. Get him on dry land."],
   mole: ['地の底の者', "Something's coming through the wall, lad. The Blind Mole. Watch the floor."],
   bilby: ['鉄を食う者', 'The Bilby is walking. Break its wheel, lad, and keep away from it till you have.'],
 };

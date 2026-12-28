@@ -3,7 +3,21 @@ import { figures } from './compare.js';
 import { showNow, showSites } from './fireworks.js';
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { ATLAS, CROWD, ENGINE, KIND, OPAL, PLACE, PLATING, ROAD, ROLE, WAVES, WP, YARDS } from './balance.js';
+import {
+  ATLAS,
+  CROWD,
+  ENGINE,
+  KIND,
+  OPAL,
+  WET,
+  PLACE,
+  PLATING,
+  ROAD,
+  ROLE,
+  WAVES,
+  WP,
+  YARDS,
+} from './balance.js';
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
@@ -19,6 +33,8 @@ import * as swarm from './hornets.js';
 import { onSpan, spans, tanks } from './works.js';
 import { blast, trucks } from './pit.js';
 import { bounce, columns, echoes } from './opal.js';
+import { samplesGoal } from './samples.js';
+import { clouds, crocs, rain, roosts, tanks as vats } from './jungle.js';
 import { roof } from './geography.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
@@ -111,6 +127,9 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 window.__g = {
   pit: { blast, trucks },
   OPAL,
+  jungle: { clouds, crocs, rain, roosts, vats },
+  WET,
+  samplesGoal,
   opal: { bounce, columns, echoes, roof },
   ATLAS,
   advice,

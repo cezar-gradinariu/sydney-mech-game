@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An eleventh place, and the largest: the **Far north** in the wet season. Jungle so thick that nobody sees far, brown rivers, mangroves, a waterfall, and rain that starts and stops by itself. A laboratory half swallowed by vines still glows blue and violet. Its tanks leak spores that heat your mech, until you break them. Bats fly up in swarms and spoil your map, and vines slow you down
+- **Two crocodiles live in the rivers.** They lie under water with only their eyes showing. Walk along the bank and one takes your leg and pulls you in, until you shoot it. The rivers cool you, so you will be tempted
+- **Evict the Landlord**, a new mission in the Far north. The oldest crocodile, longer than a train carriage, with armour bolted on by the laboratory. He opens his mouth before he comes at you, and that is where it hurts him
+- **The last one out**, another new mission there: collect three samples by the river, fetch the last scientist and get her to the airship. Leave the tanks whole and a buyer pays for each. Nobody asks what for
+- Three more odd jobs, all in the Far north: The rent is due, She won’t leave without them, and Glass bottom tours
 - A tenth place: the **Opal caves**, under Coober Pedy today. Somebody broke through into a cavern bigger than the town, and all of it is opal, so opal is worth nothing and nearly everybody has left. The walls glow. An airship lowers you through a hole in the roof, and sun falls through the others. There is a lake, a church, and a pub called the Worthless. Walk up to what people left behind and you are told what happened
 - **Opal is part of the fight.** Lasers bounce off its columns, a little weaker each time. Heavy guns bring a column down, and a moment later the roof it held up, on whoever is below. Now and then it sends your radar an echo: pale marks on the map, where nobody is
 - **Stop the Blind Mole**, a new mission in the Opal caves. A tunnelling machine that goes under the ground and comes up where you are standing. Keep moving when the floor shakes, and break its claws to keep it up

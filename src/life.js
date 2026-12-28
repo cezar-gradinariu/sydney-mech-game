@@ -257,17 +257,38 @@ const manI = crowd(
     ],
     people.length,
   ),
+  // up north they are cassowaries: black, with a blue neck and a horn on the head
+  cass = MAP.id === 'jungle',
+  mCass = c => ink({ c: C(c), id: 0.75, lo: 0.55, hi: 0.95, ink: 0.3, hot: 0.75 }),
   mRoo = ink({ c: C('#94714b'), id: 0.7, lo: 0.55, hi: 0.95, ink: 0.3, hot: 0.75 }),
   rooI = crowd(
-    [
-      [new T.IcosahedronGeometry(0.42, 1).scale(0.8, 1.5, 0.9).rotateX(-0.45).translate(0, 0.85, 0), mRoo],
-      [new T.CylinderGeometry(0.12, 0.2, 0.75, 5).rotateX(-0.35).translate(0, 1.5, -0.42), mRoo],
-      [new T.IcosahedronGeometry(0.2, 1).scale(0.8, 0.9, 1.5).translate(0, 1.92, -0.62), mRoo],
-      [new T.CylinderGeometry(0.05, 0.16, 1.4, 5).rotateX(1.78).translate(0, 0.42, 0.85), mRoo],
-      [new T.ConeGeometry(0.08, 0.34, 4).translate(-0.1, 2.2, -0.52), mRoo],
-      [new T.ConeGeometry(0.08, 0.34, 4).translate(0.1, 2.2, -0.52), mRoo],
-      [boxG.clone().scale(0.42, 0.12, 0.75).translate(0, 0.08, -0.05), mRoo],
-    ],
+    cass
+      ? [
+          [
+            new T.IcosahedronGeometry(0.46, 1).scale(0.85, 0.9, 1.35).translate(0, 1.15, 0.1),
+            mCass('#26242a'),
+          ],
+          [
+            new T.CylinderGeometry(0.09, 0.16, 0.95, 5).rotateX(-0.2).translate(0, 1.75, -0.5),
+            mCass('#3a6fae'),
+          ],
+          [new T.ConeGeometry(0.12, 0.42, 5).rotateX(-1.57).translate(0, 2.2, -0.82), mCass('#3b3a34')],
+          [new T.ConeGeometry(0.1, 0.34, 4).translate(0, 2.42, -0.58), mCass('#b08a4e')],
+          [new T.CylinderGeometry(0.05, 0.07, 0.95, 4).translate(-0.17, 0.45, 0.1), mCass('#7d7668')],
+          [new T.CylinderGeometry(0.05, 0.07, 0.95, 4).translate(0.17, 0.45, 0.1), mCass('#7d7668')],
+        ]
+      : [
+          [
+            new T.IcosahedronGeometry(0.42, 1).scale(0.8, 1.5, 0.9).rotateX(-0.45).translate(0, 0.85, 0),
+            mRoo,
+          ],
+          [new T.CylinderGeometry(0.12, 0.2, 0.75, 5).rotateX(-0.35).translate(0, 1.5, -0.42), mRoo],
+          [new T.IcosahedronGeometry(0.2, 1).scale(0.8, 0.9, 1.5).translate(0, 1.92, -0.62), mRoo],
+          [new T.CylinderGeometry(0.05, 0.16, 1.4, 5).rotateX(1.78).translate(0, 0.42, 0.85), mRoo],
+          [new T.ConeGeometry(0.08, 0.34, 4).translate(-0.1, 2.2, -0.52), mRoo],
+          [new T.ConeGeometry(0.08, 0.34, 4).translate(0.1, 2.2, -0.52), mRoo],
+          [boxG.clone().scale(0.42, 0.12, 0.75).translate(0, 0.08, -0.05), mRoo],
+        ],
     roos.length,
   );
 const CLOTHES = ['#c8463c', '#2f5f96', '#f0ede6', '#3c4046', '#d9a02e', '#4c8a62', '#8a6fae'].map(C);

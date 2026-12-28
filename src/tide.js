@@ -1832,6 +1832,75 @@ const JOBS = [
     },
   },
   {
+    id: 'rent',
+    by: 'raid',
+    from: 3,
+    in: ['jungle'],
+    kind: 'croc',
+    n: 'The rent is due',
+    pay: 460,
+    days: 4,
+    brief:
+      'He has had the river since before there was a town. He has had two boats, a jetty and a bull. They have written him a letter. Nobody will deliver it.',
+    with: { 3: {} },
+  },
+  {
+    id: 'lastone',
+    by: 'raid',
+    from: 1,
+    in: ['jungle'],
+    kind: 'samples',
+    n: 'She won’t leave without them',
+    pay: 330,
+    days: 3,
+    brief:
+      'Forty people ran out of that laboratory in one afternoon. The forty-first says she is busy. Her mother is paying. The tanks are worth something too, if you don’t ask to whom.',
+    with: {
+      1: {
+        guards: [['magpie'], ['dingo'], ['magpie']],
+        more: [
+          ['dingo', 'magpie'],
+          ['goanna', 'magpie'],
+        ],
+      },
+      2: {
+        guards: [['dingo', 'magpie'], ['goanna'], ['magpie', 'dingo']],
+        more: [
+          ['goanna', 'dingo'],
+          ['kookaburra', 'dingo', 'magpie'],
+        ],
+      },
+      3: {
+        guards: [
+          ['goanna', 'magpie'],
+          ['kookaburra', 'dingo'],
+          ['goanna', 'dingo'],
+        ],
+        more: [
+          ['goanna', 'dingo', 'magpie'],
+          ['echidna', 'kookaburra', 'dingo'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'croctours',
+    by: 'raid',
+    from: 1,
+    in: ['jungle'],
+    kind: 'trucks',
+    n: 'Glass bottom tours',
+    pay: 270,
+    days: 3,
+    brief:
+      'Five trucks are taking tanks out of the laboratory, by night, very slowly, and the drivers are wearing masks. Whatever is in the back is humming. Stop them before the ferry.',
+    with: {
+      1: { escort: ['dingo', 'magpie'] },
+      2: { escort: ['goanna', 'dingo'] },
+      3: { escort: ['kookaburra', 'goanna', 'dingo'] },
+    },
+  },
+  {
     id: 'nev',
     by: 'rust',
     from: 1,

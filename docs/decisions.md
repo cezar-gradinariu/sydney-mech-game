@@ -269,3 +269,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: it is always half dark in the caves, and the opal lights them.** The look of night was already there, with everything that glows kept bright. By night the shafts of sun go out and it is darker, but never black.
 
 **2026-12-28: nothing hits the Blind Mole while it is under the ground.** That is what makes it different from the other giants. It can't stay down, it shakes the floor before it comes up, and without claws it can't go down at all.
+
+**2026-12-28: the two crocodiles in the rivers are not enemies.** They aren't on the map or in any count, and shooting one only makes it let go or leave. If they counted, no mission there would end until you had waded in after them.
+
+**2026-12-28: the Landlord fights on land as well.** A boss who stayed under water could wait there for ever. The river makes him more than twice as fast, and his rush brings him out of it.
+
+**2026-12-28: everybody sees less far in the jungle, not only you.** Raiders use the same shorter sight, so it favours whoever keeps still and listens to the radar.

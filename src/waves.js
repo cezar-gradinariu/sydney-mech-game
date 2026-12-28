@@ -245,6 +245,8 @@ const reset = () => {
     spied: false,
     // what has been done to the hut that steers the trucks in the Pilbara
     hut: 0,
+    // bats all over the map, up north
+    bats: false,
     // underground: which tales you have been told, and whether you have met an echo
     tales: [],
     echoed: false,
