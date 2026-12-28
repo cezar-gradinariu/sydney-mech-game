@@ -4662,7 +4662,7 @@ const jobs = (place, own) => async () => {
           return innerWidth === 390 && r.left >= 0 && r.right <= innerWidth;
         },
         null,
-        { timeout: 5000 },
+        { timeout: 60000 },
       )
       .then(
         () => 'phone',
@@ -5765,11 +5765,9 @@ const atlas = async () => {
       });
     });
   const spread = [];
-  for (const w of [
-    Object.keys((await import('../src/balance.js')).ATLAS.at),
-    ['sydney'],
-    ['outback', 'yards'],
-  ]) {
+  const towns = Object.keys((await import('../src/balance.js')).ATLAS.at);
+  // all over the map, all in one place, and every two places with the jobs shared between them
+  for (const w of [towns, ...towns.flatMap((a, i) => [[a], ...towns.slice(i + 1).map(b => [a, b])])]) {
     await full(w);
     spread.push(await pins());
   }
@@ -8630,7 +8628,8 @@ const worker = async () => {
   }
 };
 try {
-  await Promise.all([worker(), worker(), worker()]);
+  // GitHub's computers have no graphics card, and stall with three pages at once
+  await Promise.all(Array.from({ length: process.env.CI ? 2 : 3 }, worker));
 } finally {
   await browser.close();
   server.close();

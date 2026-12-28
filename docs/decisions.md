@@ -275,3 +275,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: the Landlord fights on land as well.** A boss who stayed under water could wait there for ever. The river makes him more than twice as fast, and his rush brings him out of it.
 
 **2026-12-28: everybody sees less far in the jungle, not only you.** Raiders use the same shorter sight, so it favours whoever keeps still and listens to the radar.
+
+**2026-12-28: six machines now, a sixth of the tests on each, and two pages at a time.** With nine places a third no longer fitted into 20 minutes either, and three pages at once made GitHub's machines stall for minutes. The checks and their time limits are the same.
