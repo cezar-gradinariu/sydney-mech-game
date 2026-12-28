@@ -327,3 +327,15 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: the Palm Cockatoo is unpacked from its model once, by a tool, and not loaded as a file.** The bay needs loose parts to explode and guns that come off, and the model has whole limbs. The game also has to have your mech the moment it starts, with no network. Its own outlines and its bolts are left out: the game draws its own lines, and the bolts were specks.
 
 **2026-12-28: the Palm Cockatoo takes missiles on its left arm.** On every other mech they go on the shoulders. The model has a pod there with ten tubes, as many as the Missiles fire. If the arm goes, the missiles go with it.
+
+**2026-12-28: chance in the game comes from `dice()`, not from `Math.random`.** A fight that goes wrong in one run out of twenty is hard to mend if it can't be played again. Tests give each page a seed, and the same seed gives the same fight. Sound, voices, particles and falling rubble keep `Math.random`, because how often they ask depends on the computer's own clock. Physics is left out where an exact repeat matters: when it finishes loading, and how finely it cuts, depend on that clock too.
+
+**2026-12-28: a seed belongs to a page, not to a fight.** The clock, the birds and your pilot's memory carry over from one fight to the next, so the second fight on a page can't be repeated without the first. The tools open a new page for each game, which takes about a second.
+
+**2026-12-28: the bug hunter ends fights by force.** Its autopilot shoots badly and gets lost in fog, so many of its fights would never end, with nothing wrong in the game. After five minutes the nearest enemy falls every ten seconds, and after eight the autopilot is taken to its goal. If the fight still doesn't end, the mission is broken.
+
+**2026-12-28: `npm test` plays the same odd games every time, and only `npm run hunt` plays new ones.** With new ones in every test, a rare old bug would stop somebody else's change from being merged.
+
+**2026-12-28: `npm test -- --changed` goes by the code that ran, not by file names.** Nearly every part of the test loads every file, so file names would rule out nothing. Numbers in `src/balance.js` that are read as the game loads still touch every part. GitHub always runs everything.
+
+**2026-12-28: the land is worked out faster instead of being stored in the packed file.** Storing eleven places would have added megabytes to a file that people send to each other, to save about a tenth of a second more.

@@ -26,9 +26,18 @@ const goTo = k => {
 };
 
 /* ---------- noise ---------- */
+// the land asks for the same corners over and over, so the last few thousand are kept
+const KEPT = 1 << 14,
+  keptI = new Int32Array(KEPT).fill(1 << 30),
+  keptJ = new Int32Array(KEPT),
+  kept = new Float64Array(KEPT);
 const hash = (i, j) => {
+  const k = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & (KEPT - 1);
+  if (keptI[k] === i && keptJ[k] === j) return kept[k];
   const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
-  return s - Math.floor(s);
+  keptI[k] = i;
+  keptJ[k] = j;
+  return (kept[k] = s - Math.floor(s));
 };
 const ns = (x, z) => {
   const i = Math.floor(x),

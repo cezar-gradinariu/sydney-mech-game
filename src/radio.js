@@ -160,15 +160,14 @@ const say = (who, text, pri = 2, key = text, cd = 8, ttl = 6) => {
   VO.q.length = Math.min(VO.q.length, 3);
 };
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
-const ri = a => a[(Math.random() * a.length) | 0],
-  DIST = [
-    'fifty',
-    'one hundred',
-    'one hundred and fifty',
-    'two hundred',
-    'two hundred and fifty',
-    'three hundred',
-  ];
+const DIST = [
+  'fifty',
+  'one hundred',
+  'one hundred and fifty',
+  'two hundred',
+  'two hundred and fifty',
+  'three hundred',
+];
 let vt = 0;
 const radioTick = dt => {
   if (!VO.on) return;
@@ -227,4 +226,4 @@ for (const b of document.querySelectorAll('.rad'))
   };
 setRadio(VO.on);
 
-export { NUM, VO, WHO, hush, loadTape, radioTick, ri, say, setRadio, tape };
+export { NUM, VO, WHO, hush, loadTape, radioTick, say, setRadio, tape };

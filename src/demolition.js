@@ -1,5 +1,5 @@
 // Damage to buildings, and how they come down.
-import { R1 } from './core.js';
+import { R1, dice } from './core.js';
 import { G1, S, game, note } from './state.js';
 import { BUILDING } from './balance.js';
 import { CR, HS, TW, crowns, houses, ruins, towers } from './city.js';
@@ -129,11 +129,11 @@ const fallStep = dt => {
         TW.instanceMatrix.needsUpdate = true;
         if (s.cr != null) setI(CR, s.cr, crowns[s.cr], -300, 1, 0, 0);
       }
-      if (Math.random() < dt * 55 * (1 - f.t / 2.6)) {
+      if (dice() < dt * 55 * (1 - f.t / 2.6)) {
         emit(
           smoke,
           s.x + R1() * s.w * 1.5,
-          f.g + 2 + Math.random() * (6 + (1 - f.t / 2.6) * s.h * 0.5),
+          f.g + 2 + dice() * (6 + (1 - f.t / 2.6) * s.h * 0.5),
           s.z + R1() * s.d * 1.5,
           10,
           3,
@@ -141,18 +141,7 @@ const fallStep = dt => {
           2.6,
           3.2,
         );
-        emit(
-          blots,
-          s.x + R1() * s.w,
-          f.g + Math.random() * s.h * 0.6,
-          s.z + R1() * s.d,
-          13,
-          6,
-          0.9,
-          1.4,
-          0,
-          26,
-        );
+        emit(blots, s.x + R1() * s.w, f.g + dice() * s.h * 0.6, s.z + R1() * s.d, 13, 6, 0.9, 1.4, 0, 26);
       }
       if (f.t > 2.6) {
         Object.assign(s, { dead: false, kind: 'r', ref: null, y0: f.g - 3, y1: f.g + 2.4 });
@@ -167,10 +156,10 @@ const fallStep = dt => {
         const c = crowns[s.cr];
         setI(CR, s.cr, c, c[1] - q * (s.h + 14), c[4], 0, 0);
       }
-      if (k < 1 && Math.random() < dt * 45) {
+      if (k < 1 && dice() < dt * 45) {
         const b = e[1] - e[4] / 2 + 4;
-        emit(smoke, s.x + R1() * s.w * 1.3, b + Math.random() * 8, s.z + R1() * s.d * 1.3, 9, 4, 5, 2.6, 3);
-        emit(blots, s.x + R1() * s.w, b + 20 * Math.random(), s.z + R1() * s.d, 12, 8, 1.1, 1.4, 0, 26);
+        emit(smoke, s.x + R1() * s.w * 1.3, b + dice() * 8, s.z + R1() * s.d * 1.3, 9, 4, 5, 2.6, 3);
+        emit(blots, s.x + R1() * s.w, b + 20 * dice(), s.z + R1() * s.d, 12, 8, 1.1, 1.4, 0, 26);
         game.shake = Math.max(
           game.shake,
           0.5 * Math.exp(-Math.hypot(game.pos.x - s.x, game.pos.z - s.z) / 250),

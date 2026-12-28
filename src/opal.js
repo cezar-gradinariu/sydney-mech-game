@@ -2,7 +2,7 @@
 // brings down with part of the roof, a town that nearly everybody has left, and what happened there. The numbers are
 // OPAL in balance.js. The floor, the walls and the roof are in maps.js.
 import * as T from 'three';
-import { R1, V, clamp, rnd } from './core.js';
+import { R1, V, clamp, rnd, dice } from './core.js';
 import { OPAL } from './balance.js';
 import { MAP } from './maps.js';
 import { G, H, roof, sd, terrain } from './geography.js';
@@ -159,9 +159,9 @@ const columnStep = dt => {
     const was = c.down;
     c.down += dt;
     const Q = OPAL.column;
-    if (c.down < Q.late + 1.5 && Math.random() < dt * 26) {
-      const a = Math.random() * 6.283,
-        q = Math.sqrt(Math.random()) * Q.reach;
+    if (c.down < Q.late + 1.5 && dice() < dt * 26) {
+      const a = dice() * 6.283,
+        q = Math.sqrt(dice()) * Q.reach;
       emit(smoke, c.x + cos(a) * q, c.top - 3, c.z + sin(a) * q, 1, -16, 2, 1.8, 2);
     }
     if (was >= Q.late || c.down < Q.late) continue;
@@ -372,16 +372,16 @@ const echoStep = dt => {
   if (S.mode !== 'play') return void (echoes.length = 0);
   if ((wait -= dt) > 0) return;
   const Q = OPAL.echo;
-  wait = Q.every[0] + Math.random() * (Q.every[1] - Q.every[0]);
-  const a = Math.random() * 6.283,
-    r = 90 + Math.random() * 170,
-    n = 1 + ((Math.random() * 2.4) | 0),
+  wait = Q.every[0] + dice() * (Q.every[1] - Q.every[0]);
+  const a = dice() * 6.283,
+    r = 90 + dice() * 170,
+    n = 1 + ((dice() * 2.4) | 0),
     kinds = ['dingo', 'goanna', 'magpie', 'kookaburra'];
   for (let i = 0; i < n; i++)
     echoes.push({
       t: Q.stay,
       m: {
-        kind: kinds[(Math.random() * 4) | 0],
+        kind: kinds[(dice() * 4) | 0],
         K: {},
         p: { x: game.pos.x + sin(a) * r + i * 24, z: game.pos.z + cos(a) * r + (i % 2) * 20 },
       },
@@ -472,11 +472,11 @@ const opalStep = dt => {
   taleStep(dt);
   // specks of dust in the light
   for (const [x, z, r] of OPAL.holes)
-    if (hypot(x - game.pos.x, z - game.pos.z) < 260 && Math.random() < dt * 3)
+    if (hypot(x - game.pos.x, z - game.pos.z) < 260 && dice() < dt * 3)
       emit(
         sparks,
         x + R1() * r * 0.8,
-        H(x, z) + 4 + Math.random() * 40,
+        H(x, z) + 4 + dice() * 40,
         z + R1() * r * 0.8,
         0.4,
         -0.4,

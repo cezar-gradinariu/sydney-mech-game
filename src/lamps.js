@@ -1,4 +1,5 @@
 // A camp in the dark. Its guards see well near a lamp and badly away from one, and the lamps can be broken.
+import { dice } from './core.js';
 import { LAMPS } from './balance.js';
 import { MAP } from './maps.js';
 import { S, foes, game, note, ours, title } from './state.js';
@@ -21,7 +22,7 @@ const by = (m, l) => l.p.distanceTo(m.p) < LAMPS.shine;
 const eyes = o => (Q && lit().some(l => by(o, l)) ? LAMPS.lit : LAMPS.dark);
 const begin = () => {
   const [cx, cz] = MAP.fort,
-    turn = Math.random() * 6.283;
+    turn = dice() * 6.283;
   Q = { at: [cx, cz], lamps: [], seen: 0, alarm: false };
   const groups = mission().guards ?? LAMPS.guards;
   groups.forEach((g, i) => {

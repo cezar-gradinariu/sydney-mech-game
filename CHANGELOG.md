@@ -13,6 +13,8 @@
 - **Houses that come down leave a ruin**, with broken walls, beams and pieces of roof. They used to be pressed flat, and looked buried
 - The view from outside no longer dips into the hillside behind you
 - **Sydney has proper streets.** Houses and towers stand in blocks, square to the street, and no longer on a road, in the ferry terminal or in each other. The streets run through for longer, so there is more road to drive on. A house on the Nullarbor has moved off the highway
+- Places load faster: the shape of the land is worked out in less than half the time
+- For whoever changes the game: `npm run hunt` plays odd games in search of bugs, and any of them can be played again from its number. The tests and `npm run balance` come out the same every time too. `npm test -- --changed` runs only the tests that a change can have touched
 - The Japanese words are gone. What comes up at the start of a wave or a mission is in English, such as Wave 2, Ambush or Fall back
 - Pictures a second (FPS) are shown under the map
 - **Sydney Harbour can still be drawn in wash ink.** Choose it under Drawn as on the start screen, or press K or the Wash ink button at any time, even in a fight. The game remembers

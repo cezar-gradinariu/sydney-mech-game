@@ -1,5 +1,6 @@
 // The last one out: a scientist who won't leave her laboratory without her samples. Collect them from the traps along
 // the river, fetch her from the tower, and get her to the airship. What becomes of the tanks is up to you.
+import { dice } from './core.js';
 import { SAMPLES, WET } from './balance.js';
 import { MAP } from './maps.js';
 import { S, game, note, title } from './state.js';
@@ -23,7 +24,7 @@ const begin = () => {
   (mission().guards ?? SAMPLES.guards).forEach((g, i) => {
     const { at } = Q.traps[i % Q.traps.length],
       { f, armour } = muster(g),
-      a = Math.random() * 6.283;
+      a = dice() * 6.283;
     f.forEach((k, n) => {
       const e = send(
         k,

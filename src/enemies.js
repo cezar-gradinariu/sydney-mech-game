@@ -1,11 +1,11 @@
 // How the other pilots think: the enemy's, and your squad's.
-import { R1, clamp, wrap } from './core.js';
+import { R1, clamp, wrap, dice, ri } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
 import { CREW, EWAR, FORT, GUARD, HORNET, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
-import { ri, say } from './radio.js';
+import { say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
 import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js';
 import { can, fireW } from './weapons.js';
@@ -31,12 +31,12 @@ const dodge = (m, dt) => {
   A.on = on ? (A.on || 0) + dt : 0;
   if (A.ev > 0 || !(hurt || A.on > E.notice)) return;
   // a good dodger is ready for the next one sooner
-  A.ev = E.every * (0.6 + Math.random() * 0.8) * (1 - (m.skills?.dodge ?? 0) * 0.2);
-  if (Math.random() < E.jump && m.fuel > 0.5) A.jump = 0.6;
-  else if (Math.random() < 0.5) A.back = E.time;
+  A.ev = E.every * (0.6 + dice() * 0.8) * (1 - (m.skills?.dodge ?? 0) * 0.2);
+  if (dice() < E.jump && m.fuel > 0.5) A.jump = 0.6;
+  else if (dice() < 0.5) A.back = E.time;
   else {
     A.dodge = E.time;
-    A.dy = m.yaw + (Math.random() < 0.5 ? 1 : -1);
+    A.dy = m.yaw + (dice() < 0.5 ? 1 : -1);
   }
 };
 // whoever is nearest and in sight, with some loyalty to the one they are fighting. The squad helps with your target
@@ -136,7 +136,7 @@ const think = (m, dt) => {
     dz = A.kz - m.p.z,
     d = Math.hypot(dx, dz);
   if ((A.t -= dt) < 0) {
-    A.t = 0.45 + Math.random() * 0.3;
+    A.t = 0.45 + dice() * 0.3;
     const saw = choose(m, sightOf(m));
     A.see = !!saw;
     // some would rather have a go at the drone
@@ -156,23 +156,23 @@ const think = (m, dt) => {
       }
     }
     if ((A.pick = (A.pick || 0) - 1) < 0) {
-      A.pick = (4 + Math.random() * 4) | 0;
-      if (Math.random() < 0.35) A.side *= -1;
+      A.pick = (4 + dice() * 4) | 0;
+      if (dice() < 0.35) A.side *= -1;
       // no weapon is any use further than they can see
       const want = Math.min(m.fit.range, theirSight() * 0.85),
         out = Math.atan2(m.p.x - A.kx, m.p.z - A.kz);
       let a = out + A.side * (A.see ? (role === 'brawl' ? 0.95 : 0.7) : 0.15),
         r = A.see
-          ? want * (0.7 + Math.random() * 0.5)
+          ? want * (0.7 + dice() * 0.5)
           : A.mem > 0
             ? want * PILOT.close[role === 'standoff' ? 1 : 0]
-            : Math.random() * (A.home ? PILOT.post : 90);
+            : dice() * (A.home ? PILOT.post : 90);
       if (role === 'standoff' && A.see) {
         // back away when crowded, and otherwise hold the range with small sidesteps
         A.pick = 2;
         a = out + A.side * (d < want * PILOT.keep[0] ? 0.25 : 0.12);
         r = d < want * PILOT.keep[0] ? want * 1.1 : d < want * PILOT.keep[1] ? d : want;
-      } else if (A.home && A.mem <= 0) a = Math.random() * 6.283;
+      } else if (A.home && A.mem <= 0) a = dice() * 6.283;
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
     }
@@ -198,10 +198,10 @@ const think = (m, dt) => {
     A.lz = m.p.z;
     if (A.st > 3) {
       A.st = 0;
-      if (Math.random() < 0.55 && m.fuel > 0.6) A.jump = 1.5;
+      if (dice() < 0.55 && m.fuel > 0.6) A.jump = 1.5;
       else {
         A.dodge = 2.2;
-        A.dy = m.yaw + (Math.random() < 0.5 ? 1.7 : -1.7);
+        A.dy = m.yaw + (dice() < 0.5 ? 1.7 : -1.7);
       }
     }
   }
@@ -246,7 +246,7 @@ const think = (m, dt) => {
     whole = T.boss && bare(T) < 1 ? T.hs.filter(h => h.sec !== 'CT' && T.hp[h.sec] > 0) : [],
     e = whole.length
       ? whole[((game.time / 6) | 0) % whole.length].w
-      : T.hs[!T.boss && Math.random() < 0.4 ? 1 + ((Math.random() * 4) | 0) : 0]?.w || T.hs[0].w;
+      : T.hs[!T.boss && dice() < 0.4 ? 1 + ((dice() * 4) | 0) : 0]?.w || T.hs[0].w;
   // with nobody to aim at, they look where they are going
   const want = A.mem > 0 || up ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
     te = wrap(want - m.ty);

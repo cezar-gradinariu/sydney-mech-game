@@ -2,7 +2,7 @@
 // a wall of the pit that is blown up now and then. The numbers are PIT in balance.js, and the pit and the gorge
 // themselves are in maps.js.
 import * as T from 'three';
-import { R1, V, clamp, lerp, rnd, wrap } from './core.js';
+import { R1, V, clamp, lerp, rnd, wrap, dice } from './core.js';
 import { PIT } from './balance.js';
 import { MAP, haul } from './maps.js';
 import { H, sd, terrain } from './geography.js';
@@ -179,7 +179,7 @@ const buildHut = () => {
     if (S.hut >= PIT.hut.hp) return;
     S.hut += d;
     if (S.hut < PIT.hut.hp) return;
-    S.wild = Math.random() < 0.5 ? 1 : 0;
+    S.wild = dice() < 0.5 ? 1 : 0;
     boom(V(x, y + 9, z), 2);
     fling(V(x, y + 9, z), 30, 16, 0.6, STEEL, 0.4);
     snd.boom({ x, y, z }, 1);
@@ -325,7 +325,7 @@ const drive = (t, i, dt) => {
   leave(t.s);
   Object.assign(t.s, { x, z, c: cos(t.way), s: sin(t.way), y0: y - 3, y1: y + 13 });
   enter(t.s);
-  if (t.v > 3 && Math.random() < dt * 7)
+  if (t.v > 3 && dice() < dt * 7)
     emit(smoke, x + sin(t.way) * 11 + R1() * 4, y + 1, z + cos(t.way) * 11 + R1() * 4, 3, 2, 2.4, 1.8, 1.4);
   if (t.v < 3) return;
   // whoever is in front of it
@@ -351,7 +351,7 @@ const drive = (t, i, dt) => {
 };
 
 /* ---------- blasting ---------- */
-const next = () => PIT.blast.every[0] + Math.random() * (PIT.blast.every[1] - PIT.blast.every[0]);
+const next = () => PIT.blast.every[0] + dice() * (PIT.blast.every[1] - PIT.blast.every[0]);
 const blast = { t: 0, at: null, n: 0 },
   loose = [];
 const rockM = ink({ c: C(TINT.rock), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 });
@@ -367,8 +367,8 @@ const blastStep = dt => {
     if (blast.t > Q.warn) return;
     // somewhere on the steps, but not over the road
     for (let i = 0; i < 40 && !blast.at; i++) {
-      const a = Math.random() * 6.283,
-        q = 0.55 + Math.random() * 0.35,
+      const a = dice() * 6.283,
+        q = 0.55 + dice() * 0.35,
         x = cx + cos(a) * PIT.wide[0] * q,
         z = cz + sin(a) * PIT.wide[1] * q;
       if (haul.every(([b, c]) => hypot(b - x, c - z) > 75)) blast.at = [x, z, a];
@@ -388,7 +388,7 @@ const blastStep = dt => {
     return;
   }
   const [x, z, a] = blast.at;
-  if (Math.random() < dt * 6) emit(fire, x + R1() * 20, terrain(x, z) + 2, z + R1() * 20, 1, 3, 0.7, 0.5, 1);
+  if (dice() < dt * 6) emit(fire, x + R1() * 20, terrain(x, z) + 2, z + R1() * 20, 1, 3, 0.7, 0.5, 1);
   if (blast.t > 0) return;
   blast.at = null;
   blast.t = next();
@@ -408,8 +408,8 @@ const blastStep = dt => {
   // what came down stays there, until there is too much of it
   for (let i = 0; i < 3; i++) {
     const r = loose[blast.n++ % loose.length],
-      X = x - cos(a) * (16 + Math.random() * 20) - sin(a) * (i - 1) * 24,
-      Z = z - sin(a) * (16 + Math.random() * 20) + cos(a) * (i - 1) * 24,
+      X = x - cos(a) * (16 + dice() * 20) - sin(a) * (i - 1) * 24,
+      Z = z - sin(a) * (16 + dice() * 20) + cos(a) * (i - 1) * 24,
       y = terrain(X, Z);
     if (mechs.some(m => m.alive && hypot(m.p.x - X, m.p.z - Z) < 16)) continue;
     r.o.position.set(X, y + r.size * 0.3, Z);

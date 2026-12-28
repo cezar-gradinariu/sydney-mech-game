@@ -1,5 +1,5 @@
 // Firing, heat, shells, beams and missiles.
-import { R1, V, clamp, lerp, sm } from './core.js';
+import { R1, V, clamp, lerp, sm, dice } from './core.js';
 import { S, game, note, ours } from './state.js';
 import { CREW, BLAST, HEAT, HOMING, JAM, OPAL, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
@@ -75,7 +75,7 @@ const jam = (m, sl, D, held) => {
   const hot = clamp((m.heat - JAM.heat) / (HEAT.max - JAM.heat), 0, 1),
     hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
     risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns'));
-  if (!(Math.random() < risk)) return;
+  if (!(dice() < risk)) return;
   (m.jam ??= {})[sl] = JAM.clear;
   if (m !== game.me) return;
   note(`${D.n} jammed: ${hot > hurt ? 'too hot' : 'damaged'}`);
@@ -139,8 +139,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     if (m === game.me) game.shake = Math.max(game.shake, 0.1);
   } else if (like === 'flak') {
     for (let i = 0; i < D.cnt; i++) {
-      const a = Math.random() * 6.283,
-        q = Math.sqrt(Math.random()) * D.cone,
+      const a = dice() * 6.283,
+        q = Math.sqrt(dice()) * D.cone,
         rx = Math.cos(aim_y(d)),
         rz = -Math.sin(aim_y(d)),
         e = d.clone();
@@ -150,7 +150,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       shots.push({
         p: o.clone(),
         d: e.normalize(),
-        v: D.v + Math.random() * 50,
+        v: D.v + dice() * 50,
         l: 0.6,
         m,
         dmg: D.dmg * k,
@@ -217,7 +217,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
         p: o.clone(),
         d: d
           .clone()
-          .add(V(R1() * 0.16, 0.28 + Math.random() * 0.22, R1() * 0.16))
+          .add(V(R1() * 0.16, 0.28 + dice() * 0.22, R1() * 0.16))
           .normalize(),
         l: HOMING.life,
         m,
@@ -257,7 +257,7 @@ const shotStep = dt => {
     s.l -= dt;
     s.r = (s.r || 0) + t;
     const dm = s.fl || s.fa ? s.dmg * fade(s.fl || s.fa, s.r) : s.dmg,
-      quiet = s.mg && Math.random() < 0.6;
+      quiet = s.mg && dice() < 0.6;
     let rm = s.l < 0;
     if (q) {
       if (s.fl && s.r < 70 && !ours(q.m) && q.m.alive && !q.m.K.fixed && !q.m.boss) {
@@ -274,7 +274,7 @@ const shotStep = dt => {
         waterBlast(s.p, dm * WATER.rail, s.m);
       }
       if (s.m === game.me) S.hit = 0.2;
-      if ((!s.fl && !s.mg) || Math.random() < 0.2) snd.clang(q.m);
+      if ((!s.fl && !s.mg) || dice() < 0.2) snd.clang(q.m);
       rm = true;
     } else if (h.hit) {
       h.hit.water ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.2) : quiet || chip(s.p);
@@ -359,7 +359,7 @@ const shotStep = dt => {
   put(flareI, flares, f => {
     O.position.copy(f.p);
     O.rotation.set(0, 0, 0);
-    O.scale.setScalar((0.4 + Math.random() * 0.3) * Math.min(1, f.l * 2));
+    O.scale.setScalar((0.4 + dice() * 0.3) * Math.min(1, f.l * 2));
     return 1;
   });
   put(mslI, msl, s => {

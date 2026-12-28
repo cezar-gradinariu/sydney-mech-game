@@ -1,6 +1,6 @@
 // The fortress mission: walls, turrets, guards, the flag, and the landing zone you bring it back to.
 import * as T from 'three';
-import { V } from './core.js';
+import { V, dice } from './core.js';
 import { MAP } from './maps.js';
 import { FORT, SEC } from './balance.js';
 import { S, foes, game, mechs, note, ours, title } from './state.js';
@@ -128,7 +128,7 @@ const startFort = () => {
   // a blockhouse behind the flag
   F.parts.push(box(...at(0, 40), 40, 10, 16, P.hp));
   // a bigger squad finds more of them at home
-  const home = muster((mission().guard ?? FORT.guard).map(k => k[(Math.random() * k.length) | 0]));
+  const home = muster((mission().guard ?? FORT.guard).map(k => k[(dice() * k.length) | 0]));
   home.f.forEach((k, i) => {
     const [x, z] = at(i % 2 ? 38 : -38, i % 4 < 2 ? -H - 45 : 24),
       m = send(k, x, z, home.armour);
@@ -182,9 +182,9 @@ const breach = (s, dir) => {
   for (let i = 0; i < 9; i++)
     emit(
       smoke,
-      s.x + (Math.random() - 0.5) * 14,
-      s.y0 + 2 + Math.random() * s.h,
-      s.z + (Math.random() - 0.5) * 14,
+      s.x + (dice() - 0.5) * 14,
+      s.y0 + 2 + dice() * s.h,
+      s.z + (dice() - 0.5) * 14,
       7,
       3,
       2.6,

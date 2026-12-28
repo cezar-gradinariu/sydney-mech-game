@@ -1,6 +1,6 @@
 // Who can see whom. A mech behind a hill, a building or enough leaves is out of sight: it is tracked for a while, then
 // lost.
-import { V } from './core.js';
+import { V, dice } from './core.js';
 import { S, game, mechs, note, ours } from './state.js';
 import { MOD, SIGHT } from './balance.js';
 import { cast } from './collision.js';
@@ -24,8 +24,8 @@ const clearTo = (a, b, range) => {
 // a rough idea of where they are, for when you have lost them all: x, z, radius, seconds left
 const hint = { x: 0, z: 0, r: 0, t: 0 };
 const guess = m => {
-  const a = Math.random() * 6.283,
-    r = Math.random() * SIGHT.hintSize * 0.7;
+  const a = dice() * 6.283,
+    r = dice() * SIGHT.hintSize * 0.7;
   Object.assign(hint, {
     x: m.p.x + Math.cos(a) * r,
     z: m.p.z + Math.sin(a) * r,

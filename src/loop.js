@@ -1,6 +1,6 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { lastAims } from './aims.js';
-import { $, R1, V, clamp, lerp, mdev, tmp, wrap } from './core.js';
+import { $, R1, V, clamp, lerp, mdev, tmp, wrap, dice } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note, ours } from './state.js';
 import { WRECK, AIM, AMBIENCE, CAMERA, LOCK, SHELL, USUAL, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
@@ -154,9 +154,8 @@ function step(dt) {
         m.root.position.y = m.p.y = lerp(m.p.y, terrain(m.p.x, m.p.z) + 1.2 * k, 0.1);
         if (m === game.me) m.land = 1;
       }
-      if (Math.random() < dt * 9)
-        boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
-    } else if (!m.alive && m !== game.me && Math.random() < dt * reek(m, dt))
+      if (dice() < dt * 9) boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
+    } else if (!m.alive && m !== game.me && dice() < dt * reek(m, dt))
       emit(soot, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
     if (m.alive) {
       pose(m, dt);
@@ -164,8 +163,7 @@ function step(dt) {
     }
   }
   for (const h of hulks)
-    if (Math.random() < dt * WRECK.least)
-      emit(soot, h.x + R1() * 2, h.y + 3, h.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
+    if (dice() < dt * WRECK.least) emit(soot, h.x + R1() * 2, h.y + 3, h.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
   fallStep(dt);
   hazardStep(dt);
   game.physics?.step(dt);

@@ -118,6 +118,9 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Ambience, effects, radio                                                 | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                   |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |
 | Checking the balance                                                     | `tools/balance.mjs`                                                                                  |
+| Playing odd games in search of bugs                                      | `tools/hunt.mjs`                                                                                     |
+| The autopilot and the pages that both of those use                       | `tools/player.mjs`, `tools/tables.mjs`                                                               |
+| Which tests a change can have touched                                    | `tests/passed.mjs`                                                                                   |
 | Packing it all into one file                                             | `tools/build.mjs`                                                                                    |
 
 `src/main.js` starts everything. `src/state.js` holds what is happening right now.
@@ -148,6 +151,12 @@ npm test
 ```
 
 An autopilot plays all twelve mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
+
+`npm test -- --changed` leaves out whatever your changes can't have touched since it last passed. Run everything once before you finish.
+
+Chance is the same every time, so a test that fails will usually fail again. `SEED=7 npm test` plays with other luck.
+
+`npm run hunt` looks for bugs by playing games nobody would think of, in any place, from odd spots and with keys pressed at random. When something goes wrong it prints the line that plays the same game again.
 
 `npm run format` tidies the code.
 

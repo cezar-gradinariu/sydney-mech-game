@@ -1,5 +1,7 @@
 node_modules/
 tests/shots/
+# What passed last time: see tests/passed.mjs
+tests/.passed.json
 # Packed by npm run build
 sumi-mech.html
 .DS_Store

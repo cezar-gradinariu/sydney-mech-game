@@ -1,6 +1,6 @@
 // The giants: how they fight, how they come apart, and the missions to hunt them. Their shapes are in giants.js.
 import * as T from 'three';
-import { $, R1, V, clamp, lerp, tmp, wrap } from './core.js';
+import { $, R1, V, clamp, lerp, tmp, wrap, dice, ri } from './core.js';
 import { BOSS, PILOT, SEC, WP } from './balance.js';
 import { S, game, mechs, note, ours, title } from './state.js';
 import { MAP } from './maps.js';
@@ -21,7 +21,7 @@ import { beamsL, can, fireW } from './weapons.js';
 import { muster, strength } from './squad.js';
 import { approach, place, send, tape } from './waves.js';
 import { snd } from './sound.js';
-import { ri, say } from './radio.js';
+import { say } from './radio.js';
 
 const rock = ink({ c: C(TINT.rock), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 });
 const giants = Object.keys(BOSS),
@@ -126,8 +126,8 @@ const dieGiant = (m, dt) => {
   } else m.down = true;
   m.die = Math.min(m.die + dt, air ? 2.4 : 9);
   poseGiant(m, dt);
-  if (Math.random() < dt * 9) {
-    const h = m.hs[(Math.random() * m.hs.length) | 0].w;
+  if (dice() < dt * 9) {
+    const h = m.hs[(dice() * m.hs.length) | 0].w;
     boom(tmp.set(h.x + R1() * 3, h.y + R1() * 2, h.z + R1() * 3), 1.6);
   }
   if (m.die < 3) return;
@@ -157,7 +157,7 @@ const fireGun = (m, sl, at, tgt) => {
   );
   // giants have cooling to spare, and keep their own time
   m.heat = 0;
-  m.cd[sl] = G.every * (0.85 + Math.random() * 0.3);
+  m.cd[sl] = G.every * (0.85 + dice() * 0.3);
   return true;
 };
 const warned = o => {
@@ -196,7 +196,7 @@ const railGun = (m, T1, d, bears, dt) => {
   const o = m.pods.GUN.mz.getWorldPosition(V(0, 0, 0)),
     k = m.charge / G.charge;
   beamsL.push({ a: o, b: m.mark.clone(), l: 0.02, m, w: 0.5 + k });
-  if (Math.random() < dt * 60) emit(sparks, o.x, o.y, o.z, 12 * k, 6 * k, 0.12, 0.3, 0, 10);
+  if (dice() < dt * 60) emit(sparks, o.x, o.y, o.z, 12 * k, 6 * k, 0.12, 0.3, 0, 10);
   emit(fire, o.x, o.y, o.z, 0.5, 0, 0.5 + 1.5 * k, 0.06, 1);
   if (m.charge < G.charge) return;
   fireGun(m, 'GUN', m.mark, T1);
@@ -271,7 +271,7 @@ const grind = (m, dt) => {
 const sling = (m, T1, d) => {
   const Q = m.boss.sling;
   if (m.hp.SLING <= 0 || m.cd.sling > 0 || d > Q.far || d < Q.near) return;
-  m.cd.sling = Q.every * (0.85 + Math.random() * 0.3);
+  m.cd.sling = Q.every * (0.85 + dice() * 0.3);
   const from = m.at.SLING.getWorldPosition(V(0, 0, 0)),
     to = lead(T1, d, d / Q.fly);
   from.y += 5;
@@ -279,9 +279,9 @@ const sling = (m, T1, d) => {
   for (let i = 0; i < Q.n; i++) {
     const x = to.x + R1() * Q.stray,
       z = to.z + R1() * Q.stray,
-      t = Q.fly * (0.92 + Math.random() * 0.2),
+      t = Q.fly * (0.92 + dice() * 0.2),
       o = mesh(rockG, rock, from.toArray());
-    o.scale.setScalar(1.2 + Math.random() * 1.1);
+    o.scale.setScalar(1.2 + dice() * 1.1);
     bombs.push({
       m,
       o,
@@ -348,13 +348,13 @@ const burrow = (m, dt) => {
   m.turning = 0;
   const dust = (n, r, up) => {
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.283;
+      const a = dice() * 6.283;
       emit(smoke, m.p.x + Math.cos(a) * r, top() + 1, m.p.z + Math.sin(a) * r, 5, up, 2.6, 1.4, 2.4);
     }
   };
   if (m.dig === 'in') {
     m.dive = Math.min(1, m.t0 / 1.4);
-    if (Math.random() < dt * 40) dust(2, 9, 7);
+    if (dice() < dt * 40) dust(2, 9, 7);
     if (m.dive >= 1) {
       m.dig = 'along';
       m.t0 = 0;
@@ -374,7 +374,7 @@ const burrow = (m, dt) => {
       m.p.x += (X / far) * go;
       m.p.z += (Z / far) * go;
     }
-    if (Math.random() < dt * 24) dust(1, 6, 5);
+    if (dice() < dt * 24) dust(1, 6, 5);
     game.shake = Math.max(game.shake, 0.22 * clamp(1.2 - d / 150, 0, 1));
     if ((room || (back && far < 1)) && (d < 7 || m.t0 > Q.down)) {
       m.dig = 'warn';
@@ -383,7 +383,7 @@ const burrow = (m, dt) => {
       if (Math.hypot(m.p.x - game.pos.x, m.p.z - game.pos.z) < Q.far * 1.6) note('It’s under you. Get away');
     }
   } else if (m.dig === 'warn') {
-    if (Math.random() < dt * 60) dust(2, 4 + 14 * Math.random(), 10);
+    if (dice() < dt * 60) dust(2, 4 + 14 * dice(), 10);
     game.shake = Math.max(game.shake, 0.5 * clamp(1.2 - d / 120, 0, 1));
     if (m.t0 > Q.warn) {
       m.dig = 'out';
@@ -405,7 +405,7 @@ const burrow = (m, dt) => {
     m.dive = Math.max(0, 1 - m.t0 / 0.5);
     if (m.t0 > 0.9) {
       m.dig = null;
-      m.cd.up = Q.up[0] + Math.random() * (Q.up[1] - Q.up[0]);
+      m.cd.up = Q.up[0] + dice() * (Q.up[1] - Q.up[0]);
     }
   }
   m.p.y = top() - m.dive * Q.deep;
@@ -432,12 +432,11 @@ const rush = (m, d, rel, T1, dt) => {
   if (m.lunge < Q.warn) return;
   m.bonus = Q.v / m.K.spd;
   m.v = Q.v;
-  if (Math.random() < dt * 40)
-    emit(smoke, m.p.x + R1() * 8, m.p.y + 2, m.p.z + R1() * 8, 8, 4, 2.6, 1.4, 2.2);
+  if (dice() < dt * 40) emit(smoke, m.p.x + R1() * 8, m.p.y + 2, m.p.z + R1() * 8, 8, 4, 2.6, 1.4, 2.2);
   if (m.lunge < Q.warn + Q.last && d > 16) return;
   m.lunge = null;
   m.v = m.K.spd * 0.5;
-  m.cd.lunge = Q.every * (0.8 + Math.random() * 0.5);
+  m.cd.lunge = Q.every * (0.8 + dice() * 0.5);
 };
 const walk = (m, dt) => {
   if (m.boss.burrow && burrow(m, dt)) return;
@@ -473,7 +472,7 @@ const walk = (m, dt) => {
     // held up for a second by something that stays up
     A.held = r.hit && Math.abs(m.v) < 3 && go ? (A.held || 0) + dt : 0;
     if (A.held > 1 && !A.skirt)
-      A.skirt = { side: Math.random() < 0.5 ? 1 : -1, t: 0.5, open: 0, still: 0, x: m.p.x, z: m.p.z };
+      A.skirt = { side: dice() < 0.5 ? 1 : -1, t: 0.5, open: 0, still: 0, x: m.p.x, z: m.p.z };
     if (r.hit)
       for (const s of [...near(m.p.x, m.p.z)])
         if (!s.dead && Math.hypot(s.x - m.p.x, s.z - m.p.z) < Math.hypot(s.w, s.d) + 14)
@@ -548,7 +547,7 @@ const bombStep = dt => {
       if (ours(o) && o.alive && d < B.far)
         hurt(
           o,
-          ['LL', 'RL', 'CT', 'LT', 'RT'][(Math.random() * 5) | 0],
+          ['LL', 'RL', 'CT', 'LT', 'RT'][(dice() * 5) | 0],
           B.dmg * b.m.fierce * (1 - (d / B.far) * 0.6),
         );
       // spores in the vents
@@ -606,8 +605,8 @@ const flyFox = (m, dt) => {
       }
       if (A.dive <= 0 || Math.hypot(A.gx - m.p.x, A.gz - m.p.z) < 40) {
         A.dive = 0;
-        A.run = K.circle * (pods ? 1 : 0.35) * (0.8 + Math.random() * 0.5);
-        A.side = Math.random() < 0.5 ? 1 : -1;
+        A.run = K.circle * (pods ? 1 : 0.35) * (0.8 + dice() * 0.5);
+        A.side = dice() < 0.5 ? 1 : -1;
       }
     } else {
       const a = Math.atan2(-dx, -dz) + (A.side || 1) * 0.6;
@@ -637,7 +636,7 @@ const flyFox = (m, dt) => {
     if (lame) {
       // smoke from the stump
       const s = m.wings.find(q => m.hp[q.key] <= 0)?.s || 0;
-      if (Math.random() < dt * 30)
+      if (dice() < dt * 30)
         emit(
           soot,
           m.p.x + Math.cos(m.yaw) * s * 4,
@@ -716,7 +715,7 @@ const startBoss = kind => {
       .map(q => [
         Math.abs(terrain(q.x, q.z) - Math.max(0, game.pos.y)) +
           (terrain(q.x, q.z) < -2 ? 40 : 0) +
-          Math.random() * 12,
+          dice() * 12,
         q,
       ])
       .sort((a, b) => a[0] - b[0])[0][1];
@@ -741,7 +740,7 @@ const startBoss = kind => {
 const escort = m => {
   const { f, armour } = muster(m.boss.with.map(ri));
   for (const k of f) {
-    const a = Math.random() * 6.283;
+    const a = dice() * 6.283;
     send(k, m.p.x + Math.cos(a) * 45, m.p.z + Math.sin(a) * 45, armour);
   }
 };
