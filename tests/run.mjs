@@ -185,10 +185,11 @@ const later = kinds => async () => {
         for (let i = 0; i < 60; i++) g.step(0.04);
         document.getElementById('vb').click();
         for (let i = 0; i < 10; i++) g.step(0.04);
-        // the soles, a little below the ankles
+        // the soles, a little below the ankles. A leg that folds in three has a taller foot
         for (const l of g.B.m.legs) {
           const y = l.an.matrixWorld.elements[13] / g.KIND[k].sc;
-          if (Math.abs(y - 0.8) > 0.35) bad.push(`${k} ${l.key} ankle at ${y.toFixed(2)}`);
+          if (Math.abs(y - 0.8 - (l.bend ? l.bend.sole + 0.1 : 0)) > 0.35)
+            bad.push(`${k} ${l.key} ankle at ${y.toFixed(2)}`);
         }
         return bad;
       }),
@@ -539,7 +540,7 @@ const bayAndFights = async () => {
   check(
     'the arrows change mech, and bigger ones fill more of the same bay',
     sizes.map(s => s[0]).join() ===
-      'wombat,pelican,bunyip,saltie,quokka,wagtail,quoll,bandicoot,brolga,currawong' &&
+      'wombat,cockatoo,pelican,bunyip,greatwhite,saltie,quokka,wagtail,quoll,bandicoot,brolga,currawong' &&
       tall('quokka') < tall('wagtail') - 10 &&
       tall('wagtail') < tall('currawong') - 25 &&
       tall('currawong') < tall('bunyip') - 25 &&
@@ -4103,7 +4104,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Currawong, 55 t,Brolga, 48 t' &&
-      first.options === 10 + 10 + 19 &&
+      first.options === 12 + 12 + 19 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Currawong is ahead most in .*\. The Brolga is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -9244,6 +9245,127 @@ const skies = async () => {
   );
 };
 
+// the rams on the Great White's legs neither bottom out nor come apart, however it moves
+const rams = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g;
+    g.HG.kind = 'greatwhite';
+    g.setMech();
+    g.paintHangar();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    const out = { n: 0, bad: [] },
+      go = (keys, n) => {
+        for (const k in g.keys) g.keys[k] = 0;
+        for (const k of keys) g.keys[k] = 1;
+        for (let i = 0; i < n; i++) {
+          g.step(1 / 60);
+          for (const l of g.me.legs)
+            for (const q of l.rams) {
+              out.n++;
+              if (q.now < Math.max(q.barrel, q.rod) || q.now > q.barrel + q.rod - 0.25)
+                out.bad.push([keys.join(), +q.now.toFixed(2), q.barrel, q.rod]);
+            }
+        }
+      };
+    go(['KeyW'], 240);
+    go(['KeyW', 'KeyA'], 120);
+    go(['KeyS'], 120);
+    go(['Space'], 60);
+    go([], 200);
+    go(['KeyW'], 70);
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('greatwhite.png', shots).pathname });
+  check(
+    'the rams on the Great White stay within their stroke',
+    r.n > 3000 && !r.bad.length && !errors.length,
+    errors[0] || JSON.stringify(r.bad.slice(0, 3)),
+  );
+};
+
+// the Palm Cockatoo, which is built from a 3D model: its feet meet the ground, its barrels turn, and its missiles are on
+// the arm that carries them
+const cockatoo = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      racks = s => ['missile', 'swarm'].filter(w => g.fits2(s).includes(w)).length;
+    g.HG.kind = 'wombat';
+    const other = racks('LA');
+    g.HG.kind = 'cockatoo';
+    const out = { racks: [other, racks('LA'), racks('RA')] };
+    g.setMech();
+    g.paintHangar();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    const m = g.me,
+      step = n => {
+        for (let i = 0; i < n; i++) g.step(1 / 60);
+      },
+      // how far the lowest corner of a foot is off the ground
+      sole = l => {
+        let y = Infinity;
+        l.an.traverse(o => {
+          if (!o.isMesh) return;
+          const p = o.geometry.attributes.position,
+            e = o.matrixWorld.elements;
+          for (let i = 0; i < p.count; i++)
+            y = Math.min(y, e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]);
+        });
+        return y - m.p.y;
+      };
+    step(60);
+    out.stand = m.legs.map(sole);
+    // as low as it goes, which is how a wreck is drawn
+    m.land = 3.2;
+    g.pose(m, 0);
+    out.stand.push(...m.legs.map(sole));
+    step(60);
+    out.walk = [];
+    g.keys.KeyW = 1;
+    for (let i = 0; i < 80; i++) {
+      step(4);
+      out.walk.push(Math.min(...m.legs.map(sole)));
+    }
+    g.keys.KeyW = 0;
+    const was = m.rotor.g.rotation.z;
+    g.keys.KeyF = 1;
+    step(30);
+    g.keys.KeyF = 0;
+    out.turned = m.rotor.g.rotation.z - was;
+    step(120);
+    out.still = m.rotor.v;
+    // where the shots leave: the end of the barrels, and the front of the pod
+    out.from = ['RA', 'LA'].map(k => {
+      const w = m.torso.worldToLocal(m.arms[k].mz.getWorldPosition(m.p.clone()));
+      return [w.x, w.z];
+    });
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('cockatoo.png', shots).pathname });
+  check(
+    'the Palm Cockatoo stands on the ground, and one foot is always on it',
+    [...r.stand, ...r.walk].every(y => Math.abs(y) < 0.15) && !errors.length,
+    errors[0] || `${Math.min(...r.walk).toFixed(2)} to ${Math.max(...r.walk).toFixed(2)}`,
+  );
+  check('its barrels turn while it fires, and stop', r.turned > 5 && r.still === 0, r.turned.toFixed(1));
+  check(
+    'it alone takes missiles on an arm, the left one, and shots leave from the ends of its guns',
+    r.racks.join() === '0,2,0' &&
+      r.from[0][0] > 4 &&
+      r.from[0][1] < -6 &&
+      r.from[1][0] < -4 &&
+      r.from[1][1] < -0.5,
+    JSON.stringify([r.racks, r.from]),
+  );
+};
+
 // games nobody would think of, by the bug hunter: always the same few here, each played twice to see that the same seed
 // gives the same game. `npm run hunt` plays others
 const hunted = async () => {
@@ -9271,7 +9393,7 @@ const hunted = async () => {
 const parts = {
   bayAndFights,
   light: later(['quokka', 'quoll', 'bandicoot', 'brolga']),
-  heavy: later(['wombat', 'pelican', 'saltie']),
+  heavy: later(['wombat', 'cockatoo', 'pelican', 'greatwhite', 'saltie']),
   ambience,
   squad,
   orders,
@@ -9320,6 +9442,8 @@ const parts = {
   woodblock,
   shadows,
   skies,
+  rams,
+  cockatoo,
   lots,
   compared,
   ewar,

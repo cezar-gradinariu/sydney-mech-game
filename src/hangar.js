@@ -34,7 +34,7 @@ import { ewarRows } from './ewar.js';
 import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 
-/* ---------- hangar: ten machines, lightest first, each with its own mounts and weight limit ---------- */
+/* ---------- hangar: twelve machines, lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   // the factions' own mechs are only for a campaign that has earned one
   SOLD = MINE.filter(k => !KIND[k].by),
@@ -50,8 +50,13 @@ const FIT = {
     arm: ['none', 'mg', 'llaser', 'laser', 'cannon', 'flak', 'rail'],
     sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm', 'hornet'],
   },
-  // a rare gun goes where the ordinary one does
-  fits2 = sl => (sl === 'CM' ? Object.keys(CM) : sl[1] === 'A' ? FIT.arm : FIT.sh);
+  // a rare gun goes where the ordinary one does. Some mechs take more than guns on an arm
+  fits2 = (sl, k = HG.kind) =>
+    sl === 'CM'
+      ? Object.keys(CM)
+      : sl[1] !== 'A'
+        ? FIT.sh
+        : [...FIT.arm, ...FIT.sh.filter(w => KIND[k].also?.[sl]?.includes(WP[w].of ?? w))];
 for (const w in WP) if (WP[w].of) for (const l of [FIT.arm, FIT.sh]) if (l.includes(WP[w].of)) l.push(w);
 // lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps.
 // leg: which leg has the speed actuator when there's only one. eng, pl, mod: engine, plating, and extras by section
@@ -119,7 +124,7 @@ try {
     for (const k of MINE) {
       for (const sl of [...KIND[k].slots, 'CM'])
         // rare guns belong to a campaign
-        if (fits2(sl).includes(d.lo?.[k]?.[sl]) && !WP[d.lo[k][sl]]?.of) HG.lo[k][sl] = d.lo[k][sl];
+        if (fits2(sl, k).includes(d.lo?.[k]?.[sl]) && !WP[d.lo[k][sl]]?.of) HG.lo[k][sl] = d.lo[k][sl];
       for (const s of SEC) {
         const v = d.ar?.[k]?.[s];
         if (Number.isInteger(v) && Math.abs(v) <= PLATE.max) HG.ar[k][s] = v;

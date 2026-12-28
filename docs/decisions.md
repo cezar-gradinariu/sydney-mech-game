@@ -320,6 +320,14 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-28: the dashboard sits between the panels of the page, not behind them.** Its dials repeat what the page already says, so nothing is lost where there is no room for it: a phone held upright has only the canopy.
 
+**2026-12-28: the Great White has a fin and a stepped prow, and no face.** A first version had eyes and teeth and looked like a toy. What sees is a slot under the edge of its shield, and the line of its mouth is only the seam where one armour plate steps over another.
+
+**2026-12-28: its rams are a barrel and a rod, each pointing at the other's end.** Neither is stretched. Their lengths were chosen from the shortest and longest distance measured while it walks, turns, backs up, jumps and lands.
+
+**2026-12-28: the Palm Cockatoo is unpacked from its model once, by a tool, and not loaded as a file.** The bay needs loose parts to explode and guns that come off, and the model has whole limbs. The game also has to have your mech the moment it starts, with no network. Its own outlines and its bolts are left out: the game draws its own lines, and the bolts were specks.
+
+**2026-12-28: the Palm Cockatoo takes missiles on its left arm.** On every other mech they go on the shoulders. The model has a pod there with ten tubes, as many as the Missiles fire. If the arm goes, the missiles go with it.
+
 **2026-12-28: chance in the game comes from `dice()`, not from `Math.random`.** A fight that goes wrong in one run out of twenty is hard to mend if it can't be played again. Tests give each page a seed, and the same seed gives the same fight. Sound, voices, particles and falling rubble keep `Math.random`, because how often they ask depends on the computer's own clock. Physics is left out where an exact repeat matters: when it finishes loading, and how finely it cuts, depend on that clock too.
 
 **2026-12-28: a seed belongs to a page, not to a fight.** The clock, the birds and your pilot's memory carry over from one fight to the next, so the second fight on a page can't be repeated without the first. The tools open a new page for each game, which takes about a second.
