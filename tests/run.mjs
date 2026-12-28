@@ -1642,6 +1642,7 @@ const wild = where => async () => {
     front: [14, 18],
     reef: [10, 14],
     yards: [14, 18],
+    plain: [12, 16],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -4486,7 +4487,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,mountains,outback,reef,sydney,yards' &&
+    r.places === 'forest,mountains,outback,plain,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -7282,9 +7283,178 @@ const works = async () => {
   );
 };
 
+// the Nullarbor: the armoured train, the goods train, the cliffs and the holes that breathe
+const rails = async () => {
+  const { page, errors } = await open({ url: `${url}#plain` });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { me, S } = g,
+      out = {},
+      go = kind => {
+        g.toHangar();
+        g.WANT.mission = kind;
+        document.getElementById('go').click();
+        S.next = 1e9;
+        g.step(1 / 30);
+      },
+      put = (m, x, z) => {
+        m.p.set(x, g.ground(x, z, 200), z);
+        Object.assign(m, { v: 0, vy: 0, air: false });
+      },
+      secs = (n, f) => {
+        for (let i = 0; i < n * 30 && !f?.(); i++) {
+          Object.assign(me.hp, me.max);
+          g.step(1 / 30);
+        }
+      },
+      find = k => g.mechs.filter(m => m.kind === k && m.alive),
+      title = () => document.getElementById('et').textContent;
+    go('waves');
+    // the goods train doesn't stop for anybody
+    const wagon = () => g.solids.find(s => Math.abs(s.z - 60) < 5 && s.w === 9 && Math.abs(s.x) < 700);
+    secs(120, wagon);
+    const w = wagon(),
+      from = w.x;
+    secs(2);
+    out.goods = Math.round(w.x - from);
+    put(me, w.x + 60, w.z);
+    const legs = me.max.LL;
+    let least = legs;
+    for (let i = 0; i < 30 * 40 && least === legs; i++) {
+      Object.assign(me.hp, me.max);
+      if (Math.abs(me.p.x - w.x) > 200) break;
+      g.step(1 / 30);
+      least = Math.min(least, me.hp.LL);
+    }
+    out.hit = Math.round(legs - least);
+    // cooler over a hole that breathes
+    const cools = (x, z) => {
+      put(me, x, z);
+      me.heat = 60;
+      for (let i = 0; i < 45; i++) g.step(1 / 30);
+      return 60 - me.heat;
+    };
+    out.cool = cools(-60, 130) / cools(-60, 330);
+    // enemies stop at the edge. You don't
+    const m = g.send('dingo', 0, 600);
+    let far = 0;
+    for (let i = 0; i < 30 * 40; i++) {
+      Object.assign(me.hp, me.max);
+      put(me, 0, 760);
+      Object.assign(m.ai, { gx: 0, gz: 1400, mem: 0, path: [[0, 1400]] });
+      g.step(1 / 30);
+      far = Math.max(far, m.p.z);
+    }
+    out.edge = [Math.round(g.sd(0, far)), m.alive];
+    m.alive = false;
+    out.wave = 0;
+    for (let i = 0; i < 12; i++) {
+      const q = g.send('magpie', 100 * i - 600, 1100);
+      if (g.sd(q.p.x, q.p.z) < 30) out.wave++;
+      q.alive = false;
+    }
+    put(me, 0, 800);
+    me.yaw = me.ty = g.aim.y = Math.PI;
+    g.keys.KeyW = 1;
+    let note = '';
+    for (let i = 0; i < 30 * 40 && S.mode === 'play'; i++) {
+      g.step(1 / 30);
+      if (!note && /edge/.test(document.getElementById('note').textContent)) note = 'warned';
+    }
+    g.keys.KeyW = 0;
+    out.fall = [note, S.mode, me.alive];
+    // the train: four passes, and it is gone
+    go('train');
+    out.still = find('van').length + find('engine').length;
+    put(me, 0, 700);
+    secs(1000, () => S.mode !== 'play');
+    out.lost = title();
+    // a wagon broken in the middle leaves the rest behind, and the engine is easier to hurt on its own
+    go('train');
+    const [e] = find('engine'),
+      hp = () => e.hp.CT,
+      shoot = () => {
+        const was = hp();
+        g.hurt(e, 'CT', 100, me);
+        return Math.round(was - hp());
+      };
+    secs(3);
+    out.armour = [shoot()];
+    g.hurt(find('van')[2], 'CT', 1e5, me);
+    secs(12);
+    out.gap = Math.round(find('van')[2].p.distanceTo(find('van')[1].p));
+    const v = () => {
+        const x = e.p.x;
+        secs(1);
+        return Math.abs(e.p.x - x);
+      },
+      slow = v();
+    g.hurt(find('van')[0], 'CT', 1e5, me);
+    secs(8);
+    out.faster = v() / slow;
+    out.armour.push(shoot());
+    // it lets mechs out when it gets to you
+    put(me, 0, 200);
+    secs(120, () => g.mechs.some(q => q !== me && q.alive && !q.still && !q.K.fixed));
+    out.off = g.mechs.filter(q => q !== me && q.alive && !q.still && !q.K.fixed).length;
+    g.hurt(e, 'CT', 1e6, me);
+    secs(10, () => S.mode !== 'play');
+    out.won = title();
+    out.tale = document.getElementById('res').textContent;
+    // and with its troop wagons on, it does
+    go('train');
+    put(me, 0, 200);
+    secs(130, () => g.mechs.some(q => q !== me && q.alive && !q.still && !q.K.fixed));
+    out.on = g.mechs.filter(q => q !== me && q.alive && !q.still && !q.K.fixed).length;
+    return out;
+  });
+  await page.evaluate(() => {
+    const g = __g;
+    g.me.p.set(0, g.terrain(0, 130), 130);
+    for (let i = 0; i < 900 && Math.abs(g.mechs.find(m => m.kind === 'engine').p.x) > 40; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      g.step(1 / 30);
+    }
+    g.me.yaw = g.me.ty = g.aim.y = 0;
+    g.step(1 / 30);
+    g.draw();
+  });
+  await page.screenshot({ path: new URL('train.png', shots).pathname });
+  check(
+    'trains run on the Nullarbor, and the armoured one can be broken up and stopped',
+    r.goods > 15 &&
+      r.hit > 20 &&
+      r.still === 6 &&
+      r.lost === 'The train got away' &&
+      r.armour[0] === 15 &&
+      r.armour[1] === 100 &&
+      r.gap > 60 &&
+      r.faster > 1.1 &&
+      !r.off &&
+      r.on >= 2 &&
+      r.won === 'The train is stopped' &&
+      /Stopped on pass 1 of 4/.test(r.tale) &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  check(
+    'only you can walk off the cliffs, and it is the end of you. Holes that breathe cool you',
+    r.edge[0] >= 8 &&
+      r.edge[0] < 60 &&
+      r.edge[1] &&
+      !r.wave &&
+      r.fall[0] === 'warned' &&
+      r.fall[1] === 'end' &&
+      !r.fall[2] &&
+      r.cool > 1.8,
+    JSON.stringify(r),
+  );
+};
+
 // no hut stands in the ground, and none in another
 const homes = async () => {
-  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards']) {
+  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards', 'plain']) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
@@ -7887,6 +8057,7 @@ const parts = {
   jobsBush: jobs('outback'),
   // the three long ones go to different machines on GitHub
   jobsReef: jobs('reef'),
+  jobsPlain: jobs('plain'),
   jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
@@ -7917,6 +8088,8 @@ const parts = {
   mountains: wild('mountains'),
   reef: wild('reef'),
   yards: wild('yards'),
+  plain: wild('plain'),
+  rails,
   works,
   lie,
   sight,
@@ -7926,7 +8099,7 @@ const parts = {
   homes,
   searching,
   roadsCity: traffic('sydney'),
-  roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards'),
+  roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

@@ -9,6 +9,7 @@ import { putAway } from './report.js';
 import { clearSilt } from './silt.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
+import { sd } from './geography.js';
 import { waysIn } from './roads.js';
 import { snd } from './sound.js';
 import { free, mk, pose } from './mechs.js';
@@ -29,6 +30,8 @@ import { mendHouses } from './demolition.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
 
+// nobody starts out in the sea under a cliff
+const dryLand = (x, z) => !MAP.sheer || sd(x, z) > 60;
 const place = (m, x, z, far = 120) => {
   for (let i = 0; i < 60; i++) {
     const a = i * 2.4,
@@ -38,6 +41,7 @@ const place = (m, x, z, far = 120) => {
     if (
       !near(X, Z).some(s => !s.dead && !s.deck && Math.hypot(s.x - X, s.z - Z) < Math.hypot(s.w, s.d) + 6) &&
       Math.hypot(X - game.pos.x, Z - game.pos.z) > far &&
+      dryLand(X, Z) &&
       Math.abs(terrain(X + 9, Z) - terrain(X - 9, Z)) + Math.abs(terrain(X, Z + 9) - terrain(X, Z - 9)) <
         12 &&
       !mechs.some(o => o !== m && Math.hypot(o.p.x - X, o.p.z - Z) < 16)
@@ -61,7 +65,7 @@ const COMPASS = [
   ['north-west', '北西'],
 ];
 const spot = (dir, dist) => [game.pos.x + Math.sin(dir) * dist, game.pos.z - Math.cos(dir) * dist];
-const inside = ([x, z]) => Math.hypot(x + 50, z - 100) < MAP.edge - ATTACK.margin;
+const inside = ([x, z]) => Math.hypot(x + 50, z - 100) < MAP.edge - ATTACK.margin && dryLand(x, z);
 let came = -1;
 // one side, or two that are well apart. Never the same main side twice running, and never off the map
 const sides = split => {
@@ -238,6 +242,7 @@ const reset = () => {
     fin: 0,
     wrecks: [],
     reach: [0, 0],
+    spied: false,
   });
   turn(true);
   settle();

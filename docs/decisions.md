@@ -253,3 +253,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: missions with a ship and a ramp keep them.** The airship comes when you call a fight off. The retreat, the plans and the wire each have their own way out, already written and recorded.
 
 **2026-12-28: one thing is built at a time, and days only pass with work.** So what to build first is a choice, and there is no button to wait.
+
+**2026-12-28: only the player can fall off the Nullarbor's cliffs.** Enemies and squadmates stop short of the edge. Otherwise the best way to win would be to stand by the cliff and let them walk off it.
+
+**2026-12-28: the armoured train's engine hardly notices shots while it pulls anything.** Shooting the engine from the start would make the wagons scenery. Now there is a choice: break the first wagon and chase a fast engine, or take the guns off one by one.
+
+**2026-12-28: the goods train and the armoured train use two tracks side by side.** Both come back the way they went, and a train that reversed through its own lost wagons would need a coupling rule nobody could guess.

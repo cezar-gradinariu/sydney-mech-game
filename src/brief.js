@@ -1,7 +1,7 @@
 // The choices on the start screen: where, what for, and in what weather.
 import { $ } from './core.js';
 import { LEVEL, PLACE, WEATHER } from './balance.js';
-import { WANT, settle, turn, weather } from './weather.js';
+import { WANT, settle, skyName, turn, weather } from './weather.js';
 import { MAP, goTo } from './maps.js';
 import { MISSIONS, fits, job, mission } from './missions.js';
 
@@ -36,7 +36,10 @@ const LISTS = {
       .filter(([k]) => fits(k))
       .map(([k, m]) => [k, m.n]),
   ),
-  weather: { ...Object.fromEntries(Object.entries(WEATHER).map(([k, w]) => [k, w.n])), random: 'Changing' },
+  weather: {
+    ...Object.fromEntries(Object.entries(WEATHER).map(([k]) => [k, skyName(k)])),
+    random: 'Changing',
+  },
   time: {
     day: 'Day',
     night: 'Moonlit night',

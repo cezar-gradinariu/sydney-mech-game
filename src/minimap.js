@@ -10,6 +10,7 @@ import { MAP } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
 import { yardMap } from './yards.js';
+import { plainMap } from './plain.js';
 import { roads } from './roads.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
@@ -117,7 +118,7 @@ land.width = land.height = N;
 {
   const c = land.getContext('2d');
   // halls, railway and concrete in the works
-  for (const [x, z, w, d, colour] of yardMap()) {
+  for (const [x, z, w, d, colour] of [...yardMap(), ...plainMap()]) {
     c.fillStyle = colour;
     c.fillRect(X(x - w / 2), Y(z - d / 2), Math.max(1, w * K), Math.max(1, d * K));
   }

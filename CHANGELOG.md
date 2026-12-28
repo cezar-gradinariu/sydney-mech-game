@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An eighth place: the **Nullarbor**. Dead flat, hardly a tree, and it ends at cliffs over the ocean, with whales below. Walk off them and that is the end of you; everybody else keeps away from the edge. Cover is sinkholes, a crashed fuel tank from space, an old telegraph station in the sand, and a goods train that doesn't stop for anybody. Holes that breathe cool you when you stand by them. There is a roadhouse, with a Big Pie. Fog there and in the Red centre is a dust storm
+- **Stop the armoured train**, a new mission on the Nullarbor. Its engine shrugs off most shots while it pulls anything. Break a wagon and everything behind it is left standing, but the engine alone runs faster. You have four passes
+- Three more odd jobs, all on the Nullarbor: Not stopping here, Pie in the sky, and Whale watching
 - **A map to pick jobs from.** The Work page is an ink-wash map of Australia. Every job is a pin on its place, with its sort of mission and its pay, and the story's own are bigger. Press one to see it in full beside the map, with a line from where you are and the days it takes. On a phone the map is small and the jobs are tiles under it. There are more odd jobs a day, spread over the country, and Tall timber is in Tasmania
 - **Four factions:** the Port Trust, the Ironmongers of the Rust yards, Red Range Mining, and the Stragglers, who are raiders on nobody's payroll. Every odd job is for one of them. Win it and they like you better, while whoever can't stand them likes you less, and the job shows both before you take it. Friends pay more and sell cheaper. Those who despise you have no work for you, charge more and send their own pilot after you, until you make peace with a job or with money
 - **Things only a faction sells**, once it trusts you: a gun and something for pilots from each, and at the very top a mech of its own. They are the Thylacine (50 t), the Yabby (60 t), the Albatross (70 t) and the Perentie (85 t)

@@ -26,6 +26,7 @@ import {
   GUARD,
   LAMPS,
   PLANS,
+  RAILS,
   RETREAT,
   SEARCH,
   TRUCKS,
@@ -76,6 +77,7 @@ import {
   breachAims,
   clearBreach,
 } from './breach.js';
+import { clearRails, railsAims, railsGoal, railsMap, railsStep, railsTale, railsWords } from './rails.js';
 import { clearRetreat, retreatGoal, retreatMap, retreatStep, retreatWords, retreatAims } from './retreat.js';
 import {
   clearConvoy,
@@ -224,6 +226,28 @@ const MISSIONS = {
     tale: () => trucksTale(),
     won: () => ['The trucks are stopped', `The trucks are stopped. ${PINT}`],
     lost: () => ['The trucks got away', 'Too many got through. Come home, lad.'],
+  },
+  train: {
+    n: 'Stop the armoured train',
+    type: 'Train raid',
+    task: () =>
+      `Wreck the engine of an armoured train before it has crossed the plain ${word(RAILS.passes)} times.`,
+    place: 'plain',
+    // the goods train stays at home
+    rails: true,
+    brief: `An armoured train goes back and forth across the plain, and nobody has been able to stop it. Its engine shrugs off most shots while it pulls anything. Break the wagon behind it and the rest are left standing, but then it runs a good deal faster. You have ${RAILS.passes} passes. Don’t stand on the rails.`,
+    foes: count =>
+      `${word(RAILS.vans.filter(Boolean).length)} guns on wagons, and about ${mechs(count((mission().crew ?? RAILS.crew)[1]))} getting out at each pass`,
+    open: true,
+    step: dt => railsStep(dt),
+    words: left => railsWords(left),
+    aims: () => railsAims(),
+    goal: () => railsGoal(),
+    map: (...a) => railsMap(...a),
+    clear: () => clearRails(),
+    tale: () => railsTale(),
+    won: () => ['The train is stopped', `The train is stopped. ${PINT}`],
+    lost: () => ['The train got away', 'The train got through. Come home, lad.'],
   },
   lamps: {
     n: 'Put out the lights',

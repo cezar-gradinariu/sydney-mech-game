@@ -558,10 +558,22 @@ const rods = (mat, l) => {
   I.frustumCulled = false;
   scene.add(I);
 };
+// everything put on the lists above, drawn. Other places build with the same parts, and call this once
+const raise = () => {
+  const white = C('#ffffff'),
+    plate = ink({ mode: 7, c: white, id: 0.7, lo: 0.3, hi: 0.86, ink: 0.4 });
+  boxes3(plate, boxes);
+  boxes3(ink({ mode: 9, c: C('#8f877b'), id: 0.25, lo: 0.22, hi: 0.5, ink: 0.2 }), floors);
+  boxes3(ink({ c: white, id: 0.95, lo: 0.4, hi: 0.85, ink: 0.3 }), panes);
+  boxes3(ink({ mode: 8, c: C('#c79a3a'), id: 0.5, lo: 0.4, hi: 0.8, ink: 0.3 }), stripes);
+  boxes3(ink({ c: C('#ffe2a0'), id: 0.2, lo: 0.95, hi: 1, ink: 0.02, glow: 1, hot: 0.8 }), lamps);
+  boxes3(ink({ c: C('#5b4636'), id: 0.8, lo: 0.4, hi: 0.85, ink: 0.4 }), sleepers);
+  beams(ink({ mode: 7, c: C('#6b4a3a'), id: 0.9, lo: 0.45, hi: 0.92, ink: 0.4 }), steel);
+  beams(ink({ mode: 7, c: C('#b98238'), id: 0.6, lo: 0.35, hi: 0.86, ink: 0.35 }), paint);
+  rods(ink({ mode: 7, c: white, id: 0.6, lo: 0.3, hi: 0.86, ink: 0.4 }), pipes);
+};
 const buildYards = () => {
   const Y = YARDS,
-    white = C('#ffffff'),
-    plate = ink({ mode: 7, c: white, id: 0.7, lo: 0.3, hi: 0.86, ink: 0.4 }),
     far = Math.hypot;
   mBrick = ink({ mode: 1, local: 1, c: C('#8d5a44'), id: 0.8, lo: 0.3, hi: 0.8, ink: 0.4 });
   mStack = ink({ mode: 1, local: 1, c: C('#a89c8c'), id: 0.75, lo: 0.2, hi: 0.72, ink: 0.35, two: 1 });
@@ -616,15 +628,7 @@ const buildYards = () => {
     else stand(x, z, rnd() * 6.283);
     n++;
   }
-  boxes3(plate, boxes);
-  boxes3(ink({ mode: 9, c: C('#8f877b'), id: 0.25, lo: 0.22, hi: 0.5, ink: 0.2 }), floors);
-  boxes3(ink({ c: white, id: 0.95, lo: 0.4, hi: 0.85, ink: 0.3 }), panes);
-  boxes3(ink({ mode: 8, c: C('#c79a3a'), id: 0.5, lo: 0.4, hi: 0.8, ink: 0.3 }), stripes);
-  boxes3(ink({ c: C('#ffe2a0'), id: 0.2, lo: 0.95, hi: 1, ink: 0.02, glow: 1, hot: 0.8 }), lamps);
-  boxes3(ink({ c: C('#5b4636'), id: 0.8, lo: 0.4, hi: 0.85, ink: 0.4 }), sleepers);
-  beams(ink({ mode: 7, c: C('#6b4a3a'), id: 0.9, lo: 0.45, hi: 0.92, ink: 0.4 }), steel);
-  beams(ink({ mode: 7, c: C('#b98238'), id: 0.6, lo: 0.35, hi: 0.86, ink: 0.35 }), paint);
-  rods(ink({ mode: 7, c: white, id: 0.6, lo: 0.3, hi: 0.86, ink: 0.4 }), pipes);
+  raise();
 };
 // drawn on the map: rows of x, z, width, depth, and a colour
 const yardMap = () =>
@@ -639,4 +643,26 @@ const yardMap = () =>
         ...YARDS.coolers.map(([x, z, , r]) => [x, z, r * 1.8, r * 1.8, '#8d8a86']),
       ];
 
-export { buildYards, hulks, paved, yardMap };
+export {
+  box,
+  boxes3,
+  buildYards,
+  crates,
+  floors,
+  heap,
+  hulks,
+  lamps,
+  lattice,
+  over,
+  paint,
+  panes,
+  paved,
+  pipes,
+  plot,
+  raise,
+  steel,
+  stripes,
+  track,
+  wall,
+  yardMap,
+};

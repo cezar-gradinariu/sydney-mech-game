@@ -831,7 +831,7 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 // heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
 // fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
 // tanks on the nearest flat ground to each x, z. level: how high the ground is at the fortress and where you start, 9
-// unless it says so. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
+// unless it says so. dust: what hides things there is dust, not fog. sheer: the land ends in a cliff. flat: no ranges on the horizon. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
     n: 'Sydney Harbour',
@@ -878,6 +878,7 @@ const PLACE = {
   outback: {
     n: 'Red centre',
     d: 'Sand, tablelands and long views. The heat is the enemy: mechs cool slowly here.',
+    dust: true,
     start: [200, 180],
     edge: 1500,
     // either side of the homestead
@@ -980,6 +981,84 @@ const PLACE = {
     huts: [-330, 1230, 9],
     fort: [0, -560],
   },
+  plain: {
+    n: 'Nullarbor',
+    d: 'Dead flat, hardly a tree, and nowhere to hide. It ends at cliffs over the ocean. Don’t walk off them.',
+    start: [60, 330],
+    level: 52,
+    edge: 1600,
+    dust: true,
+    // both ends of the settlement
+    fuel: [
+      [330, 570],
+      [150, 590],
+    ],
+    // cliffs: a fall from them is the end of anybody
+    sheer: true,
+    flat: true,
+    cool: 0.85,
+    grav: 1,
+    // somebody counted them
+    trees: 14,
+    scrub: 2600,
+    rocks: 9,
+    huts: [230, 520, 6],
+    fort: [-250, -640],
+  },
+};
+// the Nullarbor. cliff: how far south the land goes. holes: sinkholes, each x, z, radius and depth. dunes: x, z and
+// radius. road and rail: how far south each runs, dead straight from side to side. blows: holes that breathe cool air,
+// `reach` metres round each, where a mech cools `cool` times as fast. junk: what fell from the sky. station: the old
+// telegraph station, half under the sand. whales: x and metres out from the cliffs. brink: metres from the edge at
+// which you are warned, and `keep` at which everybody else stops
+const PLAIN = {
+  cliff: 900,
+  holes: [
+    [-190, 250, 75, 15],
+    [330, 210, 62, 13],
+    [-540, 270, 95, 18],
+    [640, -190, 110, 20],
+    [60, -270, 80, 16],
+    [-760, -330, 120, 21],
+    [980, 260, 85, 16],
+    [360, -760, 100, 18],
+    [-1050, 260, 90, 17],
+    [-120, 690, 70, 14],
+  ],
+  dunes: [
+    [760, 660, 132],
+    [880, 740, 112],
+    [650, 740, 95],
+    [990, 640, 100],
+  ],
+  road: 430,
+  rail: 60,
+  blows: [
+    [-60, 130],
+    [470, 60],
+    [-380, 640],
+    [240, -420],
+    [-640, -90],
+    [860, 80],
+  ],
+  reach: 17,
+  cool: 2.6,
+  junk: [-330, -170],
+  station: [770, 650],
+  whales: [
+    [-420, 190],
+    [120, 260],
+    [240, 330],
+    [700, 210],
+  ],
+  brink: 45,
+  keep: 14,
+  // the goods train: how many wagons, metres a second, and what it does to each leg of whoever is in the way
+  cars: 13,
+  goods: 13,
+  // seconds until Harbour Control finds something to do
+  bored: 25,
+  ram: 45,
 };
 // the Rust yards. Most rows start with x and z of the middle. flat: metres from the middle of the map that are level.
 // heaps: spoil, with how wide and how high. tracks: x of each railway line, all of which run north and south.
@@ -1389,6 +1468,32 @@ const TRUCKS = {
   more: ['dingo', 'kookaburra'],
   call: 12,
 };
+// stop the armoured train, on the Nullarbor only. hp: the engine's, and `van` that of each wagon, and `each` the share of
+// the squad's strength added to both. vans: from the front, a turret as on FORT's walls, or mechs that get out. gun: the turrets' share of their usual armour. plate: the
+// share of a shot that gets through to the engine while it pulls anything. It crosses the map `passes` times, from
+// `from` metres out, and waits before it comes back. speed: metres a second with everything on, and `light` with
+// nothing. crew: who gets out of the troop wagons, for each pass, `drop` metres from you
+const RAILS = {
+  hp: 1500,
+  van: 300,
+  each: 0.4,
+  vans: ['gun', '', 'rack', 'beam', ''],
+  gun: 1.2,
+  plate: 0.15,
+  passes: 4,
+  from: 1500,
+  wait: 9,
+  speed: 13,
+  light: 21,
+  gap: 20,
+  drop: 380,
+  crew: [
+    ['dingo', 'magpie'],
+    ['goanna', 'dingo'],
+    ['kookaburra', 'dingo'],
+    ['goanna', 'echidna'],
+  ],
+};
 // put out the lights, always at night. hp: of each lamp. wide: metres from the middle of the camp to each, and `near`
 // it stand its guards. shine: metres from a lamp at which you are in its light, and
 // `pool` how far of that you can see is lit. lit and dark: what that does to how far the guards
@@ -1621,6 +1726,7 @@ const ATLAS = {
     reef: [145.9, 17],
     outback: [132.6, 24.2],
     yards: [137.5, 32.6],
+    plain: [128.9, 31.7],
   },
   side: {
     sydney: [1, 14, 1],
@@ -1629,8 +1735,17 @@ const ATLAS = {
     reef: [1, -10],
     outback: [-1, -8],
     yards: [-1, 18],
+    plain: [-1, 14],
   },
-  holds: { sydney: 'port', reef: 'port', yards: 'rust', outback: 'mine', mountains: 'mine', forest: 'raid' },
+  holds: {
+    sydney: 'port',
+    reef: 'port',
+    yards: 'rust',
+    outback: 'mine',
+    mountains: 'mine',
+    forest: 'raid',
+    plain: 'raid',
+  },
   land: [
     [142.5, 10.7],
     [143.5, 12.8],
@@ -2965,7 +3080,7 @@ const SIGHT = {
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
   out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6 },
-  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4, reef: 4.4, yards: 5 },
+  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4, reef: 4.4, yards: 5, plain: 6 },
   steep: 0.3,
   step: 12,
   lane: 2.2,
@@ -2983,10 +3098,10 @@ const LIFE = {
   flocks: 5,
   flock: 7,
   birdsGone: 16,
-  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8, yards: 8 },
+  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8, yards: 8, plain: 7 },
   carFlee: 30,
-  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0, reef: 26, yards: 16 },
-  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3 },
+  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0, reef: 26, yards: 16, plain: 14 },
+  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3, plain: 9 },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -3128,6 +3243,8 @@ const AMBIENCE = {
     reef: [280, 0.6, 1.4, 15],
     // it whistles through the girders
     yards: [310, 2.2, 1.7, 10],
+    // nothing to stop it for a thousand kilometres
+    plain: [270, 1.9, 2.5, 8],
   },
 };
 
@@ -3205,6 +3322,8 @@ export {
   SCOUT,
   PILOT,
   PLACE,
+  PLAIN,
+  RAILS,
   PLATE,
   PLATING,
   PUSH,

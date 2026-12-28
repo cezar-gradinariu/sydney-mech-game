@@ -310,6 +310,11 @@ const BANK = {
   "Albatross is doon. I say again, Albatross is doon.": [758.563, 2.83],
   "Perentie, this is Harbour Control. Weapons free. Give them what for, lad.": [761.613, 3.582],
   "Perentie is doon. I say again, Perentie is doon.": [765.415, 2.536],
+  "There's a train coming, lad, and it doesn't stop for anybody. Wreck the engine.": [768.171, 3.693],
+  "That's the engine on its own. Hit it with everything!": [772.085, 2.239],
+  "The train is stopped. Cracking work, lad. First pint's on me.": [774.544, 3.315],
+  "The train got through. Come home, lad.": [778.079, 2.001],
+  "I spy with my little eye something beginning with N. Nothing. It was nothing, lad.": [780.3, 4.075],
 };
 
 export { BANK };
