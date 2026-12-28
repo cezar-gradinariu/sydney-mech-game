@@ -144,6 +144,20 @@ const TINT = {
     shallow: '#38a3b8',
     leaves: ['#8b9c80', '#a3ab86', '#74886f'],
   },
+  pit: {
+    zenith: '#2f7fc8',
+    horizon: '#f2c9a2',
+    ground: '#b5532f',
+    grass: '#b0ab5e',
+    rock: '#a23f28',
+    mud: '#6b2f2a',
+    sand: '#dba476',
+    dirt: '#8e3a24',
+    road: '#c4764c',
+    deep: '#1f6a68',
+    shallow: '#4fa596',
+    leaves: ['#8fa07a', '#a9b08a', '#6f8a64'],
+  },
 }[MAP.id];
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
@@ -407,6 +421,7 @@ const ink = (o = {}) => {
   c=mix(c,mix(cV,cV*vec3(1.22,1.06,.72),smoothstep(.4,.7,fb(vW.xz*.03+8.))),g*.86);dn=mix(uLo,uLo+.13,g)+(n-.5)*.36;
   c=mix(c,cQ,max(st*.9,smoothstep(.62,.74,ns(vW.xz*.21))*.25));
 ${MAP.sheer ? '  // cliffs: red earth on top, and pale stone in bands down to the sea\n  c=mix(c,mix(cL*.82,mix(cQ,vec3(1.,.98,.92),.3+.3*stroke(vW.y/13.+n*.5,.2)),1.-smoothstep(27.,34.,vW.y+(n-.5)*16.)),st*smoothstep(60.,20.,(L.r-.5)*400.));' : ''}
+${MAP.id === 'pit' ? '  // iron in stripes: red, nearly black, and pale\n  {float b=vW.y/7.+(n-.5)*.8;vec3 k=mix(cQ,cM,smoothstep(.4,.6,ns(vec2(b,3.5))));k=mix(k,cD,smoothstep(.6,.7,ns(vec2(b*1.3,9.5))));k=mix(k,vec3(.88,.7,.54),smoothstep(.66,.74,ns(vec2(b*1.9,21.5))));c=mix(c,k,smoothstep(.02,.14,1.-N.y)*.95);c=mix(c,cM*1.25,(1.-smoothstep(12.,70.,vW.y))*.5*smoothstep(260.,400.,(L.r-.5)*400.+300.));}' : ''}
   c=mix(c,cD,(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
   c=mix(c,cM,mu);dn+=mu*.32;
   // contour lines on the slopes, and layers of rock where it is steep

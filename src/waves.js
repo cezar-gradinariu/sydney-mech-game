@@ -243,6 +243,8 @@ const reset = () => {
     wrecks: [],
     reach: [0, 0],
     spied: false,
+    // what has been done to the hut that steers the trucks in the Pilbara
+    hut: 0,
   });
   turn(true);
   settle();

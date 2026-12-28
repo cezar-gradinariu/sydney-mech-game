@@ -53,6 +53,8 @@ const kill = (s, dir) => {
 };
 // `by` is who did it, if anybody
 const hitSolid = (s, d, dir, by) => {
+  // things that know for themselves what a hit does
+  if (s?.hit) return s.hit(d, by);
   if (s?.ref == null || s.dead) return;
   if (s.kind === 'b') return strike(s.sec, d, by);
   if (s.kind === 'f') {

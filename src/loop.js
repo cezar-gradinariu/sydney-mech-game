@@ -60,6 +60,7 @@ import { dieGiant } from './bosses.js';
 import { weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
 import { plainStep } from './plain.js';
+import { pitStep } from './pit.js';
 import { MAP } from './maps.js';
 
 const camP = V(0, 0, 0),
@@ -320,6 +321,7 @@ function step(dt) {
   fireStep(dt, weather.rain);
   wildStep(game.time);
   plainStep(dt);
+  pitStep(dt);
   lifeStep(dt);
   if (wheel.w) wheel.w.rotation.z = game.time * 0.12;
   sea.position.set(cam.position.x, 0, cam.position.z);

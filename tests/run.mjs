@@ -1643,6 +1643,7 @@ const wild = where => async () => {
     reef: [10, 14],
     yards: [14, 18],
     plain: [12, 16],
+    pit: [10, 14],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -3528,7 +3529,11 @@ const giant = (kind, place) => async () => {
       const g = __g,
         out = {},
         { m } = g.S.boss,
-        order = kind === 'devil' ? ['GUN', 'RACK', 'GL', 'L1', 'L2', 'L3'] : ['GUN', 'PL', 'EL', 'ER'];
+        order = {
+          devil: ['GUN', 'RACK', 'GL', 'L1', 'L2', 'L3'],
+          fox: ['GUN', 'PL', 'EL', 'ER'],
+          bilby: ['WHEEL', 'SLING', 'L1', 'L2'],
+        }[kind];
       out.bare = [];
       out.speed = [];
       for (const s of order) {
@@ -3602,7 +3607,7 @@ const giant = (kind, place) => async () => {
       (kind !== 'fox' || r.bombed) &&
       r.down &&
       r.high < 20 &&
-      r.gone >= (kind === 'devil' ? 3 : 4) &&
+      r.gone >= { devil: 3, fox: 4, bilby: 2 }[kind] &&
       r.end.join() === `end,${r.name} down,true` &&
       r.again.join() === '0,1' &&
       Math.abs(r.grows) < 12 &&
@@ -4487,7 +4492,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,mountains,outback,plain,reef,sydney,yards' &&
+    r.places === 'forest,mountains,outback,pit,plain,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -4498,90 +4503,97 @@ const jobsFront = async () => {
     errors[0] || JSON.stringify(r),
   );
 };
-const jobs = place => async () => {
+// own: only the odd jobs that are played nowhere else
+const jobs = (place, own) => async () => {
   const { page, errors } = await open({ url: `${url}#${place}` });
   const act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
   await fresh(page);
-  const r = await page.evaluate(place => {
-    const g = __g,
-      { C, act, board, chores, take, debrief } = g.company,
-      { STORY } = g,
-      bad = [],
-      ran = [],
-      all = Object.keys(__g.PLACE),
-      done = a => Object.fromEntries(STORY.missions.filter(m => m.act < a).map(m => [m.id, 'won']));
-    // two jobs with one id are taken for each other
-    for (const k of ['id', 'n'])
-      if (new Set(STORY.jobs.map(j => j[k])).size < STORY.jobs.length) bad.push(`two jobs with one ${k}`);
-    for (const a of [1, 2, 3]) {
-      C.d.done = { ...done(a), ...(a === 3 && { strike: 'won' }) };
-      if (act() !== a) bad.push(`act ${a}`);
-      for (const j of STORY.jobs) {
-        const at = j.here ? all : (j.in ?? (j.wild ? all.slice(1) : all));
-        if (a < (j.from ?? 1) || !at.includes(place)) continue;
-        C.d.money = 500;
-        // the last job may have left somebody's mech without its guns, and then nobody could go
-        for (const m of C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
-        C.d.board = { day: C.d.day, jobs: [{ id: j.id, place, weather: 'clear', time: j.time ?? 'night' }] };
-        g.openBase();
-        // in full, it says what sort of mission it is and what there is to do
-        document.querySelector(`[data-act="job:${j.id}"]`).click();
-        const said =
-          document.querySelector('.bench .sort b')?.textContent &&
-          document.querySelector('.bench .task')?.textContent
-            ? document.querySelector('.bench').textContent
-            : 'undefined';
-        if (/undefined|NaN/.test(said)) bad.push(`${j.id}: ${said}`);
-        take(chores(place)[0]);
-        C.d.teach = false;
-        g.openBase();
-        if (document.querySelector('[data-act=launch]').disabled) {
-          bad.push(`${j.id} ${a}: cannot go`);
-          continue;
+  const r = await page.evaluate(
+    ([place, own]) => {
+      const g = __g,
+        { C, act, board, chores, take, debrief } = g.company,
+        { STORY } = g,
+        bad = [],
+        ran = [],
+        all = Object.keys(__g.PLACE),
+        done = a => Object.fromEntries(STORY.missions.filter(m => m.act < a).map(m => [m.id, 'won']));
+      // two jobs with one id are taken for each other
+      for (const k of ['id', 'n'])
+        if (new Set(STORY.jobs.map(j => j[k])).size < STORY.jobs.length) bad.push(`two jobs with one ${k}`);
+      for (const a of [1, 2, 3]) {
+        C.d.done = { ...done(a), ...(a === 3 && { strike: 'won' }) };
+        if (act() !== a) bad.push(`act ${a}`);
+        for (const j of STORY.jobs) {
+          const at = j.here ? all : (j.in ?? (j.wild ? all.slice(1) : all));
+          if (a < (j.from ?? 1) || !at.includes(place) || (own && !j.in?.includes(place))) continue;
+          C.d.money = 500;
+          // the last job may have left somebody's mech without its guns, and then nobody could go
+          for (const m of C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
+          C.d.board = {
+            day: C.d.day,
+            jobs: [{ id: j.id, place, weather: 'clear', time: j.time ?? 'night' }],
+          };
+          g.openBase();
+          // in full, it says what sort of mission it is and what there is to do
+          document.querySelector(`[data-act="job:${j.id}"]`).click();
+          const said =
+            document.querySelector('.bench .sort b')?.textContent &&
+            document.querySelector('.bench .task')?.textContent
+              ? document.querySelector('.bench').textContent
+              : 'undefined';
+          if (/undefined|NaN/.test(said)) bad.push(`${j.id}: ${said}`);
+          take(chores(place)[0]);
+          C.d.teach = false;
+          g.openBase();
+          if (document.querySelector('[data-act=launch]').disabled) {
+            bad.push(`${j.id} ${a}: cannot go`);
+            continue;
+          }
+          document.querySelector('[data-act=launch]').click();
+          const kinds = new Set();
+          for (let i = 0; i < 30 * 26 && g.S.mode === 'play'; i++) {
+            Object.assign(g.me.hp, g.me.max);
+            const p = j.kind === 'search' && i === 60 && g.mission().goal();
+            if (p) g.me.p.set(p[0], g.terrain(...p), p[1]);
+            g.step(1 / 30);
+            for (const m of g.mechs) if (m !== g.me && !m.ally && !m.still) kinds.add(m.kind);
+          }
+          if (!kinds.size) bad.push(`${j.id} ${a}: nobody came`);
+          ran.push(j.id + a);
+          debrief('left');
+          C.d.result = null;
+          g.toHangar();
         }
-        document.querySelector('[data-act=launch]').click();
-        const kinds = new Set();
-        for (let i = 0; i < 30 * 26 && g.S.mode === 'play'; i++) {
-          Object.assign(g.me.hp, g.me.max);
-          const p = j.kind === 'search' && i === 60 && g.mission().goal();
-          if (p) g.me.p.set(p[0], g.terrain(...p), p[1]);
-          g.step(1 / 30);
-          for (const m of g.mechs) if (m !== g.me && !m.ally && !m.still) kinds.add(m.kind);
-        }
-        if (!kinds.size) bad.push(`${j.id} ${a}: nobody came`);
-        ran.push(j.id + a);
-        debrief('left');
-        C.d.result = null;
-        g.toHangar();
       }
-    }
-    // the board: other jobs every day, and the same while the day lasts
-    C.d.done = done(2);
-    C.d.standing = {};
-    const seen = new Set();
-    let last = '',
-      again = 0;
-    // on from today: the jobs above took their days too
-    for (let d = 0; d < 30; d++) {
-      C.d.day++;
-      const l = board().map(b => b.id);
-      if (
-        l.join() !==
-          board()
-            .map(b => b.id)
-            .join() ||
-        new Set(l).size !== l.length ||
-        l.length !== 4 ||
-        // all of them on the map
-        board().some(b => !__g.ATLAS.at[b.place])
-      )
-        bad.push('board');
-      if (l.some(i => last.includes(i))) again++;
-      last = l;
-      l.forEach(i => seen.add(i));
-    }
-    return { bad, ran, again, seen: seen.size };
-  }, place);
+      // the board: other jobs every day, and the same while the day lasts
+      C.d.done = done(2);
+      C.d.standing = {};
+      const seen = new Set();
+      let last = '',
+        again = 0;
+      // on from today: the jobs above took their days too
+      for (let d = 0; d < 30; d++) {
+        C.d.day++;
+        const l = board().map(b => b.id);
+        if (
+          l.join() !==
+            board()
+              .map(b => b.id)
+              .join() ||
+          new Set(l).size !== l.length ||
+          l.length !== 4 ||
+          // all of them on the map
+          board().some(b => !__g.ATLAS.at[b.place])
+        )
+          bad.push('board');
+        if (l.some(i => last.includes(i))) again++;
+        last = l;
+        l.forEach(i => seen.add(i));
+      }
+      return { bad, ran, again, seen: seen.size };
+    },
+    [place, own],
+  );
   // out of the wrecks: something of everything, and a mech from its pieces
   const w = await page.evaluate(() => {
     const g = __g,
@@ -4648,7 +4660,7 @@ const jobs = place => async () => {
           return innerWidth === 390 && r.left >= 0 && r.right <= innerWidth;
         },
         null,
-        { timeout: 5000 },
+        { timeout: 60000 },
       )
       .then(
         () => 'phone',
@@ -5751,11 +5763,9 @@ const atlas = async () => {
       });
     });
   const spread = [];
-  for (const w of [
-    Object.keys((await import('../src/balance.js')).ATLAS.at),
-    ['sydney'],
-    ['outback', 'yards'],
-  ]) {
+  const towns = Object.keys((await import('../src/balance.js')).ATLAS.at);
+  // all over the map, all in one place, and every two places with the jobs shared between them
+  for (const w of [towns, ...towns.flatMap((a, i) => [[a], ...towns.slice(i + 1).map(b => [a, b])])]) {
     await full(w);
     spread.push(await pins());
   }
@@ -7452,9 +7462,154 @@ const rails = async () => {
   );
 };
 
+// the Pilbara: trucks that stop for nobody, the hut that steers them, blasting, the pool and the oven. And what the
+// digger does to whoever is near it, and far from it
+const mine = async () => {
+  const { page, errors } = await open({ url: `${url}#pit` });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { me, S } = g,
+      { blast, trucks } = g.pit,
+      out = {},
+      go = kind => {
+        g.toHangar();
+        g.WANT.mission = kind;
+        document.getElementById('go').click();
+        S.next = 1e9;
+        g.step(1 / 30);
+      },
+      put = (x, z) => {
+        me.p.set(x, g.ground(x, z, 200), z);
+        Object.assign(me, { v: 0, vy: 0, air: false });
+      },
+      secs = (n, f) => {
+        for (let i = 0; i < n * 30 && !f?.(); i++) {
+          Object.assign(me.hp, me.max);
+          g.step(1 / 30);
+        }
+      };
+    go('waves');
+    // they go round, keep apart, tip at the crusher, and climb out of the pit
+    const low = trucks.map(t => t.g.position.y),
+      high = [...low];
+    let near = 1e9;
+    out.tipped = 0;
+    secs(150, () => {
+      trucks.forEach((t, i) => {
+        low[i] = Math.min(low[i], t.g.position.y);
+        high[i] = Math.max(high[i], t.g.position.y);
+        if (t.tip > 0) out.tipped = 1;
+        for (const o of trucks) if (o !== t) near = Math.min(near, o.g.position.distanceTo(t.g.position));
+      });
+    });
+    out.near = Math.round(near);
+    out.climb = Math.round(Math.max(...high.map((h, i) => h - low[i])));
+    // one hits you, and pushes you out of its way
+    const t = trucks.find(t => t.v > 9) ?? trucks[0];
+    secs(20, () => t.v > 9);
+    const { x, z } = t.g.position;
+    put(x - Math.sin(t.way) * 30, z - Math.cos(t.way) * 30);
+    let legs = me.max.LL;
+    for (let i = 0; i < 200; i++) {
+      Object.assign(me.hp, me.max);
+      g.step(1 / 30);
+      legs = Math.min(legs, me.hp.LL);
+    }
+    out.hit = Math.round(me.max.LL - legs);
+    // no hut, nobody steers
+    const hut = g.solids.find(s => s.hit);
+    put(150, 330);
+    S.hut = 1e3;
+    S.wild = 0;
+    secs(12);
+    out.stopped = Math.max(...trucks.map(t => t.v));
+    S.wild = 1;
+    secs(12);
+    out.wild = Math.min(...trucks.map(t => t.v));
+    go('waves');
+    out.mended = S.hut;
+    hut.hit(1e3, me);
+    out.shot = S.hut > 90;
+    // a blast hurts whoever is on it, and leaves rocks
+    go('waves');
+    blast.t = 1;
+    secs(3, () => blast.at);
+    const at = blast.at.slice(),
+      rocks = () => g.solids.filter(s => Math.hypot(s.x - at[0], s.z - at[1]) < 70).length,
+      was = rocks();
+    put(at[0], at[1]);
+    let core = me.max.CT;
+    for (let i = 0; i < 30 * 15 && blast.at; i++) {
+      Object.assign(me.hp, me.max);
+      g.step(1 / 30);
+      core = Math.min(core, me.hp.CT);
+    }
+    out.blast = [Math.round(me.max.CT - core), rocks() - was];
+    // hot at the bottom, cold in the pool
+    const cools = (x, z) => {
+      put(x, z);
+      me.heat = 60;
+      for (let i = 0; i < 45; i++) g.step(1 / 30);
+      return 60 - me.heat;
+    };
+    const top = cools(150, 330);
+    out.oven = +(cools(520, -420) / top).toFixed(2);
+    out.pool = +(cools(-420, 800) / top).toFixed(2);
+    out.deep = Math.round(g.terrain(520, -420));
+    // the digger throws rocks from far off, and its wheel is worse
+    go('bilby');
+    const { m } = S.boss,
+      // staying where you are, or moving along with it
+      by = (r, still) => {
+        for (const q of g.mechs) if (q !== me && q !== m) q.alive = false;
+        let sum = 0,
+          to = m.ty;
+        for (const s of ['GL', 'GR']) m.hp[s] = 0;
+        for (let i = 0; i < 30 * 14; i++) {
+          Object.assign(me.hp, me.max);
+          if (!still) to = m.ty;
+          if (!i || !still) me.p.set(m.p.x - Math.sin(to) * r, 0, m.p.z - Math.cos(to) * r);
+          me.p.y = g.terrain(me.p.x, me.p.z);
+          g.step(1 / 30);
+          sum += Object.keys(me.hp).reduce((n, s) => n + me.max[s] - me.hp[s], 0);
+        }
+        return Math.round(sum);
+      };
+    out.rocks = by(230, true);
+    out.wheel = by(28);
+    m.hp.WHEEL = 0;
+    out.blunt = by(28);
+    return out;
+  });
+  check(
+    'the mine goes about its work, whoever is in the way',
+    r.near > 15 &&
+      r.climb > 60 &&
+      r.tipped &&
+      r.hit > 20 &&
+      r.stopped < 0.5 &&
+      r.wild > 15 &&
+      r.mended === 0 &&
+      r.shot &&
+      r.blast[0] > 10 &&
+      r.blast[1] > 0 &&
+      r.oven < 0.75 &&
+      r.pool > 1.3 &&
+      r.deep < 15 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  check(
+    'the Bilby throws rocks from far off, and its wheel is worse',
+    r.rocks > 15 && r.wheel > r.rocks && r.blunt < r.wheel / 4,
+    JSON.stringify(r),
+  );
+};
+
 // no hut stands in the ground, and none in another
 const homes = async () => {
-  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards', 'plain']) {
+  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards', 'plain', 'pit']) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
@@ -8050,6 +8205,7 @@ const parts = {
   byRoad,
   devil: giant('devil', 'sydney'),
   fox: giant('fox', 'outback'),
+  bilby: giant('bilby', 'pit'),
   newMissions,
   lesson,
   levels,
@@ -8058,6 +8214,7 @@ const parts = {
   // the three long ones go to different machines on GitHub
   jobsReef: jobs('reef'),
   jobsPlain: jobs('plain'),
+  jobsPit: jobs('pit', true),
   jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
@@ -8090,6 +8247,8 @@ const parts = {
   yards: wild('yards'),
   plain: wild('plain'),
   rails,
+  pit: wild('pit'),
+  mine,
   works,
   lie,
   sight,
@@ -8099,7 +8258,7 @@ const parts = {
   homes,
   searching,
   roadsCity: traffic('sydney'),
-  roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain'),
+  roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,
@@ -8121,7 +8280,8 @@ const worker = async () => {
   }
 };
 try {
-  await Promise.all([worker(), worker(), worker()]);
+  // GitHub's computers have no graphics card, and stall with three pages at once
+  await Promise.all(Array.from({ length: process.env.CI ? 2 : 3 }, worker));
 } finally {
   await browser.close();
   server.close();

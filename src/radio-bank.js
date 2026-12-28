@@ -315,6 +315,10 @@ const BANK = {
   "The train is stopped. Cracking work, lad. First pint's on me.": [774.544, 3.315],
   "The train got through. Come home, lad.": [778.079, 2.001],
   "I spy with my little eye something beginning with N. Nothing. It was nothing, lad.": [780.3, 4.075],
+  "The Bilby is walking. Break its wheel, lad, and keep away from it till you have.": [784.595, 3.521],
+  "You've shot the hut that steers the trucks. They're loose, lad. Mind yersel.": [788.336, 3.46],
+  "You've shot the hut that steers the trucks. They've stopped. So has somebody's bonus.": [792.016, 3.937],
+  "That's the blast siren. They're about to blow a bit of the pit up. Don't be on it.": [796.173, 3.902],
 };
 
 export { BANK };

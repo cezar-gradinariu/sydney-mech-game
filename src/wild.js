@@ -10,6 +10,7 @@ import { byBridge, stockFuel } from './works.js';
 import { digIn } from './trenches.js';
 import { buildYards, paved } from './yards.js';
 import { buildPlain } from './plain.js';
+import { buildPit } from './pit.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
 // boulders match the ground they came from: rusty sandstone, mossy river stone, or bare granite
@@ -20,6 +21,7 @@ const ROCK = {
   front: ['#7c7264', '#8b8172', '#69614f'],
   reef: ['#8d877a', '#6f7470', '#a99d86'],
   plain: ['#d8c09a', '#c9a678', '#b9875c'],
+  pit: ['#a4482c', '#7c3428', '#bf6a42'],
 }[MAP.id]?.map(C);
 let sails = null;
 const mBand = ink({ c: C('#a4532b'), id: 0.6, lo: 0.3, hi: 0.8, ink: 0.4 }),
@@ -143,6 +145,7 @@ if (!MAP.city) {
   } else if (MAP.id === 'front') digIn();
   else if (MAP.id === 'yards') buildYards();
   else if (MAP.id === 'plain') buildPlain();
+  else if (MAP.id === 'pit') buildPit();
   else if (MAP.light) {
     // a lighthouse on the cape, and a jetty out over the lagoon
     const [lx, lz] = MAP.light,

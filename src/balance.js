@@ -831,7 +831,7 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 // heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
 // fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
 // tanks on the nearest flat ground to each x, z. level: how high the ground is at the fortress and where you start, 9
-// unless it says so. dust: what hides things there is dust, not fog. sheer: the land ends in a cliff. flat: no ranges on the horizon. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
+// unless it says so. dust: what hides things there is dust, not fog. soft: what the ground that slows you is called. sheer: the land ends in a cliff. flat: no ranges on the horizon. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
     n: 'Sydney Harbour',
@@ -995,6 +995,7 @@ const PLACE = {
     ],
     // cliffs: a fall from them is the end of anybody
     sheer: true,
+    soft: 'Soft sand',
     flat: true,
     cool: 0.85,
     grav: 1,
@@ -1005,6 +1006,65 @@ const PLACE = {
     huts: [230, 520, 6],
     fort: [-250, -640],
   },
+  pit: {
+    n: 'Pilbara',
+    d: 'An iron mine as big as a town. Steps of red rock, trucks with nobody in them, and a gorge with cold water. It is an oven at the bottom of the pit.',
+    start: [150, 330],
+    level: 90,
+    edge: 1600,
+    dust: true,
+    // both ends of the camp
+    fuel: [
+      [110, 640],
+      [310, 570],
+    ],
+    cool: 0.75,
+    grav: 1,
+    soft: 'Loose ore',
+    trees: 420,
+    scrub: 2400,
+    rocks: 90,
+    huts: [210, 600, 9],
+    fort: [-760, -640],
+  },
+};
+// the Pilbara. at: the middle of the pit, `wide` metres to each side, `floor` its height, in so many `steps`. ore: heaps,
+// as x, z, radius and height. gorge: x, z and how high its floor is, all the way along. oven: the share of the usual
+// cooling at the bottom of the pit. trucks: how many, their speed, what they do to each leg of whoever is in the way,
+// how long they wait at each end, and their speed once nobody steers. hut: x and z of the one that steers them, and
+// what it takes. blast: seconds between them, the warning, metres, damage, and how many rocks stay about. rail: where
+// the ore train stands
+const PIT = {
+  at: [470, -330],
+  wide: [500, 400],
+  floor: 6,
+  steps: 4,
+  ore: [
+    [-420, -470, 95, 34],
+    [-440, -260, 80, 28],
+    [-250, -560, 85, 30],
+    [-1130, -60, 120, 40],
+    [1240, 260, 150, 44],
+    [900, 420, 110, 30],
+  ],
+  gorge: [
+    [-1240, 330, 90],
+    [-860, 560, 34],
+    [-600, 720, 5],
+    [-420, 800, 2],
+    [-120, 980, 2],
+    [200, 1080, 2],
+    [440, 1040, 5],
+    [700, 980, 34],
+    [1080, 960, 90],
+  ],
+  oven: 0.62,
+  trucks: { n: 6, v: 11, ram: 40, wait: 5, wild: 21 },
+  hut: { at: [-90, -190], hp: 90 },
+  blast: { every: [70, 130], warn: 12, reach: 34, dmg: 26, rocks: 12 },
+  rail: -640,
+  // rocks at the foot of the steps
+  rubble: 46,
 };
 // the Nullarbor. cliff: how far south the land goes. holes: sinkholes, each x, z, radius and depth. dunes: x, z and
 // radius. road and rail: how far south each runs, dead straight from side to side. blows: holes that breathe cool air,
@@ -1727,6 +1787,7 @@ const ATLAS = {
     outback: [132.6, 24.2],
     yards: [137.5, 32.6],
     plain: [128.9, 31.7],
+    pit: [118.6, 22.4],
   },
   side: {
     sydney: [1, 14, 1],
@@ -1736,6 +1797,7 @@ const ATLAS = {
     outback: [-1, -8],
     yards: [-1, 18],
     plain: [-1, 14],
+    pit: [1, 14],
   },
   holds: {
     sydney: 'port',
@@ -1745,6 +1807,7 @@ const ATLAS = {
     mountains: 'mine',
     forest: 'raid',
     plain: 'raid',
+    pit: 'mine',
   },
   land: [
     [142.5, 10.7],
@@ -2210,6 +2273,8 @@ const BOSS = {
     each: 1.2,
     fierce: 0.42,
     open: 5,
+    // with fewer legs than this it falls
+    stand: 3,
     weak: 'Vent hit',
     // metres it likes to keep, until its guns are gone
     range: 150,
@@ -2285,6 +2350,52 @@ const BOSS = {
       ['dingo', 'magpie'],
     ],
     mend: 0.12,
+  },
+  // the digger in the Pilbara. It wants to be next to you
+  bilby: {
+    name: 'Bilby',
+    t: 900,
+    sc: 2.5,
+    spd: 9.5,
+    turn: 0.34,
+    acc: 0.8,
+    torso: 0.5,
+    plate: 0.22,
+    mass: 0.6,
+    each: 1.2,
+    fierce: 0.42,
+    open: 4,
+    stand: 3,
+    weak: 'Motor hit',
+    range: 0,
+    // it stops this near, with you under its wheel
+    close: 27,
+    parts: {
+      CT: { n: 'Hull', hp: 950 },
+      WHEEL: { n: 'Wheel', hp: 520 },
+      SLING: { n: 'Rock slinger', hp: 300 },
+      GL: { n: 'Left guns', hp: 230 },
+      GR: { n: 'Right guns', hp: 230 },
+      L1: { n: 'Foot', hp: 290, leg: -1 },
+      L2: { n: 'Foot', hp: 290, leg: -1 },
+      R1: { n: 'Foot', hp: 290, leg: 1 },
+      R2: { n: 'Foot', hp: 290, leg: 1 },
+    },
+    guns: {
+      GL: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
+      GR: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
+    },
+    // what it does in a second to anybody within `reach` metres of the wheel, and to walls
+    wheel: { reach: 14, dmg: 34, chew: 900 },
+    // rocks, a few at a time: how far, how many, seconds in the air, metres they miss by, and between throws
+    sling: { far: 480, near: 55, n: 6, fly: 3.2, stray: 13, every: 8 },
+    bomb: { dmg: 13, far: 12 },
+    ram: 160,
+    with: [
+      ['magpie', 'dingo'],
+      ['dingo', 'magpie'],
+    ],
+    mend: 0.1,
   },
 };
 /* ---------- your squad ---------- */
@@ -3079,8 +3190,18 @@ const SIGHT = {
 // each one along that they can climb. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
-  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6 },
-  wide: { sydney: 5, forest: 4.2, outback: 5.2, mountains: 4.4, front: 4, reef: 4.4, yards: 5, plain: 6 },
+  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5 },
+  wide: {
+    sydney: 5,
+    forest: 4.2,
+    outback: 5.2,
+    mountains: 4.4,
+    front: 4,
+    reef: 4.4,
+    yards: 5,
+    plain: 6,
+    pit: 5.5,
+  },
   steep: 0.3,
   step: 12,
   lane: 2.2,
@@ -3098,10 +3219,20 @@ const LIFE = {
   flocks: 5,
   flock: 7,
   birdsGone: 16,
-  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8, yards: 8, plain: 7 },
+  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8, yards: 8, plain: 7, pit: 8 },
   carFlee: 30,
-  people: { sydney: 90, forest: 12, outback: 12, mountains: 22, front: 0, reef: 26, yards: 16, plain: 14 },
-  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3, plain: 9 },
+  people: {
+    sydney: 90,
+    forest: 12,
+    outback: 12,
+    mountains: 22,
+    front: 0,
+    reef: 26,
+    yards: 16,
+    plain: 14,
+    pit: 16,
+  },
+  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3, plain: 9, pit: 5 },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -3245,6 +3376,7 @@ const AMBIENCE = {
     yards: [310, 2.2, 1.7, 10],
     // nothing to stop it for a thousand kilometres
     plain: [270, 1.9, 2.5, 8],
+    pit: [290, 1.7, 1.8, 10],
   },
 };
 
@@ -3322,6 +3454,7 @@ export {
   SCOUT,
   PILOT,
   PLACE,
+  PIT,
   PLAIN,
   RAILS,
   PLATE,

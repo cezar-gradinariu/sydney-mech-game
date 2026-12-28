@@ -1832,6 +1832,59 @@ const JOBS = [
     },
   },
   {
+    id: 'walked',
+    by: 'mine',
+    from: 3,
+    in: ['pit'],
+    kind: 'bilby',
+    n: 'It walked off the job',
+    pay: 440,
+    days: 3,
+    brief:
+      'The biggest digger in the mine has stopped taking orders. It has eaten a shed, two utes and the car park. The utes were insured.',
+    with: { 3: {} },
+  },
+  {
+    id: 'driverless',
+    by: 'mine',
+    from: 2,
+    in: ['pit'],
+    kind: 'trucks',
+    n: 'Nobody at the wheel',
+    pay: 270,
+    days: 3,
+    brief:
+      'Five trucks have been talked into driving themselves to somebody else. The company would like that conversation ended.',
+    with: {
+      2: { escort: ['dingo', 'magpie'], more: ['goanna', 'dingo'] },
+      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['echidna', 'dingo'] },
+    },
+  },
+  {
+    id: 'swim',
+    by: 'raid',
+    in: ['pit'],
+    n: 'No swimming',
+    pay: 220,
+    days: 2,
+    brief:
+      'It is forty-six degrees, and the only cold water for a day’s drive has mechs standing in it. The camp has voted. It took no time at all.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['goanna', 'dingo'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'goanna'],
+      ],
+      3: [
+        ['kookaburra', 'goanna', 'dingo'],
+        ['echidna', 'kookaburra'],
+      ],
+    },
+  },
+  {
     id: 'shift',
     by: 'mine',
     in: ['outback', 'mountains'],

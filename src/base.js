@@ -1,8 +1,9 @@
 // The company's own screens: who offers work, who mends the mechs, and what everybody has to say. What the buttons do
 // to the company is in company.js.
-import { $, cap } from './core.js';
+import { $, cap, clamp } from './core.js';
 import {
   ATLAS,
+  BOSS,
   COMPANY,
   CREW,
   DEAL,
@@ -245,7 +246,7 @@ const enemy = m => {
   [game.plan, game.team] = was;
   return cap(text);
 };
-const sort = m => (['devil', 'fox'].includes(m.kind) ? 'j:giant' : `j:${m.kind}`);
+const sort = m => (BOSS[m.kind] ? 'j:giant' : `j:${m.kind}`);
 // a job that was taken already counts the way there
 const away = m => (m === C.d.going ? m.days : trip(m));
 const facts = m =>
@@ -299,6 +300,38 @@ const chart = (all, on) =>
       return `<div class="spot${way < 0 ? ' west' : ''}${up ? ' up' : ''}" style="left:${left}%;top:${top}%"><small>${PLACE[p].n}</small>${here.length ? `<div class="pins">${here.map(m => pin(m, on)).join('')}</div>` : ''}</div>`;
     })
     .join('')}${key()}</div>`;
+// jobs in places next to each other would cover each other's pins, so they push each other aside until nobody does
+const untangle = () => {
+  const map = document.querySelector('.map')?.getBoundingClientRect();
+  if (!map?.width) return;
+  const l = [...document.querySelectorAll('.map .spot')].map(e => {
+    e.style.translate = '';
+    const { left, top, width, height } = e.getBoundingClientRect();
+    return { e, x: left, y: top, w: width, h: height, x0: left, y0: top, busy: !!e.querySelector('.pin') };
+  });
+  for (let n = 0, hit = true; hit && n < 80; n++) {
+    hit = false;
+    l.forEach((a, i) => {
+      for (const b of l.slice(i + 1)) {
+        const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + 3,
+          y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + 3;
+        // names alone may touch
+        if (x <= 0 || y <= 0 || !(a.busy || b.busy)) continue;
+        hit = true;
+        // the shorter way, half each
+        const k = x < y ? 'x' : 'y',
+          s = (k === 'x' ? a.x + a.w / 2 < b.x + b.w / 2 : a.y + a.h / 2 < b.y + b.h / 2) ? -1 : 1,
+          d = (Math.min(x, y) / 2 + 0.5) * s;
+        a[k] += d;
+        b[k] -= d;
+      }
+      a.x = clamp(a.x, map.left, Math.max(map.left, map.right - a.w));
+      a.y = clamp(a.y, map.top, Math.max(map.top, map.bottom - a.h));
+    });
+  }
+  for (const { e, x, y, x0, y0 } of l)
+    if (x !== x0 || y !== y0) e.style.translate = `${x - x0}px ${y - y0}px`;
+};
 const workPage = () => {
   if (C.d.over) return endPage();
   if (C.d.going) return readyPage();
@@ -1382,6 +1415,7 @@ const paint = top => {
           books: bookPage,
         }[page]();
   if (squad) hang(d.result.squad, $('bbody'));
+  untangle();
   $('base').scrollTop = top ? 0 : at;
   place();
   // a new page stops whoever was speaking on the last one
@@ -1632,7 +1666,10 @@ $('base').addEventListener('click', e => {
     });
 });
 openTin($('base'), () => paint());
-addEventListener('resize', place);
+addEventListener('resize', () => {
+  place();
+  untangle();
+});
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' || !shown || $('base').hidden) return;
   shown = null;

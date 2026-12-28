@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { V, clamp } from './core.js';
 import { PLAIN, ROAD } from './balance.js';
-import { MAP, fb } from './maps.js';
+import { MAP, fb, haul } from './maps.js';
 import { park, sd, terrain } from './geography.js';
 import { roadT } from './ink.js';
 import { solids } from './geometry.js';
@@ -109,6 +109,15 @@ const toRoad = (x, z) => {
     j = Math.floor((z - Z0) / DOT);
   return i < 0 || j < 0 || i >= W || j >= W ? ROAD.reach : (data[j * W + i] / 255) * ROAD.reach;
 };
+
+// a line `s` metres to the left of another
+const beside = (l, s) =>
+  l.map(([x, z], i) => {
+    const [a, b] = l[Math.max(0, i - 1)],
+      [c, d] = l[Math.min(l.length - 1, i + 1)],
+      n = Math.hypot(c - a, d - b);
+    return [x + ((d - b) / n) * s, z - ((c - a) / n) * s];
+  });
 
 /* ---------- where they run ---------- */
 // each is a list of points, ROAD.step metres apart
@@ -232,6 +241,8 @@ if (MAP.city) {
   }
 }
 roads.forEach(draw);
+// the trucks' own road is three times as wide, and nobody else drives on it
+if (MAP.id === 'pit') for (const s of [-8, 0, 8]) draw(beside(haul, s));
 
 // stretches of road that start between `near` and `far` metres from a place and pass close by it, as lists of points
 const waysIn = (x, z, near, far) => {
@@ -262,4 +273,4 @@ const lay = pts => {
   roadT.needsUpdate = true;
 };
 
-export { country, lay, roads, toRoad, waysIn };
+export { beside, country, lay, roads, toRoad, waysIn };

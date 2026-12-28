@@ -353,6 +353,14 @@ const MISSIONS = {
     'Hunt the Flying Fox',
     'A gunship is hunting you. Shoot out its weapons to change how it attacks, and its engines to bring it down.',
   ),
+  bilby: {
+    ...giant(
+      'bilby',
+      'Stop the Bilby',
+      'The biggest digger in the mine has got up and walked. Its wheel eats mechs, and its tail throws rocks a long way. Stay out of reach and break the wheel. Then the feet.',
+    ),
+    place: 'pit',
+  },
 };
 const fits = k => (!MISSIONS[k].place || MISSIONS[k].place === MAP.id) && !(MISSIONS[k].wild && MAP.city);
 // the one that was asked for, or the waves where it can't happen
