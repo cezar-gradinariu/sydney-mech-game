@@ -326,6 +326,7 @@ const burrow = (m, dt) => {
     if (m.cd.up > 0 || claws < Q.claws || !game.me.alive) return false;
     m.dig = 'in';
     m.t0 = 0;
+    m.vent = [m.p.x, m.p.z];
     snd.boom(m.p, 1);
     if (T1 === game.me || d < 200) note('It’s going under. Keep moving');
     if (!m.said) say('ctl', "It's gone under! Keep moving, lad. It comes up where you are!", 3, 'under', 60);
@@ -349,16 +350,22 @@ const burrow = (m, dt) => {
     }
   } else if (m.dig === 'along') {
     // towards where you will be, as fast as it can dig. Rock doesn't stop it, but it needs room to come up
-    const go = Math.min(d, m.K.spd * Q.fast * dt * (0.5 + 0.25 * claws)),
-      room = !walled(m.p.x, m.p.z);
-    if (d > 1) {
-      m.yaw = m.ty = Math.atan2(-dx, -dz);
-      m.p.x += (dx / d) * go;
-      m.p.z += (dz / d) * go;
+    const room = !walled(m.p.x, m.p.z) && top() > -1;
+    if (room) m.vent = [m.p.x, m.p.z];
+    // under a lake or a wall for too long, it goes back to where it last could
+    const back = !room && m.t0 > Q.down && m.vent,
+      X = back ? back[0] - m.p.x : dx,
+      Z = back ? back[1] - m.p.z : dz,
+      far = Math.hypot(X, Z),
+      go = Math.min(far, m.K.spd * Q.fast * dt * (0.5 + 0.25 * claws));
+    if (far > (back ? 0 : 1)) {
+      m.yaw = m.ty = Math.atan2(-X, -Z);
+      m.p.x += (X / far) * go;
+      m.p.z += (Z / far) * go;
     }
     if (Math.random() < dt * 24) dust(1, 6, 5);
     game.shake = Math.max(game.shake, 0.22 * clamp(1.2 - d / 150, 0, 1));
-    if (room && top() > -1 && (d < 7 || m.t0 > Q.down)) {
+    if ((room || (back && far < 1)) && (d < 7 || m.t0 > Q.down)) {
       m.dig = 'warn';
       m.t0 = 0;
       snd.boom(m.p, 0.6);
