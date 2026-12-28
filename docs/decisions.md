@@ -263,3 +263,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: the trucks in the Pilbara can't be destroyed, but the hut that steers them can.** Six burning trucks would leave an empty road for the rest of the fight. One hut gives you a choice with a risk in it, because half the time they go wild instead of stopping.
 
 **2026-12-28: the Bilby comes right up to you.** The Thorny Devil keeps its distance and the Flying Fox circles, so the third giant is one you have to walk away from. It throws rocks at whoever only does that.
+
+**2026-12-28: six machines now, a sixth of the tests on each, and two pages at a time.** With nine places a third no longer fitted into 20 minutes either, and three pages at once made GitHub's machines stall for minutes. The checks and their time limits are the same.
