@@ -152,10 +152,10 @@ Wanted: every mission begins and ends with a page of a comic book. Noted, not st
 
 **Faces**
 
-**They have to be realistic:** real proportions, age, wrinkles, scars and light, not cartoons. Today's portraits are a few strokes in code, the size of a stamp, and can't be made realistic that way. So the faces have to be pictures, the first in the game.
+**They have to be realistic the way a serious comic book is:** drawn, not photographed. Real proportions, age, wrinkles and scars, in confident ink lines, with solid black shadows, some hatching and flat colours. Not cartoons, and not photos. Today's portraits are a few strokes in code, the size of a stamp, and can't be made realistic that way. So the faces have to be pictures, the first in the game.
 
 - **Made with an image generator or by an artist.** Claude Code writes the description of each person and prepares the pictures for the game, but can't paint them.
-- **Then cut into the game's inks:** two or three flat tones and a dark line, like a realistic woodblock portrait. Untreated photographs would look pasted onto the page. The trial shows whether this is realistic enough.
+- **Then matched to the game's inks:** the same paper, the same black and a few flat colours, so the people and the game's own pictures of places and mechs look like one artist's work. The line work stays as drawn.
 - **The same person every time.** This is the hard part. One approved portrait of each comes first, and every other expression is made from it.
 - **Invented people only.** Nobody may look like an actor or anybody else real. Where the pictures came from, and on what terms, goes in `CREDITS.md`.
 - They have to be packed into the single file, so they are kept small.
