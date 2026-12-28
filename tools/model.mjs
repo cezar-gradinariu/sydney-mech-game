@@ -1,4 +1,4 @@
-// Turns the 3D models in tools/models into src/models, which the game can build mechs from at once.
+// Turns the 3D models in tools/models/mechs into src/models/mechs, which the game can build mechs from at once.
 // Run with: node tools/model.mjs, or with the names of the ones that changed
 //
 // A model has a joint for every limb, but its armour, drums and guns are welded together inside each. Here they are
@@ -6,8 +6,8 @@
 // the game draws its own, and one of its legs, because the other one in a mirror does for both.
 import fs from 'node:fs';
 
-const DIR = new URL('models/', import.meta.url),
-  OUT = new URL('../src/models/', import.meta.url),
+const DIR = new URL('models/mechs/', import.meta.url),
+  OUT = new URL('../src/models/mechs/', import.meta.url),
   // how high the shoulders of every model are made to stand: the weight class makes a mech big or small, not its file
   TALL = 9.76,
   // a loose piece of armour smaller than this has no number of its own. It goes where the piece nearest to it goes
@@ -434,7 +434,7 @@ const write = (kind, parts, joints, SIZE, game) => {
   );
   fs.writeFileSync(
     new URL(`${kind}.js`, OUT),
-    `// Made by tools/model.mjs out of tools/models/${kind}.glb. Don't edit it here.
+    `// Made by tools/model.mjs out of tools/models/mechs/${kind}.glb. Don't edit it here.
 // joints: where each limb is held by the one before. box: the lowest and highest corner of each part. far: what the
 // largest number stands for. spots: how many numbers are corners, three to a corner. parts: first corner, first index,
 // how many indices

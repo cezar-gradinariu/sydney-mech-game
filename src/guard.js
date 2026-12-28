@@ -1,6 +1,7 @@
 // Missions about keeping something standing: the Harbour Bridge, or a town. Raiders go for it, and how much is left.
 import { V } from './core.js';
 import { GUARD } from './balance.js';
+import { MAP } from './maps.js';
 import { S, foes, note } from './state.js';
 import { solids } from './geometry.js';
 import { spans } from './works.js';
@@ -47,9 +48,10 @@ const KINDS = {
     of: 'houses',
     pieces: () =>
       solids
-        .filter(s => s.kind === 'h')
-        .map(s => {
-          s.hp = s.full = GUARD.house;
+        // a house far out on its own isn't part of it
+        .filter(s => s.kind === 'h' && Math.hypot(s.x - MAP.huts[0], s.z - MAP.huts[1]) < GUARD.wide)
+        .map((s, i, all) => {
+          s.hp = s.full = Math.min(GUARD.house, GUARD.whole / all.length);
           s.firm = true;
           return Object.assign(target(s, s, s.x, s.y1 - s.h * 0.4, s.z), { wide: 14 });
         }),

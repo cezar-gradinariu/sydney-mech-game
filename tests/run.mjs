@@ -856,9 +856,12 @@ const bayAndFights = async () => {
       }
       return Math.round(was - total(to));
     };
+    // a stretch of the Gardens without a tree in the way
+    let bare = 300;
+    while (g.trees.some(t => t.x > 85 && t.x < 205 && Math.abs(t.z - bare) < 9)) bare += 3;
     // open water off the Opera House, and the Gardens
     for (const [name, x, z] of [
-      ['land', 100, 500],
+      ['land', 100, bare],
       ['water', 330, -150],
     ]) {
       const depth = Math.round(g.ground(x, z, 0));
@@ -960,9 +963,12 @@ const bayAndFights = async () => {
       g.reset();
       g.smooth = smooth;
       g.kill(g.solids.find(t => t.kind === 't' && !t.dead && t.h > 90));
-      const chunks = g.phy.chunks.length;
+      const chunks = g.phy.chunks.length,
+        up = () => g.solids.filter(t => t.kind === 't' && !t.dead).length,
+        left = up();
       for (let i = 0; i < 1500; i++) g.step(1 / 30);
-      stay.push([g.phy.chunks.length, g.phy.bedded.length, g.phy.piles.length]);
+      // towers stand close together, so one may take the next with it
+      stay.push([g.phy.chunks.length, g.phy.bedded.length, g.phy.piles.length, 1 + left - up()]);
       return chunks;
     });
     return [...chunks, stay];
@@ -972,7 +978,9 @@ const bayAndFights = async () => {
     tower[0] > 10 &&
       tower[1] >= tower[0] * 2 &&
       // long afterwards the heap is still there, in a few meshes
-      tower[2].every(([moving, lying, meshes], i) => !moving && lying > tower[i] * 0.7 && meshes < 12),
+      tower[2].every(
+        ([moving, lying, meshes, fell], i) => !moving && lying > tower[i] * 0.7 && meshes < 12 * fell,
+      ),
     `${tower[0]} and ${tower[1]} chunks, ${JSON.stringify(tower[2])}`,
   );
 
@@ -2019,13 +2027,22 @@ const sight = async () => {
     g.startWave();
     g.mechs.length = 2;
     const m = g.mechs[1],
-      t =
-        g.solids.find(
-          s =>
-            s.kind === 't' &&
-            s.h > 90 &&
-            !g.solids.some(o => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < 55 && o.y1 > 30),
-        ) || g.solids.find(s => s.kind === 't' && s.h > 90);
+      // with nothing where the two will stand, nor between them in the open
+      spots = [
+        [0, -40],
+        [15, -50],
+        [30, -60],
+        [0, 40],
+      ],
+      t = g.solids.find(
+        s =>
+          s.kind === 't' &&
+          s.h > 60 &&
+          spots.every(([x, z]) => g.sd(s.x + x, s.z + z) > 5) &&
+          !g.solids.some(o =>
+            spots.some(([x, z]) => Math.hypot(o.x - s.x - x, o.z - s.z - z) < Math.hypot(o.w, o.d) + 6),
+          ),
+      );
     const put = (x, z) => {
       g.me.p.set(t.x, g.ground(t.x, t.z - 40, 10), t.z - 40);
       m.p.set(x, g.ground(x, z, 10), z);
@@ -7859,12 +7876,13 @@ const grove = async () => {
     walk(hx - 90, hz, -Math.PI / 2, 4);
     out.under = [me.p.x > hx - 45, Math.round(me.p.y - g.terrain(hx, hz))];
     // enemies find the doors, and the stairs
+    // from ten seconds to fifty, by luck
     const come = (y, up) => {
       g.reset();
       S.next = 1e9;
       const m = g.send('dingo', hx + 40, hz - 190);
       let got = false;
-      for (let i = 0; i < 30 * 60 && !got; i++) {
+      for (let i = 0; i < 30 * 120 && !got; i++) {
         put(hx - 25, up ? hz - 76 : hz + 6, y);
         Object.assign(me.hp, me.max);
         Object.assign(m.hp, m.max);
@@ -8272,25 +8290,33 @@ const caves = async () => {
   );
 };
 
-// no hut stands in the ground, and none in another
+// no house stands in the ground, and none in another. Each place has the kind it should, near the middle and far from it
 const homes = async () => {
-  for (const place of [
-    'forest',
-    'outback',
-    'mountains',
-    'front',
-    'reef',
-    'yards',
-    'plain',
-    'pit',
-    'opal',
-    'jungle',
-    'gondwana',
-  ]) {
+  const { VILLAGE } = await import('../src/balance.js'),
+    KIND = {
+      forest: 'cottage',
+      outback: 'station',
+      mountains: 'cottage',
+      front: 'cottage',
+      reef: 'queenslander',
+      yards: 'cottage',
+      plain: 'station',
+      pit: 'station',
+      opal: 'cottage',
+      jungle: 'queenslander',
+      gondwana: 'queenslander',
+    };
+  for (const place in KIND) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
-        out = { n: g.houses.length, sunk: 0, close: 999, drop: 0 };
+        out = {
+          n: g.houses.length,
+          sunk: 0,
+          close: 999,
+          drop: 0,
+          kinds: [...new Set(g.homes.map(q => q.n.split('_')[0]))],
+        };
       for (const [x, y, z, w, , d, a] of g.houses) {
         let lo = 1e9;
         for (const i of [-0.5, 0, 0.5])
@@ -8321,8 +8347,13 @@ const homes = async () => {
     });
     await page.screenshot({ path: new URL(`homes-${place}.png`, shots).pathname });
     check(
-      `${place}: its huts stand on the ground, not in it`,
-      r.n >= 5 && r.sunk < 1 && r.drop < 6 && r.close > 20 && !errors.length,
+      `${place}: its houses stand on the ground, not in it`,
+      r.n === VILLAGE[place].length &&
+        r.kinds.includes(KIND[place]) &&
+        r.sunk < 1 &&
+        r.drop < 6 &&
+        r.close > 20 &&
+        !errors.length,
       errors[0] || JSON.stringify(r),
     );
   }
@@ -8931,6 +8962,116 @@ const woodblock = async () => {
   );
 };
 
+// Sydney's houses: those by the water have their jetties in it, near ones are drawn in full and none is drawn twice, and
+// a shed is part of its house. Where a town has only a few houses each takes more
+const suburb = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.evaluate(() => document.getElementById('go').click());
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      { HOMES, outOf } = await import(`${location.origin}/src/homes.js`),
+      out = {},
+      shore = g.homes.filter(q => q.jetty);
+    out.shore = [shore.length, shore.filter(q => g.sd(...outOf(q.x, q.z, q.a, 0, 31)) > -5).length];
+    // side by side: how far it is from the middle of each to the next
+    const gaps = shore
+      .map(q => Math.min(...shore.map(p => (p === q ? 1e9 : Math.hypot(p.x - q.x, p.z - q.z)))))
+      .sort((a, b) => a - b);
+    out.gap = Math.round(gaps[gaps.length >> 1]);
+    // trees between the houses, and none in a wall
+    const near = (l, x, z, r) => l.filter(s => Math.abs(s.x - x) < r && Math.abs(s.z - z) < r);
+    const some = g.homes.filter((_, i) => i % 25 === 0);
+    out.green = some.filter(q => near(g.trees, q.x, q.z, 45).length > 2).length / some.length;
+    out.inside = g.trees
+      .filter((_, i) => i % 7 === 0)
+      .filter(t =>
+        near(g.solids, t.x, t.z, 30).some(s => {
+          const dx = t.x - s.x,
+            dz = t.z - s.z;
+          return !s.deck && Math.abs(dx * s.c - dz * s.s) < s.w && Math.abs(dx * s.s + dz * s.c) < s.d;
+        }),
+      ).length;
+    g.S.next = 1e9;
+    g.step(1 / 30);
+    g.draw();
+    const drawn = () =>
+      g.scene.children
+        .filter(o => o.isInstancedMesh && o.visible && o.material === g.HS.material)
+        .reduce((n, o) => n + o.count, 0);
+    out.drawn = [drawn(), g.homes.length];
+    // the garage is hit, and the house comes down
+    const shed = g.solids.find(s => s.of && Math.hypot(s.x - g.me.p.x, s.z - g.me.p.z) < 900);
+    g.hitSolid(shed, 1e4, new g.me.p.constructor(1, 0, 0));
+    for (let i = 0; i < 40; i++) g.step(1 / 30);
+    g.draw();
+    out.fell = [shed.dead, shed.of.dead, drawn(), g.ruins[0].count + g.ruins[1].count];
+    g.reset();
+    g.draw();
+    out.back = [shed.dead, drawn()];
+    out.sheds =
+      g.homes.reduce((n, q) => n + HOMES[q.n].boxes.length - 1, 0) === g.solids.filter(s => s.of).length;
+    return out;
+  });
+  const quay = await page.evaluate(() => {
+    const g = __g,
+      old = g.homes.filter(q => q.n.startsWith('terrace')),
+      // the hill, and the grass from there to the water
+      hill = [...g.houses, ...g.towers].filter(
+        ([x, , z]) => Math.hypot(x + 592, z + 111) < 80 || (z < 0 && x < -400 && x > -640 - z * 0.45),
+      ).length;
+    return {
+      terraces: old.length,
+      // how many touch another, end to end
+      joined:
+        old.filter(q => old.some(p => p !== q && Math.hypot(p.x - q.x, p.z - q.z) < 11.5)).length /
+        old.length,
+      other: g.homes.filter(q => q.x > -1150 && q.x < -450 && q.z < 520 && q.z > -290 && !old.includes(q))
+        .length,
+      towers: g.towers.filter(([x, , z]) => x > -280 && x < -20 && z > 150 && z < 530).length,
+      hill,
+      up: Math.round(g.terrain(-592, -111)),
+    };
+  });
+  check(
+    'The Rocks are terraces, towers line the quay, and nobody lives on the hill under the bridge',
+    quay.terraces > 800 && quay.joined > 0.9 && !quay.other && quay.towers > 15 && !quay.hill && quay.up > 14,
+    JSON.stringify(quay),
+  );
+  const cove = await page.evaluate(
+    () =>
+      [...__g.houses, ...__g.towers].filter(([x, , z]) => x > -30 && x < 640 && z > -150 && z < 1200).length,
+  );
+  check('nobody lives by the Opera House or round Farm Cove', cove === 0, `${cove} buildings`);
+  check(
+    'houses by the harbour stand close together with jetties and trees, each is drawn once, and falls with its garage',
+    r.shore[0] > 150 &&
+      r.gap < 45 &&
+      r.green > 0.9 &&
+      !r.inside &&
+      !r.shore[1] &&
+      r.drawn[0] === r.drawn[1] &&
+      r.fell.join() === `true,true,${r.drawn[1] - 1},1` &&
+      r.back.join() === `false,${r.drawn[1]}` &&
+      r.sheds &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  await page.close();
+  const town = await open({ url: `${url}#outback` });
+  const t = await town.page.evaluate(() => {
+    const g = __g;
+    g.WANT.mission = 'town';
+    document.getElementById('go').click();
+    for (let i = 0; i < 10; i++) g.step(1 / 30);
+    return g.solids.filter(s => s.kind === 'h' && s.firm).map(s => s.full);
+  });
+  check(
+    'a town is only its middle, and three houses take more than eight',
+    t.length === 3 && t.every(n => n === 1800) && !town.errors.length,
+    town.errors[0] || JSON.stringify(t),
+  );
+};
 // no house or tower stands on a road, in water, or in another
 const lots = async () => {
   const bad = [];
@@ -8973,12 +9114,13 @@ const lots = async () => {
           if (q === e || Math.hypot(q[0] - e[0], q[2] - e[2]) > 60) continue;
           const [x, , z, w, , d, a] = q;
           if (
+            // terraces share a wall, so touching is allowed
             l.some(([px, pz]) => {
               const dx = px - x,
                 dz = pz - z;
               return (
-                Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < w / 2 &&
-                Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < d / 2
+                Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < w / 2 - 0.1 &&
+                Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < d / 2 - 0.1
               );
             })
           )
@@ -9307,7 +9449,7 @@ const SOLE = `(m, l) => {
 
 // every mech that comes as a 3D model, yours and theirs: feet on the ground, guns pointing ahead, all its sections there
 const modelled = async () => {
-  const kinds = fs.readdirSync(new URL('src/models/', root)).map(f => f.replace('.js', '')),
+  const kinds = fs.readdirSync(new URL('src/models/mechs/', root)).map(f => f.replace('.js', '')),
     { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(
     async ([kinds, SOLE]) => {
@@ -9344,7 +9486,7 @@ const modelled = async () => {
             m.root.updateMatrixWorld(true);
           };
         // as it comes, it is the model and nothing else: as many triangles, with one leg drawn twice
-        const { parts } = (await import(`${location.origin}/src/models/${k}.js`)).default,
+        const { parts } = (await import(`${location.origin}/src/models/mechs/${k}.js`)).default,
           want = Object.entries(parts).reduce(
             (n, [p, [, , l]]) => n + (l / 3) * (/^(thigh|knee|shin|foot)\./.test(p) ? 2 : 1),
             0,
@@ -9643,6 +9785,7 @@ const parts = {
   woodblock,
   shadows,
   skies,
+  suburb,
   modelled,
   cockatoo,
   lots,

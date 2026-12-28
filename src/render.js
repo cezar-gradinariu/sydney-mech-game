@@ -6,6 +6,8 @@ import { bay } from './bay.js';
 import { step } from './loop.js';
 import { look } from './look.js';
 import { drop, shadows } from './shadows.js';
+import { showHomes } from './city.js';
+import { showTrees } from './trees.js';
 
 let q = Math.min(devicePixelRatio || 1, 1.5);
 const size = () => {
@@ -24,6 +26,8 @@ addEventListener('resize', size);
 size();
 const draw = () => {
   look();
+  showHomes(cam.position, game.time);
+  showTrees(cam.position);
   shadows();
   R.setRenderTarget(rt);
   R.render(S.mode === 'bay' ? bay : scene, cam);

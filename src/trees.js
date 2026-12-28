@@ -2,11 +2,12 @@
 import * as T from 'three';
 import { R1, V, rnd, dice } from './core.js';
 import { MAP, fb } from './maps.js';
-import { H, mud, park, sd } from './geography.js';
-import { ROAD, TREES, WET } from './balance.js';
+import { G, H, mud, park, sd, stony } from './geography.js';
+import { ROAD, SUBURB, TREES, WET } from './balance.js';
 import { C, OCHRE, TINT, VIOLET, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
-import { nearB } from './city.js';
+import { benches, models, nearB } from './city.js';
+import { awayFrom } from './homes.js';
 import './wild.js';
 import { paved } from './yards.js';
 import { byBridge } from './works.js';
@@ -58,9 +59,9 @@ const bush = (x, z, col, s = 5 + rnd() * 6) => {
   for (let k = 0; k < 2; k++) {
     const q = s * (k ? 0.7 : 1);
     b.push([
-      k ? rnd() * 8 - 4 : 0,
+      k ? (rnd() * 8 - 4) * Math.min(1, s / 5) : 0,
       q * 0.75,
-      k ? rnd() * 8 - 4 : 0,
+      k ? (rnd() * 8 - 4) * Math.min(1, s / 5) : 0,
       q,
       q * (0.8 + rnd() * 0.5),
       q,
@@ -179,28 +180,75 @@ const limbs = () => {
   return out;
 };
 if (MAP.city) {
+  const Q = SUBURB.trees,
+    by = 60,
+    walls = new Map(),
+    yards = new Map(),
+    // in every square it can matter to
+    file = (l, x, z, q, r) => {
+      for (let i = Math.floor((x - r) / by); i <= Math.floor((x + r) / by); i++)
+        for (let j = Math.floor((z - r) / by); j <= Math.floor((z + r) / by); j++) {
+          const k = `${i},${j}`;
+          l.has(k) ? l.get(k).push(q) : l.set(k, [q]);
+        }
+    };
+  for (const s of solids) if (!s.deck) file(walls, s.x, s.z, s, Math.hypot(s.w, s.d) + 14);
+  for (const q of models) file(yards, q.x, q.z, q, 40);
+  // metres to the nearest wall
+  const wallAt = (x, z) =>
+    Math.min(
+      40,
+      ...(walls.get(`${Math.floor(x / by)},${Math.floor(z / by)}`) ?? []).map(s => {
+        const dx = x - s.x,
+          dz = z - s.z;
+        return Math.hypot(
+          Math.max(0, Math.abs(dx * s.c - dz * s.s) - s.w),
+          Math.max(0, Math.abs(dx * s.s + dz * s.c) - s.d),
+        );
+      }),
+    );
   const add = (x, z, pk) => {
-    if (toRoad(x, z) < ROAD.wide.sydney + 3) return;
-    const s = 5 + rnd() * 6;
+    if (toRoad(x, z) < ROAD.wide.sydney + 3 || benches.some(b => Math.hypot(b[0] - x, b[2] - z) < 5)) return;
+    const s = Math.min(5 + rnd() * 6, sd(x, z) - 6, wallAt(x, z) / 0.8);
+    if (s < 3) return;
     // pink blossom, some of it jacaranda, among the green
     fig(x, z, rnd() < pk ? (rnd() < 0.4 ? VIOLET : C('#eb86a6')) : LEAF[(rnd() * 3) | 0], s);
   };
-  for (let i = 0; i < 30000 && trees.length < 1800; i++) {
+  for (let i = 0; i < 30000 && trees.length < 2300; i++) {
     const x = -2300 + rnd() * 4900,
       z = -2400 + rnd() * 4300,
       g = park(x, z);
     if (sd(x, z) < 14 || (Math.abs(x) < 88 && z > -140 && z < 125)) continue;
-    if (g > 0.5 ? rnd() < 0.55 + (x > 50 && x < 750 && z > 0 && z < 1300 ? 0.45 : 0) : rnd() < 0.045)
+    if (g > 0.5 ? rnd() < 0.55 + (x > 50 && x < 750 && z > 0 && z < 1300 ? 0.45 : 0) : false)
       if (nearB(x, z) > 40 && !solids.some(s => Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14))
         add(x, z, 0.2);
   }
-  // blossom along the Quay and the Opera forecourt
+  // gardens and streets: a tree wherever there is room between the houses, and a hedge where there is less
+  const garden = (i, j, near) => {
+    const x = i + rnd() * near * 0.8,
+      z = j + rnd() * near * 0.8,
+      cell = `${Math.floor(x / by)},${Math.floor(z / by)}`,
+      stone = stony(x, z);
+    if (rnd() > (stone ? Q.paved : Q.share) || sd(x, z) < 5 || park(x, z) > 0.5) return;
+    if ((Math.abs(x) < 88 && z > -140 && z < 125) || nearB(x, z) < 40) return;
+    if (Math.hypot(x + 100, z + 250) > 2950 || Math.hypot(x - MAP.start[0], z - MAP.start[1]) < 30) return;
+    // and to the nearest garden wall, pool or steps
+    const wall = wallAt(x, z),
+      yard = Math.min(40, ...(yards.get(cell) ?? []).map(q => awayFrom(q.n, q.x, q.z, q.a, x, z))),
+      kerb = toRoad(x, z) - ROAD.wide.sydney,
+      s = Math.min(Q.size[0] + rnd() * (Q.size[1] - Q.size[0]), wall / 0.8, yard * 4, sd(x, z) - 6);
+    if (s >= Q.size[0] && kerb > 1.5)
+      fig(x, z, rnd() < Q.bloom ? (rnd() < 0.7 ? VIOLET : C('#eb86a6')) : LEAF[(rnd() * 3) | 0], s);
+    else if (!stone && sd(x, z) > 8 && yard > 0.4 && wall > Q.hedge[0] && kerb > 2)
+      bush(x, z, LEAF[(rnd() * 3) | 0], Math.min(wall, Q.hedge[0] + rnd() * (Q.hedge[1] - Q.hedge[0])));
+  };
+  const [w0, e0, n0, s0] = SUBURB.old.at;
+  for (let i = G.x0 + 100; i < G.x0 + G.w - 100; i += Q.apart)
+    for (let j = G.z0 + 100; j < G.z0 + G.h - 300; j += Q.apart) garden(i, j, Q.apart);
+  // the yards of The Rocks are small and full
+  for (let i = w0; i < e0; i += Q.yard) for (let j = n0; j < s0; j += Q.yard) garden(i, j, Q.yard);
+  // blossom behind the ferry terminal
   for (let i = 0; i < 16; i++) {
-    const z = 430 - i * 21;
-    let x = -150 + i * 2;
-    // the shore cuts in towards the Opera House, so step back until the roots are dry
-    while (sd(x, z) < 14) x += 2;
-    add(x, z, 0.75);
     add(-508, 90 + i * 14, 0.6);
   }
 } else {
@@ -291,6 +339,17 @@ if (MAP.city) {
   }
 }
 // drawn in square blocks, so the ones behind you cost nothing
+const stands = [],
+  PLAIN = new T.IcosahedronGeometry(1.02, 0).scale(1, 0.8, 1);
+// Sydney has so many that the leaves of those far away have fewer sides, and further still no trunks
+const showTrees = at => {
+  for (const { x, z, A, full, wood } of stands) {
+    const d = Math.hypot(x - at.x, z - at.z),
+      far = d > SUBURB.trees.plain;
+    A.geometry = far ? PLAIN : full;
+    for (const B of wood) B.visible = d < SUBURB.trees.plain * 1.6;
+  }
+};
 {
   const ball = new T.IcosahedronGeometry(1, 1),
     p = ball.attributes.position;
@@ -323,6 +382,15 @@ if (MAP.city) {
       e.i = i;
     });
     scene.add(A);
+    const wood = [];
+    if (MAP.city)
+      stands.push({
+        x: (Math.floor(l[0].x / size) + 0.5) * size,
+        z: (Math.floor(l[0].z / size) + 0.5) * size,
+        A,
+        full: ball,
+        wood,
+      });
     for (const [g, tall] of [
       [trunk, l.filter(t => t.h && !t.palm)],
       [bare, l.filter(t => t.palm)],
@@ -334,6 +402,7 @@ if (MAP.city) {
         B.setMatrixAt(i, matrix(t.trunk));
         B.setColorAt(i, BARK[i % 3]);
       });
+      wood.push(B);
       scene.add(B);
     }
   }
@@ -560,6 +629,7 @@ export {
   leaves,
   light,
   near as treesNear,
+  showTrees,
   trees,
   veil,
 };

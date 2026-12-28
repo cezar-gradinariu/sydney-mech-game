@@ -27,7 +27,7 @@ import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
 import { R, U, cam, scene } from './ink.js';
 import { solids } from './geometry.js';
-import { HS, houses, ruins, towers } from './city.js';
+import { HS, houses, models, ruins, showHomes, towers } from './city.js';
 import './wild.js';
 import { roads, toRoad, waysIn } from './roads.js';
 import { birds, cars, flocks, lifeStep, noise, walkers } from './life.js';
@@ -136,6 +136,7 @@ window.__g = {
   dicer,
   rig,
   HS,
+  showHomes,
   ruins,
   dash,
   BOSS,
@@ -268,6 +269,7 @@ window.__g = {
   },
   towers,
   houses,
+  homes: models,
   MAP,
   birds,
   boats,
