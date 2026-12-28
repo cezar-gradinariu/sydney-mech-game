@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Long-range enemies no longer run away from you.** When you come near they walk backwards for a few seconds, facing you, and then stand and fight. Once you are close they stay. They used to turn round and run at full speed, and most mechs could hardly catch them
 - **A new start page.** One half is the campaign, and says how far you are. The other half is a fight right now, with your own mech standing in the world
 - **An instant fight is planned on the map of the country.** Press a place to see a picture of it, what it is like and which missions it has. Missions that only one place has are pinned to it. Weather, time and difficulty are small drawings to press, and your mech and squad are along the bottom. You can look at every place before anything has to load, and then fly there. Broken ground is on the map too, though the campaign never goes there
 - **Pink is only for the enemy now.** The windscreens, lenses, tube caps and coils of your own mechs and your squad's are green

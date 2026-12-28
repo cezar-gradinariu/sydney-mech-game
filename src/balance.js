@@ -571,7 +571,7 @@ const KIND = {
     desc: 'Heavy. Red Range’s own, made for the outback. It cools better than anything else and turns like a goods train.',
   },
   // enemies. `fits` are the load-outs they come with: what's in each mount, the distance it wants, and how it is
-  // fought. brawl closes in, skirmish circles, standoff keeps its distance and backs away
+  // fought. brawl closes in, skirmish circles, standoff keeps its distance and backs away for a while
   magpie: {
     name: 'Magpie',
     t: 30,
@@ -3801,6 +3801,9 @@ const PILOT = {
   steady: { rail: 0.3, llaser: 0.7 },
   // how a standoff pilot keeps away: too close below the first share of the range, content between the two
   keep: [0.72, 1.15],
+  // an enemy who is crowded walks backwards, facing you, for `time` seconds, and then stands for `rest`. Nearer than
+  // `stand`, a share of its range, it gives no more ground
+  yield: { time: 5, rest: 8, stand: 0.35 },
   // share of the range they close to while looking for you again: most of them, and standoff pilots
   close: [0.4, 0.65],
   // one sent to break something fights you for `mad` seconds after you hurt it. others: how much further away a ferry

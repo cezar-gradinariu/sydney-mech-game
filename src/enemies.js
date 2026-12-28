@@ -40,6 +40,21 @@ const dodge = (m, dt) => {
     A.dy = m.yaw + (dice() < 0.5 ? 1 : -1);
   }
 };
+// no weapon is any use further than they can see
+const reach = m => Math.min(m.fit.range, theirSight() * 0.85);
+// a long-range enemy gives ground when you come near, but never turns its back, and soon stands and fights: running
+// after somebody you can't catch is no fun. Your squad's keep away as before
+const yielding = (m, d, dt) => {
+  const A = m.ai,
+    Y = PILOT.yield;
+  if (m.ally || m.fit.role !== 'standoff' || A.flee) return false;
+  const near = A.see && d < reach(m) * PILOT.keep[0] && d > reach(m) * Y.stand;
+  if (A.give > 0) {
+    A.give = near ? A.give - dt : 0;
+    if (A.give <= 0) A.rest = Y.rest;
+  } else if ((A.rest = (A.rest || 0) - dt) <= 0 && near) A.give = Y.time;
+  return A.give > 0;
+};
 // whoever is nearest and in sight, with some loyalty to the one they are fighting. The squad helps with your target
 // metres at which a pilot can make somebody out
 const sightOf = m =>
@@ -159,8 +174,7 @@ const think = (m, dt) => {
     if ((A.pick = (A.pick || 0) - 1) < 0) {
       A.pick = (4 + dice() * 4) | 0;
       if (dice() < 0.35) A.side *= -1;
-      // no weapon is any use further than they can see
-      const want = Math.min(m.fit.range, theirSight() * 0.85),
+      const want = reach(m),
         out = Math.atan2(m.p.x - A.kx, m.p.z - A.kz);
       let a = out + A.side * (A.see ? (role === 'brawl' ? 0.95 : 0.7) : 0.15),
         r = A.see
@@ -169,10 +183,11 @@ const think = (m, dt) => {
             ? want * PILOT.close[role === 'standoff' ? 1 : 0]
             : dice() * (A.home ? PILOT.post : 90);
       if (role === 'standoff' && A.see) {
-        // back away when crowded, and otherwise hold the range with small sidesteps
+        // hold the range with small sidesteps. The squad's walk away when crowded, the enemy's do as yielding() says
+        const crowded = m.ally && d < want * PILOT.keep[0];
         A.pick = 2;
-        a = out + A.side * (d < want * PILOT.keep[0] ? 0.25 : 0.12);
-        r = d < want * PILOT.keep[0] ? want * 1.1 : d < want * PILOT.keep[1] ? d : want;
+        a = out + A.side * (crowded ? 0.25 : 0.12);
+        r = crowded ? want * 1.1 : d < want * PILOT.keep[1] ? d : want;
       } else if (A.home && A.mem <= 0) a = dice() * 6.283;
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
@@ -226,7 +241,9 @@ const think = (m, dt) => {
     const [gx, gz] = A.see || A.flee || A.path ? [A.gx, A.gz] : byDoor(m, A.gx, A.gz, A.foe?.p.y ?? 0);
     let gy = Math.atan2(-(gx - m.p.x), -(gz - m.p.z)),
       gd = Math.hypot(gx - m.p.x, gz - m.p.z);
+    const yields = yielding(m, d, dt);
     if ((A.dodge -= dt) > 0) gy = A.dy;
+    else if (yields) gy = Math.atan2(-dx, -dz);
     // standing where it was told to, it turns to face the enemy
     else if (m.ally && gd < 14 && up) gy = Math.atan2(m.p.x - up.p.x, m.p.z - up.p.z);
     else if (m.ally && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
@@ -234,7 +251,13 @@ const think = (m, dt) => {
     A.jump = (A.jump || 0) - dt;
     move(
       m,
-      A.back > 0 ? -1 : gd < 14 && A.dodge <= 0 ? 0 : Math.abs(er) < 1.1 ? 1 : 0.25,
+      A.back > 0 || (yields && A.dodge <= 0)
+        ? -1
+        : gd < 14 && A.dodge <= 0
+          ? 0
+          : Math.abs(er) < 1.1
+            ? 1
+            : 0.25,
       clamp(-er * 2, -1, 1),
       A.jump > 0,
       dt,
