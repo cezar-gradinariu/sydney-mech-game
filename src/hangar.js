@@ -34,7 +34,7 @@ import { ewarRows } from './ewar.js';
 import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 
-/* ---------- hangar: twelve machines, lightest first, each with its own mounts and weight limit ---------- */
+/* ---------- hangar: seventeen machines, lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   // the factions' own mechs are only for a campaign that has earned one
   SOLD = MINE.filter(k => !KIND[k].by),
@@ -240,7 +240,7 @@ const paintHangar = () => {
   ]) {
     const to = SOLD[(SOLD.indexOf(k) + d + SOLD.length) % SOLD.length];
     $(i).querySelector('svg').innerHTML = `<use href="#i-${to}"/>`;
-    $(i).querySelector('span').textContent = KIND[to].name;
+    $(i).querySelector('span').textContent = KIND[to].split ?? KIND[to].name;
   }
   $('mdesc').textContent = K.desc;
   $('stats').innerHTML = [

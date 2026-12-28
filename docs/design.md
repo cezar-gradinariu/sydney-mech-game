@@ -12,13 +12,18 @@ Yours come in three classes. No two should win the same way.
 
 - **Quokka** (20 t) has two small guns and is gone before they answer.
 - **Wagtail** (30 t) survives by moving. It loses any straight trade of fire.
+- **Lorikeet** (35 t) fires three light lasers and is in the air again before anyone else could be.
+- **Stingray** (35 t) glides over them with two spinning guns. Its wing is easy to hit.
 - **Quoll** (40 t) bites from close by with four small mounts, then slips away.
 - **Bandicoot** (40 t) wins by not being seen. It hides, or it jams, never both at once. In an open fight it is the weakest of all, and from behind the most dangerous for its weight.
+- **Wallaby** (45 t) never stays where it was. It hops more often than anything else, and hits from wherever it lands.
 - **Brolga** (48 t) stands tall, sees far and snipes. It loses a brawl.
 - **Currawong** (55 t) is the all-rounder, and the one a new player starts with.
+- **Cockatosaurus** (60 t) does a bit of everything at once: missiles, six barrels and two light lasers. It stays cool and never hits very hard.
 - **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
 - **Palm Cockatoo** (65 t) shoots all the time, and jumps to where it can shoot from. As heavy as a Wombat, faster, and not nearly as tough.
 - **Pelican** (75 t) fires racks of missiles from behind a hill.
+- **Kangaroo** (75 t) jumps far for its weight with a big gun, and is thinner than the others of its class.
 - **Bunyip** (90 t) wins by standing in the right place. It can't get out of trouble quickly.
 - **Great White** (95 t) closes in faster than anything near its weight, and has only three mounts to do it with.
 - **Saltie** (100 t) carries the most of everything and is the slowest.

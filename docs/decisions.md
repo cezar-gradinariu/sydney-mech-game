@@ -322,11 +322,15 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-28: the Great White has a fin and a stepped prow, and no face.** A first version had eyes and teeth and looked like a toy. What sees is a slot under the edge of its shield, and the line of its mouth is only the seam where one armour plate steps over another.
 
-**2026-12-28: its rams are a barrel and a rod, each pointing at the other's end.** Neither is stretched. Their lengths were chosen from the shortest and longest distance measured while it walks, turns, backs up, jumps and lands.
+**2026-12-28: mechs that come as models keep the weights they had.** The files call the Wombat 85 t, the Cassowary 50 t and the Dingo 45 t. In the game they are 65, 85 and 35, and saved campaigns, prices and the strength of the raiders all rest on that. A model gives a mech its shape, and nothing else.
 
-**2026-12-28: the Palm Cockatoo is unpacked from its model once, by a tool, and not loaded as a file.** The bay needs loose parts to explode and guns that come off, and the model has whole limbs. The game also has to have your mech the moment it starts, with no network. Its own outlines and its bolts are left out: the game draws its own lines, and the bolts were specks.
+**2026-12-28: models are unpacked once, by a tool, and not loaded as files.** The bay needs loose parts to explode and guns that come off, and a model has whole limbs. The game also has to have your mech the moment it starts, with no network. Only their outlines are left out, because the game draws its own.
 
-**2026-12-28: the Palm Cockatoo takes missiles on its left arm.** On every other mech they go on the shoulders. The model has a pod there with ten tubes, as many as the Missiles fire. If the arm goes, the missiles go with it.
+**2026-12-28: a mech made from a model looks exactly like the model.** At first its optics, flares, heat sinks and laser were bolted on as they are on the other mechs, and the two pink lenses of the Long optics beside the cockpit looked like eyes. Now they are drawn only when the bay takes the mech apart, and shots leave from the lamps and tubes the model already has. A gun that you choose yourself and the model has no place for is still bolted on. `npm test` counts the triangles: every one in the file is on the mech, and no others.
+
+**2026-12-28: only one leg is taken from a model, and the other is its mirror.** The models stand in mid-stride, with each knee and foot bent differently, and the game needs both legs to start from the same pose. Forearms are turned level for the same reason: a gun has to point where it shoots.
+
+**2026-12-28: the Palm Cockatoo, the Cockatosaurus and the Great White take missiles on their left arm.** On every other mech they go on the shoulders. These models have a launcher there. On the Great White a launcher on the shoulder would also hide its fin. If the arm goes, the missiles go with it.
 
 **2026-12-28: chance in the game comes from `dice()`, not from `Math.random`.** A fight that goes wrong in one run out of twenty is hard to mend if it can't be played again. Tests give each page a seed, and the same seed gives the same fight. Sound, voices, particles and falling rubble keep `Math.random`, because how often they ask depends on the computer's own clock. Physics is left out where an exact repeat matters: when it finishes loading, and how finely it cuts, depend on that clock too.
 

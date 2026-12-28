@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TURRET, WP } from './balance.js';
+import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TAIL, TURRET, WP } from './balance.js';
 import { C, ink, own, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
@@ -108,6 +108,9 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     max: {},
     legs: [],
     arms: {},
+    // barrels that turn, and the pieces of a tail
+    rotors: [],
+    tail: [],
     alive: true,
     hs: [],
   };
@@ -118,7 +121,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     if (turn) o.rotation.set(...turn);
     return o;
   };
-  if (X?.hips) X.hips(put, hip);
+  if (X?.hips) X.hips(put, hip, m);
   else {
     mesh(tg(3.2 * W, 1.7, 2.4, 0.8, 0.9), f, [0, 0, 0], 0, null, hip);
     mesh(new T.CylinderGeometry(1.1, 1.3, 1.2, 10), f, [0, 1.1, 0], 0, null, hip);
@@ -137,13 +140,6 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     hip.add(h);
     h.add(kn);
     kn.add(an);
-    if (X?.legs) {
-      X.legs(put, { h, kn, an }, s, L);
-      const l = { s, h, kn, an, key: s < 0 ? 'LL' : 'RL', down: true };
-      l.rams = rig(X.rams(L), l, s * 0.2);
-      m.legs.push(l);
-      continue;
-    }
     mesh(new T.SphereGeometry(0.95, 10, 8), f, null, 0, null, h);
     mesh(tg(1.5, 3.1 * L, 1.9, 1.15, 1.1), a, [s * 0.15, -1.8 * L, -0.05], 0, null, h);
     mesh(tg(1.7, 1.3 * L, 0.5, 0.8), b, [s * 0.15, -1.6 * L, -1.15], 0, null, h);
@@ -159,8 +155,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   }
   // torso: nose, flanks, collar, vents
   const T1 = torso;
-  const hump = kind === 'cassowary',
-    liz = kind === 'goanna',
+  const liz = kind === 'goanna',
     mag = kind === 'magpie',
     // the windscreen
     [gy, gz] = X ? X.glass : [2.75, wag ? -2.9 : liz ? -2.7 : -1.75];
@@ -222,10 +217,11 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     mesh(tg(1.2, 2.2, 1), f, [s * 1.1, 1.9, 2.2], 0, null, g);
     mesh(cyl(0.42, 0.9, 0.55), f, [s * 1.1, 0.8, 2.6], 0, null, g).rotation.x = 0.9;
   }
-  if (X?.mast) mesh(X.mast(), a, null, 0, null, T1);
-  else mesh(cyl(0.09, 3.4), f, [1.1 * W, 4.6, 1.4], 0, null, T1).rotation.x = Math.PI / 2;
-  if (hump) {
-    mesh(tg(0.55, 2.3, 3, 0.5, 0.4, 0.5), pk, [0, 4.4, -0.4], 0, null, T1);
+  // a model without an aerial goes without
+  if (X?.mast) m.aerial = mesh(X.mast(), mats[X.mastPaint] ?? a, null, 0, null, T1);
+  else if (!X?.whole) {
+    m.aerial = mesh(cyl(0.09, 3.4), f, [1.1 * W, 4.6, 1.4], 0, null, T1);
+    m.aerial.rotation.x = Math.PI / 2;
   }
   if (mag) {
     mesh(tg(0.7, 0.6, 2.6, 0.5, 0.3, -0.6), pk, [0, 1.3, -3.6], 0, null, T1);
@@ -240,11 +236,6 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
         null,
         T1,
       );
-  }
-  if (kind === 'dingo') {
-    for (const q of [-1, 1])
-      mesh(tg(0.5, 1.5, 0.7, 0.2, 0.3), pk, [q * 0.85, 3.9, -0.6], 0, null, T1).rotation.z = -q * 0.18;
-    mesh(tg(0.5, 0.5, 2.6, 0.5, 0.3, 0.6), pk, [0, 2.2, 3.1], 0, null, T1).rotation.x = 0.5;
   }
   if (kind === 'kookaburra') {
     // a heavy bill, and a flat crest
@@ -306,6 +297,17 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
       t.rotation.x = -1.9;
     }
   }
+  // a mech that comes as a 3D model looks as its model does. What the model doesn't show is drawn only in the bay, and is
+  // seen only when the mech is taken apart there
+  const within = par => {
+    if (!X?.whole) return par;
+    if (!bay) return null;
+    const g = new T.Group();
+    g.userData.within = true;
+    g.visible = false;
+    par.add(g);
+    return g;
+  };
   // player weapons are bolted on by loadout; each returns where its shots leave
   const armGun = (e, w, sec, mz) => {
     const g = new T.Group();
@@ -315,7 +317,6 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     const own = X?.gun?.(put, g, WP[w].of ?? w, sec, m);
     if (own) return mz.position.set(...own);
     const z = gunOn(g, w, a, b, bay);
-    if (X?.twin && (WP[w].of ?? w) === 'cannon') double(g, X.twin);
     mz.position.set(g.position.x, g.position.y + 0.1, g.position.z + z);
   };
   const podOn = (s, par, w, sec) => {
@@ -329,7 +330,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     par.add(g);
     const mz = new T.Object3D(),
       // some have a place of their own for it
-      own = X?.chest?.(put, g, WP[w].of ?? w, s);
+      own = X?.chest?.(put, within(g), WP[w].of ?? w, s, g);
     if (own) mz.position.set(...own);
     else mz.position.z = rackOn(g, w, a, b, bay);
     g.add(mz);
@@ -346,28 +347,31 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
         mesh(tg(1.6 * W, 1, 1.8, 0.7), b, [s * 2.15 * W, X ? 3.4 : 3.7, 0], 0, null, side[s]);
   } else if (lo.LT) podOn(-1, side[-1], lo.LT, 'LT');
   m.side = side;
-  // what's in the head: long eyes either side of the glass, a box of brains behind, a dish on top
+  // what's in the head: long optics either side of the glass, a box of brains behind, a dish on top
   const hz = X ? gz + 0.25 : wag ? -2.5 : liz ? -2.5 : -1.5,
     head = (m.headg = new T.Group());
   T1.add(head);
-  if (mod.HD?.optics)
+  const kit = Object.keys(mod.HD ?? {}).length ? within(head) : null;
+  if (kit && mod.HD.optics)
     for (const q of [-1, 1]) {
-      mesh(cyl(0.26, 1.7, 0.2), f, [q * 0.95 * W, 3.05, hz - 0.5], 0, null, head);
-      mesh(cyl(0.2, 0.1), mats.glass, [q * 0.95 * W, 3.05, hz - 1.4], 0, null, head);
+      mesh(cyl(0.26, 1.7, 0.2), f, [q * 0.95 * W, 3.05, hz - 0.5], 0, null, kit);
+      mesh(cyl(0.2, 0.1), mats.glass, [q * 0.95 * W, 3.05, hz - 1.4], 0, null, kit);
     }
-  if (mod.HD?.computer) mesh(tg(1.1, 0.5, 0.8, 0.8, 0.8), b, [0, 3.65, hz + 0.6], 0, null, head);
-  if (mod.HD?.scanner) {
-    mesh(new T.CylinderGeometry(0.08, 0.08, 0.9, 6), f, [-0.5, 3.9, hz], 0, null, head);
-    mesh(new T.CylinderGeometry(0.62, 0.2, 0.3, 12), b, [-0.5, 4.4, hz], 0, null, head).rotation.x = -1;
+  if (kit && mod.HD.computer) mesh(tg(1.1, 0.5, 0.8, 0.8, 0.8), b, [0, 3.65, hz + 0.6], 0, null, kit);
+  if (kit && mod.HD.scanner) {
+    mesh(new T.CylinderGeometry(0.08, 0.08, 0.9, 6), f, [-0.5, 3.9, hz], 0, null, kit);
+    mesh(new T.CylinderGeometry(0.62, 0.2, 0.3, 12), b, [-0.5, 4.4, hz], 0, null, kit).rotation.x = -1;
   }
   // a mast on the shoulder that jams, and drones folded up in a rack
   for (const [q, s] of [
     ['LT', -1],
     ['RT', 1],
   ]) {
-    const at = [s * 2.15 * W, X ? 3.9 : 4.3];
+    const at = [s * 2.15 * W, X ? 3.9 : 4.3],
+      to = mod[q]?.jammer || mod[q]?.hush || mod[q]?.drone ? within(side[s]) : null;
+    if (!to) continue;
     if (mod[q]?.jammer || mod[q]?.hush) {
-      mesh(new T.CylinderGeometry(0.1, 0.16, 2, 6), f, [at[0], at[1] + 0.6, 0.4], 0, null, side[s]);
+      mesh(new T.CylinderGeometry(0.1, 0.16, 2, 6), f, [at[0], at[1] + 0.6, 0.4], 0, null, to);
       for (let i = 0; i < 3; i++)
         mesh(
           tg(1.5 - i * 0.35, 0.12, 0.5),
@@ -375,18 +379,20 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
           [at[0], at[1] + 0.5 + i * 0.5, 0.4],
           0,
           null,
-          side[s],
+          to,
         );
     }
     if (mod[q]?.drone) {
-      mesh(tg(1.5, 0.5, 2.2, 0.9, 0.9), f, [at[0], at[1], 0.1], 0, null, side[s]);
+      mesh(tg(1.5, 0.5, 2.2, 0.9, 0.9), f, [at[0], at[1], 0.1], 0, null, to);
       for (const z of [-0.5, 0.6])
-        mesh(tg(1.1, 0.35, 0.8, 0.7, 0.7), b, [at[0], at[1] + 0.4, z], 0, null, side[s]);
+        mesh(tg(1.1, 0.35, 0.8, 0.7, 0.7), b, [at[0], at[1] + 0.4, z], 0, null, to);
     }
   }
   // heat sinks show as rows of fins
   const fins = (n, par, x, y, z) => {
-    for (let i = 0; i < (n || 0) * 2; i++) mesh(tg(1.1, 0.09, 0.6), f, [x, y + i * 0.22, z], 0, null, par);
+    if (!n) return;
+    const to = within(par);
+    if (to) for (let i = 0; i < n * 2; i++) mesh(tg(1.1, 0.09, 0.6), f, [x, y + i * 0.22, z], 0, null, to);
   };
   for (const s of [-1, 1]) {
     fins(mod[s < 0 ? 'LT' : 'RT']?.sink, side[s], s * 2.15 * W, 1.1, 1.85);
@@ -405,10 +411,11 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   m.cmz = new T.Object3D();
   m.cmz.position.set(0, 1.2, 0);
   m.cmg.add(m.cmz);
-  counterOn(m.cmg, m.cm, a, bay);
+  const rack = K.mine && m.cm === 'ams' ? m.cmg : within(m.cmg);
+  if (rack) counterOn(rack, m.cm, a, bay);
   for (const s of [-1, 1]) {
     const g = new T.Group();
-    g.position.set(s * (3.35 * W + 0.5), 2.6, 0);
+    g.position.set(s * (3.35 * W + 0.5), X?.armY ?? 2.6, 0);
     T1.add(g);
     if (!X?.fore) mesh(new T.SphereGeometry(0.95, 10, 8), f, null, 0, null, g);
     mesh(
@@ -425,11 +432,10 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
       null,
       g,
     );
-    const reach = X?.reach || 0;
-    if (!X?.fore) mesh(tg(1.1, 2 + reach, 1.3), f, [s * 0.35, -1.2 - reach / 2, 0], 0, null, g);
+    if (!X?.fore) mesh(tg(1.1, 2, 1.3), f, [s * 0.35, -1.2, 0], 0, null, g);
     X?.shoulder?.(put, g, s);
     const e = new T.Group();
-    e.position.set(s * 0.35, -2 - reach, 0);
+    e.position.set(s * 0.35, -2, 0);
     g.add(e);
     const w = m.sl[s < 0 ? 'LA' : 'RA'];
     if (X?.fore) X.fore(put, e, s, WP[w].of ?? w);
@@ -541,50 +547,6 @@ const free = m => {
   scene.remove(m.root, m.disc);
   m.gone = true;
 };
-// a second barrel under the first, and both moved so that shots still leave from the middle
-const double = (g, gap) => {
-  for (const o of g.children.filter(q => q.position.z < -3)) {
-    const low = new T.Mesh(o.geometry, o.material);
-    low.position.copy(o.position);
-    low.position.y -= gap / 2;
-    o.position.y += gap / 2;
-    // in the bay it flies out with the first
-    if (o.userData.ex) Object.assign(low.userData, o.userData, { ex: o.userData.ex.clone() });
-    g.add(low);
-  }
-};
-/* ---------- rams: a barrel on one bone and a rod on the next, each always pointing at the other's end ---------- */
-const BORE = 0.62;
-const rig = (list, l, x) =>
-  list.map(([p, [ay, az], c, [by, bz], barrel, rod, r]) => {
-    const A = new T.Group(),
-      B = new T.Group();
-    A.position.set(x, ay, az);
-    B.position.set(x, by, bz);
-    l[p].add(A);
-    l[c].add(B);
-    // both point along their own -z
-    mesh(cyl(r, barrel), mats.mineG, [0, 0, -barrel / 2], 0, null, A);
-    mesh(cyl(r * 1.25, 0.18), mats.frame, [0, 0, -barrel + 0.09], 0, null, A);
-    mesh(new T.BoxGeometry(r * 3.4, r * 2, r * 2), mats.frame, null, 0, null, A);
-    mesh(cyl(r * BORE, rod), mats.mineL, [0, 0, -rod / 2], 0, null, B);
-    mesh(new T.BoxGeometry(r * 3.4, r * 1.7, r * 1.7), mats.frame, null, 0, null, B);
-    return { A, B, bone: l[c], barrel, rod, now: 0 };
-  });
-// everything about a leg turns round x alone, so an angle in that plane is all it takes
-const pushRams = l => {
-  for (const q of l.rams) {
-    const a = q.bone.rotation.x,
-      s = Math.sin(a),
-      c = Math.cos(a),
-      y = q.bone.position.y + q.B.position.y * c - q.B.position.z * s - q.A.position.y,
-      z = q.bone.position.z + q.B.position.y * s + q.B.position.z * c - q.A.position.z,
-      turn = Math.atan2(y, -z);
-    q.now = Math.hypot(y, z);
-    q.A.rotation.x = turn;
-    q.B.rotation.x = turn + Math.PI - a;
-  }
-};
 // a bird's leg, in three: the thigh and the shin swing forward side by side, as one long bone in two halves, and the
 // piece between them swings back. `bend` has the length of both and which way they point at rest, and `sole` is how much
 // further the ankle is off the ground than on other legs
@@ -616,7 +578,6 @@ const legIK = (l, fwdz, up, knee, k = 1) => {
   l.h.rotation.x = th;
   l.kn.rotation.x = sh - th;
   l.an.rotation.x = -sh;
-  if (l.rams) pushRams(l);
 };
 const pose = (m, dt) => {
   // giants bring their own
@@ -640,9 +601,8 @@ const pose = (m, dt) => {
   const bob = Math.abs(Math.sin(m.ph)) * 0.35 * stp,
     crouch = m.air ? 0.5 : m.land || 0;
   m.land = Math.max(0, (m.land || 0) - dt * 4);
-  // some stand with their knees bent, and their feet ahead of them
-  // and some can't fold their legs any shorter than this
-  const hh = Math.max(K.low || 0, 7.15 * L - (K.squat || 0) - bob - crouch * 1.3);
+  // some can't fold their legs any shorter than this
+  const hh = Math.max(K.low || 0, 7.15 * L - bob - crouch * 1.3);
   m.hip.position.y = hh;
   for (const l of m.legs) {
     const q = m.ph + (l.s > 0 ? Math.PI : 0),
@@ -664,11 +624,12 @@ const pose = (m, dt) => {
   m.torso.rotation.z = Math.sin(m.ph) * 0.025 * stp;
   for (const k in m.arms) m.arms[k].e.rotation.x = m.pitch;
   // barrels that turn: up to speed at once with every shot, and slowly to a stop
-  if (m.rotor) {
-    const q = m.rotor;
+  for (const q of m.rotors) {
     q.v = m.cd[q.sec] > 0 ? 1 : Math.max(0, q.v - dt * ROTOR.slow);
     q.g.rotation.z += q.v * ROTOR.spin * dt;
   }
+  // a tail swings with the walk, each piece a little after the one before
+  m.tail.forEach((g, i) => (g.rotation.y = Math.sin(m.ph - i * TAIL.lag) * TAIL.sway * stp));
   const wet = m.p.y < -0.6;
   // where shadows show where it stands, only for one in the air, to see where it will land
   m.disc.visible = !wet && m.alive && (!!m.air || !game.shaded);
