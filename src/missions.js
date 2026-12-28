@@ -26,6 +26,7 @@ import {
   GUARD,
   LAMPS,
   PLANS,
+  SAMPLES,
   RAILS,
   RETREAT,
   SEARCH,
@@ -77,6 +78,15 @@ import {
   breachAims,
   clearBreach,
 } from './breach.js';
+import {
+  clearSamples,
+  samplesAims,
+  samplesGoal,
+  samplesMap,
+  samplesStep,
+  samplesTale,
+  samplesWords,
+} from './samples.js';
 import { clearRails, railsAims, railsGoal, railsMap, railsStep, railsTale, railsWords } from './rails.js';
 import { clearRetreat, retreatGoal, retreatMap, retreatStep, retreatWords, retreatAims } from './retreat.js';
 import {
@@ -353,6 +363,34 @@ const MISSIONS = {
     'Hunt the Flying Fox',
     'A gunship is hunting you. Shoot out its weapons to change how it attacks, and its engines to bring it down.',
   ),
+  croc: {
+    ...giant(
+      'croc',
+      'Evict the Landlord',
+      'The oldest crocodile in the river has been drinking downstream of the laboratory for years, and somebody has bolted a mortar on it. It is quicker in water than you are on land, so make it come out. It opens its mouth before it rushes: shoot there, then get out of the way.',
+    ),
+    place: 'jungle',
+  },
+  samples: {
+    n: 'The last one out',
+    type: 'Rescue',
+    task: () =>
+      'Collect three samples along the river, fetch the scientist from the tower, and get her to the airship.',
+    place: 'jungle',
+    brief:
+      'Everybody left the laboratory but one, and she won’t go without her samples. Stand by each trap until it is aboard, then by the tower. The tanks are worth money to somebody, and they are also what is wrong with the place. Burn them or leave them. Mind the river.',
+    foes: count =>
+      `about ${count((mission().guards ?? SAMPLES.guards).flat())} mechs by the traps, and more later`,
+    open: true,
+    step: dt => samplesStep(dt),
+    words: left => samplesWords(left),
+    aims: () => samplesAims(),
+    goal: () => samplesGoal(),
+    map: (...a) => samplesMap(...a),
+    clear: () => clearSamples(),
+    tale: () => samplesTale(),
+    won: () => ['She is out', `She's safe. ${PINT}`],
+  },
   mole: {
     ...giant(
       'mole',

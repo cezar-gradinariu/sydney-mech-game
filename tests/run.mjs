@@ -1643,6 +1643,7 @@ const wild = where => async () => {
     plain: [12, 16],
     pit: [10, 14],
     opal: [14, 18],
+    jungle: [10, 14],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -3538,6 +3539,7 @@ const giant = (kind, place) => async () => {
           fox: ['GUN', 'PL', 'EL', 'ER'],
           bilby: ['WHEEL', 'SLING', 'L1', 'L2'],
           mole: ['WHEEL', 'RACK', 'L1', 'L2'],
+          croc: ['WHEEL', 'TAIL', 'SLING', 'L1', 'L2'],
         }[kind];
       out.bare = [];
       out.speed = [];
@@ -3612,7 +3614,7 @@ const giant = (kind, place) => async () => {
       (kind !== 'fox' || r.bombed) &&
       r.down &&
       r.high < 20 &&
-      r.gone >= { devil: 3, fox: 4, bilby: 2, mole: 2 }[kind] &&
+      r.gone >= { devil: 3, fox: 4, bilby: 2, mole: 2, croc: 3 }[kind] &&
       r.end.join() === `end,${r.name} down,true` &&
       r.again.join() === '0,1' &&
       Math.abs(r.grows) < 12 &&
@@ -4497,7 +4499,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
+    r.places === 'forest,jungle,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -7612,6 +7614,180 @@ const mine = async () => {
   );
 };
 
+// up north: crocodiles that take your leg, spores out of the tanks, bats on the map, rain, and the last scientist
+const wet = async () => {
+  const { page, errors } = await open({ url: `${url}#jungle` });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { me, S } = g,
+      J = g.jungle,
+      out = {},
+      go = kind => {
+        g.toHangar();
+        g.WANT.mission = kind;
+        document.getElementById('go').click();
+        S.next = 1e9;
+        g.step(1 / 30);
+      },
+      put = (x, z) => {
+        me.p.set(x, g.ground(x, z, 8), z);
+        Object.assign(me, { v: 0, vy: 0, air: false });
+      },
+      secs = (n, f) => {
+        for (let i = 0; i < n * 30 && !f?.(); i++) {
+          Object.assign(me.hp, me.max);
+          g.step(1 / 30);
+        }
+      },
+      // the bank next to where one lives
+      bank = c => {
+        const [x, z] = c.home;
+        for (let r = 0; r < 200; r += 2) if (g.sd(x, z + r) > 3) return [x, z + r];
+      };
+    go('waves');
+    const [big] = J.crocs;
+    // on dry land they leave you alone
+    put(-60, 1160);
+    secs(20);
+    out.calm = J.crocs.every(c => c.state === 'lurk');
+    // by the water one takes your leg, and pulls you in
+    put(...bank(big));
+    secs(30, () => big.state === 'hold');
+    out.held = [big.state, big.prey === me];
+    const dry = g.sd(me.p.x, me.p.z);
+    let legs = me.max.LL;
+    for (let i = 0; i < 60; i++) {
+      g.step(1 / 30);
+      legs = Math.min(legs, me.hp.LL, me.hp.RL);
+    }
+    out.legs = Math.round(me.max.LL - legs);
+    out.pulled = Math.round(dry - g.sd(me.p.x, me.p.z));
+    // shoot it, and it lets go. Shoot it enough, and it doesn't come back
+    big.s.hit(g.WET.croc.letGo + 1, me);
+    out.free = [big.state, !me.held];
+    big.s.hit(1e4, me);
+    out.gone = big.state;
+    // spores heat you, for as long as there are tanks
+    put(g.WET.lab[0], g.WET.lab[1] + 60);
+    secs(60, () => J.clouds.length);
+    const c = J.clouds[0];
+    put(c.x, c.z);
+    me.heat = 20;
+    for (let i = 0; i < 30; i++) g.step(1 / 30);
+    out.heat = me.heat > 22;
+    for (const t of J.vats) t.s.hit(1e3, me);
+    put(-60, 1160);
+    secs(60);
+    out.clean = J.clouds.length;
+    go('waves');
+    g.step(1 / 30);
+    out.mended = [big.state, J.vats.every(t => t.hp > 0 && t.full.visible)];
+    // bats spoil the map, for a while
+    const { x, z } = J.roosts[0];
+    put(x + 20, z);
+    secs(2, () => S.bats);
+    out.bats = S.bats;
+    secs(14);
+    out.quiet = !S.bats;
+    // rain comes and goes by itself
+    let wetTime = 0,
+      times = 0,
+      was = false;
+    put(-60, 1160);
+    secs(200, () => {
+      if (J.rain.on) wetTime += 1 / 30;
+      if (J.rain.on && !was) times++;
+      was = J.rain.on;
+      return false;
+    });
+    out.rain = [times, Math.round(wetTime)];
+    // the last one out, with two tanks left for the buyer
+    go('samples');
+    const stay = f => {
+      for (let i = 0; i < 30 * 30 && !f(); i++) {
+        const p = g.samplesGoal();
+        if (p) put(...p);
+        for (const m of g.mechs) if (m !== me && m.alive) g.hurt(m, 'CT', 1e6);
+        Object.assign(me.hp, me.max);
+        me.heat = 0;
+        g.step(1 / 30);
+      }
+    };
+    secs(1);
+    g.draw();
+    out.aims = [...document.querySelectorAll('#aims li')].length;
+    J.vats[0].s.hit(1e3, me);
+    let n = 0;
+    while (n++ < 8 && !S.won && S.mode === 'play') stay(() => S.won || S.mode !== 'play');
+    secs(6);
+    out.end = [
+      S.won,
+      document.getElementById('et').textContent,
+      /2 of 3 tanks/.test(document.getElementById('end').textContent),
+    ];
+    // the Landlord opens his mouth before he comes, and that is where it hurts
+    go('croc');
+    const { m } = S.boss;
+    for (const q of g.mechs) if (q !== me && q !== m) q.alive = false;
+    const hit = () => {
+      const [h] = m.hs.filter(h => h.head);
+      return h.r;
+    };
+    m.p.set(-60, g.ground(-60, 1090, 8), 1090);
+    put(-60, 1160);
+    m.yaw = m.ty = Math.PI;
+    m.cd.stomp = 99;
+    m.cd.lunge = 0;
+    out.shut = hit();
+    secs(6, () => m.lunge > 0.7);
+    out.open = hit();
+    let v = 0,
+      hurt = 0;
+    for (let i = 0; i < 90; i++) {
+      Object.assign(me.hp, me.max);
+      g.step(1 / 30);
+      v = Math.max(v, m.v);
+      hurt += Object.keys(me.hp).reduce((n, s) => n + me.max[s] - me.hp[s], 0);
+    }
+    out.rush = [Math.round(v), Math.round(hurt)];
+    go('waves');
+    put(...bank(J.crocs[0]));
+    secs(12, () => J.crocs[0].state === 'hold');
+    secs(0.6);
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('croc-leg.png', shots).pathname });
+  check(
+    'a crocodile takes your leg, and lets go if you shoot it',
+    r.calm &&
+      r.held.join() === 'hold,true' &&
+      r.legs > 10 &&
+      r.pulled > 3 &&
+      r.free.join() === 'rest,true' &&
+      r.gone === 'gone' &&
+      r.mended.join() === 'lurk,true' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  check(
+    'spores, bats and rain come and go',
+    r.heat && !r.clean && r.bats && r.quiet && r.rain[0] >= 1 && r.rain[1] > 15 && r.rain[1] < 110,
+    JSON.stringify(r),
+  );
+  check(
+    'the scientist gets out, and the Landlord opens his mouth first',
+    r.aims >= 3 &&
+      r.end.join() === 'true,She is out,true' &&
+      r.shut < 1 &&
+      r.open > 2 &&
+      r.rush[0] > 40 &&
+      r.rush[1] > 10,
+    JSON.stringify(r),
+  );
+};
+
 // under Coober Pedy: a roof, opal that sends lasers back and comes down, false marks on the map, and what happened there
 const caves = async () => {
   const { page, errors } = await open({ url: `${url}#opal` });
@@ -7789,7 +7965,18 @@ const caves = async () => {
 
 // no hut stands in the ground, and none in another
 const homes = async () => {
-  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards', 'plain', 'pit', 'opal']) {
+  for (const place of [
+    'forest',
+    'outback',
+    'mountains',
+    'front',
+    'reef',
+    'yards',
+    'plain',
+    'pit',
+    'opal',
+    'jungle',
+  ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
@@ -8387,6 +8574,7 @@ const parts = {
   fox: giant('fox', 'outback'),
   bilby: giant('bilby', 'pit'),
   mole: giant('mole', 'opal'),
+  croc: giant('croc', 'jungle'),
   newMissions,
   lesson,
   levels,
@@ -8397,6 +8585,7 @@ const parts = {
   jobsPlain: jobs('plain'),
   jobsPit: jobs('pit', true),
   jobsOpal: jobs('opal', true),
+  jobsJungle: jobs('jungle', true),
   jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
@@ -8431,6 +8620,8 @@ const parts = {
   rails,
   pit: wild('pit'),
   opal: wild('opal'),
+  jungle: wild('jungle'),
+  wet,
   caves,
   mine,
   works,
@@ -8443,6 +8634,7 @@ const parts = {
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
+  roadsNorth: traffic('jungle'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

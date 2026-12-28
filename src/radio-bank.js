@@ -324,6 +324,12 @@ const BANK = {
   "That was holding the roof up, lad. Worthless, mind. But it was holding the roof up.": [807.241, 3.748],
   "Somebody's digging down there again, lad. And it isn't for opal.": [811.209, 3.36],
   "There was a whole town down there. Have a look round, if nobody's shooting at you.": [814.789, 3.842],
+  "The Landlord's in the river, lad, and the rent is due. Get him on dry land.": [818.851, 3.954],
+  "It's got yer leg! Shoot it, lad, shoot it!": [823.025, 2.041],
+  "That's the last of the tanks. Whatever it was, lad, it's in the river now.": [825.285, 3.323],
+  "Three samples, then the lady herself. And keep yer feet out of the river.": [828.829, 3.335],
+  "Got her. Now, those tanks: break them on the way out, or leave them for somebody with money. Yer choice, lad.": [832.384, 5.506],
+  "She's safe. Cracking work, lad. First pint's on me.": [838.11, 2.511],
 };
 
 export { BANK };

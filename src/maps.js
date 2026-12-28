@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, OPAL, PIT, PLACE, PLAIN, YARDS } from './balance.js';
+import { FRONT, OPAL, PIT, WET, PLACE, PLAIN, YARDS } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world
 const chosen = () => {
@@ -168,7 +168,36 @@ const roofShape = (x, z) => {
   h += 26 * sm(300, 60, Math.hypot(x - 230, z - 40));
   return lerp(h * 0.62, h, sm(0, 60, d));
 };
+// the far north: metres inland from the river, the creek, the pool under the falls and the sea
+const WETS = [
+  river(WET.river.slice(1), WET.river[0]),
+  river(WET.creek.slice(1), WET.creek[0]),
+  lake(...WET.pool),
+  (x, z) => z - WET.shore + Math.sin(x * 0.003) * 90 + (ns(x * 0.008, z * 0.008) - 0.5) * 110,
+];
 const SHAPE = {
+  jungle: {
+    water: WETS,
+    high: (x, z, d) => {
+      const wob = (ns(x * 0.012, z * 0.012) - 0.5) * 70,
+        // a tableland in the west, with a bite out of it where the falls come down
+        up = sm(WET.cliff + 8, WET.cliff - 26, x + wob * sm(60, 170, Math.abs(z - WET.pool[1]))),
+        lab = Math.hypot(x - WET.lab[0], z - WET.lab[1]),
+        h =
+          (LEVEL + (fb(x * 0.0032 + 7, z * 0.0032 + 2) - 0.4) * 74) * sm(4, 210, d) +
+          // flat and wet towards the sea
+          2;
+      return Math.max(
+        1,
+        lerp(LEVEL * sm(4, 90, d), lerp(lerp(h, 5, sm(-900, -1500, z)), WET.top, up), sm(105, 210, lab)),
+      );
+    },
+    green: (x, z) => clamp(0.55 + fb(x * 0.006 + 20, z * 0.006) * 0.9, 0, 1),
+    // vines and roots
+    mud: (x, z, d) =>
+      Math.max(sm(0.74, 0.8, fb(x * 0.013 + 40, z * 0.013 + 11)), 0.8 * sm(20, 9, d)) *
+      sm(90, 130, Math.hypot(x - WET.lab[0], z - WET.lab[1])),
+  },
   opal: {
     // still water, clear to the bottom
     water: [lake(230, 40, 170, 105), lake(-620, -760, 90, 50)],

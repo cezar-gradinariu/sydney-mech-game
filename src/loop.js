@@ -62,6 +62,7 @@ import { wildStep } from './wild.js';
 import { plainStep } from './plain.js';
 import { pitStep } from './pit.js';
 import { opalStep } from './opal.js';
+import { jungleStep } from './jungle.js';
 import { roof } from './geography.js';
 import { MAP } from './maps.js';
 
@@ -326,6 +327,7 @@ function step(dt) {
   plainStep(dt);
   pitStep(dt);
   opalStep(dt);
+  jungleStep(dt);
   lifeStep(dt);
   if (wheel.w) wheel.w.rotation.z = game.time * 0.12;
   sea.position.set(cam.position.x, 0, cam.position.z);

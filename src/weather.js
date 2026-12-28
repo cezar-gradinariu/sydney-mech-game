@@ -64,7 +64,7 @@ const ease = dt => {
   sky.rain = lerp(sky.rain, w.rain, k);
   sky.murk = lerp(sky.murk, w.murk, k);
   // distances are eased by their inverse, so fog rolls in evenly
-  sky.far = 1 / lerp(1 / sky.far, 1 / w.far, k);
+  sky.far = 1 / lerp(1 / sky.far, 1 / (w.far * (MAP.haze ?? 1)), k);
   sky.night = lerp(sky.night, sky.dark ? 1 : 0, k);
 };
 // what gets through the clouds
@@ -74,7 +74,8 @@ const eyes = night => {
   const w = WEATHER[sky.kind];
   // a moon helps everybody, but not through goggles
   const lit = night === NIGHT.goggles ? 1 : sky.show ? SHOW.sight : lerp(1, NIGHT.moon, moonlight());
-  return SIGHT.range * w.see * lerp(1, night * lit, sky.night);
+  // and not far at all through a jungle
+  return SIGHT.range * (MAP.see ?? 1) * w.see * lerp(1, night * lit, sky.night);
 };
 // metres at which you can make out a mech, and at which they can
 const mySight = () => plainSight() * SIGHT.mine * (kit(game.me, 'optics') ? MOD.optics.see : 1);

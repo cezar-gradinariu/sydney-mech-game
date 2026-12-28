@@ -8,6 +8,7 @@ import {
   LAB,
   LEVEL,
   PLACE,
+  WET,
   RIVAL,
   SQUAD,
   CM,
@@ -27,6 +28,7 @@ import { WANT, phaseOn, settle, turn } from './weather.js';
 import { reset, tape } from './waves.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
 import { convoyThrough } from './convoy.js';
+import { whole as tanksLeft } from './jungle.js';
 import { wasTaught } from './lesson.js';
 import { cripple } from './damage.js';
 import { morePicks, smuggle, tinker, tougher, wages } from './deals.js';
@@ -763,6 +765,7 @@ const debrief = how => {
     pay(n, why);
   };
   for (const [why, n] of wages(J, won || (how === 'lost' ? false : null), team.length)) earn(n, why);
+  if (J.kind === 'samples' && won) earn(tanksLeft() * WET.buyer, 'Tanks, to a buyer who gave no name');
   if (J.kind === 'ferries') earn(convoyThrough() * COMPANY.ferry, 'Ferries that got through');
   if (won) {
     const l = S.wrecks.map(w => KIND[w.kind]).filter(Boolean);

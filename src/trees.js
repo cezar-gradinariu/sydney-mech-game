@@ -3,7 +3,7 @@ import * as T from 'three';
 import { R1, V, rnd } from './core.js';
 import { MAP, fb } from './maps.js';
 import { H, mud, park, sd } from './geography.js';
-import { ROAD, TREES } from './balance.js';
+import { ROAD, TREES, WET } from './balance.js';
 import { C, OCHRE, TINT, VIOLET, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { nearB } from './city.js';
@@ -205,6 +205,7 @@ if (MAP.city) {
   }
 } else {
   const forest = MAP.id === 'forest',
+    jungle = MAP.id === 'jungle',
     dry = ['outback', 'plain', 'pit'].includes(MAP.id),
     warm = MAP.id === 'reef',
     small = matchMedia('(pointer:coarse)').matches ? 0.45 : 1,
@@ -222,15 +223,37 @@ if (MAP.city) {
   const slope = (x, z) => Math.hypot(H(x + 8, z) - H(x - 8, z), H(x, z + 8) - H(x, z - 8)) / 16;
   for (let i = 0, n = 0; i < 60000 && n < MAP.trees * small; i++) {
     const a = rnd() * 6.283,
-      r = Math.sqrt(rnd()) * reach,
+      // thickest where you fight
+      r = rnd() ** (jungle ? 0.78 : 0.5) * reach,
       x = -50 + Math.cos(a) * r,
       z = 100 + Math.sin(a) * r,
       // stands and clearings
       thick = fb(x * 0.006 + 60, z * 0.006 + 8);
-    if (rnd() > (forest ? (thick - 0.4) * 6 : dry ? (thick - 0.45) * 5 : (thick - 0.36) * 4.5)) continue;
+    if (
+      rnd() >
+      (jungle
+        ? (thick - 0.24) * 5
+        : forest
+          ? (thick - 0.4) * 6
+          : dry
+            ? (thick - 0.45) * 5
+            : (thick - 0.36) * 4.5)
+    )
+      continue;
     if (!clear(x, z, 8) || slope(x, z) > (dry ? 0.3 : 0.75) || mud(x, z) > 0.8) continue;
     if (MAP.snow && H(x, z) > MAP.snow + 25) continue;
-    if (warm) {
+    if (jungle) {
+      const c = LEAF[(rnd() * 3) | 0],
+        d = sd(x, z),
+        still = z < WET.mangroves;
+      // wide trees keep their crowns off the river
+      if (d < (still ? 13 : 16)) continue;
+      // mangroves by the still water, then palms, and big trees behind them
+      if (still && d < 90) fig(x, z, c, 5 + rnd() * 3);
+      else if (rnd() < (d < 60 ? 0.35 : 0.16)) palm(x, z, 9 + rnd() * 9, c);
+      else if (rnd() < 0.42) fig(x, z, c, 8 + rnd() * 6);
+      else gum(x, z, 18 + rnd() * 16, c);
+    } else if (warm) {
       // palms along the shore, and jungle behind them
       const c = LEAF[(rnd() * 3) | 0],
         d = sd(x, z);
@@ -243,10 +266,16 @@ if (MAP.city) {
     n++;
   }
   for (let i = 0, n = 0; i < 20000 && n < MAP.scrub * small; i++) {
-    const x = -50 + (rnd() * 2 - 1) * reach,
-      z = 100 + (rnd() * 2 - 1) * reach;
+    const near = jungle ? rnd() ** 0.5 : 1,
+      x = -50 + (rnd() * 2 - 1) * reach * near,
+      z = 100 + (rnd() * 2 - 1) * reach * near;
     if (!clear(x, z, 5) || slope(x, z) > 0.4 || (MAP.snow && H(x, z) > MAP.snow)) continue;
-    bush(x, z, dry && rnd() < 0.6 ? OCHRE : LEAF[(rnd() * 3) | 0], (dry ? 0.9 : 1.2) + rnd() * 1.6);
+    bush(
+      x,
+      z,
+      dry && rnd() < 0.6 ? OCHRE : LEAF[(rnd() * 3) | 0],
+      (dry ? 0.9 : jungle ? 2 + rnd() * 2 : 1.2) + rnd() * 1.6,
+    );
     n++;
   }
 }

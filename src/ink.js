@@ -158,6 +158,20 @@ const TINT = {
     shallow: '#4fa596',
     leaves: ['#8fa07a', '#a9b08a', '#6f8a64'],
   },
+  jungle: {
+    zenith: '#6c9fb4',
+    horizon: '#dfe6d2',
+    ground: '#7f7a4c',
+    grass: '#3f7a3a',
+    rock: '#6a6f62',
+    mud: '#4f5230',
+    sand: '#b9a27a',
+    dirt: '#6e4a30',
+    road: '#a5764e',
+    deep: '#5a4a32',
+    shallow: '#a08a5c',
+    leaves: ['#2f6e38', '#4c8a3c', '#235a3c'],
+  },
   // the glow has colours of its own: see opal() below
   opal: {
     zenith: '#4a96d8',
@@ -326,6 +340,8 @@ const ink = (o = {}) => {
       ...(MAP.under ? { UNDER: 1 } : {}),
       ...(o.opal ? { OPAL: 1 } : {}),
       ...(o.shaft ? { SHAFT: 1 } : {}),
+      // falling water
+      ...(o.fall ? { FALL: 1 } : {}),
     },
     vertexShader: `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform vec3 uCol;
  #if defined(PUFF)||defined(BURN)
@@ -388,6 +404,9 @@ const ink = (o = {}) => {
  #ifdef SHAFT
  {float br=ns(vec2(atan(vO.z,vO.x)*9.,vW.y*.02+uT*.05))*.7+ns(vec2(atan(vO.z,vO.x)*31.,3.))*.3;
   if(h2(floor(gl_FragCoord.xy))>smoothstep(.42,.8,br)*.3*uShaft*smoothstep(8.,60.,d)||uView>.5)discard;}
+ #endif
+ #ifdef FALL
+ if(ns(vec2(vW.z*.55+7.,vW.y*.03+uT*1.5))+.12*smoothstep(20.,0.,vW.y)<.27)discard;
  #endif
  #ifdef LEAFY
  // tufts: ragged at the edge, dabbed inside. Far away they would only shimmer
@@ -503,6 +522,9 @@ ${
   c=mix(c,cR,smoothstep(.55,.8,fb(vW.xz*.13+40.))*.25);
  #elif MODE==5
   float a=vU.x;float e=ns(vec2(vU.y*26.,a*5.))*.65+ns(vec2(vU.y*60.,a*16.))*.35;if(e<.12+a*a*.5)discard;dn=.95;
+ #endif
+ #ifdef FALL
+ {float w=ns(vec2(vW.z*.42,vW.y*.045+uT*1.7));c=mix(vec3(.62,.72,.74),vec3(1.),smoothstep(.3,.62,w));dn*=.5;}
  #endif
  #ifdef OPAL
  gem=1.;c=opal(vW*1.6,N,normalize(cameraPosition-vW));dn=.55+(n-.5)*.7+.25*max(0.,-dot(N,uSun));

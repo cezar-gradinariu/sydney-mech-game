@@ -13,6 +13,7 @@ import { yardMap } from './yards.js';
 import { plainMap } from './plain.js';
 import { pitMap, pitMarks } from './pit.js';
 import { echoes, opalMap } from './opal.js';
+import { jungleMap } from './jungle.js';
 import { roads } from './roads.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
@@ -25,7 +26,7 @@ import { mates } from './squad.js';
 // a square round the whole playing area. The harbour is drawn from its outlines, the wild places dot by dot
 const HALF = MAP.edge * 1.2,
   MID = [-50, 100],
-  N = MAP.city ? 1600 : MAP.id === 'yards' ? 1000 : 640,
+  N = MAP.city ? 1600 : ['yards', 'jungle'].includes(MAP.id) ? 1000 : 640,
   // dots to the metre
   K = N / (HALF * 2),
   X = x => (x - MID[0] + HALF) * K,
@@ -120,7 +121,13 @@ land.width = land.height = N;
 {
   const c = land.getContext('2d');
   // halls, railway and concrete in the works
-  for (const [x, z, w, d, colour] of [...yardMap(), ...plainMap(), ...pitMap(), ...opalMap()]) {
+  for (const [x, z, w, d, colour] of [
+    ...yardMap(),
+    ...plainMap(),
+    ...pitMap(),
+    ...opalMap(),
+    ...jungleMap(),
+  ]) {
     c.fillStyle = colour;
     c.fillRect(X(x - w / 2), Y(z - d / 2), Math.max(1, w * K), Math.max(1, d * K));
   }
@@ -301,7 +308,7 @@ const paintMap = (seen, lost) => {
   compass(way, unit);
   const put = (m, colour) => mark(m, colour, size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
   // jammed: specks all over it, and nobody is quite where it says
-  const fuzzy = game.me.lost > 0,
+  const fuzzy = game.me.lost > 0 || S.bats,
     off = (m, k) =>
       fuzzy ? Math.sin(game.time * 1.3 * k + m.p.y + (m.root?.id ?? 0) * k) * EWAR.foe.static : 0;
   if (fuzzy)
@@ -329,7 +336,7 @@ const paintMap = (seen, lost) => {
   for (const { m } of mates) if (m.alive) put(m, '#4c7657');
   mark(game.me, '#181818', size * 1.15, 0, 0);
   const deg = Math.round(((((way * 180) / Math.PI) % 360) + 360) % 360) % 360,
-    words = `${NAMES[Math.round(deg / 45) % 8]} ${deg}°${fuzzy ? ', jammed' : ''}`;
+    words = `${NAMES[Math.round(deg / 45) % 8]} ${deg}°${S.bats ? ', bats' : fuzzy ? ', jammed' : ''}`;
   $('hdg').classList.toggle('jam', fuzzy);
   if ($('hdg').textContent !== words) $('hdg').textContent = words;
 };

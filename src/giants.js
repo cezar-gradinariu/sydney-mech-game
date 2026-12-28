@@ -1,4 +1,4 @@
-// The shapes of the giants, and how they move: a walking fortress, a gunship, a digger and a tunneller. What they do is in bosses.js.
+// The shapes of the giants, and how they move: a walking fortress, a gunship, a digger, a tunneller and a crocodile. What they do is in bosses.js.
 import * as T from 'three';
 import { V, clamp, lerp, wrap } from './core.js';
 import { game } from './state.js';
@@ -7,7 +7,7 @@ import { C, TINT, ink, scene } from './ink.js';
 import { mesh, surf } from './geometry.js';
 import { terrain } from './collision.js';
 import { FL, cyl, mats, tg } from './mechs.js';
-import { emit, smoke } from './effects.js';
+import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
 
 const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
@@ -20,6 +20,11 @@ const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
   gold = FL('#b8934a', 0.45, 0.32, 0.84, 0.32),
   pale = FL('#9aa0a6', 0.5, 0.35, 0.86, 0.3),
   soil = ink({ c: C(TINT.ground), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 }),
+  scale = FL('#5f6444', 0.75, 0.42, 0.92, 0.42),
+  gut = FL('#b8a87a', 0.4, 0.3, 0.85, 0.3),
+  throat = ink({ c: C('#d9705a'), id: 0.5, lo: 0.4, hi: 0.9, ink: 0.3, hot: 0.9 }),
+  amber = ink({ c: C('#ffc24a'), id: 0.2, lo: 0.95, hi: 1, ink: 0.1, glow: 1, hot: 0.8 }),
+  vat = ink({ c: C('#7f78ea'), id: 0.3, lo: 0.8, hi: 1, ink: 0.15, glow: 1, hot: 0.5 }),
   tooth = FL('#d8d2c4', 0.3, 0.1, 0.6, 0.3),
   hot = ink({ c: C('#ff8a2a'), id: 0.2, lo: 0.95, hi: 1, ink: 0, glow: 1, hot: 1 }),
   discG = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2),
@@ -712,7 +717,208 @@ const molePose = (m, dt) => {
     m.mound.rotation.y += Math.sin(game.time * 17) * 0.02;
   }
 };
-const POSE = { devil: devilPose, fox: foxPose, bilby: bilbyPose, mole: molePose };
+
+/* ---------- the Landlord: a very old crocodile. Hide, teeth and temper, with plates and a mortar somebody bolted on ---------- */
+const croc = () => {
+  const m = frame('croc'),
+    B = m.hip,
+    f = mats.frame,
+    pk = mats.pink,
+    ellipse = (x, y, z) => new T.SphereGeometry(1, 18, 11).scale(x, y, z);
+  mesh(ellipse(6.4, 4.1, 14), scale, [0, 0, 0], 0, null, B);
+  mesh(ellipse(5.7, 3, 13), gut, [0, -1.7, 0], 0, null, B);
+  // two rows of scutes down its back
+  for (let i = 0; i < 13; i++)
+    for (const s of [-1, 1])
+      mesh(
+        new T.ConeGeometry(0.8, 2.1, 4),
+        scale,
+        [s * 1.7, 3.9 - (i - 6) ** 2 * 0.05, -11 + i * 1.9],
+        0.8,
+        null,
+        B,
+      );
+  // legs: out to the side, and down
+  for (const [key, s, z] of [
+    ['L1', -1, -7.5],
+    ['L2', -1, 8],
+    ['R1', 1, -7.5],
+    ['R2', 1, 8],
+  ]) {
+    const l = (m.at[key] = group(B, s * 5, -1, z)),
+      kn = group(l, s * 5.4, 0, 0);
+    mesh(ellipse(3.8, 1.8, 2.2), scale, [s * 2.4, 0, 0], 0, null, l);
+    mesh(new T.CylinderGeometry(1.5, 1.2, 5, 10), scale, [0, -2.4, 0], 0, null, kn);
+    mesh(tg(4.4, 1.2, 5, 0.9, 0.8), scale, [0, -4.8, -1], 0, null, kn);
+    for (const x of [-1.4, 0, 1.4])
+      mesh(new T.ConeGeometry(0.4, 1.7, 5).rotateX(-1.57), tooth, [x, -5, -4.1], 0, null, kn);
+    m.legs.push({ key, s, z, l, kn, down: true, ph: s * z > 0 ? Math.PI : 0 });
+    ball(m, key, l, s * 3, 0, 0, 2.7);
+    ball(m, key, kn, 0, -3, 0, 2.5);
+  }
+  // the head, and jaws that open
+  const h = (m.at.WHEEL = group(B, 0, 0.6, -13));
+  mesh(ellipse(4.6, 2.9, 5), scale, [0, 0.2, -1.6], 0, null, h);
+  m.top = group(h, 0, 0.4, -4);
+  mesh(
+    new T.CylinderGeometry(2, 4, 13, 10).rotateX(-Math.PI / 2).scale(1, 0.46, 1),
+    scale,
+    [0, 0.4, -6],
+    0,
+    null,
+    m.top,
+  );
+  mesh(ellipse(2.3, 1.2, 1.9), scale, [0, 0.7, -12.4], 0, null, m.top);
+  m.jaw = group(h, 0, -1, -3.4);
+  mesh(
+    new T.CylinderGeometry(1.8, 3.7, 13, 10).rotateX(-Math.PI / 2).scale(1, 0.3, 1),
+    gut,
+    [0, -0.3, -6.2],
+    0,
+    null,
+    m.jaw,
+  );
+  // a steel jaw, on one side. Somebody has been in there before you
+  mesh(tg(0.7, 1.6, 9, 0.9, 0.8), f, [3, -0.3, -5.6], 0, null, m.jaw).rotation.y = 0.14;
+  mesh(tg(0.8, 0.4, 7), pk, [3.2, 0.5, -5.6], 0, null, m.jaw).rotation.y = 0.14;
+  for (let i = 0; i < 9; i++)
+    for (const s of [-1, 1]) {
+      const z = -1.5 - i * 1.3,
+        w = 3.3 - i * 0.18;
+      mesh(new T.ConeGeometry(0.34, 1.5 + (i % 3) * 0.4, 5), tooth, [s * w, 1, z], 0, null, m.jaw);
+      mesh(
+        new T.ConeGeometry(0.34, 1.6 + ((i + 1) % 3) * 0.4, 5).rotateX(Math.PI),
+        tooth,
+        [s * (w + 0.1), -0.9, z - 0.7],
+        0,
+        null,
+        m.top,
+      );
+    }
+  for (const s of [-1, 1]) {
+    mesh(ellipse(1.2, 1.2, 1.4), scale, [s * 2.3, 2.9, -2.6], 0, null, h);
+    mesh(ellipse(0.62, 0.62, 0.62), amber, [s * 2.6, 3.2, -3.5], 0, null, h);
+  }
+  // down its throat is its weak spot, and it only shows when it opens its mouth
+  m.vent = group(h, 0, 0, -5);
+  mesh(ellipse(2.4, 1, 4), throat, null, 0, null, m.vent);
+  // what grinds: the middle of the jaws
+  m.wheel = group(h, 0, 0, -9);
+  ball(m, 'WHEEL', h, 0, 0.6, -2, 4.4);
+  ball(m, 'WHEEL', m.top, 0, 0.6, -6.4, 3.2);
+  ball(m, 'WHEEL', m.top, 0, 0.6, -11, 2.4);
+  // the tail, in pieces, each on the end of the last
+  m.tail = [];
+  let par = B;
+  for (let i = 0; i < 7; i++) {
+    const t = group(par, 0, i ? 0 : 0.2, i ? 4.4 : 11.5),
+      w = 4.4 - i * 0.55;
+    mesh(
+      new T.CylinderGeometry(w * 0.86, w, 4.8, 12).rotateX(-Math.PI / 2).scale(0.85, 0.82, 1),
+      scale,
+      [0, 0, 2.2],
+      0,
+      null,
+      t,
+    );
+    for (const z of [0.8, 3])
+      for (const s of i < 4 ? [-1, 1] : [0])
+        mesh(new T.ConeGeometry(0.55, 2.4, 4), scale, [s * w * 0.4, w * 0.8 + 0.5, z], 0.8, null, t);
+    if (!i) m.at.TAIL = t;
+    m.tail.push(t);
+    par = t;
+    if (i % 2) ball(m, 'TAIL', t, 0, 0, 2, w + 0.5);
+  }
+  // plates, riveted on each side
+  for (const [k, s] of [
+    ['PL', -1],
+    ['PR', 1],
+  ]) {
+    const q = (m.at[k] = group(B, s * 5.6, 1.6, 0));
+    q.rotation.z = -s * 0.75;
+    for (let i = 0; i < 3; i++) {
+      mesh(tg(1, 5, 5.6, 1, 0.94), f, [0, 0, -6 + i * 6], 0, null, q);
+      mesh(tg(1.2, 0.6, 5.6), pk, [0, 2.2, -6 + i * 6], 0, null, q);
+      for (const y of [-1.6, 1.2])
+        mesh(ellipse(0.35, 0.35, 0.35), pale, [s * 0.6, y, -4.2 + i * 6], 0, null, q);
+    }
+    ball(m, k, q, 0, 0, -4.5, 3.4);
+    ball(m, k, q, 0, 0, 4.5, 3.4);
+  }
+  // the mortar: three glass barrels from the laboratory
+  const t = (m.at.SLING = group(B, 0, 4.4, 3.6));
+  mesh(new T.CylinderGeometry(3, 3.4, 1.6, 14), f, null, 0, null, t);
+  for (const x of [-1.7, 0, 1.7]) {
+    const b = group(t, x, 2.6, x ? 0 : -0.8);
+    b.rotation.x = -0.4;
+    mesh(new T.CylinderGeometry(0.85, 0.85, 4.6, 12), vat, null, 0, null, b);
+    for (const y of [-2, 0, 2]) mesh(new T.CylinderGeometry(1, 1, 0.5, 12), f, [0, y, 0], 0, null, b);
+  }
+  mesh(new T.TorusGeometry(3.3, 0.35, 6, 20).rotateX(1.57), pk, [0, 0.7, 0], 0, null, t);
+  ball(m, 'SLING', t, 0, 2, 0, 3.1);
+  ball(m, 'CT', B, 0, 0, -5, 5.6);
+  ball(m, 'CT', B, 0, 0, 2, 5.8);
+  ball(m, 'CT', B, 0, 0, 8.5, 5);
+  ball(m, 'CT', m.vent, 0, 0, -1.4, 0.1, true);
+  m.throat = m.hs.at(-1);
+  m.hs.unshift(
+    m.hs.splice(
+      m.hs.findIndex(q => q.sec === 'CT'),
+      1,
+    )[0],
+  );
+  m.gape = 0;
+  m.disc.scale.set(12, 1, 24);
+  return m;
+};
+const crocPose = (m, dt) => {
+  m.ph += ((m.v / 6) * dt + Math.abs(m.turning || 0) * dt) * 1.2;
+  const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1),
+    wet = m.p.y < -3,
+    lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0),
+    k = 1 - Math.exp(-dt * 7),
+    rush = m.lunge != null;
+  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
+  // in deep water only its eyes and back are above it
+  m.low = lerp(m.low || 0, wet && !rush ? 1 : 0, 1 - Math.exp(-dt * 2));
+  m.hip.position.y = 7 - m.sink * 3 - m.low * 1.6 + Math.sin(m.ph * 2) * 0.25 * stp;
+  m.hip.rotation.y = Math.sin(m.ph) * 0.07 * stp;
+  m.hip.rotation.x = lerp(m.hip.rotation.x, rush && m.lunge > m.boss.lunge.warn ? 0.1 : 0, k);
+  m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.05, -0.14, 0.14), dt * 2);
+  // it opens its mouth before it rushes, and gasps once it is down
+  m.gape = lerp(
+    m.gape,
+    rush ? 1 : m.down ? 0.55 + 0.25 * Math.sin(game.time * 3) : m.cd.chew > 0 && m.near ? 0.5 : 0.08,
+    k,
+  );
+  m.top.rotation.x = m.gape * 0.5;
+  m.jaw.rotation.x = -m.gape * 0.42;
+  m.throat.r = m.gape > 0.45 ? 3 : 0.1;
+  for (const l of m.legs) {
+    if (m.hp[l.key] <= 0) continue;
+    const q = m.ph + l.ph,
+      dn = Math.sin(q) > 0;
+    l.kn.position.y = Math.max(0, -Math.sin(q)) * 2.2 * stp + m.sink * 2.6;
+    l.kn.position.z = Math.cos(q) * 2.6 * stp;
+    if (dn && !l.down && stp > 0.3) {
+      l.kn.getWorldPosition(spot);
+      if (wet) splash(spot.x, spot.z, 1.2);
+      else for (let i = 0; i < 4; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 9, 2, 2, 1.1, 2);
+      const d = spot.distanceTo(game.pos);
+      game.shake = Math.max(game.shake, 0.3 * clamp(1 - d / 120, 0, 1));
+      snd.step(m, d * 0.5);
+    }
+    l.down = dn;
+  }
+  // the tail follows, and swings when it is angry
+  const swing = m.stamp != null ? m.stamp / m.boss.stomp.warn : 0;
+  if (m.hp.TAIL > 0 && m.alive)
+    m.tail.forEach(
+      (t, i) =>
+        (t.rotation.y = Math.sin(game.time * (wet ? 2.6 : 1.3) - i * 0.6) * (wet ? 0.17 : 0.1) + swing * 0.3),
+    );
+};
+const POSE = { devil: devilPose, fox: foxPose, bilby: bilbyPose, mole: molePose, croc: crocPose };
 const poseGiant = (m, dt) => {
   m.root.position.copy(m.p);
   m.root.rotation.y = m.yaw;
@@ -725,6 +931,6 @@ const poseGiant = (m, dt) => {
   for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
 };
 const spot = V(0, 0, 0);
-const GIANT = { devil, fox, bilby, mole };
+const GIANT = { devil, fox, bilby, mole, croc };
 
 export { GIANT, hot, poseGiant };
