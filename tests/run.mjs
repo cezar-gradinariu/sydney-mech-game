@@ -2027,13 +2027,22 @@ const sight = async () => {
     g.startWave();
     g.mechs.length = 2;
     const m = g.mechs[1],
-      t =
-        g.solids.find(
-          s =>
-            s.kind === 't' &&
-            s.h > 90 &&
-            !g.solids.some(o => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < 55 && o.y1 > 30),
-        ) || g.solids.find(s => s.kind === 't' && s.h > 90);
+      // with nothing where the two will stand, nor between them in the open
+      spots = [
+        [0, -40],
+        [15, -50],
+        [30, -60],
+        [0, 40],
+      ],
+      t = g.solids.find(
+        s =>
+          s.kind === 't' &&
+          s.h > 60 &&
+          spots.every(([x, z]) => g.sd(s.x + x, s.z + z) > 5) &&
+          !g.solids.some(o =>
+            spots.some(([x, z]) => Math.hypot(o.x - s.x - x, o.z - s.z - z) < Math.hypot(o.w, o.d) + 6),
+          ),
+      );
     const put = (x, z) => {
       g.me.p.set(t.x, g.ground(t.x, t.z - 40, 10), t.z - 40);
       m.p.set(x, g.ground(x, z, 10), z);

@@ -230,15 +230,15 @@ if (MAP.city) {
       (q, i) =>
         q.fixed || !l[i - 1]?.fixed || Math.hypot(q.p[0] - l[i - 1].p[0], q.p[1] - l[i - 1].p[1]) > 14,
     );
+    // one after another, so that each is measured from where the one before it went
     for (let k = 0; k < 5; k++)
-      l = l.map((q, i) => {
-        if (q.fixed || !i || i === l.length - 1) return q;
-        const p = [0, 1].map(a => (l[i - 1].p[a] + 2 * q.p[a] + l[i + 1].p[a]) / 4);
+      for (let i = 1; i < l.length - 1; i++) {
+        if (l[i].fixed) continue;
+        const p = [0, 1].map(a => (l[i - 1].p[a] + 2 * l[i].p[a] + l[i + 1].p[a]) / 4);
         // corners are cut only as far as there is room, and not down a bank
-        return open(...p, berth) && slope(p, l[i - 1].p) < ROAD.steep && slope(p, l[i + 1].p) < ROAD.steep
-          ? { p }
-          : q;
-      });
+        if (open(...p, berth) && slope(p, l[i - 1].p) < ROAD.steep && slope(p, l[i + 1].p) < ROAD.steep)
+          l[i] = { p };
+      }
     const c = new T.CatmullRomCurve3(l.map(({ p }) => V(p[0], 0, p[1]))),
       m = Math.round(c.getLength() / ROAD.step);
     c.arcLengthDivisions = m * 6;
