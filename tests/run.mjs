@@ -3466,9 +3466,13 @@ const giant = (kind, place) => async () => {
     };
     window.near = r => {
       const { p } = g.S.boss.m,
-        a = Math.atan2(p.x - g.me.p.x, p.z - g.me.p.z);
-      g.me.p.x = p.x - Math.sin(a) * r;
-      g.me.p.z = p.z - Math.cos(a) * r;
+        a = Math.atan2(p.x - g.me.p.x, p.z - g.me.p.z),
+        at = w => [p.x - Math.sin(w) * r, p.z - Math.cos(w) * r],
+        // from where you are, or the nearest side that isn't inside a cliff
+        w = [0, 0.4, -0.4, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1]
+          .map(q => a + q)
+          .find(w => Math.abs(g.terrain(...at(w)) - g.terrain(p.x, p.z)) < 40);
+      [g.me.p.x, g.me.p.z] = at(w ?? a);
       g.me.p.y = Math.max(0, g.terrain(g.me.p.x, g.me.p.z));
     };
     window.look = () => {
@@ -3507,7 +3511,8 @@ const giant = (kind, place) => async () => {
     // it goes for you
     near(130);
     let worst = 0;
-    for (let i = 0; i < 40 * 30; i++) {
+    // longer when it has to find its way round something first
+    for (let i = 0; i < 90 * 30 && (i < 40 * 30 || worst < 60); i++) {
       g.step(1 / 30);
       worst += Object.keys(g.me.hp).reduce((n, s) => n + g.me.max[s] - g.me.hp[s], 0);
       Object.assign(g.me.hp, g.me.max);
@@ -7900,6 +7905,24 @@ const caves = async () => {
     }
     out.dug = [[...seen].join(), Math.round(deep), Math.round(worst)];
     secs(4, () => !m.dig);
+    // nor can you hide from it in the lake: it gives up, and comes out on the shore
+    const lake = [230, 40];
+    m.cd.up = 0;
+    out.lake = g.terrain(...lake) < -1;
+    // from the nearest dry ground, so that it is under the lake long before it has to come up
+    for (let i = 0, a = 0; i < 4000; i++, a += 2.4) {
+      const x = lake[0] + Math.cos(a) * i * 0.1,
+        z = lake[1] + Math.sin(a) * i * 0.1;
+      if (g.terrain(x, z) < 0) continue;
+      m.p.set(x, g.terrain(x, z), z);
+      break;
+    }
+    secs(60, () => {
+      put(...lake);
+      return m.dig === 'out';
+    });
+    out.ashore = [m.dig, g.terrain(m.p.x, m.p.z) > -1];
+    secs(4, () => !m.dig);
     m.hp.L1 = m.hp.R1 = 0;
     m.cd.up = 0;
     seen.clear();
@@ -7930,7 +7953,12 @@ const caves = async () => {
   );
   check(
     'the Blind Mole comes up under you, unless it has no claws',
-    r.dug[0] === 'in,along,warn,out' && r.dug[1] > 15 && r.dug[2] > 10 && !r.stuck,
+    r.dug[0] === 'in,along,warn,out' &&
+      r.dug[1] > 15 &&
+      r.dug[2] > 10 &&
+      !r.stuck &&
+      r.lake &&
+      r.ashore.join() === 'out,true',
     JSON.stringify(r),
   );
 };
