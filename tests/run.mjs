@@ -8436,7 +8436,8 @@ const worker = async () => {
   }
 };
 try {
-  await Promise.all([worker(), worker(), worker()]);
+  // GitHub's computers have no graphics card, and stall with three pages at once
+  await Promise.all(Array.from({ length: process.env.CI ? 2 : 3 }, worker));
 } finally {
   await browser.close();
   server.close();
