@@ -1,6 +1,6 @@
 // The campaign: the company's money, mechs and pilots, what it has been through, and saving all that. Nothing here
 // draws anything (see base.js), and nothing here knows the story (see tide.js).
-import { clamp } from './core.js';
+import { clamp, dice } from './core.js';
 import {
   COMPANY,
   CREW,
@@ -319,19 +319,19 @@ const oneOff = () => {
       .filter(x => LISTS[k][x].of && !LISTS[k][x].by)
       .map(x => `${k}:${x}`),
   );
-  return l[(Math.random() * l.length) | 0];
+  return l[(dice() * l.length) | 0];
 };
 const restock = () => {
   const { days, guns, share, rare: odds } = COMPANY.shop,
     some = (k, n, ok) =>
       Object.keys(LISTS[k])
         .filter(ok)
-        .sort(() => Math.random() - 0.5)
+        .sort(() => dice() - 0.5)
         .slice(0, n)
         .map(x => `${k}:${x}`),
     // a share that isn't a whole number is one more now and then
     cut = (k, ok = x => LISTS[k][x].t) =>
-      some(k, Math.floor(Object.keys(LISTS[k]).filter(ok).length * share + Math.random()), ok);
+      some(k, Math.floor(Object.keys(LISTS[k]).filter(ok).length * share + dice()), ok);
   C.d.shop = {
     until: C.d.day + days,
     items: [
@@ -339,7 +339,7 @@ const restock = () => {
       ...cut('e'),
       ...cut('m', x => !MOD[x].of),
       ...cut('c', x => x !== 'both' && CM[x].t),
-      ...(Math.random() < odds ? [oneOff()] : []),
+      ...(dice() < odds ? [oneOff()] : []),
     ],
   };
 };
@@ -353,17 +353,15 @@ const buyNew = p => {
 };
 // mechs for sale. Some have seen better days, and are cheaper for it
 const stock = () => {
-  const l = [...SOLD].sort(() => Math.random() - 0.5).slice(0, COMPANY.yard.n);
+  const l = [...SOLD].sort(() => dice() - 0.5).slice(0, COMPANY.yard.n);
   C.d.yard = l
     .sort((a, b) => KIND[a].t - KIND[b].t)
     .map(k => {
-      const worn = Math.random() < 0.5 ? 0.35 + Math.random() * 0.4 : 1,
+      const worn = dice() < 0.5 ? 0.35 + dice() * 0.4 : 1,
         m = mech(k, {
-          hp: Object.fromEntries(
-            SEC.map(s => [s, worn < 1 ? clamp(worn + Math.random() * 0.4 - 0.2, 0.15, 1) : 1]),
-          ),
+          hp: Object.fromEntries(SEC.map(s => [s, worn < 1 ? clamp(worn + dice() * 0.4 - 0.2, 0.15, 1) : 1])),
         }),
-        full = KIND[k].t * COMPANY.mech * (1 + (Math.random() * 2 - 1) * COMPANY.haggle);
+        full = KIND[k].t * COMPANY.mech * (1 + (dice() * 2 - 1) * COMPANY.haggle);
       m.price = Math.round((full - mending(m) * 1.6) / 5) * 5;
       return m;
     });
@@ -464,14 +462,14 @@ const acquaintance = () => {
 const board = () => {
   const B = C.d.board;
   if (B?.day === C.d.day) return B.jobs;
-  const any = l => l[(Math.random() * l.length) | 0],
+  const any = l => l[(dice() * l.length) | 0],
     all = Object.keys(PLACE).filter(p => !COMPANY.never.includes(p)),
     // the day each was last on it
     seen = (C.d.seen ??= {}),
     turn = l =>
       l
         .filter(j => act() >= (j.from ?? 1))
-        .map(j => [j, (seen[j.id] ?? -9) + Math.random() * 2])
+        .map(j => [j, (seen[j.id] ?? -9) + dice() * 2])
         .sort((a, b) => a[1] - b[1])
         .map(q => q[0]),
     // nobody who despises you has work for you, but for the easy one, if there is no other
@@ -686,7 +684,7 @@ const state = m => {
 // what can be taken out of the wrecks: guns, flares, engines, extras, and pieces of the mechs themselves
 const pickings = wrecks => {
   const { most, frames, engine, extra, core } = COMPANY.salvage,
-    any = l => l.sort(() => Math.random() - 0.5),
+    any = l => l.sort(() => dice() - 0.5),
     things = [],
     pieces = [];
   for (const w of wrecks) {
@@ -698,15 +696,14 @@ const pickings = wrecks => {
     const k = FRAME.of[w.kind];
     if (!k) continue;
     if (CM[w.cm]?.t) things.push(...single('c:' + w.cm));
-    if (Math.random() < engine) things.push('e:' + KIND[k].eng);
-    if (Math.random() < extra) {
+    if (dice() < engine) things.push('e:' + KIND[k].eng);
+    if (dice() < extra) {
       // what was in it, if it had something special
       const own = Object.entries(w.mod || {}).flatMap(([s, l]) => (w.hp?.[s] > 0 ? Object.keys(l) : []));
       things.push('m:' + (own[0] ?? any(Object.keys(MOD).filter(x => !MOD[x].only))[0]));
     }
     for (const [q, F] of Object.entries(FRAME.parts))
-      if (q === 'core' ? w.head || Math.random() < core : F.in.some(s => w.hp?.[s] > 0))
-        pieces.push(`f:${k}:${q}`);
+      if (q === 'core' ? w.head || dice() < core : F.in.some(s => w.hp?.[s] > 0)) pieces.push(`f:${k}:${q}`);
   }
   // different things before more of the same
   const mix = l => {

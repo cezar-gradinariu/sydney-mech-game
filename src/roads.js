@@ -191,9 +191,12 @@ if (MAP.city) {
     ),
     used = new Set(),
     // it wanders a little, and would sooner join a road than run beside one
+    rough = new Float64Array(land.free.length),
     toll = i => {
+      if (used.has(i)) return 0.35;
+      if (rough[i]) return rough[i];
       const [x, z] = land.at(i);
-      return used.has(i) ? 0.35 : 0.8 + fb(x * 0.012 + 30, z * 0.012 + 5) * 1.2;
+      return (rough[i] = 0.8 + fb(x * 0.012 + 30, z * 0.012 + 5) * 1.2);
     };
   // out of the middle of the huts
   let home = null;

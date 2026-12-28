@@ -1,5 +1,6 @@
 // Mines on broken ground. They feel your feet and nobody else's: whoever laid them knows where they are, and your squad
 // has been told. A blast doesn't ask whose legs are near it.
+import { dice } from './core.js';
 import * as T from 'three';
 import { FRONT, MINE } from './balance.js';
 import { MAP } from './maps.js';
@@ -99,7 +100,7 @@ const blow = (m, by) => {
 const setOff = ({ x, z }, r, by) => {
   for (const m of mines)
     if (m.live && Math.hypot(m.x - x, m.z - z) < r && !due.some(q => q.m === m))
-      due.push({ m, by, t: 0.08 + Math.random() * 0.2 });
+      due.push({ m, by, t: 0.08 + dice() * 0.2 });
 };
 const mineStep = dt => {
   if (!mines.length) return;

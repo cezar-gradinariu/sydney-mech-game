@@ -1,6 +1,6 @@
 // Stopping the enemy's trucks: a road past where you start, five trucks on it, and whoever walks beside them.
 import * as T from 'three';
-import { V, clamp, lerp } from './core.js';
+import { V, clamp, lerp, dice } from './core.js';
 import { TRUCKS } from './balance.js';
 import { MAP } from './maps.js';
 import { S, foes, game, mechs, note, title } from './state.js';
@@ -34,7 +34,7 @@ const survey = () => {
     { at, back, spread } = ways();
   let best = null;
   for (let go = 0; go < 6 && !(best?.score > 1.2); go++) {
-    const a = Math.random() * 6.283,
+    const a = dice() * 6.283,
       [mx, mz] = openGround(sx + Math.sin(a) * TRUCKS.near, sz + Math.cos(a) * TRUCKS.near),
       { far, from } = spread(mx, mz);
     let top = 0;
@@ -49,8 +49,8 @@ const survey = () => {
       ins = pick(TRUCKS.before),
       outs = pick(TRUCKS.after);
     for (let k = 0; k < 60 && ins.length && outs.length; k++) {
-      const p = ins[(Math.random() * ins.length) | 0],
-        q = outs[(Math.random() * outs.length) | 0],
+      const p = ins[(dice() * ins.length) | 0],
+        q = outs[(dice() * outs.length) | 0],
         [px, pz] = at(p),
         [qx, qz] = at(q),
         turn = Math.abs(

@@ -1,5 +1,5 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
-import { $, cap, clamp, tmp } from './core.js';
+import { $, cap, clamp, tmp, dice } from './core.js';
 import { CREW, EWAR, JOB, KIND, ROLE, SEC, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
@@ -174,7 +174,7 @@ const muster = (line, k = strength()) => {
   for (let i = 0; f.length < SQUAD.foes; i++) {
     const next = line[i % line.length],
       kin = SQUAD.like.find(l => l.includes(next)),
-      pick = kin[(Math.random() * kin.length) | 0];
+      pick = kin[(dice() * kin.length) | 0];
     if (more < KIND[pick].t * 0.6) break;
     f.push(pick);
     more -= KIND[pick].t;

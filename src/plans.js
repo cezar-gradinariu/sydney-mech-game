@@ -1,6 +1,7 @@
 // Steal the plans: three radio masts in the dark, and what is on them. Stand by one long enough and you have a copy.
 // If the guards notice you, they wipe the masts one after another. Two copies are enough, and then there is a flag to
 // get to.
+import { dice } from './core.js';
 import { PLANS } from './balance.js';
 import { MAP } from './maps.js';
 import { S, foes, game, note, ours, title } from './state.js';
@@ -30,7 +31,7 @@ const post = (e, x, z) => {
 const begin = () => {
   const [cx, cz] = MAP.fort,
     M = mission(),
-    turn = Math.random() * 6.283;
+    turn = dice() * 6.283;
   Q = { marks: [], rounds: [], seen: 0, alarm: false, wipe: PLANS.wipe, sent: 0, hold: PLANS.hold };
   for (let i = 0; i < PLANS.masts; i++) {
     const a = turn + (i * 6.283) / PLANS.masts,
@@ -45,7 +46,7 @@ const begin = () => {
   const at = i => Q.marks[i % Q.marks.length].p;
   (M.guards ?? PLANS.guards).forEach((g, i) => {
     const { f, armour } = muster(g),
-      b = Math.random() * 6.283;
+      b = dice() * 6.283;
     f.forEach((k, n) => {
       const e = send(k, at(i).x + Math.sin(b + n) * PLANS.off, at(i).z + Math.cos(b + n) * PLANS.off, armour);
       place(e, e.p.x, e.p.z);
@@ -97,7 +98,7 @@ const alarm = () => {
 const wayOut = () => {
   const [cx, cz] = MAP.fort,
     back = Math.atan2(MAP.start[0] - cx, MAP.start[1] - cz),
-    side = Math.random() < 0.5 ? 1 : -1,
+    side = dice() < 0.5 ? 1 : -1,
     // off to the side, not back the way you came. Beyond the edge of the map, open ground can turn out to be right
     // beside you, so then it is the next direction that is far enough away
     l = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7]

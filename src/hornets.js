@@ -1,7 +1,7 @@
 // Drone swarms: a weapon you can only use a few times in a battle. A handful of small drones flies out, finds whoever it
 // was sent after, circles and stings. They can all be shot down. The numbers are WP.hornet and HORNET in balance.js.
 import * as T from 'three';
-import { V, clamp } from './core.js';
+import { V, clamp, dice } from './core.js';
 import { HORNET, WP } from './balance.js';
 import { S, foes, game, mechs, note, ours } from './state.js';
 import { scene } from './ink.js';
@@ -97,9 +97,9 @@ const to = V(0, 0, 0),
   way = V(0, 0, 0);
 const sting = h => {
   const parts = h.tgt.hs.filter(q => !(h.tgt.hp[q.sec] <= 0)),
-    q = parts[(Math.random() * parts.length) | 0] ?? h.tgt.hs[0],
+    q = parts[(dice() * parts.length) | 0] ?? h.tgt.hs[0],
     dmg = Math.min(h.left, HORNET.sting);
-  h.cd = HORNET.every * (0.8 + Math.random() * 0.4);
+  h.cd = HORNET.every * (0.8 + dice() * 0.4);
   h.left -= dmg;
   way.copy(q.w).sub(h.p).normalize();
   // over a drone's own head, or it would shoot its neighbour

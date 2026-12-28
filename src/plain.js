@@ -2,7 +2,7 @@
 // sand, something that fell from the sky, holes that breathe, a goods train, and whales below the cliffs. The numbers
 // are PLAIN in balance.js, and the lie of the land is in maps.js.
 import * as T from 'three';
-import { V, rnd, sm } from './core.js';
+import { V, rnd, sm, dice } from './core.js';
 import { PLAIN } from './balance.js';
 import { MAP } from './maps.js';
 import { H, sd, terrain } from './geography.js';
@@ -307,7 +307,7 @@ const whaleStep = dt => {
     w.g.rotation.set(-0.42 * dive, -t + Math.PI, 0, 'YXZ');
     w.tail.rotation.x = -0.95 * dive;
     // breath
-    if (u > 4 && u < 5.6 && Math.random() < dt * 40) {
+    if (u > 4 && u < 5.6 && dice() < dt * 40) {
       const { x, z } = w.g.position,
         a = -t + Math.PI;
       emit(spray, x - Math.sin(a) * 7, 1.6, z - Math.cos(a) * 7, 1.6, 15, 1.1, 1.5, 2.2, 9);
@@ -351,7 +351,7 @@ const plainStep = dt => {
     );
   }
   for (const [x, z] of PLAIN.blows)
-    if (Math.random() < dt * 3 && Math.hypot(x - game.pos.x, z - game.pos.z) < 500)
+    if (dice() < dt * 3 && Math.hypot(x - game.pos.x, z - game.pos.z) < 500)
       emit(smoke, x, H(x, z) + 0.6, z, 1, 7, 0.9, 1.6, 1.6);
 };
 // how much faster than usual a mech cools where it stands

@@ -1,5 +1,5 @@
 // Walking, wading, jumping, crushing.
-import { R1, clamp, lerp } from './core.js';
+import { R1, clamp, lerp, dice } from './core.js';
 import { game, mechs, note } from './state.js';
 import { HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
@@ -197,8 +197,8 @@ const move = (m, th, turn, jump, dt) => {
     for (const s of [-1, 1]) {
       const x = m.p.x + Math.sin(m.yaw) * 2.4 * sc + Math.cos(m.yaw) * s * 1.4,
         z = m.p.z + Math.cos(m.yaw) * 2.4 * sc - Math.sin(m.yaw) * s * 1.4;
-      if (Math.random() < dt * 28) emit(fire, x, m.p.y + 7 * sc, z, 3, -20, 1, 0.25, 2);
-      if (Math.random() < dt * 18) emit(smoke, x, m.p.y + 5 * sc, z, 3, -14, 1.1, 1, 2);
+      if (dice() < dt * 28) emit(fire, x, m.p.y + 7 * sc, z, 3, -20, 1, 0.25, 2);
+      if (dice() < dt * 18) emit(smoke, x, m.p.y + 5 * sc, z, 3, -14, 1.1, 1, 2);
     }
   } else if (m.air) m.vy -= JET.fall * MAP.grav * dt;
   if (!m.air) m.fuel = Math.min(1, m.fuel + dt * (K.re || USUAL.re));

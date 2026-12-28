@@ -1,6 +1,6 @@
 // How a damaged mech looks: oil, then smoke, then fire, each from the part that was hit. Hot mechs steam.
 import * as T from 'three';
-import { R1 } from './core.js';
+import { R1, dice } from './core.js';
 import { S, game } from './state.js';
 import { WEAR } from './balance.js';
 import { sd } from './geography.js';
@@ -22,7 +22,7 @@ const drip = (m, h) => {
   const x = h.w.x + R1() * 0.8 * m.K.sc,
     z = h.w.z + R1() * 0.8 * m.K.sc;
   emit(oil, x, h.w.y - 0.5, z, 1.2, 0, 0.3 * m.K.sc, 1.1, 0, 30);
-  if (Math.random() > WEAR.stain) return;
+  if (dice() > WEAR.stain) return;
   const wet = sd(x, z) < 0 && m.p.y < 0;
   if (stains.length >= WEAR.stains) stains.shift();
   stains.push({
@@ -30,8 +30,8 @@ const drip = (m, h) => {
     y: m.g ?? m.p.y,
     z: z + R1(),
     wet,
-    r: (0.6 + Math.random() * 0.8) * m.K.sc * (wet ? 1.7 : 1),
-    a: Math.random() * 6,
+    r: (0.6 + dice() * 0.8) * m.K.sc * (wet ? 1.7 : 1),
+    a: dice() * 6,
     l: WEAR.life,
   });
 };
@@ -43,15 +43,15 @@ const wear = (m, dt) => {
     if (seen.has(h.sec)) continue;
     seen.add(h.sec);
     const left = m.hp[h.sec] / m.max[h.sec];
-    if (left < WEAR.oil && !m.air && Math.random() < (WEAR.oil - left) * WEAR.drips * dt) drip(m, h);
+    if (left < WEAR.oil && !m.air && dice() < (WEAR.oil - left) * WEAR.drips * dt) drip(m, h);
     // a lost arm takes its smoke with it, so the stump smokes from the shoulder
     if (inside) continue;
-    if (left < WEAR.smoke && Math.random() < (WEAR.smoke - left) * WEAR.puffs * dt)
+    if (left < WEAR.smoke && dice() < (WEAR.smoke - left) * WEAR.puffs * dt)
       emit(left < WEAR.fire ? soot : smoke, h.w.x, h.w.y + 1, h.w.z, 1.6, 6, 0.55 * m.K.sc, 1.7, 1.3);
-    if (left < WEAR.fire && Math.random() < WEAR.flames * dt)
+    if (left < WEAR.fire && dice() < WEAR.flames * dt)
       emit(fire, h.w.x + R1() * 0.7, h.w.y + 0.6, h.w.z + R1() * 0.7, 1, 4, 0.6 * m.K.sc, 0.35, -0.6);
   }
-  if (!inside && (m.heat > WEAR.steam || m.off > 0) && Math.random() < WEAR.steamPuffs * dt)
+  if (!inside && (m.heat > WEAR.steam || m.off > 0) && dice() < WEAR.steamPuffs * dt)
     emit(
       smoke,
       m.p.x + Math.sin(m.ty) * 2.6 * m.K.sc,

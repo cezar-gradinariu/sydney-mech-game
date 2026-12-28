@@ -1,7 +1,7 @@
 // Birds, boats, cars, people and kangaroos. They go about their day until the first shot, then get away from it
 // and don't come back until the next game.
 import * as T from 'three';
-import { R1, V, clamp, lerp, rnd } from './core.js';
+import { R1, V, clamp, lerp, rnd, dice } from './core.js';
 import { MAP } from './maps.js';
 import { BL, H, onB, sd } from './geography.js';
 import { LIFE, ROAD } from './balance.js';
@@ -39,7 +39,7 @@ const done = Is => Is.forEach(I => (I.instanceMatrix.needsUpdate = true));
 const open = (x, z, r = 7) =>
   sd(x, z) > 8 && !near(x, z).some(s => !s.deck && Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + r);
 // how long after the shot it is noticed here
-const notice = (x, z) => Math.hypot(x - noise.x, z - noise.z) / 340 + 0.15 + Math.random() * 0.7;
+const notice = (x, z) => Math.hypot(x - noise.x, z - noise.z) / 340 + 0.15 + dice() * 0.7;
 const since = () => (noise.at == null ? -1 : game.time - noise.at);
 
 /* ---------- birds ---------- */
@@ -193,7 +193,7 @@ const carStep = dt => {
     // the bridge ahead is gone
     if (!c.over && deck == null && sd(x, z) <= 0) c.k = 0;
     show(carI, i, x, y - 0.1, z, ry, c.k, c.k, c.k, up);
-    if (!MAP.city && deck == null && c.k > 0.5 && Math.random() < dt * c.v * 0.25)
+    if (!MAP.city && deck == null && c.k > 0.5 && dice() < dt * c.v * 0.25)
       emit(smoke, x, y + 0.4, z, 1.5, 1, 0.5, 1.4, 1.4);
   });
   done(carI);

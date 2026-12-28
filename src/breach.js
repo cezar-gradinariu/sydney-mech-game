@@ -17,7 +17,7 @@ import { openGround } from './search.js';
 import { lay } from './mines.js';
 import { gunStep } from './shells.js';
 import { dump, howitzer, mast, post } from './still.js';
-import { V } from './core.js';
+import { V, dice } from './core.js';
 
 const MAKE = { mast, dump, post };
 let Q = null;
@@ -35,7 +35,7 @@ const stand = (m, [x, z], yaw) => {
 // somebody who stays by a place until they see you
 const watch = (line, x, z, near) => {
   const { f, armour } = muster(line),
-    turn = Math.random() * 6.283;
+    turn = dice() * 6.283;
   f.forEach((k, i) => {
     const a = turn + i * 2.1,
       e = send(k, x + Math.sin(a) * near, z + Math.cos(a) * near, armour);
@@ -55,7 +55,7 @@ const begin = () => {
       const m = MAKE[kind](BREACH.hp[kind] * k),
         at = openGround(x, z);
       clearTrees(...at, 26);
-      stand(m, at, Math.random() - 0.5);
+      stand(m, at, dice() - 0.5);
       Q.marks.push(m);
     }
   BREACH.guns.slice(0, M.guns ?? 9).forEach(([x, z], i) => {

@@ -63,6 +63,34 @@ const segD = (x, z, a, b) => {
     t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
   return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
 };
+// metres to the nearest of all the shores. It is asked for every point of the grid, so it is written to be quick: one
+// square root for the lot
+const SHORES = Float64Array.from(
+  LANDS.flatMap(P =>
+    P.flatMap((a, k) => {
+      const b = P[k ? k - 1 : P.length - 1],
+        dx = b[0] - a[0],
+        dz = b[1] - a[1];
+      return [a[0], a[1], dx, dz, dx * dx + dz * dz];
+    }),
+  ),
+);
+const toShore = (x, z) => {
+  let d = Infinity;
+  for (let k = 0; k < SHORES.length; k += 5) {
+    const px = x - SHORES[k],
+      pz = z - SHORES[k + 1],
+      dx = SHORES[k + 2],
+      dz = SHORES[k + 3];
+    let t = (px * dx + pz * dz) / SHORES[k + 4];
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const u = px - dx * t,
+      v = pz - dz * t,
+      q = u * u + v * v;
+    if (q < d) d = q;
+  }
+  return Math.sqrt(d);
+};
 // signed distance to shore (+ inland), greenery and mud, baked to one grid used by terrain, sea and map.
 // Wild places also bake their height, as `hi`
 const G = MAP.city
@@ -90,12 +118,8 @@ for (let j = 0; j < G.n; j++)
       if (G.lo) G.lo[k] = roofShape(x, z);
       continue;
     }
-    let d = 1e9,
-      land = false;
-    for (const P of LANDS) {
-      if (inP(P, x, z)) land = true;
-      for (let k = 0, l = P.length - 1; k < P.length; l = k++) d = Math.min(d, segD(x, z, P[k], P[l]));
-    }
+    const d = toShore(x, z),
+      land = LANDS.some(P => inP(P, x, z));
     G.sd[k] = land ? d : -d;
     G.gr[k] = land && GREEN.some(P => inP(P, x, z)) ? 1 : 0;
   }

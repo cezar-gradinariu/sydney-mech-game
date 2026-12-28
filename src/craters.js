@@ -1,6 +1,6 @@
 // What explosions leave in the ground: a bowl with a rim, burnt earth round it, and smoke for a while.
 import * as T from 'three';
-import { R1, V, clamp, lerp } from './core.js';
+import { R1, V, clamp, lerp, dice } from './core.js';
 import { BLAST, RIM } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene } from './ink.js';
@@ -126,7 +126,7 @@ const dig = (x, z, r, burnt = r * 2.5) => {
   }
   const e = 1.5 + r;
   n.set(terrain(x - e, z) - terrain(x + e, z), 2 * e, terrain(x, z - e) - terrain(x, z + e)).normalize();
-  const c = { x, y: terrain(x, z), z, r, burnt, a: Math.random() * 6.283, n: n.clone(), t: 0 };
+  const c = { x, y: terrain(x, z), z, r, burnt, a: dice() * 6.283, n: n.clone(), t: 0 };
   c.c = r
     ? earth(x, z)
         .clone()
@@ -151,9 +151,9 @@ const craterStep = dt => {
     if ((c.t += dt) > BLAST.smoulder || !c.r) continue;
     const k = 1 - c.t / BLAST.smoulder,
       s = clamp(c.r * 0.3, 0.3, 1.3);
-    if (Math.random() < dt * 3.2 * k)
+    if (dice() < dt * 3.2 * k)
       emit(soot, c.x + R1() * c.r * 0.4, c.y + 0.6, c.z + R1() * c.r * 0.4, 0.7, 4, s * 0.6, 2.8, 0.7);
-    if (k > 0.55 && Math.random() < dt * 7 * k)
+    if (k > 0.55 && dice() < dt * 7 * k)
       emit(fire, c.x + R1() * c.r * 0.5, c.y + 0.3, c.z + R1() * c.r * 0.5, 0.4, 2, s * 0.5, 0.45, -0.3);
   }
   if (!fresh.size) return;

@@ -1,5 +1,5 @@
 // Flares and anti-missile lasers, for you and for them.
-import { R1, V } from './core.js';
+import { R1, V, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, mechs, note, ours } from './state.js';
 import { AMS, CM, FLARE, HORNET, PILOT } from './balance.js';
@@ -34,8 +34,8 @@ const dropFlares = m => {
     const a = m.ty + Math.PI + (i / (FLARE.cnt - 1) - 0.5) * 2.6;
     flares.push({
       p: from.clone(),
-      v: V(-Math.sin(a) * FLARE.v + R1() * 4, 15 + Math.random() * 9, -Math.cos(a) * FLARE.v + R1() * 4),
-      l: FLARE.life * (0.8 + Math.random() * 0.4),
+      v: V(-Math.sin(a) * FLARE.v + R1() * 4, 15 + dice() * 9, -Math.cos(a) * FLARE.v + R1() * 4),
+      l: FLARE.life * (0.8 + dice() * 0.4),
       salvo,
       tr: 0,
     });
@@ -51,8 +51,8 @@ const lure = m => {
     // one roll for each missile and salvo
     if (s.rolled === m.salvo || !chased(s, m)) continue;
     s.rolled = m.salvo;
-    if (Math.random() < FLARE.fool) {
-      s.lure = mine[(Math.random() * mine.length) | 0];
+    if (dice() < FLARE.fool) {
+      s.lure = mine[(dice() * mine.length) | 0];
       s.tgt = null;
     }
   }
@@ -81,7 +81,7 @@ const shootDown = (m, dt) => {
   m.cd.ams = AMS.cd * (m === game.me ? 1 : PILOT.cm.reload);
   heatUp(m, AMS.heat);
   m.cmz.getWorldPosition(from);
-  const hit = Math.random() < AMS.hit;
+  const hit = dice() < AMS.hit;
   const end = best.p.clone();
   if (hit && best.hornet) hitHornet(best, HORNET.ams);
   else if (hit) best.shot = true;
@@ -108,10 +108,10 @@ const counterStep = dt => {
     if (m !== game.me && CM[m.cm].flares && m.cd.fl <= 0) {
       // a pilot needs a moment to notice, and sometimes doesn't
       if (msl.some(s => chased(s, m))) {
-        m.ai.notice = (m.ai.notice ?? PILOT.cm.notice * (0.5 + Math.random())) - dt;
+        m.ai.notice = (m.ai.notice ?? PILOT.cm.notice * (0.5 + dice())) - dt;
         if (m.ai.notice < 0) {
           m.ai.notice = null;
-          if (Math.random() < PILOT.cm.use) dropFlares(m);
+          if (dice() < PILOT.cm.use) dropFlares(m);
           else m.cd.fl = PILOT.cm.missed;
         }
       } else m.ai.notice = null;

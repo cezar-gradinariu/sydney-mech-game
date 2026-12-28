@@ -1,5 +1,5 @@
 // What a fight does to bridges and fuel tanks, and what they do back.
-import { R1, V, clamp } from './core.js';
+import { R1, V, clamp, dice } from './core.js';
 import { BLAST, FRONT, FUEL, SPAN } from './balance.js';
 import { craters, dig } from './craters.js';
 import { game, mechs, note } from './state.js';
@@ -67,7 +67,7 @@ const spanStep = dt => {
         if (riders(worst).includes(game.me)) note('The bridge is cracking');
       }
       b.strain += dt;
-      if (Math.random() < dt * 14)
+      if (dice() < dt * 14)
         emit(
           smoke,
           worst.o.position.x + R1() * 7,
@@ -165,7 +165,7 @@ const lit = [];
 const light = (s, by) => {
   if (s.dead) return;
   s.dead = true;
-  lit.push({ s, by, t: 0.04 + (lit.length ? FUEL.chain * (0.6 + Math.random() * 0.8) : 0) });
+  lit.push({ s, by, t: 0.04 + (lit.length ? FUEL.chain * (0.6 + dice() * 0.8) : 0) });
 };
 const blow = (s, by) => {
   const t = tanks[s.ref],
@@ -175,8 +175,8 @@ const blow = (s, by) => {
   boom(p, FUEL.size);
   boom(V(t.x, t.y + 9, t.z), FUEL.size * 0.5);
   for (let i = 0; i < 16; i++) {
-    const a = Math.random() * 6.283,
-      q = emit(fire, t.x, t.y + 3, t.z, 2, 16 + Math.random() * 14, 1.5, 1.1, 3);
+    const a = dice() * 6.283,
+      q = emit(fire, t.x, t.y + 3, t.z, 2, 16 + dice() * 14, 1.5, 1.1, 3);
     q.vx = Math.cos(a) * 14;
     q.vz = Math.sin(a) * 14;
     if (i % 2) emit(soot, t.x + R1() * 5, t.y + 6, t.z + R1() * 5, 4, 13, 2.4, 4, 2.4);

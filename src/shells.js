@@ -1,6 +1,6 @@
 // The enemy's great guns: when they fire, what is on its way down, the warning on the ground, and the ground shaking.
 import * as T from 'three';
-import { R1, V, clamp } from './core.js';
+import { R1, V, clamp, dice } from './core.js';
 import { SHELL } from './balance.js';
 import { S, game, note } from './state.js';
 import { PINK, C, ink, scene } from './ink.js';
@@ -72,11 +72,11 @@ const gunStep = (g, dt) => {
     by = Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw));
   g.yaw = g.ty = g.yaw + clamp(by, -0.25 * dt, 0.25 * dt);
   if ((g.next -= dt) > 0 || S.fin) return;
-  g.next = SHELL.every * (0.67 + Math.random() * 0.66);
+  g.next = SHELL.every * (0.67 + dice() * 0.66);
   g.kick = 1;
-  const a = Math.random() * 6.283,
-    wild = far < SHELL.least || Math.random() < SHELL.wild,
-    r = wild ? 90 + Math.random() * 150 : SHELL.stray * Math.sqrt(Math.random()),
+  const a = dice() * 6.283,
+    wild = far < SHELL.least || dice() < SHELL.wild,
+    r = wild ? 90 + dice() * 150 : SHELL.stray * Math.sqrt(dice()),
     // where you will be if you go on as you are
     walk = wild ? 0 : -me.v * SHELL.fly * SHELL.lead;
   let X = x + Math.sin(me.yaw) * walk + Math.cos(a) * r,

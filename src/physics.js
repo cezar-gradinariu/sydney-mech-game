@@ -1,6 +1,6 @@
 // Rapier and three-pinata: breaking towers and tumbling wreckage. Optional; loads after the game starts.
 import * as T from 'three';
-import { CDN, R1, V, clamp, tmp } from './core.js';
+import { CDN, J1 as R1, V, clamp, tmp } from './core.js';
 import { MAP } from './maps.js';
 import { game, mechs, note, ours } from './state.js';
 import { MASONRY, RUBBLE } from './balance.js';

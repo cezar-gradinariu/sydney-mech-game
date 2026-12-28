@@ -1,7 +1,7 @@
 // The cockpit around your view: canopy, dashboard with working dials, warning lamps, cracks, rain on the glass, and a
 // koala on a string. It rides with the camera, 1.8 m in front of the eye.
 import * as T from 'three';
-import { V, clamp, lerp, wrap } from './core.js';
+import { V, clamp, lerp, wrap, dice } from './core.js';
 import { COCKPIT } from './balance.js';
 import { S, aim, foes, game } from './state.js';
 import { C, U, cam, ink, scene } from './ink.js';
@@ -296,11 +296,11 @@ const rainOn = dt => {
   for (let i = 0; i < n; i++) {
     const d = drops[i];
     if (d.y < -0.75) {
-      d.x = (Math.random() - 0.5) * 3.5;
-      d.y = Math.random() * 1.7 - 0.55;
-      d.s = 0.004 + Math.random() * 0.007;
+      d.x = (dice() - 0.5) * 3.5;
+      d.y = dice() * 1.7 - 0.55;
+      d.s = 0.004 + dice() * 0.007;
       d.v = 0;
-      d.hold = Math.random() * 3;
+      d.hold = dice() * 3;
     }
     // it clings, then runs, and wind on the move pushes it on
     if ((d.hold -= dt) < 0) d.v = Math.min(0.9, d.v + dt * (0.35 + Math.abs(game.me.v) * 0.02));
@@ -352,7 +352,7 @@ const swing = dt => {
   hang.v = v;
   hang.y = aim.y;
   hang.vx += (-32 * hang.x - 1.6 * hang.vx + pull) * dt;
-  hang.vz += (-32 * hang.z - 1.6 * hang.vz + turn * 3 + (Math.random() - 0.5) * game.shake * 60) * dt;
+  hang.vz += (-32 * hang.z - 1.6 * hang.vz + turn * 3 + (dice() - 0.5) * game.shake * 60) * dt;
   hang.x = clamp(hang.x + hang.vx * dt, -0.9, 0.9);
   hang.z = clamp(hang.z + hang.vz * dt, -0.9, 0.9);
   charm.rotation.set(hang.x, 0, hang.z);
