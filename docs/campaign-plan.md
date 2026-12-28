@@ -152,18 +152,21 @@ Wanted: every mission begins and ends with a page of a comic book. Noted, not st
 
 **Faces**
 
-**They have to be realistic the way a serious comic book is:** drawn, not photographed. Real proportions, age, wrinkles and scars, in confident ink lines, with solid black shadows, some hatching and flat colours. Not cartoons, and not photos. Today's portraits are a few strokes in code, the size of a stamp, and can't be made realistic that way. So the faces have to be pictures, the first in the game.
+**The style is clean line, for every page.** Chosen on 29 December 2026 from sixteen, all drawn from the same 3D heads: an even dark outline, flat bright colours, one soft-edged shadow tone and plain coloured backgrounds behind close-ups. [This page](comic/sample.webp) is what it should look like. No second style for night or flashbacks.
 
-- **Two ways to make them.** From outside, by an image generator or an artist. Or drawn here as clean curves. Heads sculpted from formulas were tried for the whole cast and turned down: they looked disfigured. The style is being chosen from five drawings of Voss.
-- **Then matched to the game's inks:** the same paper, the same black and a few flat colours, so the people and the game's own pictures of places and mechs look like one artist's work. The line work stays as drawn.
-- **The same person every time.** This is the hard part. One approved portrait of each comes first, and every other expression is made from it.
+**The faces are realistic the way a serious comic book is:** real proportions, age, wrinkles and scars. Not cartoons, and not photos. Today's portraits are a few strokes in code, the size of a stamp, and can't be made realistic that way. So the faces have to be pictures, the first in the game.
+
+- **How they are made.** Each person is a 3D head (GLB) from outside, with eight expressions built in. A page in the browser draws it as clean line, and the picture goes in the game. The head itself never does. Sunny, Nan and Voss are done and work. The prompt for all 17 is in [face-prompts.md](face-prompts.md).
+- **The game's pictures are matched to them:** smoothed, without the wood grain, and a little brighter. They must be taken large, about 2400 across, or they turn blurry.
+- **The trial's working files** are in [comic](comic): `heads.html` draws a head in any of the sixteen styles (clean line is `st` 1), `page.html` lays out the sample page and `backgrounds.py` prepares the game's pictures. They are rough, with paths from the trial. three.js 0.160 reads these heads' expressions wrongly unless its `GLTFLoader` leaves `normalized` off while it fills in sparse values.
+- **The same person every time.** Solved by keeping every expression in one model of each person.
 - **Invented people only.** Nobody may look like an actor or anybody else real. Where the pictures came from, and on what terms, goes in `CREDITS.md`.
 - They have to be packed into the single file, so they are kept small.
 
 Needed:
 
-- Head and shoulders at panel size, with hands where it matters: Sunny's tin, Nan's mug, Voss's pen.
-- Five expressions each: calm, pleased, worried, angry, hurt. And facing left or right, so that people look at each other.
+- Head and shoulders at panel size. Hands and what they hold, such as Sunny's tin, Nan's mug and Voss's pen, need models of their own.
+- Nine expressions each: calm, pleased, worried, angry, hurt, surprised, smirk, talk and blink. They can be mixed, and turned to any side, so that people look at each other.
 - A shape for each that you know from its outline alone, as with the mechs.
 - **In full,** 19 people: Fergus, Dot, Dr Pham, Nan, Wren, Sunny, Priya, Voss, Halloran, Minh, Mai, Sparrow, the mayor, Joss, Len, Bess Tully, the Auditor, and Unit Nine, which is a cockpit with nobody in it. And you: always in a helmet, never with a face.
 - **More simply,** the five who speak for the factions and their five pilots, with two expressions.
@@ -175,7 +178,7 @@ Needed:
 - Bubbles hold about 20 words, so long talk has to be cut. That is good for it, but every line changed after recording has to be recorded again. So the comic comes before the voices.
 - 28 missions with a page before, a page for winning and one for losing make about 84 pages. They have to be written as data, a line or two for each panel, from a small set of layouts, or this never gets finished.
 
-**How to begin:** Sunny's face alone, in three expressions, to settle the look. Then one mission, Sunny's, with all three of its pages. If those are good, the rest follows the same way.
+**How to begin:** the look is settled. Next is one mission, Sunny's, with all three of its pages. If those are good, the rest follows the same way.
 
 ## What the game needs for it
 

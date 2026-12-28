@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;width:1200px;height:1640px;position:relative}
+.p{position:absolute;border:5px solid #17171c;overflow:hidden;box-sizing:border-box}.p img{position:absolute}svg{position:absolute;left:0;top:0;overflow:hidden}
+text{font:700 21px "Chalkboard SE","Comic Neue",sans-serif;fill:#17171c}</style><body><script>
+const s=+location.hash.slice(1),sol={2:{p2:'#8fd0d2',p3:'#f5cc62',p5:'#f2935f',p6:'#3f7f95',page:'#fbfaf6',cap:'#ffe9a0'},5:{page:'#f1e7d2',cap:'#f4e2b0'},9:{p2:'#98301f',p3:'#4d7470',p5:'#b98a35',p6:'#98301f',page:'#0c0b0e',cap:'#e3cf9c'}}[s];
+document.body.style.background=sol.page;const NS='http://www.w3.org/2000/svg';
+function P(x,y,w,h,bg,heads,talk){const d=document.createElement('div');d.className='p';d.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;`+(bg[0]=='u'?`background:${bg}`:`background:${sol[bg]||`url(${bg}-5.png) center/cover`}`);document.body.append(d);
+ for(const [n,X,Y,W] of heads){const i=new Image();i.src=`${n}-${s}.png`;i.style.cssText=`left:${X}px;top:${Y}px;width:${W}px`;d.append(i);}
+ const v=document.createElementNS(NS,'svg');v.setAttribute('width',w-10);v.setAttribute('height',h-10);d.append(v);
+ for(const t of talk){const L=t.t.split('|'),lh=26,g=document.createElementNS(NS,'g');v.append(g);const T=L.map((q,i)=>{const e=document.createElementNS(NS,'text');e.textContent=q;g.append(e);return e});
+  const tw=Math.max(...T.map(e=>e.getComputedTextLength())),cap=t.cap,bw=tw+(cap?28:48),bh=L.length*lh+(cap?18:28);const bx=t.r!=null?w-10-t.r-bw:t.x,by=t.b!=null?h-10-t.b-bh:t.y;
+  T.forEach((e,i)=>{e.setAttribute('y',by+(cap?9:14)+lh*i+20);e.setAttribute('x',cap?bx+14:bx+bw/2);if(!cap)e.setAttribute('text-anchor','middle')});
+  const sh=[];if(t.to){const [tx,ty]=t.to,cx=Math.min(Math.max(t.at??(bx+bw/2),bx+34),bx+bw-34),cy=by+bh/2,vert=Math.abs(ty-cy)>bh*.55;const a=vert?[cx-13,ty>cy?by+bh-6:by+6]:[tx<bx?bx+8:bx+bw-8,cy-12],b=vert?[cx+13,a[1]]:[a[0],cy+12];const m=vert?[(cx+tx)/2+(cx-tx)*.18,(a[1]+ty)/2]:[(a[0]+tx)/2,(cy+ty)/2-6];sh.push(`<path d="M${a}Q${m} ${tx} ${ty}Q${m[0]+(vert?10:0)} ${m[1]+(vert?0:10)} ${b}Z"/>`);}
+  sh.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${cap?0:Math.min(30,bh/2)}"/>`);
+  const u=document.createElementNS(NS,'g');u.innerHTML=`<g fill="#17171c" stroke="#17171c" stroke-width="7" stroke-linejoin="round">${sh.join('')}</g><g fill="${cap?sol.cap:'#fff'}">${sh.join('')}</g>`;g.prepend(u);}}
+document.fonts.ready.then(()=>{
+P(30,30,1140,330,`url(syd-${s}.png) 50% 30%/100%`,[],[{cap:1,x:18,y:18,t:'Sydney. The bridge is still standing.'},{cap:1,r:18,b:18,t:'So is the bill.'}]);
+P(30,380,560,390,'p2',[['vossA',-30,-62,455]],[{t:'I bought your|debt this morning.|All of it.',r:12,y:26,to:[300,226],at:372}]);
+P(610,380,560,390,'p3',[['nanA',120,-58,455]],[{t:'Then you own|a hole in a|water tank, love.',x:14,y:30,to:[238,262],at:140}]);
+P(30,790,1140,470,`url(syd-${s}.png) 0% 45%/125%`,[['vossG',-20,-8,520],['nanG',300,-4,520],['sunnyG',620,-4,520]],[{t:'I’ll tear it up. All I want is Sunny.',x:20,y:16,to:[342,268],at:392},{t:'Sunny? What for?',x:436,y:16,to:[484,290],at:476},{t:'I can’t think.',x:772,y:16,to:[784,282],at:800}]);
+P(30,1280,400,330,'p5',[['sunnyC',-88,-44,372]],[{t:'Lawyers, eh?|Tea, anybody?',r:10,y:18,to:[190,196],at:290}]);
+P(440,1280,470,330,'p6',[['vossC',-22,-66,352]],[{t:'Ask Sunny|what’s on|page nine.',r:12,b:20,to:[206,272]}]);
+P(920,1280,250,330,`url(mech-${s}.png) 50% 50%/cover`,[],[{cap:1,x:12,y:12,t:'She left us till|morning.'},{cap:1,r:12,b:12,t:'And those.'}]);
+document.title='ok'});
+</script>
