@@ -148,11 +148,19 @@ Wanted: every mission begins and ends with a page of a comic book. Noted, not st
 
 - **Places and machines** are drawn by the game itself, posed and photographed in the same ink. `src/pictures.js` already does this for the mechs in the report after a fight. So every panel matches the game, shows the mechs you really have, and needs no picture files.
 - **One panel after a mission is a real moment from your fight,** such as the last enemy falling. The game has to take the picture at the time. If there is none, a posed one takes its place.
-- **People** are drawn by hand, as lines in code, like the portraits today.
+- **People** are pictures with realistic faces: see below.
 
 **Faces**
 
-Everybody who speaks has a portrait today, but it is a small head with one expression, made for the size of a stamp. In a panel it would look empty. Needed:
+**They have to be realistic:** real proportions, age, wrinkles, scars and light, not cartoons. Today's portraits are a few strokes in code, the size of a stamp, and can't be made realistic that way. So the faces have to be pictures, the first in the game.
+
+- **Made with an image generator or by an artist.** Claude Code writes the description of each person and prepares the pictures for the game, but can't paint them.
+- **Then cut into the game's inks:** two or three flat tones and a dark line, like a realistic woodblock portrait. Untreated photographs would look pasted onto the page. The trial shows whether this is realistic enough.
+- **The same person every time.** This is the hard part. One approved portrait of each comes first, and every other expression is made from it.
+- **Invented people only.** Nobody may look like an actor or anybody else real. Where the pictures came from, and on what terms, goes in `CREDITS.md`.
+- They have to be packed into the single file, so they are kept small.
+
+Needed:
 
 - Head and shoulders at panel size, with hands where it matters: Sunny's tin, Nan's mug, Voss's pen.
 - Five expressions each: calm, pleased, worried, angry, hurt. And facing left or right, so that people look at each other.
@@ -167,7 +175,7 @@ Everybody who speaks has a portrait today, but it is a small head with one expre
 - Bubbles hold about 20 words, so long talk has to be cut. That is good for it, but every line changed after recording has to be recorded again. So the comic comes before the voices.
 - 28 missions with a page before, a page for winning and one for losing make about 84 pages. They have to be written as data, a line or two for each panel, from a small set of layouts, or this never gets finished.
 
-**How to begin:** one mission, Sunny's, with all three of its pages. If those are good, the rest follows the same way.
+**How to begin:** Sunny's face alone, in three expressions, to settle the look. Then one mission, Sunny's, with all three of its pages. If those are good, the rest follows the same way.
 
 ## What the game needs for it
 
@@ -184,7 +192,7 @@ Everybody who speaks has a portrait today, but it is a small head with one expre
 | Starting a defence inside the biolab | One odd job does it already | Small |
 | Checking missions in places they have not been in | The night raid's camp in Sydney, the fortresses in the Rust yards and at the cliffs | Medium |
 | Comic pages: layouts, bubbles, posed pictures, a picture from the fight | See above | Large |
-| Faces at panel size, with expressions | See above | Large |
+| Realistic faces, about 95 pictures for 19 people, and a tool that cuts them into inks | See above. The pictures come from outside | Large |
 | Recording the voices | Everything can be read, so this can come last | Large |
 
 **Saved campaigns** carry on. New missions in acts you are past count as done, with Sunny, Wren and Priya at the company. A campaign that has ended stays ended.
