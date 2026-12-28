@@ -92,8 +92,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
-| Shapes of the twelve later mechs                                         | `src/chassis.js`                                                                                     |
-| The Palm Cockatoo’s 3D model | `tools/models/palm-cockatoo.glb`, made into `src/palm-cockatoo.js` by `node tools/model.mjs`, and read by `src/model.js` |
+| Shapes of the later mechs                                         | `src/chassis.js`                                                                                     |
+| Mechs that come as 3D models | `tools/models/*.glb`, made into `src/models/*.js` by `node tools/model.mjs`, read by `src/model.js` and put together by `src/frames.js` |
 | Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |
 | Engines, plating, heat sinks and other parts                             | `ENGINE`, `PLATING` and `MOD` in `src/balance.js`, `src/kit.js`                                      |
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                                                |
@@ -151,7 +151,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all twelve mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
+An autopilot plays all seventeen mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm test -- --changed` leaves out whatever your changes can't have touched since it last passed. Run everything once before you finish.
 

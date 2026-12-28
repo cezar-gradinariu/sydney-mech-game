@@ -57,6 +57,8 @@ SAY = {
     "goanna": "ɡ o ʊ ˈ æ n ə",
     "palm": "p ˈ ɑ ː m",
     "cockatoo": "k ˈ ɔ k ə t ˌ u ː",
+    "cockatosaurus": "k ˌ ɔ k ə t ə s ˈ ɔ ː ɹ ə s",
+    "lorikeet": "l ˈ ɔ ɹ ɪ k ˌ i ː t",
     "goannas": "ɡ o ʊ ˈ æ n ə z",
     "goanna's": "ɡ o ʊ ˈ æ n ə z",
     "cassowary": "k ˈ æ s ə w ˌ ɛ ɹ i",

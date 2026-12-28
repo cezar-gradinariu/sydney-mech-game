@@ -1,166 +1,451 @@
-// Turns the 3D model of the Palm Cockatoo into src/palm-cockatoo.js, which the game can build a mech from at once.
-// Run with: node tools/model.mjs
+// Turns the 3D models in tools/models into src/models, which the game can build mechs from at once.
+// Run with: node tools/model.mjs, or with the names of the ones that changed
 //
-// The model has a joint for every limb, but its armour, drums and guns are welded together inside each. Here they are
+// A model has a joint for every limb, but its armour, drums and guns are welded together inside each. Here they are
 // taken apart again, so that the bay can explode them and another gun can go on an arm. Left out: its outlines, because
-// the game draws its own, its bolts, and its right leg, which is the left one in a mirror.
+// the game draws its own, and one of its legs, because the other one in a mirror does for both.
 import fs from 'node:fs';
 
-const FROM = new URL('models/palm-cockatoo.glb', import.meta.url),
-  TO = new URL('../src/palm-cockatoo.js', import.meta.url),
-  // from the model's metres to the game's
-  SIZE = 1.35,
-  // a loose piece of armour smaller than this is a bolt
+const DIR = new URL('models/', import.meta.url),
+  OUT = new URL('../src/models/', import.meta.url),
+  // how high the shoulders of every model are made to stand: the weight class makes a mech big or small, not its file
+  TALL = 9.76,
+  // a loose piece of armour smaller than this has no number of its own. It goes where the piece nearest to it goes
   BOLT = 0.16,
   // shapes with this many triangles are turned on a lathe: drums, barrels, rams and thrusters
-  ROUND = new Set([108, 156, 188, 312, 392]),
-  // where both elbows are, from the shoulder
-  ELBOW = { L: [0, -1.555, 0.07], R: [0, -1.64, 0.445] };
+  ROUND = new Set([92, 108, 124, 156, 188, 248, 312, 392, 624]);
 
-const file = fs.readFileSync(FROM),
-  head = file.readUInt32LE(12),
-  gltf = JSON.parse(file.subarray(20, 20 + head)),
-  bin = file.subarray(28 + head),
-  node = n => gltf.nodes.find(q => q.name === n);
-const read = i => {
-  const a = gltf.accessors[i],
-    v = gltf.bufferViews[a.bufferView],
-    at = (v.byteOffset || 0) + (a.byteOffset || 0),
-    [get, size] = { 5126: ['readFloatLE', 4], 5125: ['readUInt32LE', 4], 5123: ['readUInt16LE', 2] }[
-      a.componentType
-    ];
-  return Array.from({ length: a.count * (a.type === 'VEC3' ? 3 : 1) }, (_, k) => bin[get](at + k * size));
+// but on the Palm Cockatoo these are plates
+const PLAIN = new Set([92, 124, 248, 624]);
+
+/* What each piece of armour is for. Pieces have numbers, in the order they come in the file.
+   torso: which pieces are the prow and which the lid of the cockpit. The rest sorts itself by where it is
+   arms, for each side: strut: the first piece of the upper arm, before it is the shoulder. fore: the first one below the
+   elbow. house: those of them that stay when another gun goes on. top: a gun on the shoulder. mark: pieces in a colour
+   of their own. lamp, rack: on the left
+   flank, where a laser and missiles go. aim: two pieces on the line the gun points along, the second at its muzzle. tubes: where missiles leave */
+const MODELS = {
+  cockatoo: {},
+  cassowary: {
+    rack: [1.51, 2.15, 0.9],
+    torso: { prow: [2, 6, 7], lid: [3, 4] },
+    L: { strut: 6, fore: 14, house: [14, 15], mark: [1], aim: [16, 19], tubes: 26 },
+    R: { strut: 6, fore: 14, house: [14, 15], mark: [1], aim: [16, 25] },
+  },
+  cockatosaurus: {
+    lamp: [0.85, 0.99, 1.83],
+    torso: { prow: [2, 6, 7, 8, 9, 10], lid: [3, 4, 11] },
+    L: { strut: 6, fore: 14, house: [], mark: [1], aim: [36, 35], tubes: 42 },
+    R: { strut: 6, fore: 14, house: [14, 15, 27], mark: [1], aim: [22, 23] },
+  },
+  dingo: {
+    rack: [1.57, 3.17, -0.01],
+    torso: { prow: [2, 5, 6, 7, 8, 9], lid: [3, 4] },
+    L: { strut: 4, fore: 12, house: [12, 13, 14, 15, 24], mark: [2], aim: [16, 19] },
+    R: { strut: 4, fore: 12, house: [12, 13, 14, 15, 24], mark: [2], aim: [16, 19] },
+  },
+  greatwhite: {
+    lamp: [1.86, 2, 1.6],
+    torso: { prow: [2, 9, 10, 14, 15, 16, 17, 18], lid: [3, 4, 5, 6, 7, 8], mast: [19, 20, 21] },
+    L: { strut: 5, fore: 13, house: [13, 14], mark: [2], aim: [18, 20], tubes: 24 },
+    R: { strut: 5, fore: 13, house: [13, 14, 15, 16, 17], mark: [2], aim: [18, 22] },
+  },
+  kangaroo: {
+    lamp: [1.75, 1.38, 1.6],
+    torso: { prow: [2, 5, 6, 7], lid: [3, 4, 8, 9] },
+    // there is no elbow: the whole arm is a gun on a trunnion
+    L: { fore: 2, house: [2, 3, 4, 5, 6], mark: [3], muzzle: 8 },
+    R: { fore: 2, house: [2, 3], mark: [3], aim: [5, 8] },
+  },
+  lorikeet: {
+    lamp: [1.21, 2.1, 0.53],
+    torso: { prow: [3, 4, 6], lid: [] },
+    L: { strut: 5, fore: 13, house: [13, 14, 21, 22, 23, 24], mark: [2], aim: [15, 16] },
+    R: { strut: 5, fore: 13, house: [13, 14, 21, 22, 23, 24], mark: [2], aim: [15, 16] },
+  },
+  stingray: {
+    lamp: [2.2, 1.4, 1.75],
+    torso: { prow: [1, 4], lid: [2, 3], mast: [6, 7] },
+    // its arms are the ends of its wings, with a gun pod under each
+    L: { limb: 'wing', fore: 2, until: 7, house: [2, 3], mark: [1] },
+    R: { limb: 'wing', fore: 2, until: 7, house: [2, 3], mark: [1] },
+  },
+  thylacine: {
+    lamp: [1.55, 0.9, 1.65],
+    // the hoops over its back. Its prow is the lower half of its head
+    jaw: -0.55,
+    torso: { prow: [], lid: [], mast: [1, 2, 3, 4, 5, 6, 7] },
+    L: { strut: 6, fore: 14, house: [14, 15, 16, 24, 25], mark: [1], aim: [17, 20] },
+    R: { strut: 6, fore: 14, house: [14, 15, 31, 32, 33], mark: [1], aim: [17, 21] },
+  },
+  wallaby: {
+    lamp: [1.42, 0.73, 1.93],
+    torso: { prow: [2, 5, 6, 10, 11], lid: [3, 4, 7, 8, 9] },
+    L: { strut: 4, fore: 18, hand: 33, mark: [2], top: [12, 17], aim: [18, 20], muzzle: 35 },
+    R: { strut: 4, fore: 18, hand: 33, mark: [2], top: [12, 17], aim: [35, 36], muzzle: 38 },
+  },
+  wombat: {
+    // the three tubes beside its cockpit
+    lamp: [1.89, 2.84, 0],
+    rack: [1.89, 2.84, 0],
+    torso: { prow: [2, 3, 4, 6], lid: [5, 7], mast: [42] },
+    L: { strut: 3, fore: 11, hand: 26, mark: [1], aim: [29, 31] },
+    R: { strut: 3, fore: 11, hand: 26, mark: [1], aim: [29, 31] },
+  },
 };
-// the loose pieces a mesh is made of: triangles that share corners
-const pieces = name => {
-  const out = [];
-  for (const p of gltf.meshes[node(`${name}_mesh`).mesh].primitives) {
-    const P = read(p.attributes.POSITION),
-      ids = new Map(),
-      spots = [],
-      up = [],
-      root = k => (up[k] === k ? k : (up[k] = root(up[k]))),
-      id = Array.from({ length: P.length / 3 }, (_, i) => {
-        const q = P.slice(i * 3, i * 3 + 3),
-          key = q.map(n => Math.round(n * 1000)).join();
-        if (!ids.has(key)) {
-          ids.set(key, spots.length);
-          up.push(spots.length);
-          spots.push(q);
+
+const sub = (a, b) => a.map((n, i) => n - b[i]),
+  plus = (a, b) => a.map((n, i) => n + b[i]),
+  unit = a => a.map(n => n / Math.hypot(...a)),
+  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  dot = (a, b) => a.reduce((s, n, i) => s + n * b[i], 0);
+// the shortest turn that takes one direction to straight ahead
+const ahead = d => {
+  const u = unit(d),
+    v = cross(u, [0, 0, 1]),
+    c = u[2];
+  return q =>
+    plus(
+      plus(q, cross(v, q)),
+      cross(v, cross(v, q)).map(n => n / (1 + c)),
+    );
+};
+
+const convert = kind => {
+  const file = fs.readFileSync(new URL(`${kind}.glb`, DIR)),
+    head = file.readUInt32LE(12),
+    gltf = JSON.parse(file.subarray(20, 20 + head)),
+    bin = file.subarray(28 + head),
+    node = n => gltf.nodes.find(q => q.name === n);
+  const read = i => {
+    const a = gltf.accessors[i],
+      v = gltf.bufferViews[a.bufferView],
+      at = (v.byteOffset || 0) + (a.byteOffset || 0),
+      [get, size] = { 5126: ['readFloatLE', 4], 5125: ['readUInt32LE', 4], 5123: ['readUInt16LE', 2] }[
+        a.componentType
+      ];
+    return Array.from({ length: a.count * (a.type === 'VEC3' ? 3 : 1) }, (_, k) => bin[get](at + k * size));
+  };
+  // the loose pieces a mesh is made of: triangles that share corners
+  const pieces = name => {
+    const out = [],
+      specks = [];
+    for (const p of gltf.meshes[node(`${name}_mesh`).mesh].primitives) {
+      const P = read(p.attributes.POSITION),
+        ids = new Map(),
+        spots = [],
+        up = [],
+        root = k => {
+          while (up[k] !== k) k = up[k] = up[up[k]];
+          return k;
+        },
+        id = Array.from({ length: P.length / 3 }, (_, i) => {
+          const q = P.slice(i * 3, i * 3 + 3),
+            key = q.map(n => Math.round(n * 1000)).join();
+          if (!ids.has(key)) {
+            ids.set(key, spots.length);
+            up.push(spots.length);
+            spots.push(q);
+          }
+          return ids.get(key);
+        }),
+        I = p.indices === undefined ? id : read(p.indices).map(i => id[i]);
+      for (let i = 0; i < I.length; i += 3) for (const q of [1, 2]) up[root(I[i + q])] = root(I[i]);
+      const by = new Map();
+      for (let i = 0; i < I.length; i += 3) {
+        const r = root(I[i]);
+        if (!by.has(r)) by.set(r, []);
+        by.get(r).push(...I.slice(i, i + 3).map(k => spots[k]));
+      }
+      for (const l of by.values()) {
+        const lo = [0, 1, 2].map(a => l.reduce((m, q) => Math.min(m, q[a]), Infinity)),
+          hi = [0, 1, 2].map(a => l.reduce((m, q) => Math.max(m, q[a]), -Infinity)),
+          armour = gltf.materials[p.material].name === 'armor';
+        const paint = !armour
+          ? 'dark'
+          : ROUND.has(l.length / 3) && (kind !== 'cockatoo' || !PLAIN.has(l.length / 3))
+            ? 'drum'
+            : 'plate';
+        const speck = armour && Math.max(...sub(hi, lo)) < BOLT;
+        (speck ? specks : out).push({
+          i: out.length,
+          l,
+          lo,
+          hi,
+          mid: lo.map((n, a) => (n + hi[a]) / 2),
+          paint,
+          speck,
+        });
+      }
+    }
+    // how far a speck is from the box around a piece
+    const off = (q, c) =>
+      Math.hypot(...q.mid.map((n, a) => Math.max(c.lo[a] - n, 0, n - c.hi[a]))) +
+      Math.hypot(...sub(q.mid, c.mid)) / 100;
+    for (const q of specks) {
+      const near = out.filter(c => c.paint !== 'dark').sort((a, b) => off(q, a) - off(q, b))[0];
+      if (near) q.near = near;
+      q.i = near?.i ?? 0;
+    }
+    return [...out, ...specks];
+  };
+
+  const M = MODELS[kind],
+    parts = {},
+    add = (name, paint, l) => (parts[`${name}.${paint}`] ??= []).push(...l);
+  // sorts pieces into parts. `move` puts each corner where its part turns
+  const sort = (list, name, move = q => q) => {
+    for (const c of typeof list === 'string' ? pieces(list) : list) {
+      const n = typeof name === 'function' ? name(c) : name;
+      if (n) add(n, c.paint, c.l.map(move));
+    }
+  };
+  const from = o => q => sub(q, o),
+    limb = M.L?.limb ?? 'arm',
+    shoulder = node(`${limb}_L`).translation,
+    SIZE = kind === 'cockatoo' ? 1.35 : TALL / (node('torso').translation[1] + shoulder[1]),
+    // it looks along +z and the game along -z, so everything turns half a turn
+    game = ([x, y, z]) => [-x, y, -z].map(n => +(n * SIZE).toFixed(4)),
+    joints = {};
+
+  // the hips stand turned, in the middle of a step. Here they face forward
+  const hip = node('thigh_L').translation,
+    turn = Math.atan2(hip[2], hip[0]),
+    [c, s] = [Math.cos(turn), Math.sin(turn)];
+  sort('pelvis', 'hips', ([x, y, z]) => [x * c + z * s, y - hip[1], z * c - x * s]);
+  Object.assign(joints, {
+    // from the middle of the hips
+    hip: [+(-Math.hypot(hip[0], hip[2]) * SIZE).toFixed(4), 0, 0],
+    torso: +((node('torso').translation[1] - hip[1]) * SIZE).toFixed(4),
+    arm: game(shoulder),
+    ...(M.lamp && { lamp: game(M.lamp) }),
+    ...(M.rack && { rack: game(M.rack) }),
+  });
+
+  // one leg stands ahead and one behind. The one whose thigh and shin are nearest to parallel is used for both
+  const slope = v => Math.atan2(v[2], -v[1]),
+    bent = S => Math.abs(slope(node(`knee_${S}`).translation) - slope(node(`foot_${S}`).translation)),
+    S = kind === 'cockatoo' || bent('L') <= bent('R') ? 'L' : 'R',
+    side = ([x, y, z]) => (S === 'L' ? [x, y, z] : [-x, y, z]),
+    // half of the angle is in the turn, and all of it once doubled
+    lean = 2 * node('thigh_L').rotation[2];
+  let sole = Infinity;
+  for (const n of ['thigh', 'knee', 'shin', 'foot'])
+    for (const q of pieces(`${n}_${S}`)) {
+      const l = q.l.map(side);
+      // a mirror turns every triangle inside out
+      if (S === 'R') for (let i = 0; i < l.length; i += 3) [l[i + 1], l[i + 2]] = [l[i + 2], l[i + 1]];
+      add(n, q.paint, l);
+      if (n === 'foot')
+        for (const [x, y] of l) sole = Math.min(sole, x * Math.sin(lean) + y * Math.cos(lean));
+    }
+  for (const n of ['knee', 'shin', 'foot']) joints[n] = game(side(node(`${n}_${S}`).translation));
+  joints.lean = +lean.toFixed(3);
+  // how much further its ankle is off the ground than the game's own, which is 0.9
+  joints.sole = +(-sole * SIZE - 0.9).toFixed(3);
+
+  if (kind === 'cockatoo') first({ pieces, sort, add, from, node, game, joints });
+  else {
+    const { prow, lid, mast = [] } = M.torso;
+    // everything that is not armour goes with what is around it
+    const chest = q => {
+      const {
+        i,
+        paint,
+        mid: [x, y, z],
+        lo,
+        hi,
+        l,
+      } = q.near ?? q;
+      const L = x < 0 ? 'R' : 'L',
+        wide = Math.abs(x) > (kind === 'stingray' ? 1.1 : 0.98);
+      if (paint !== 'dark') {
+        if (prow.includes(i)) return 'prow';
+        if (lid.includes(i)) return 'lid';
+        if (mast.includes(i)) return 'mast';
+      }
+      if (wide && hi[2] < -0.4 && lo[1] < 0.9 && (l.length === 468 || l.length === 114)) return `jets${L}`;
+      if (wide || (Math.abs(x) > 0.6 && z < 1.4 && paint !== 'plate')) return `flank${L}`;
+      return paint === 'dark' && z > 0.2 && y > 0.8 ? 'eye' : 'core';
+    };
+    sort('torso', chest);
+    for (const n of gltf.nodes.map(q => q.name)) {
+      if (!/^(head|crest|vane_[LR]\d)$/.test(n)) continue;
+      const at = node(n).translation;
+      sort(
+        n,
+        ({ paint, mid }) =>
+          n !== 'head' ? 'mast' : paint === 'dark' ? 'eye' : M.jaw && mid[1] < M.jaw ? 'prow' : 'lid',
+        q => plus(q, at),
+      );
+    }
+    for (const L of ['L', 'R']) {
+      const A = M[L],
+        all = pieces(`${limb}_${L}`),
+        by = i => all.find(q => q.i === i),
+        // these belong to the other side of the torso, and were joined to the wrong limb
+        lost = q => kind === 'kangaroo' && L === 'L' && q.mid[0] < -4,
+        low = q =>
+          q.paint === 'dark'
+            ? A.until
+              ? false
+              : A.strut
+                ? q.mid[1] < (A.top ? -1.2 : -0.9) - (kind === 'cassowary' ? 0.4 : 0)
+                : Math.abs(q.mid[0]) > 1.6
+            : q.i >= A.fore && q.i < (A.until ?? 1e9),
+        hinge = A.strut ? all.find(q => q.i > A.strut && q.l.length === 468) : null,
+        pod = by(A.fore),
+        // where it turns up and down: the pin of the elbow, or the middle of the gun
+        elbow = hinge
+          ? [pod.mid[0], hinge.mid[1], hinge.mid[2]]
+          : [pod.mid[0], limb === 'wing' ? by(3).mid[1] : 0, limb === 'wing' ? by(3).mid[2] : 0],
+        // in the file the forearms hang any way they like. Here they point where the mech looks
+        level = A.aim ? ahead(sub(by(A.aim[1]).mid, by(A.aim[0]).mid)) : q => q,
+        put = q => level(sub(q, elbow));
+      sort(
+        all.filter(lost),
+        ({ i }) => (i === 22 ? 'jetsR' : 'flankR'),
+        q => plus(q, shoulder),
+      );
+      let far = null;
+      for (const q of all.filter(q => !lost(q))) {
+        if (low(q)) {
+          const stays = q.paint !== 'dark' && (A.hand ? q.i <= A.hand : A.house.includes(q.i)),
+            l = q.l.map(put);
+          add(stays ? `fore${L}` : `gun${L}`, q.paint, l);
+          // the end of the barrel, and of the forearm without it
+          const end = l.reduce((m, p) => Math.max(m, p[2]), -Infinity),
+            mid = [0, 1].map(a => (Math.min(...l.map(p => p[a])) + Math.max(...l.map(p => p[a]))) / 2);
+          if (!q.speck && q.i === (A.muzzle ?? A.aim?.[1])) joints[`muzzle${L}`] = game([...mid, end]);
+          if (!q.speck && q.i === A.tubes) joints[`tubes${L}`] = game([...mid, end]);
+          if (stays) far = Math.max(far ?? -Infinity, end);
+        } else {
+          const n = A.top && ((q.i >= A.top[0] && q.i <= A.top[1]) || q.paint === 'dark') ? 'top' : null;
+          add(
+            (n ??
+              (A.mark.includes(q.i) ? 'mark' : q.i < (A.strut ?? 99) || q.paint === 'dark' ? 'pad' : 'arm')) +
+              L,
+            q.paint,
+            q.l,
+          );
         }
-        return ids.get(key);
-      }),
-      I = p.indices === undefined ? id : read(p.indices).map(i => id[i]);
-    for (let i = 0; i < I.length; i += 3) for (const q of [1, 2]) up[root(I[i + q])] = root(I[i]);
-    const by = new Map();
-    for (let i = 0; i < I.length; i += 3) {
-      const r = root(I[i]);
-      if (!by.has(r)) by.set(r, []);
-      by.get(r).push(...I.slice(i, i + 3).map(k => spots[k]));
+      }
+      joints[`elbow${L}`] = game(elbow);
+      if (far !== null) joints[`front${L}`] = +(-far * SIZE).toFixed(4);
+      // barrels that turn have a joint of their own
+      const turns = limb === 'wing' ? `barrels_${L}` : 'barrels';
+      if (node(turns) && (limb === 'wing' || L === 'R')) {
+        const at = put(node(turns).translation);
+        sort(turns, `turn${L}`);
+        joints[`turn${L}`] = game(at);
+        const end = Math.max(...pieces(turns).map(q => q.hi[2]));
+        joints[`muzzle${L}`] = game(plus(at, [0, 0, end]));
+      }
     }
-    for (const l of by.values()) {
-      const lo = [0, 1, 2].map(a => Math.min(...l.map(q => q[a]))),
-        hi = [0, 1, 2].map(a => Math.max(...l.map(q => q[a]))),
-        armour = gltf.materials[p.material].name === 'armor';
-      if (armour && Math.max(...lo.map((n, a) => hi[a] - n)) < BOLT) continue;
-      const paint = !armour ? 'dark' : ROUND.has(l.length / 3) ? 'drum' : 'plate';
-      out.push({ l, lo, hi, mid: lo.map((n, a) => (n + hi[a]) / 2), paint });
+    // a tail is a chain, each piece held by the one before
+    joints.tail = [];
+    for (let i = 1; node(`tail_${i}`); i++) {
+      sort(`tail_${i}`, `tail${i}`);
+      joints.tail.push(
+        game(i > 1 ? node(`tail_${i}`).translation : sub(node('tail_1').translation, [0, hip[1], 0])),
+      );
     }
   }
-  return out;
+  write(kind, parts, joints, SIZE, game);
+
+  const long = Math.hypot(...plus(joints.knee, joints.foot)),
+    short = Math.hypot(...joints.shin);
+  console.log(
+    `${kind}: size ${SIZE.toFixed(3)}, w ${((-joints.arm[0] - 0.5) / 3.35).toFixed(3)}, shoulders ${joints.arm[1]}, hips stand at ${(hip[1] * SIZE).toFixed(2)}, leg ${long.toFixed(2)} + ${short.toFixed(2)}, lean ${joints.lean}, sole ${joints.sole}, leg ${S}`,
+  );
 };
 
-const parts = {};
-const add = (name, paint, l) => (parts[`${name}.${paint}`] ??= []).push(...l);
-// sorts a mesh into parts. `move` puts each corner where its part turns
-const sort = (mesh, name, move = q => q) => {
-  for (const c of pieces(mesh)) {
-    const n = typeof name === 'function' ? name(c) : name;
-    add(n, c.paint, c.l.map(move));
-  }
+// the Palm Cockatoo came first, and is sorted by where its pieces are
+const first = ({ pieces, sort, add, from, node, game, joints }) => {
+  // where both elbows are, from the shoulder
+  const ELBOW = { L: [0, -1.555, 0.07], R: [0, -1.64, 0.445] };
+  sort('torso', ({ mid: [x], lo, hi }) => {
+    const S = x < 0 ? 'R' : 'L';
+    if (hi[1] < 0.95 && hi[2] < -0.5 && Math.abs(x) > 1.1) return `jets${S}`;
+    if (hi[2] > 2.15 && Math.abs(x) < 0.9) return 'prow';
+    return Math.abs(x) > 0.9 && lo[1] > 0.4 ? `flank${S}` : 'core';
+  });
+  sort('head', ({ mid: [x], lo, hi }) =>
+    hi[1] > 1.8 || (lo[2] < -0.3 && Math.abs(x) < 1 && lo[1] > 0.2) || (lo[1] > 0.45 && hi[2] < 0.85)
+      ? 'crest'
+      : 'head',
+  );
+  const upper = ({ mid: [, y], lo }) => (y > 0.8 ? 'top' : lo[1] > -0.8 ? 'pad' : lo[1] > -1.55 ? 'arm' : '');
+  const armR = c => upper(c) || (c.lo[2] > 0.97 || c.hi[1] < -2.5 ? 'cannon' : 'fore'),
+    armL = c =>
+      upper(c) || (c.paint === 'dark' || (c.paint === 'plate' && c.lo[1] < -2.05) ? 'pod' : 'elbow');
+  for (const [S, name] of [
+    ['R', armR],
+    ['L', armL],
+  ])
+    for (const q of pieces(`arm_${S}`)) {
+      const n = name(q),
+        low = /cannon|fore|pod|elbow/.test(n);
+      add(low ? n : n + S, q.paint, low ? q.l.map(from(ELBOW[S])) : q.l);
+    }
+  sort('barrels', 'barrels');
+  Object.assign(joints, {
+    head: game(node('head').translation),
+    elbowL: game(ELBOW.L),
+    elbowR: game(ELBOW.R),
+    barrels: game(sub(node('barrels').translation, ELBOW.R)),
+  });
 };
-const from = o => q => q.map((n, a) => n - o[a]);
 
-// the hips stand turned, in the middle of a step. Here they face forward
-const hip = node('thigh_L').translation,
-  turn = Math.atan2(hip[2], hip[0]),
-  [c, s] = [Math.cos(turn), Math.sin(turn)];
-sort('pelvis', 'hips', ([x, y, z]) => [x * c + z * s, y - hip[1], z * c - x * s]);
-sort('torso', ({ mid: [x, y], lo, hi }) => {
-  const S = x < 0 ? 'R' : 'L';
-  if (hi[1] < 0.95 && hi[2] < -0.5 && Math.abs(x) > 1.1) return `jets${S}`;
-  if (hi[2] > 2.15 && Math.abs(x) < 0.9) return 'prow';
-  return Math.abs(x) > 0.9 && lo[1] > 0.4 ? `flank${S}` : 'core';
-});
-sort('head', ({ mid: [x, y], lo, hi }) =>
-  hi[1] > 1.8 || (lo[2] < -0.3 && Math.abs(x) < 1 && lo[1] > 0.2) || (lo[1] > 0.45 && hi[2] < 0.85)
-    ? 'crest'
-    : 'head',
-);
-const upper = ({ mid: [, y], lo }) => (y > 0.8 ? 'top' : lo[1] > -0.8 ? 'pad' : lo[1] > -1.55 ? 'arm' : '');
-const armR = c => upper(c) || (c.lo[2] > 0.97 || c.hi[1] < -2.5 ? 'cannon' : 'fore'),
-  armL = c => upper(c) || (c.paint === 'dark' || (c.paint === 'plate' && c.lo[1] < -2.05) ? 'pod' : 'elbow');
-for (const [S, name] of [
-  ['R', armR],
-  ['L', armL],
-])
-  for (const q of pieces(`arm_${S}`)) {
-    const n = name(q),
-      low = /cannon|fore|pod|elbow/.test(n);
-    add(low ? n : n + S, q.paint, low ? q.l.map(from(ELBOW[S])) : q.l);
-  }
-sort('barrels', 'barrels');
-for (const n of ['thigh', 'knee', 'shin', 'foot']) sort(`${n}_L`, n);
-
-// it looks along +z and the game along -z, so everything turns half a turn
-const game = ([x, y, z]) => [-x, y, -z].map(n => +(n * SIZE).toFixed(4)),
+const write = (kind, parts, joints, SIZE, game) => {
   // the furthest any corner is, which is what the largest number stands for
-  far =
+  const far =
     Object.values(parts)
       .flat(2)
       .reduce((a, n) => Math.max(a, Math.abs(n)), 0) *
     SIZE *
     1.001;
-const list = {},
-  spots = [],
-  tris = [];
-for (const [n, l] of Object.entries(parts)) {
-  const seen = new Map(),
-    from = [spots.length / 3, tris.length];
-  for (const q of l) {
-    const p = game(q).map(v => Math.round((v / far) * 32767)),
-      key = p.join();
-    if (!seen.has(key)) {
-      seen.set(key, seen.size);
-      spots.push(...p);
+  const list = {},
+    box = {},
+    spots = [],
+    tris = [];
+  for (const [n, l] of Object.entries(parts)) {
+    const seen = new Map(),
+      from = [spots.length / 3, tris.length],
+      b = (box[n.split('.')[0]] ??= [Array(3).fill(Infinity), Array(3).fill(-Infinity)]);
+    for (const q of l) {
+      const at = game(q),
+        p = at.map(v => Math.round((v / far) * 32767)),
+        key = p.join();
+      at.forEach((v, a) => {
+        b[0][a] = Math.min(b[0][a], v);
+        b[1][a] = Math.max(b[1][a], v);
+      });
+      if (!seen.has(key)) {
+        seen.set(key, seen.size);
+        spots.push(...p);
+      }
+      tris.push(seen.get(key));
     }
-    tris.push(seen.get(key));
+    list[n] = [...from, tris.length - from[1]];
   }
-  list[n] = [...from, tris.length - from[1]];
-}
-const data = Buffer.concat([Int16Array.from(spots), Uint16Array.from(tris)].map(a => Buffer.from(a.buffer))),
-  at = n => game(node(n).translation),
-  barrels = game(node('barrels').translation.map((n, a) => n - ELBOW.R[a])),
-  joints = {
-    // from the middle of the hips
-    hip: [-Math.hypot(hip[0], hip[2]) * SIZE, 0, 0].map(n => +n.toFixed(4)),
-    torso: +((node('torso').translation[1] - hip[1]) * SIZE).toFixed(4),
-    head: at('head'),
-    knee: at('knee_L'),
-    shin: at('shin_L'),
-    foot: at('foot_L'),
-    arm: at('arm_L'),
-    elbowL: game(ELBOW.L),
-    elbowR: game(ELBOW.R),
-    barrels,
-  };
-fs.writeFileSync(
-  TO,
-  `// Made by tools/model.mjs out of tools/models/palm-cockatoo.glb. Don't edit it here.
-// joints: where each limb is held by the one before. far: what the largest number stands for. spots: how many numbers
-// are corners, three to a corner. parts: first corner, first index, how many indices
-export default ${JSON.stringify({ joints, far: +far.toFixed(5), spots: spots.length, parts: list, data: data.toString('base64') })};
+  const data = Buffer.concat(
+    [Int16Array.from(spots), Uint16Array.from(tris)].map(a => Buffer.from(a.buffer)),
+  );
+  fs.writeFileSync(
+    new URL(`${kind}.js`, OUT),
+    `// Made by tools/model.mjs out of tools/models/${kind}.glb. Don't edit it here.
+// joints: where each limb is held by the one before. box: the lowest and highest corner of each part. far: what the
+// largest number stands for. spots: how many numbers are corners, three to a corner. parts: first corner, first index,
+// how many indices
+export default ${JSON.stringify({ joints, box, far: +far.toFixed(5), spots: spots.length, parts: list, data: data.toString('base64') })};
 `,
-);
-console.log(`${Object.keys(list).length} parts, ${tris.length / 3} triangles, ${(data.length / 1e3) | 0} kB`);
-for (const n in list) console.log(`  ${n}: ${list[n][2] / 3}`);
+  );
+  if (process.env.LIST) for (const n in list) console.log(`  ${n}: ${list[n][2] / 3}`);
+  console.log(
+    `  ${Object.keys(list).length} parts, ${tris.length / 3} triangles, ${(data.length / 1e3) | 0} kB`,
+  );
+};
+
+const asked = process.argv.slice(2);
+for (const k of asked.length ? asked : Object.keys(MODELS)) convert(k);

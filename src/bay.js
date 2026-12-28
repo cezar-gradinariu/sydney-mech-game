@@ -180,7 +180,8 @@ const dress = m => {
   const k = m.kind,
     T1 = m.torso,
     M = T1.children.filter(o => o.isMesh),
-    [shell, nose, glass, roof, aer, ...xs] = M;
+    aer = m.aerial,
+    [shell, nose, glass, roof, ...xs] = M.filter(o => o !== aer);
   for (const o of m.hip.children)
     if (o.isMesh) {
       TAG(o, 'hips');
@@ -204,7 +205,7 @@ const dress = m => {
   EX(glass, 0, 3.8, -3.6);
   TAG(roof, 'cockpit');
   EX(roof, 0, 5.6, -3);
-  TAG(aer, 'aerial');
+  if (aer) TAG(aer, 'aerial');
   EX(aer, 0, 5.6, 1.6);
   TAG(m.headg, 'cockpit');
   EX(m.headg, 0, 6.6, -3.4);
@@ -326,6 +327,7 @@ const spread = (root, t, solo) =>
     const u = o.userData;
     if (u.ex) o.position.copy(u.bp).addScaledVector(u.ex, t * (u.part && !solo ? 0.42 : 1));
     if (u.fx) o.position.addScaledVector(u.fx, 1 - t);
+    if (u.within) o.visible = t > 0.1;
   });
 // in one piece, the limbs and shoulders stand a little apart, so that each is behind its own card
 // `room` is how tall the cards make it

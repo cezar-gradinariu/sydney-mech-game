@@ -334,6 +334,16 @@ const BANK = {
   "Great White is doon. I say again, Great White is doon.": [844.422, 2.635],
   "Palm Cockatoo, this is Harbour Control. Weapons free. Give them what for, lad.": [847.277, 3.662],
   "Palm Cockatoo is doon. I say again, Palm Cockatoo is doon.": [851.159, 3.061],
+  "Lorikeet, this is Harbour Control. Weapons free. Give them what for, lad.": [854.44, 3.564],
+  "Lorikeet is doon. I say again, Lorikeet is doon.": [858.225, 2.657],
+  "Stingray, this is Harbour Control. Weapons free. Give them what for, lad.": [861.102, 3.345],
+  "Stingray is doon. I say again, Stingray is doon.": [864.667, 2.306],
+  "Wallaby, this is Harbour Control. Weapons free. Give them what for, lad.": [867.193, 3.416],
+  "Wallaby is doon. I say again, Wallaby is doon.": [870.83, 2.612],
+  "Cockatosaurus, this is Harbour Control. Weapons free. Give them what for, lad.": [873.661, 3.908],
+  "Cockatosaurus is doon. I say again, Cockatosaurus is doon.": [877.789, 2.916],
+  "Kangaroo, this is Harbour Control. Weapons free. Give them what for, lad.": [880.925, 3.551],
+  "Kangaroo is doon. I say again, Kangaroo is doon.": [884.697, 2.531],
 };
 
 export { BANK };

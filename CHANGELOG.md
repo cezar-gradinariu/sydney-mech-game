@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- **A new medium mech, the Palm Cockatoo** (65 t), made from a 3D model. Six barrels turn on its right arm, ten missile tubes sit on its left, and a laser is set in its chest. Its legs fold in three like a bird’s. It is the only one that takes missiles on an arm
-- **A new heavy mech, the Great White** (95 t). It is hunched and quick for its weight, with a radar fin, a sloped prow, two barrels on its autocannon, and legs that bend backwards and are pushed by rams. It has one mount fewer than the Bunyip
+- **Eleven mechs are made from 3D models now.** They have cut armour plates, legs that fold in three, and guns of their own. The Wombat, the Thylacine, the Dingo and the Cassowary were redrawn this way, with the weights and strengths they had
+- **Two new light mechs.** The Lorikeet (35 t) has three light lasers, and jets that are soon ready again. The Stingray (35 t) is one wide wing with a spinning gun under each tip
+- **Three new medium mechs.** The Wallaby (45 t) hops hard and often, and its tail swings behind it. The Cockatosaurus (60 t) has a crest, missiles on its left arm and six barrels on its right. The Palm Cockatoo (65 t) has six barrels, ten missile tubes on its left arm and a laser in its chest
+- **Two new heavy mechs.** The Kangaroo (75 t) has a big gun, six small barrels, a tail and long jumps. The Great White (95 t) is hunched and quick for its weight, with a radar fin and missiles on its left arm, and has one mount fewer than the Bunyip
+- The engine called Wallaby 130 is now the Potoroo 130, so that nobody takes it for the mech
 - **The whole game is a woodblock print now**: flat inks, hard edges, a red sun and carved waves. Every place has inks of its own, and so do the mech bay, night vision, thermal sight, the pictures of mechs and the campaign's map
 - **The sun throws shadows:** mechs, trees, rocks, buildings and hills, in flat ink with hard edges, in every place with a sky. There are none in rain or in fog. The dark disc under each mech is gone while there are shadows, except under one in the air, to show where it will land. A device that is struggling leaves the shadows out
 - **The moon throws shadows too**, as sharp as the sun's but fainter, and fainter still when the moon is thin. A night without a moon has none. Clouds throw big patches of shade that drift over land and water

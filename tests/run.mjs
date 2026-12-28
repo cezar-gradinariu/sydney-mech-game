@@ -540,7 +540,7 @@ const bayAndFights = async () => {
   check(
     'the arrows change mech, and bigger ones fill more of the same bay',
     sizes.map(s => s[0]).join() ===
-      'wombat,cockatoo,pelican,bunyip,greatwhite,saltie,quokka,wagtail,quoll,bandicoot,brolga,currawong' &&
+      'cockatosaurus,wombat,cockatoo,pelican,kangaroo,bunyip,greatwhite,saltie,quokka,wagtail,lorikeet,stingray,quoll,bandicoot,wallaby,brolga,currawong' &&
       tall('quokka') < tall('wagtail') - 10 &&
       tall('wagtail') < tall('currawong') - 25 &&
       tall('currawong') < tall('bunyip') - 25 &&
@@ -4014,7 +4014,7 @@ const compared = async () => {
     }));
   const first = await read();
   await page.screenshot({ path: new URL('compare.png', shots).pathname });
-  // the only two that weigh the same
+  // two that weigh the same
   await page.selectOption('#cmpa', 'now:wagtail');
   await page.selectOption('#cmpb2', 'foe:magpie:0');
   const foe = await read();
@@ -4103,10 +4103,10 @@ const compared = async () => {
   check(
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
-      first.names.join() === 'Currawong, 55 t,Brolga, 48 t' &&
-      first.options === 12 + 12 + 19 &&
+      first.names.join() === 'Currawong, 55 t,Cockatosaurus, 60 t' &&
+      first.options === 17 + 17 + 19 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
-      /The Currawong is ahead most in .*\. The Brolga is ahead most/.test(first.says) &&
+      /The Currawong is ahead most in .*\. The Cockatosaurus is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
       /^up:/.test(foe.rows['Top speed'][0]) &&
       /^:–/.test(foe.rows['Cooling, standing'][1]) &&
@@ -9245,45 +9245,105 @@ const skies = async () => {
   );
 };
 
-// the rams on the Great White's legs neither bottom out nor come apart, however it moves
-const rams = async () => {
-  const { page, errors } = await open({ url: `${url}#outback` });
-  const r = await page.evaluate(() => {
-    const g = __g;
-    g.HG.kind = 'greatwhite';
-    g.setMech();
-    g.paintHangar();
-    document.getElementById('go').click();
-    g.S.next = 1e9;
-    g.S.cock = false;
-    const out = { n: 0, bad: [] },
-      go = (keys, n) => {
-        for (const k in g.keys) g.keys[k] = 0;
-        for (const k of keys) g.keys[k] = 1;
-        for (let i = 0; i < n; i++) {
-          g.step(1 / 60);
-          for (const l of g.me.legs)
-            for (const q of l.rams) {
-              out.n++;
-              if (q.now < Math.max(q.barrel, q.rod) || q.now > q.barrel + q.rod - 0.25)
-                out.bad.push([keys.join(), +q.now.toFixed(2), q.barrel, q.rod]);
-            }
-        }
-      };
-    go(['KeyW'], 240);
-    go(['KeyW', 'KeyA'], 120);
-    go(['KeyS'], 120);
-    go(['Space'], 60);
-    go([], 200);
-    go(['KeyW'], 70);
-    g.draw();
-    return out;
+// how far the lowest corner of a foot is off the ground its mech stands on. Runs in the page
+const SOLE = `(m, l) => {
+  let y = Infinity;
+  l.an.traverse(o => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position,
+      e = o.matrixWorld.elements;
+    for (let i = 0; i < p.count; i++)
+      y = Math.min(y, e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]);
   });
-  await page.screenshot({ path: new URL('greatwhite.png', shots).pathname });
+  return y - m.p.y;
+}`;
+
+// every mech that comes as a 3D model, yours and theirs: feet on the ground, guns pointing ahead, all its sections there
+const modelled = async () => {
+  const kinds = fs.readdirSync(new URL('src/models/', root)).map(f => f.replace('.js', '')),
+    { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(
+    async ([kinds, SOLE]) => {
+      const g = __g,
+        sole = (0, eval)(SOLE),
+        { mk, free } = await import(`${location.origin}/src/mechs.js`),
+        out = { n: 0, bad: [] };
+      document.getElementById('go').click();
+      g.S.next = 1e9;
+      g.S.cock = false;
+      g.step(1 / 60);
+      for (const k of kinds) {
+        // with everything there is inside it too, which must not show
+        const { eng, mod = {} } = g.KIND[k],
+          m = mk(k, undefined, false, undefined, {
+            eng: eng ?? 'none',
+            pl: 'none',
+            mod: {
+              ...mod,
+              HD: { optics: 1, computer: 1, scanner: 1 },
+              LT: { sink: 1, jammer: 1 },
+              RT: { sink: 1, drone: 1 },
+              LA: { sink: 1 },
+              LL: { sink: 1 },
+            },
+          }),
+          feet = () => m.legs.map(l => sole(m, l)),
+          wrong = (what, ys) => {
+            out.n++;
+            if (!ys.every(y => Math.abs(y) < 0.15)) out.bad.push(`${k} ${what} ${ys.map(y => y.toFixed(2))}`);
+          },
+          pose = dt => {
+            g.pose(m, dt);
+            m.root.updateMatrixWorld(true);
+          };
+        // as it comes, it is the model and nothing else: as many triangles, with one leg drawn twice
+        const { parts } = (await import(`${location.origin}/src/models/${k}.js`)).default,
+          want = Object.entries(parts).reduce(
+            (n, [p, [, , l]]) => n + (l / 3) * (/^(thigh|knee|shin|foot)\./.test(p) ? 2 : 1),
+            0,
+          );
+        let have = 0;
+        m.root.traverseVisible(o => {
+          const q = o.geometry;
+          if (o.isMesh && o !== m.disc) have += (q.index ?? q.attributes.position).count / 3;
+        });
+        out.n++;
+        if (have !== want) out.bad.push(`${k} shows ${have} triangles, its model has ${want}`);
+        m.act ??= {};
+        m.p.copy(g.me.p);
+        m.p.x += 30;
+        m.g = m.p.y;
+        m.yaw = m.ty = 0;
+        m.v = 0;
+        pose(0);
+        wrong('standing', feet());
+        for (const s of ['RA', 'LA']) {
+          const at = o => m.torso.worldToLocal(o.getWorldPosition(m.p.clone())),
+            end = at(m.arms[s].mz);
+          out.n++;
+          // a launcher ends at the front of its box, a gun much further out
+          if (end.z > -0.5 || Math.sign(end.x) !== (s === 'RA' ? 1 : -1))
+            out.bad.push(`${k} ${s} fires from ${end.x.toFixed(1)}, ${end.z.toFixed(1)}`);
+        }
+        m.land = 3.2;
+        pose(0);
+        wrong('crouching', feet());
+        m.land = 0;
+        m.v = m.K.spd * 0.6;
+        for (let i = 0; i < 40; i++) {
+          pose(1 / 15);
+          wrong('walking', [Math.min(...feet())]);
+        }
+        free(m);
+      }
+      return out;
+    },
+    [kinds, SOLE],
+  );
   check(
-    'the rams on the Great White stay within their stroke',
-    r.n > 3000 && !r.bad.length && !errors.length,
-    errors[0] || JSON.stringify(r.bad.slice(0, 3)),
+    'mechs made from 3D models show all of the model and nothing else, walk on the ground, and point their guns ahead',
+    kinds.length > 10 && r.n === kinds.length * 45 && !r.bad.length && !errors.length,
+    errors[0] || `${r.n}: ${r.bad.slice(0, 6).join('; ')}`,
   );
 };
 
@@ -9291,7 +9351,7 @@ const rams = async () => {
 // the arm that carries them
 const cockatoo = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(SOLE => {
     const g = __g,
       racks = s => ['missile', 'swarm'].filter(w => g.fits2(s).includes(w)).length;
     g.HG.kind = 'wombat';
@@ -9307,18 +9367,8 @@ const cockatoo = async () => {
       step = n => {
         for (let i = 0; i < n; i++) g.step(1 / 60);
       },
-      // how far the lowest corner of a foot is off the ground
-      sole = l => {
-        let y = Infinity;
-        l.an.traverse(o => {
-          if (!o.isMesh) return;
-          const p = o.geometry.attributes.position,
-            e = o.matrixWorld.elements;
-          for (let i = 0; i < p.count; i++)
-            y = Math.min(y, e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]);
-        });
-        return y - m.p.y;
-      };
+      foot = (0, eval)(SOLE),
+      sole = l => foot(m, l);
     step(60);
     out.stand = m.legs.map(sole);
     // as low as it goes, which is how a wreck is drawn
@@ -9333,13 +9383,13 @@ const cockatoo = async () => {
       out.walk.push(Math.min(...m.legs.map(sole)));
     }
     g.keys.KeyW = 0;
-    const was = m.rotor.g.rotation.z;
+    const was = m.rotors[0].g.rotation.z;
     g.keys.KeyF = 1;
     step(30);
     g.keys.KeyF = 0;
-    out.turned = m.rotor.g.rotation.z - was;
+    out.turned = m.rotors[0].g.rotation.z - was;
     step(120);
-    out.still = m.rotor.v;
+    out.still = m.rotors[0].v;
     // where the shots leave: the end of the barrels, and the front of the pod
     out.from = ['RA', 'LA'].map(k => {
       const w = m.torso.worldToLocal(m.arms[k].mz.getWorldPosition(m.p.clone()));
@@ -9347,7 +9397,7 @@ const cockatoo = async () => {
     });
     g.draw();
     return out;
-  });
+  }, SOLE);
   await page.screenshot({ path: new URL('cockatoo.png', shots).pathname });
   check(
     'the Palm Cockatoo stands on the ground, and one foot is always on it',
@@ -9356,7 +9406,7 @@ const cockatoo = async () => {
   );
   check('its barrels turn while it fires, and stop', r.turned > 5 && r.still === 0, r.turned.toFixed(1));
   check(
-    'it alone takes missiles on an arm, the left one, and shots leave from the ends of its guns',
+    'it takes missiles on its left arm, and a Wombat does not, and shots leave from the ends of its guns',
     r.racks.join() === '0,2,0' &&
       r.from[0][0] > 4 &&
       r.from[0][1] < -6 &&
@@ -9383,6 +9433,7 @@ const hunted = async () => {
       .readdirSync(new URL('src/', root))
       .filter(
         f =>
+          f.endsWith('.js') &&
           !free.includes(f) &&
           /Math\.random|\brandom\b[^;]*\} = Math/.test(fs.readFileSync(new URL(`src/${f}`, root), 'utf8')),
       );
@@ -9392,8 +9443,8 @@ const hunted = async () => {
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
-  light: later(['quokka', 'quoll', 'bandicoot', 'brolga']),
-  heavy: later(['wombat', 'cockatoo', 'pelican', 'greatwhite', 'saltie']),
+  light: later(['quokka', 'lorikeet', 'stingray', 'quoll', 'bandicoot', 'wallaby', 'brolga']),
+  heavy: later(['cockatosaurus', 'wombat', 'cockatoo', 'pelican', 'kangaroo', 'greatwhite', 'saltie']),
   ambience,
   squad,
   orders,
@@ -9442,7 +9493,7 @@ const parts = {
   woodblock,
   shadows,
   skies,
-  rams,
+  modelled,
   cockatoo,
   lots,
   compared,
