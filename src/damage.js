@@ -16,30 +16,24 @@ import { level } from './level.js';
 import { ambush, drones, hitDrone } from './ewar.js';
 import { hitHornet, hornets } from './hornets.js';
 import { thank } from './assists.js';
+import { frame, shape } from './shapes.js';
 
 /* ---------- damage ---------- */
-const DOLL = {
-  HD: 'M35 7h10l2 8H33z',
-  CT: 'M31 18h18l3 24-7 6H35l-7-6z',
-  LT: 'M16 17h13l-2 23-9-3z',
-  RT: 'M51 17h13l-2 20-9 3z',
-  LA: 'M5 19h9l1 14-3 22H4l1-20z',
-  RA: 'M66 19h9l0 16 1 20h-8l-3-22z',
-  LL: 'M25 48l10 3-2 14 1 17H20l3-18z',
-  RL: 'M55 48l-10 3 2 14-1 17h14l-3-18z',
-};
-const dolls = {};
-for (const [id, e] of [
-  ['me', $('doll')],
-  ['foe', $('td')],
-]) {
-  e.innerHTML = SEC.map(
-    s => `<path data-s="${s}" d="${DOLL[s]}" stroke="#181818" stroke-width="2.4" stroke-linejoin="round"/>`,
-  ).join('');
-  dolls[id] = [...e.querySelectorAll('[data-s]')];
-}
-const paintDoll = (d, m) =>
-  d.forEach(e => {
+// the outlines with the state of the armour: yours, and whoever is in your sights
+const dolls = { me: $('doll'), foe: $('td'), boss: $('bossi') };
+const paintDoll = (d, m) => {
+  // guns on walls and hills have a drawing of their own
+  const kind = m.K.fixed && !m.still ? 'turret' : m.kind;
+  if (d.dataset.k !== kind) {
+    const f = shape(kind);
+    d.dataset.k = kind;
+    // seen from behind, unlike a mech on a card: your left arm is on your left
+    d.innerHTML = f
+      ? `<g transform="${f.above ? 'scale(1)' : `matrix(-1 0 0 1 ${2 * f.box[0] + f.box[2]} 0)`}">${f.sec.map(s => `<path data-s="${s}" d="${f.d[s]}"/>`).join('')}</g>`
+      : '';
+    if (f) d.setAttribute('viewBox', frame(kind));
+  }
+  d.querySelectorAll('path').forEach(e => {
     // only your side's heads have armour of their own
     const s = e.dataset.s === 'HD' && !ours(m) ? 'CT' : e.dataset.s,
       k = m.hp[s] / m.max[s];
@@ -57,6 +51,7 @@ const paintDoll = (d, m) =>
                 : '#a9a9a9';
     e.style.opacity = k <= 0 ? 0.3 : 1;
   });
+};
 const bits = [];
 const shed = (m, k) => {
   const a = m.arms[k];
@@ -76,7 +71,7 @@ const shed = (m, k) => {
     game.physics.limb(g, V(R1() * 10, 15, R1() * 10), m.K.sc);
     return;
   }
-  bits.push({ g, v: V(R1() * 9, 14, R1() * 9), r: V(R1() * 3, R1() * 3, R1() * 3), t: 14 });
+  bits.push({ g, v: V(R1() * 9, 14, R1() * 9), r: V(R1() * 3, R1() * 3, R1() * 3) });
 };
 // what a hit on the cockpit multiplies the damage by. You are told of yours, once for each burst
 const inHead = (q, by) => {
@@ -313,4 +308,4 @@ const waterBlast = (p, dmg, owner) => {
   }
 };
 
-export { DOLL, bits, cripple, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };
+export { bits, cripple, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };

@@ -11,7 +11,7 @@ import { snd } from './sound.js';
 import { counterOn, gunOn, rackOn } from './weapon-models.js';
 
 /* ---------- building a mech: original machines, named for the locals ---------- */
-const FL = (c, id, lo = 0.5, hi = 0.92, i = 0.34) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1 });
+const FL = (c, id, lo = 0.5, hi = 0.92, i = 0.34) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1, mech: 1 });
 const mats = {
   frame: FL('#2b2b2b', 0.95, 0.6, 0.95, 0.4),
   mine: FL('#6d8f76', 0.45, 0.45, 0.9, 0.3),

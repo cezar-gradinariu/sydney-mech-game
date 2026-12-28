@@ -16,7 +16,6 @@ import {
   LEVEL,
   SPY,
   PLACE,
-  SEC,
   SQUAD,
   STIM,
   TRADE,
@@ -142,8 +141,9 @@ import { hello, play, setPause, showKeys } from './controls.js';
 import { openBay } from './bay.js';
 import { BIN, about, bars, gives, size, stamp, versus, versusLine } from './fitting.js';
 import { icon as drawing } from './icons.js';
-import { explain } from './picker.js';
-import { DOLL, hurt } from './damage.js';
+import { explain, untip } from './picker.js';
+import { hurt } from './damage.js';
+import { frame, shape } from './shapes.js';
 import { AREAS, hang, squadReport } from './report.js';
 import { next, openTin, tin } from './tin.js';
 import { wasTaught } from './lesson.js';
@@ -583,17 +583,6 @@ const STYLE = {
 };
 const style = m =>
   KIND[m.k].camo ? ['Ambusher', 'hides, and strikes from close by'] : STYLE[sizeUp({ ...m, f: 'std' }).role];
-// the middle of each section on the outline
-const SPOT = {
-  HD: [40, 11],
-  CT: [40, 31],
-  LT: [22, 28],
-  RT: [58, 28],
-  LA: [9, 37],
-  RA: [71, 37],
-  LL: [28, 67],
-  RL: [52, 67],
-};
 // what is in each section, guns first, as [part, how many]
 const layout = m =>
   fitted(m, k => {
@@ -608,19 +597,22 @@ const layout = m =>
 // a mech at a glance: how it fights, what is where, and what state it is in
 const glance = m => {
   const l = layout(m),
+    f = shape(m.k),
     k = health(m),
     [n, does] = style(m),
     stop = grounded(m),
     group = p => BIN.find(([, , its]) => its.includes(p))?.[0] ?? 'w',
     state = s => (m.hp[s] <= 0 ? 'gone' : m.hp[s] < 0.5 ? 'low' : 'ok');
   return `<b>${icon(m.k)}${label(m)}</b><p><em>${n}</em>: ${does}. ${sizeUp({ ...m, f: 'std' }).speed} km/h, ${Math.round(k * 100)}% armour.</p>
-    <div class="plan"><svg viewBox="2 4 76 86" aria-hidden="true">${SEC.filter(s => DOLL[s])
-      .map(s => `<path class="${state(s)}" d="${DOLL[s]}"/>`)
+    <div class="plan"><svg viewBox="${frame(m.k, 2.5)}" aria-hidden="true">${f.sec
+      .map(s => `<path class="${state(s)}" d="${f.d[s]}"/>`)
       .join('')}${Object.entries(l)
-      .filter(([s, [[p]]]) => p[0] === 'w' && SPOT[s])
+      .filter(([s, [[p]]]) => p[0] === 'w' && f.mid[s])
       .map(([s, [[p]]]) => {
-        const [x, y] = SPOT[s];
-        return `<circle cx="${x}" cy="${y}" r="7.5"/>${drawing(p).replace('<svg', `<svg x="${x - 5}" y="${y - 5}" width="10" height="10"`)}`;
+        const [x, y] = f.mid[s],
+          // as big on a small mech as on a large one
+          r = Math.min(Math.max(f.box[2] / 124, f.box[3] / 140) * 12, f.box[2] * 0.115);
+        return `<circle cx="${x}" cy="${y}" r="${r}"/>${drawing(p).replace('<svg', `<svg x="${x - r * 0.68}" y="${y - r * 0.68}" width="${r * 1.36}" height="${r * 1.36}"`)}`;
       })
       .join('')}</svg><ul>${['RA', 'LA', 'RT', 'LT', 'HD', 'CT', 'HP', 'RL', 'LL']
       .filter(s => l[s])
@@ -917,22 +909,28 @@ const shelf = (l, act, say = note, at = '') =>
     .join('')}</div>${l.map(([p]) => (shown === at + p ? spec(p) : '')).join('')}`;
 // everything about one part, beside its row: what it does, what it's worth, and how many there are already
 let shown = null;
-// a mech's outline: dark where you have the piece, white where you don't, and green for the one you are looking at if it
-// would fill a gap. The same in words beside it
-const profile = (k, at) => {
-  const l = Object.entries(FRAME.parts).map(([q, F]) => {
+// what there is of each piece of a mech: got, a gap, or new if `at` is the one that would fill it
+const pieces = (k, at) =>
+  Object.entries(FRAME.parts).map(([q, F]) => {
     const n = C.d.store[`f:${k}:${q}`] || 0;
     return { F, n, is: n ? 'got' : q === at ? 'new' : 'gap' };
   });
-  return `<div class="profile"><svg viewBox="2 4 76 86" aria-hidden="true">${l
-    .map(({ F, is }) =>
-      (F.in.includes('CT') ? ['HD', ...F.in] : F.in)
-        .map(s => `<path class="${is}" d="${DOLL[s]}"/>`)
-        .join(''),
-    )
-    .join(
-      '',
-    )}</svg><ul>${l.map(({ F, n, is }) => `<li class="${is}">${cap(F.n)}<b>${n > 1 ? `have ${n}` : { got: 'have it', new: 'this one', gap: 'missing' }[is]}</b></li>`).join('')}</ul></div>`;
+// a mech's outline: dark where you have the piece, white where you don't, and green for the one you are looking at if it
+// would fill a gap
+const outline = (k, at, more = 'aria-hidden="true"') => {
+  const l = pieces(k, at),
+    f = shape(k);
+  return `<svg viewBox="-1 -1 50 58" ${more}>${f.sec
+    .map(s => {
+      const { is } = l.find(({ F }) => F.in.includes(s === 'HD' ? 'CT' : s));
+      return `<path class="${is}" d="${f.d[s]}"/>`;
+    })
+    .join('')}</svg>`;
+};
+// the outline, and the same in words beside it
+const profile = (k, at) => {
+  const l = pieces(k, at);
+  return `<div class="profile">${outline(k, at)}<ul>${l.map(({ F, n, is }) => `<li class="${is}">${cap(F.n)}<b>${n > 1 ? `have ${n}` : { got: 'have it', new: 'this one', gap: 'missing' }[is]}</b></li>`).join('')}</ul></div>`;
 };
 const spec = p => {
   const frame = p[0] === 'f',
@@ -1025,15 +1023,36 @@ const bench = () => {
             ))
   }</div></section>`;
 };
-// mechs that could be put together
+// mechs that could be put together: the outline says what is here, and the button says the rest when you point at it
+const named = l => l.map(p => FRAME.parts[p.split(':')[2]].n);
+const making = q => (q.cost ? 'Make the rest and build it' : 'Build it');
 const kitList = () =>
   kits()
-    .map(
-      q => `<article class="kit">${icon(q.k)}<div><h4>${KIND[q.k].name} <small>${KIND[q.k].t} t, ${q.all.length - q.need.length} of ${q.all.length} pieces</small></h4>
-      <ul>${q.all.map(p => `<li class="${q.need.includes(p) ? '' : 'got'}">${cap(FRAME.parts[p.split(':')[2]].n)}</li>`).join('')}</ul>
-      <div class="acts">${btn(`assemble:${q.k}`, q.cost ? `Make the rest and build it, ${cash(q.cost)}` : 'Build it', q.cost > C.d.money && q.cost ? 'disabled' : '')}</div></div></article>`,
-    )
+    .map(q => {
+      const has = named(q.all.filter(p => !q.need.includes(p))).join(', '),
+        gone = named(q.need).join(', '),
+        { name: n, t } = KIND[q.k];
+      return `<article class="bot kit">${outline(q.k, null, `role="img" aria-label="Here: ${has}. ${gone ? `Missing: ${gone}` : 'Nothing is missing'}"`)}<b>${n}</b><small>${t} t</small>${btn(
+        `assemble:${q.k}`,
+        drawing('b:make'),
+        `class="make${q.cost ? '' : ' whole'}" aria-label="${making(q)}: ${n}, ${q.cost ? cash(q.cost) : 'free'}"${q.cost && q.cost > C.d.money ? ' aria-disabled="true"' : ''}`,
+      )}</article>`;
+    })
     .join('');
+explain('#base .make', {
+  card: (v, b) => {
+    const q = kits().find(o => `assemble:${o.k}` === b.dataset.act);
+    if (!q) return '';
+    return `<b>${making(q)}</b><p>${
+      q.cost
+        ? `Dot makes the ${named(q.need)
+            .join(', ')
+            .replace(/, ([^,]*)$/, ' and $1')}.`
+        : 'All four pieces are here.'
+    } It comes with no engine and no guns.</p>
+      <p class="${q.cost > C.d.money && q.cost ? 'warn' : 'free'}">${q.cost ? cash(q.cost) : 'Free'}${q.cost > C.d.money && q.cost ? `, and we have ${cash(C.d.money)}` : ''}</p>`;
+  },
+});
 // everything that isn't a whole mech of ours. Each: its name, how many, and what is on it
 const stalls = () => {
   const own = Object.entries(C.d.store),
@@ -1050,7 +1069,7 @@ const stalls = () => {
         'In pieces',
         pieces.length,
         () =>
-          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. What is missing can be made here, for more than it’s worth.</p><div class="kits">${kitList()}</div>`,
+          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. Dark pieces are here, white ones are missing. Those can be made, for more than they’re worth.</p><div class="bots frames">${kitList()}</div>`,
       ],
     }),
     port: [
@@ -1638,6 +1657,8 @@ $('base').addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   // anywhere else puts the note about a part away
   if (!b) return void (shown && ((shown = null), paint()));
+  if (b.getAttribute('aria-disabled') === 'true') return;
+  untip();
   const [act, ...rest] = b.dataset.act.split(':');
   word = '';
   if (act !== 'spec') shown = null;

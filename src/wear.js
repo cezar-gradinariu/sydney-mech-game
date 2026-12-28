@@ -6,14 +6,15 @@ import { WEAR } from './balance.js';
 import { sd } from './geography.js';
 import { C, ink, scene, waveH } from './ink.js';
 import { O, emit, fire, oil, smoke, soot } from './effects.js';
+import { bed } from './litter.js';
 
 // stains on the ground, and slicks that ride on the water
 const stains = [];
-const stainI = new T.InstancedMesh(
-  new T.CircleGeometry(1, 14).rotateX(-Math.PI / 2),
-  ink({ c: C('#1c1c1c'), lo: 0.75, hi: 0.85, ink: 0.3, soft: 1 }),
-  WEAR.stains,
-);
+const stainG = new T.CircleGeometry(1, 14).rotateX(-Math.PI / 2),
+  stainM = ink({ c: C('#1c1c1c'), lo: 0.75, hi: 0.85, ink: 0.3, soft: 1 }),
+  stainI = new T.InstancedMesh(stainG, stainM, WEAR.stains),
+  // on land they stay for good, once they have spread
+  dry = bed(WEAR.dry, stainG, stainM);
 stainI.frustumCulled = false;
 scene.add(stainI);
 
@@ -64,7 +65,18 @@ const wear = (m, dt) => {
     );
 };
 const stainStep = dt => {
-  for (let i = stains.length - 1; i >= 0; i--) if ((stains[i].l -= dt) < 0) stains.splice(i, 1);
+  for (let i = stains.length - 1; i >= 0; i--) {
+    const s = stains[i];
+    s.l -= dt;
+    if (!s.wet && WEAR.life - s.l > 0.6) {
+      O.position.set(s.x, s.y + 0.32, s.z);
+      O.rotation.set(0, s.a, 0);
+      O.scale.set(s.r * 1.25, 1, s.r);
+      O.updateMatrix();
+      dry.lay(O.matrix);
+      stains.splice(i, 1);
+    } else if (s.l < 0) stains.splice(i, 1);
+  }
   stains.forEach((s, i) => {
     const age = WEAR.life - s.l,
       // it spreads as it lands, and dries up at the end
@@ -79,4 +91,4 @@ const stainStep = dt => {
   stainI.instanceMatrix.needsUpdate = true;
 };
 
-export { stainStep, stains, wear };
+export { dry, stainStep, stains, wear };

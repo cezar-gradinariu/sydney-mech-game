@@ -21,6 +21,7 @@ import { spans, tanks } from './works.js';
 import { mineMap } from './mines.js';
 import { shellMap } from './shells.js';
 import { mates } from './squad.js';
+import { INKS, danger } from './danger.js';
 
 /* ---------- the land, drawn once ---------- */
 // a square round the whole playing area. The harbour is drawn from its outlines, the wild places dot by dot
@@ -162,7 +163,7 @@ const shape = m => {
   return (shapes[k] ??= new Path2D(document.querySelector(`#i-${k} path`).getAttribute('d')));
 };
 // px: how big it is. Things further off than the map reaches sit at its edge, smaller, in the direction they are
-const mark = (m, colour, px, x, y) => {
+const mark = (m, colour, px, x, y, hollow) => {
   const far = Math.max(Math.abs(x), Math.abs(y)) / (C - BAND - px / 2),
     k = (px / 56) * (far > 1 ? 0.75 : 1);
   if (far > 1) {
@@ -177,8 +178,13 @@ const mark = (m, colour, px, x, y) => {
   mc.lineWidth = 9;
   mc.strokeStyle = '#f5f5f4';
   mc.stroke(shape(m));
-  mc.fillStyle = colour;
+  mc.fillStyle = hollow ? '#f5f5f4' : colour;
   mc.fill(shape(m));
+  if (hollow) {
+    mc.lineWidth = 4;
+    mc.strokeStyle = colour;
+    mc.stroke(shape(m));
+  }
   mc.restore();
 };
 // a point on the inside of the square, in a compass direction
@@ -322,17 +328,18 @@ const paintMap = (seen, lost) => {
         4,
       );
     }
-  // paler once out of sight, until the track is lost
+  // the darker, the more dangerous. Only an outline once out of sight, until the track is lost
   for (const m of seen)
     mark(
       m,
-      m.seen ? '#cf4d76' : '#e59ab3',
+      INKS[danger(m)],
       size * (m.boss ? 1.9 : 1),
       (m.p.x + off(m, 1) - px) * Z,
       (m.p.z + off(m, 1.4) - pz) * Z,
+      !m.seen,
     );
-  // pale from the start, and gone in a few seconds
-  for (const { m } of echoes) mark(m, '#e59ab3', size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
+  // paler than any enemy, and gone in a few seconds
+  for (const { m } of echoes) mark(m, '#f3cdd9', size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
   for (const { m } of mates) if (m.alive) put(m, '#4c7657');
   mark(game.me, '#181818', size * 1.15, 0, 0);
   const deg = Math.round(((((way * 180) / Math.PI) % 360) + 360) % 360) % 360,

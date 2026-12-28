@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The whole game is a woodblock print now**: flat inks, hard edges, a red sun and carved waves. Every place has inks of its own, and so do the mech bay, night vision, thermal sight, the pictures of mechs and the campaign's map
+- **Sydney Harbour can still be drawn in wash ink.** Choose it under Drawn as on the start screen, or press K or the Wash ink button at any time, even in a fight. The game remembers
+- **Mechs in pieces are small cards now.** The outline shows what you have, dark, and what is missing, white, as it does after a battle. The hammer builds it: point at it, or tap it once on a phone, to see what it does and what it costs
+- **Every mech has its own shape wherever its sections are shown:** mechs in pieces, salvage, the details of a mech with its guns, and the damage in a fight, yours and your target's. It used to be one figure for all of them
+- **What you destroy stays destroyed, and stays there.** Wrecks, torn-off arms, scrap, rubble, splinters, dried oil and craters lie where they fell until the fight is over. Wrecks used to vanish when the next wave came. Their smoke thins out after a while, but never quite stops
+- **See how dangerous an enemy is.** A label over your target says Harmless, Weak, Even match, Dangerous or Deadly, in a darker pink the worse it is. It compares its guns and armour with yours as they are now, so shoot an arm off and it drops. Enemies on the map have the same colours, and only an outline once they are out of sight
+- **The giants have outlines of their own**, part by part, in their panel and over them when they are your target. Your squad's rows in a fight show each mech's profile
+- The Wagtail, Quoll, Brolga, Bandicoot, Thylacine, Magpie, Dingo and Kookaburra stand on two legs side by side in their drawings. The legs used to look crossed
 - An eleventh place, and the largest: the **Far north** in the wet season. Jungle so thick that nobody sees far, brown rivers, mangroves, a waterfall, and rain that starts and stops by itself. A laboratory half swallowed by vines still glows blue and violet. Its tanks leak spores that heat your mech, until you break them. Bats fly up in swarms and spoil your map, and vines slow you down
 - **Two crocodiles live in the rivers.** They lie under water with only their eyes showing. Walk along the bank and one takes your leg and pulls you in, until you shoot it. The rivers cool you, so you will be tempted
 - **Evict the Landlord**, a new mission in the Far north. The oldest crocodile, longer than a train carriage, with armour bolted on by the laboratory. He opens his mouth before he comes at you, and that is where it hurts him

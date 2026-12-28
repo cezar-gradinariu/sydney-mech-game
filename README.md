@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a rusty mech works, a plain that ends in cliffs, an iron mine, a cave of opal and a jungle in the wet, painted in ink and watercolour. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a rusty mech works, a plain that ends in cliffs, an iron mine, a cave of opal and a jungle in the wet, drawn as a Japanese woodblock print. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -43,6 +43,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Craters and burnt ground                                                 | `src/craters.js`                                                                                     |
 | Bridges and fuel tanks: shapes and places, and what happens to them      | `SPAN`, `FUEL` and `PLACE` in `src/balance.js`, `src/works.js`, `src/hazards.js`                     |
 | The colours of each place                                                | `TINT` in `src/ink.js`                                                                               |
+| What stays on the ground after a fight: wrecks, scrap and rubble | `src/litter.js`, `BLAST` and `WRECK` in `src/balance.js` |
+| How dangerous an enemy is, and its colours | `DANGER` in `src/balance.js`, `src/danger.js` |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
 | The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
 | Enemy and squadmate behaviour                                            | `src/enemies.js`                                                                                     |
@@ -62,6 +64,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The campaign's pilots: skills, experience, wounds, the academy, recruits             | `CREW` and `TRADE` in `src/balance.js`, `src/crew.js`                                                |
 | Who helped to destroy an enemy                                           | `HELP` in `src/balance.js`, `src/assists.js`                                                         |
 | Sunny's biscuit tin before a fight, and the advice                       | `ADVICE` and `STIM` in `src/balance.js`, `src/tin.js`                                                |
+| Which part of a mech's profile is which section                          | `CUTS`, and `PARTS` for giants, in `src/shapes.js`, the drawings in `index.html`                                              |
 | The squad side by side after a fight, and its pictures                   | `src/report.js`, `src/pictures.js`                                                                   |
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
@@ -104,7 +107,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
 | Who can see whom                                                         | `src/contacts.js`                                                                                    |
 | The start screen's choices                                               | `src/brief.js`                                                                                       |
-| The ink look                                                             | `src/ink.js`                                                                                         |
+| How the world is drawn                                                             | `src/ink.js`                                                                                         |
+| The inks of each place, and wash ink in the harbour | `BLOCKS` in `src/ink.js`, `src/look.js` |
 | Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
 | Ambience, effects, radio                                                 | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                   |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |

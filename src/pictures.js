@@ -40,18 +40,19 @@ const sheets = (w, h) => {
   film.out.setSize(w, h);
   return film;
 };
-// whatever the weather and the hour, pictures are taken on a clear day
-const DAY = { uNight: 0, uView: 0, uRain: 0, uMurk: 0, uHold: 0, uBlind: 0 };
+// whatever the weather and the hour, pictures are taken on a clear day, and always as prints
+const DAY = { uNight: 0, uView: 0, uRain: 0, uMurk: 0, uHold: 0, uBlind: 0, uWood: 1 };
 const shoot = (w, h) => {
   const { raw, out } = sheets(w, h),
     q = post.material.uniforms,
     was = Object.fromEntries(Object.keys(DAY).map(k => [k, U[k].value])),
     [blast, show] = [U.uBlast.value.w, U.uShow.value.w],
+    warm = q.uWarm.value,
     sheet = [q.tC.value, q.tD.value, q.uS.value, q.uR.value.clone()],
     back = R.getRenderTarget(),
     px = new Uint8Array(w * h * 4);
   for (const k in DAY) U[k].value = DAY[k];
-  U.uBlast.value.w = U.uShow.value.w = 0;
+  U.uBlast.value.w = U.uShow.value.w = q.uWarm.value = 0;
   try {
     R.setRenderTarget(raw);
     R.render(room, eye);
@@ -64,6 +65,7 @@ const shoot = (w, h) => {
     R.readRenderTargetPixels(out, 0, 0, w, h, px);
   } finally {
     for (const k in was) U[k].value = was[k];
+    q.uWarm.value = warm;
     U.uBlast.value.w = blast;
     U.uShow.value.w = show;
     [q.tC.value, q.tD.value, q.uS.value] = sheet;

@@ -927,19 +927,25 @@ const bayAndFights = async () => {
   await page.waitForFunction('Object.values(__g.phy.cuts).every(c => c.fine)', null, { timeout: 60000 });
   const tower = await page.evaluate(() => {
     const g = __g;
-    return [false, true].map(smooth => {
+    const stay = [];
+    const chunks = [false, true].map(smooth => {
       g.reset();
       g.smooth = smooth;
       g.kill(g.solids.find(t => t.kind === 't' && !t.dead && t.h > 90));
       const chunks = g.phy.chunks.length;
-      for (let i = 0; i < 200; i++) g.step(1 / 60);
+      for (let i = 0; i < 1500; i++) g.step(1 / 30);
+      stay.push([g.phy.chunks.length, g.phy.bedded.length, g.phy.piles.length]);
       return chunks;
     });
+    return [...chunks, stay];
   });
   check(
     'towers break into chunks, and finer ones on a fast computer',
-    tower[0] > 10 && tower[1] >= tower[0] * 2,
-    `${tower[0]} and ${tower[1]} chunks`,
+    tower[0] > 10 &&
+      tower[1] >= tower[0] * 2 &&
+      // long afterwards the heap is still there, in a few meshes
+      tower[2].every(([moving, lying, meshes], i) => !moving && lying > tower[i] * 0.7 && meshes < 12),
+    `${tower[0]} and ${tower[1]} chunks, ${JSON.stringify(tower[2])}`,
   );
 
   // a healthy mech is clean, a battered one leaves oil on the ground and the water
@@ -959,11 +965,11 @@ const bayAndFights = async () => {
         for (const s in g.me.hp) g.me.hp[s] = g.me.max[s] * k;
         g.step(0.033);
       }
-      out[name] = g.stains.length;
+      out[name] = g.stains.length + g.litter.dry.I.count;
       out[name + ' slicks'] = g.stains.filter(s => s.wet).length;
     }
     g.reset();
-    out.after = g.stains.length;
+    out.after = g.stains.length + g.litter.dry.I.count;
     return out;
   });
   check(
@@ -1295,6 +1301,24 @@ const squad = async () => {
     const outlines = [...Object.keys(g.KIND), 'turret'].map(k =>
       document.querySelector(`#i-${k} path`)?.getAttribute('d'),
     );
+    // each cut into sections that can be hit one by one, and yours in the corner has your mech's shape
+    out.giants = Object.keys(g.PARTS)
+      .filter(k => Object.keys(g.BOSS[k].parts).some(s => !g.shape(k).d[s]))
+      .join();
+    out.cut = Object.keys(g.CUTS)
+      .filter(k => {
+        const f = g.shape(k);
+        return !(
+          ['CT', 'LT', 'RT', 'LA', 'RA', 'LL', 'RL', ...(g.KIND[k] ? ['HD'] : [])].every(
+            s => f.d[s]?.length > 9 && !/NaN|undefined/.test(f.d[s]),
+          ) && f.mid.LA[0] > f.mid.RA[0]
+        );
+      })
+      .concat(Object.keys(g.KIND).filter(k => !g.CUTS[k]))
+      .concat(
+        $('doll').dataset.k === g.me.kind && $('doll').querySelectorAll('path').length === 8 ? [] : 'doll',
+      )
+      .join();
     out.outlines = outlines.every(Boolean) && new Set(outlines).size === outlines.length;
     // lose two, and the next wave is smaller than it would have been
     const full = g.strength();
@@ -1373,7 +1397,7 @@ const squad = async () => {
   );
   check(
     'the map is square, with a compass and an outline for each mech',
-    r.square && r.outlines && r.heading.join() === 'N,E,S',
+    r.square && r.outlines && !r.cut && !r.giants && r.heading.join() === 'N,E,S',
     r.heading.join(' '),
   );
   check('no errors with a squad', !errors.length, errors.join(' | '));
@@ -1746,7 +1770,7 @@ const combat = async () => {
       g.S.next = 99;
       const V = g.me.p.constructor,
         at = (x, z, up = 0.3) => new V(x, g.ground(x, z, 60) + up, z),
-        lying = () => g.clods.p.filter(q => q.l > 0 && q.still).length,
+        lying = () => g.litter.clods.lies.I.count,
         wait = s => {
           for (let i = 0; i < s * 30; i++) g.step(1 / 30);
         };
@@ -1771,6 +1795,46 @@ const combat = async () => {
       g.reset();
       g.step(0.03);
       out.blast.push(g.craters.length, lying());
+    }
+    // what is destroyed stays for the whole fight: wrecks, their arms, scrap and craters, through the next wave too
+    {
+      g.S.next = 1e9;
+      const p = g.me.p,
+        m = g.send('goanna', p.x + 60, p.z);
+      const run = s => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          Object.assign(g.me.hp, g.me.max);
+          g.step(1 / 30);
+        }
+      };
+      const danger = [g.danger(m)];
+      // one that has lost its guns is harmless
+      const { sl } = m;
+      m.sl = { RA: 'none', LA: 'none', LT: 'none', RT: 'none' };
+      danger.push(g.danger(m));
+      m.sl = sl;
+      g.hurt(m, 'LA', 1e4, g.me);
+      g.hurt(m, 'CT', 1e6, g.me);
+      run(20);
+      const was = [g.craters.length, g.litter.clods.lies.I.count, g.phy.lims.length];
+      run(60);
+      const now = [g.craters.length, g.litter.clods.lies.I.count, g.phy.lims.length];
+      g.startWave();
+      const hulk = g.litter.hulks[0];
+      for (const o of g.mechs.slice(1)) g.hurt(o, 'CT', 1e6);
+      run(60);
+      out.stays = {
+        was,
+        now,
+        danger,
+        hulks: g.litter.hulks.length,
+        there: !!hulk?.l.length && hulk.l.every(o => o.parent),
+        // the arms went into the wreck's own meshes
+        arms: g.phy.lims.every(l => l.g.parent),
+      };
+      g.reset();
+      out.stays.clean = g.litter.hulks.length + g.phy.lims.length + g.phy.piles.length === 0;
     }
     // walls
     g.toHangar();
@@ -1818,11 +1882,25 @@ const combat = async () => {
       r.blast[2] === 1 &&
       r.blast[3] &&
       r.blast[4] === 1 &&
-      r.blast[5] > 100 &&
-      r.blast[5] <= 140 &&
+      // hundreds stay
+      r.blast[5] > 250 &&
       r.blast[6] === 0 &&
       r.blast[7] === 0,
     JSON.stringify(r.blast),
+  );
+  check(
+    'wrecks, arms, scrap and craters stay for the whole fight, and danger follows the guns',
+    r.stays.was[0] > 0 &&
+      r.stays.was[1] > 20 &&
+      r.stays.was[2] === 2 &&
+      r.stays.now.every((n, i) => n >= r.stays.was[i]) &&
+      r.stays.hulks === 1 &&
+      r.stays.there &&
+      r.stays.arms &&
+      r.stays.clean &&
+      r.stays.danger[0] > 0 &&
+      r.stays.danger[1] === 0,
+    JSON.stringify(r.stays),
   );
   check(
     'on one leg everybody limps, on none they crawl',
@@ -4699,6 +4777,34 @@ const jobs = (place, own) => async () => {
   await act('stall:kits');
   await page.evaluate(() => document.querySelector('.kit').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL(`campaign-pieces-${place}.png`, shots).pathname });
+  // the outline says what is here, and the button what it does and costs
+  const make = async () => {
+    await page.mouse.move(5, 5);
+    await page.hover('[data-act="assemble:currawong"]');
+    return page.evaluate(() => {
+      const t = document.getElementById('jtip');
+      return [
+        [...document.querySelectorAll('.kit > svg path')].map(e => e.className.baseVal).join(),
+        document.querySelector('.kit').textContent + document.querySelector('.kit .make').ariaLabel,
+        t.hidden ? '' : t.textContent.replace(/\s+/g, ' '),
+      ];
+    });
+  };
+  const kit = [await make()];
+  const poor = await page.evaluate(() => {
+    const { C } = __g.company,
+      was = [C.d.store, C.d.money];
+    C.d.store = { ...C.d.store };
+    delete C.d.store['f:currawong:arms'];
+    C.d.money = 1;
+    __g.openBase();
+    document.querySelector('[data-act="assemble:currawong"]').click();
+    window.back = () => ([C.d.store, C.d.money] = was) && __g.openBase();
+    return C.d.money === 1 && !!document.querySelector('.kit');
+  });
+  kit.push(await make());
+  await page.screenshot({ path: new URL(`campaign-pieces-short-${place}.png`, shots).pathname });
+  await page.evaluate(() => window.back());
   await act('assemble:currawong');
   const built = await page.evaluate(() => {
     const { C, grounded, worth } = __g.company,
@@ -4713,9 +4819,15 @@ const jobs = (place, own) => async () => {
       r.seen >= 28 &&
       w.got === 'cefmw' &&
       priced &&
-      gaps[0] === 'got,got,new,new,got,got,got,got,got,new,got,got' &&
-      gaps[1] === 'gap,gap,gap,gap,gap,gap,new,new,gap,gap,gap,new' &&
+      gaps[0] === 'got,got,got,got,got,new,new,got,got,new,got,got' &&
+      gaps[1] === 'gap,gap,gap,new,new,gap,gap,gap,gap,gap,gap,new' &&
       away &&
+      poor &&
+      kit[0][0] === 'got,got,got,got,got,got,got,got' &&
+      /^Build it.*Free/.test(kit[0][2]) &&
+      kit[0][1] === 'Currawong55 tBuild it: Currawong, free' &&
+      kit[1][0] === 'got,gap,gap,got,got,got,got,got' &&
+      /^Make the rest and build it.*arms.*\$\d+k, and we have \$1k/.test(kit[1][2]) &&
       !notes.some(t => /bad|undefined|NaN/.test(t)) &&
       !w.arms &&
       w.cores > 60 &&
@@ -4727,7 +4839,7 @@ const jobs = (place, own) => async () => {
       !built[3].includes('core') &&
       built[4] < built[5] &&
       !errors.length,
-    errors[0] || JSON.stringify([r, w, built, priced, away, gaps, notes]),
+    errors[0] || JSON.stringify([r, w, built, priced, away, gaps, notes, poor, kit]),
   );
 };
 // a fresh campaign, with no questions asked
@@ -8557,6 +8669,65 @@ const ewar = async () => {
   );
 };
 
+// everything is a woodblock print. Only the harbour can go back to wash ink, with K, a button or the start screen
+const woodblock = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      out = [],
+      see = () => (g.step(1 / 60), g.draw(), out.push(g.U.uWood.value)),
+      K = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK' }));
+    const shown = !$('drawn').hidden && !$('look').hidden;
+    see();
+    $('odrawn').value = 'ink';
+    $('odrawn').onchange({ target: $('odrawn') });
+    see();
+    $('go').click();
+    see();
+    const says = [$('look').textContent];
+    K();
+    see();
+    says.push($('look').textContent);
+    $('look').click();
+    see();
+    return { out, says, shown, kept: localStorage.getItem('sumi-mech-drawn'), menu: $('odrawn').value };
+  });
+  await page.screenshot({ path: new URL('wash-ink.png', shots).pathname });
+  const bay = await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.openBay();
+    g.step(1 / 60);
+    g.draw();
+    return g.U.uWood.value;
+  });
+  await page.reload();
+  await page.waitForFunction('window.__ready');
+  const again = await page.evaluate(() => (__g.draw(), __g.U.uWood.value));
+  const bush = await open({ url: `${url}#forest` }),
+    there = await bush.page.evaluate(() => {
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK' }));
+      __g.draw();
+      const hidden = ['look', 'drawn'].every(i => document.getElementById(i).hidden);
+      return [__g.U.uWood.value, hidden].join();
+    });
+  check(
+    'everything is a woodblock print, and only the harbour can go back to wash ink',
+    r.out.join() === '1,0,0,1,0' &&
+      r.says.join() === 'Woodblock (K),Wash ink (K)' &&
+      r.shown &&
+      r.kept === 'ink' &&
+      r.menu === 'ink' &&
+      bay === 1 &&
+      again === 0 &&
+      there === '1,true' &&
+      !errors.length &&
+      !bush.errors.length,
+    errors[0] || bush.errors[0] || JSON.stringify([r, bay, again, there]),
+  );
+};
+
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
@@ -8606,6 +8777,7 @@ const parts = {
   front,
   objectives,
   newYear,
+  woodblock,
   compared,
   ewar,
   frogmouth,

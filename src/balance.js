@@ -3643,8 +3643,8 @@ const LIFE = {
 };
 /* ---------- explosions ---------- */
 // crater: metres across the bowl, halved, for a missile; bigger blasts dig wider, up to `widest`. craters: how many
-// stay, and for how many seconds each smokes. bits: how many pieces of earth and scrap can lie about, and for how
-// long. rough: share of the usual smoke and sparks on a device that is struggling
+// stay, and for how many seconds each smokes. bits: how many pieces of earth and scrap can be in the air, and for how
+// long. litter and splinters: how many of those, and of wood, stay on the ground, a quarter of it on a phone. rough: share of the usual smoke and sparks on a device that is struggling
 // the rim of a crater is earth you can stand behind. deep: metres across the middle to the rim at which it starts to
 // count, and at which it is as tall as it gets for its size. tall: how much steeper a big one is
 const RIM = { from: 4, full: 9, tall: 0.9 };
@@ -3675,10 +3675,26 @@ const FUEL = {
   heat: 45,
   chain: 0.28,
 };
-const BLAST = { crater: 3.3, widest: 11, craters: 140, smoulder: 14, bits: 900, lie: 45, rough: 0.5 };
+const BLAST = {
+  crater: 3.3,
+  widest: 11,
+  craters: 1200,
+  smoulder: 14,
+  bits: 900,
+  lie: 45,
+  litter: 12000,
+  splinters: 2000,
+  rough: 0.5,
+};
+// a wreck smokes this many puffs a second at first, `calm` seconds later a third of that, and never less than `least`
+const WRECK = { smoke: 2.5, calm: 40, least: 0.2 };
+/* ---------- danger ---------- */
+// how an enemy is judged against you. rest: what armour outside its core counts for. aim: share of your shots that
+// hit. steps: from weak to an even match, to dangerous, to deadly
+const DANGER = { rest: 0.35, aim: 0.5, steps: [0.4, 0.62, 0.9] };
 /* ---------- wear ---------- */
 // share of armour left when a section starts to leak, smoke and burn, and the heat that makes a mech steam.
-// The rest is how much of each, a second, and how many stains there can be and how long they last
+// The rest is how much of each, a second, and how many wet stains there can be and how long they last. dry: how many stay on land
 const WEAR = {
   oil: 0.75,
   smoke: 0.5,
@@ -3690,6 +3706,7 @@ const WEAR = {
   steamPuffs: 9,
   stain: 0.5,
   stains: 160,
+  dry: 1500,
   life: 28,
 };
 /* ---------- trees ---------- */
@@ -3884,6 +3901,8 @@ export {
   WATER,
   WAVES,
   WEAR,
+  WRECK,
+  DANGER,
   WEATHER,
   WP,
 };

@@ -35,12 +35,12 @@ const ground = ({ at, to, days }) => {
   return `<svg class="atlas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of Australia. The airship is at ${PLACE[at]?.n ?? 'home'}">
   <defs>
     <clipPath id="land"><path d="${LAND}"/><path d="${ISLE}"/></clipPath>
-    <filter id="wash" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="17"/></filter>
+    <filter id="cut" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="46"/></filter>
     <filter id="wet" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
   </defs>
   <g class="shore" filter="url(#wet)"><path d="${LAND}"/><path d="${ISLE}"/></g>
   <g clip-path="url(#land)"><rect width="${W}" height="${H}" class="earth"/>
-    <g filter="url(#wash)">${held
+    <g filter="url(#cut)">${held
       .map(([p, f]) => {
         const [x, y] = on(ATLAS.at[p]);
         return `<circle cx="${r(x)}" cy="${r(y)}" r="${p === 'outback' ? 118 : p === 'reef' ? 96 : 66}" class="of-${f}"/>`;

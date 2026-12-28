@@ -15,6 +15,7 @@ import { launches } from './hornets.js';
 import { terrain } from './geography.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
+import { WORDS, danger } from './danger.js';
 
 // how fast you walk, and which way your legs point beside where you look. deg: clockwise from there
 const paintGait = deg => {
@@ -49,6 +50,8 @@ const hud = dt => {
   squadHud(game.hudTime - dt < 0);
   eyeHud();
   if (t?.alive) {
+    // below a giant's panel where that is at the top
+    const top = $('boss').hidden || innerWidth <= 900 ? 8 : 104;
     tmp.copy(t.p);
     tmp.y += 17 * t.K.sc;
     tmp.project(cam);
@@ -56,7 +59,7 @@ const hud = dt => {
     $('tgt').hidden = !v;
     if (v)
       $('tgt').style.transform =
-        `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${clamp((-tmp.y * 0.5 + 0.5) * innerHeight - 84, 8, innerHeight * 0.6)}px)`;
+        `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${clamp((-tmp.y * 0.5 + 0.5) * innerHeight - 84, top, innerHeight * 0.6)}px)`;
   } else $('tgt').hidden = true;
   let n = null,
     nd = 1e9;
@@ -133,9 +136,10 @@ const hud = dt => {
     paintGait(Math.round(a * 57.3));
     paintDoll(dolls.me, game.me);
     if (t?.alive) {
-      // a giant has a panel of its own, with its distance on the left
-      $('td').style.display = t.boss || t.still ? 'none' : '';
-      if (!t.boss && !t.still) paintDoll(dolls.foe, t);
+      paintDoll(dolls.foe, t);
+      const k = danger(t);
+      $('danger').textContent = WORDS[k];
+      $('danger').dataset.k = k;
       $('tn').textContent = t.boss
         ? ''
         : `${t.rival ? `${t.pilot}, ` : ''}${t.K.name}, ${t.fit?.n ? t.fit.n + ', ' : ''}${t.still ? `${Math.ceil((t.hp.CT / t.max.CT) * 100)}% left, ` : ''}${Math.round(t.p.distanceTo(game.pos))} m`;

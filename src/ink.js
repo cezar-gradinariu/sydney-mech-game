@@ -188,6 +188,212 @@ const TINT = {
     leaves: ['#8fa07a', '#a9b08a', '#6f8a64'],
   },
 }[MAP.id];
+// the inks each place is printed in
+const BLOCKS = {
+  sydney: {
+    // sky, from the horizon up: a wiped band of orange, straw, paper, pale blue, and dark at the very top
+    glow: '#e8926a',
+    low: '#f3c98f',
+    pale: '#f2e2c0',
+    mid: '#9dbdc4',
+    top: '#1f4a78',
+    cloud: '#fbf3de',
+    sun: '#d8452f',
+    // far ranges, the further and the nearer
+    hills: '#8fa9ae',
+    hill: '#5d8596',
+    // water far off, in the middle and at your feet, the carved crests on it, foam, and the sun's path
+    shoal: '#7fb0b4',
+    deep: '#1f4f86',
+    feet: '#163a6c',
+    crest: '#a9cfcf',
+    foam: '#f8f1df',
+    path: '#e89a68',
+    // what far things fade into
+    haze: '#d9c6a4',
+  },
+  forest: {
+    glow: '#e9b27a',
+    low: '#f0d9a4',
+    pale: '#efe6c6',
+    mid: '#a9c4ae',
+    top: '#2f5f6a',
+    cloud: '#f8f2de',
+    sun: '#d8542f',
+    hills: '#a3b8a4',
+    hill: '#5f8474',
+    shoal: '#8fa884',
+    deep: '#46705c',
+    feet: '#2b4a45',
+    crest: '#b9cda6',
+    foam: '#f4eeda',
+    path: '#e2a868',
+    haze: '#d5cfae',
+  },
+  outback: {
+    glow: '#e2733c',
+    low: '#f2b070',
+    pale: '#f6dcae',
+    mid: '#8fc0c4',
+    top: '#1f5a8c',
+    cloud: '#fbf0d8',
+    sun: '#cf3a24',
+    hills: '#c98a78',
+    hill: '#8e4a48',
+    shoal: '#9ab4a0',
+    deep: '#3f7f7c',
+    feet: '#275a60',
+    crest: '#bcd6c0',
+    foam: '#f8f0dc',
+    path: '#ea8f4e',
+    haze: '#e6b98a',
+  },
+  mountains: {
+    glow: '#efb8a0',
+    low: '#f3dcc4',
+    pale: '#eef0e6',
+    mid: '#9fc6d8',
+    top: '#1d4f86',
+    cloud: '#fcfaf2',
+    sun: '#d8503a',
+    hills: '#a8bccc',
+    hill: '#5a7a9c',
+    shoal: '#84c0be',
+    deep: '#23718a',
+    feet: '#17486c',
+    crest: '#b8dedb',
+    foam: '#f8f8f0',
+    path: '#eab088',
+    haze: '#ccd6d6',
+  },
+  front: {
+    glow: '#d9824a',
+    low: '#e8b878',
+    pale: '#eedcb4',
+    mid: '#a8b4a8',
+    top: '#47586a',
+    cloud: '#f2ead4',
+    sun: '#c9402c',
+    hills: '#a69c8c',
+    hill: '#6a6a68',
+    shoal: '#a0a688',
+    deep: '#566a5e',
+    feet: '#36474a',
+    crest: '#bcc4a4',
+    foam: '#efe8d2',
+    path: '#dc9058',
+    haze: '#cdb890',
+  },
+  reef: {
+    glow: '#f29a78',
+    low: '#f8cf9c',
+    pale: '#f8ecd0',
+    mid: '#8fd0cc',
+    top: '#15609a',
+    cloud: '#fffaec',
+    sun: '#e04e34',
+    hills: '#8cc0bc',
+    hill: '#3f8c8c',
+    shoal: '#84d8c8',
+    deep: '#1f86a8',
+    feet: '#125a8a',
+    crest: '#bdeee0',
+    foam: '#fffaea',
+    path: '#f4a878',
+    haze: '#e2dcc0',
+  },
+  yards: {
+    glow: '#d88450',
+    low: '#ecbc84',
+    pale: '#eedcb8',
+    mid: '#9cb0ac',
+    top: '#3a5468',
+    cloud: '#f2e8d2',
+    sun: '#cc4228',
+    hills: '#a8988c',
+    hill: '#6c6264',
+    shoal: '#98a48c',
+    deep: '#48685f',
+    feet: '#2c4446',
+    crest: '#b4c0a4',
+    foam: '#ece4cc',
+    path: '#d88c54',
+    haze: '#d0b48c',
+  },
+  plain: {
+    glow: '#eea070',
+    low: '#f6d4a0',
+    pale: '#f6ead0',
+    mid: '#8cc4d8',
+    top: '#1a5a9c',
+    cloud: '#fdf6e4',
+    sun: '#dc4c30',
+    hills: '#b8b4a4',
+    hill: '#8c8c88',
+    shoal: '#74c0c8',
+    deep: '#1a5f94',
+    feet: '#123f70',
+    crest: '#aedce0',
+    foam: '#fcf6e6',
+    path: '#f0a470',
+    haze: '#e6cda6',
+  },
+  pit: {
+    glow: '#e4683c',
+    low: '#f4b482',
+    pale: '#f6dcba',
+    mid: '#88bcd0',
+    top: '#1b5796',
+    cloud: '#fbf0dc',
+    sun: '#cc3822',
+    hills: '#c48c80',
+    hill: '#8a4848',
+    shoal: '#88b8a8',
+    deep: '#28746e',
+    feet: '#184c50',
+    crest: '#aed8c8',
+    foam: '#f6eedc',
+    path: '#ec8a54',
+    haze: '#e4b494',
+  },
+  jungle: {
+    glow: '#dcae84',
+    low: '#e6d8b0',
+    pale: '#e8ead2',
+    mid: '#a0c0b4',
+    top: '#356474',
+    cloud: '#f2f2e2',
+    sun: '#d05a38',
+    hills: '#8cac98',
+    hill: '#4c7868',
+    shoal: '#a89668',
+    deep: '#6e5a3a',
+    feet: '#4a3e2c',
+    crest: '#c8b888',
+    foam: '#eee6cc',
+    path: '#d89a60',
+    haze: '#c0ceb4',
+  },
+  // below ground: the sky is only what the holes in the roof show
+  opal: {
+    glow: '#5a5a86',
+    low: '#8c86a0',
+    pale: '#d8d4d4',
+    mid: '#78b0d8',
+    top: '#245c9c',
+    cloud: '#f6f2e8',
+    sun: '#e8b45c',
+    hills: '#5c6490',
+    hill: '#3a4270',
+    shoal: '#5ca0c8',
+    deep: '#1c4c80',
+    feet: '#122e5a',
+    crest: '#a8d8e8',
+    foam: '#f0f4f4',
+    path: '#e8b878',
+    haze: '#4a5074',
+  },
+}[MAP.id];
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
 const lt = new Uint8Array(G.n * G.n * 4);
@@ -209,6 +415,9 @@ roadT.magFilter = roadT.minFilter = T.LinearFilter;
 roadT.needsUpdate = true;
 const U = {
   uT: { value: 0 },
+  // 1 is a woodblock print, 0 wash ink, which only the harbour still has. See look.js
+  uWood: { value: 1 },
+  uInks: { value: Object.values(BLOCKS).map(C) },
   uSun: { value: V(-0.83, 0.2, -0.5).normalize() },
   uLand: { value: landT },
   uG: { value: new T.Vector4(G.x0, G.z0, G.w, G.h) },
@@ -281,17 +490,55 @@ const NOISE = `
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
+// the harbour can also be drawn in wash ink. Everywhere else that half of each shader is left out
+const WASH = MAP.id === 'sydney',
+  LOOK = WASH ? 'uniform float uWood;\n' : '#define uWood 1.\n',
+  names = Object.keys(BLOCKS),
+  // each ink by name: iglow, ilow and so on
+  WOOD = `${LOOK}uniform vec3 uInks[${names.length}];\n${names.map((k, i) => `#define i${k} uInks[${i}]\n`).join('')}`;
 const HEAD =
+  WOOD +
   `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
 float road(vec2 p){return texture2D(uRoad,(p-uRoadG.xy)/uRoadG.z).r*${ROAD.reach.toFixed(1)};}
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` +
   NOISE +
   // blue, milk and violet, and here and there orange like a coal. It changes as you walk past
-  `uniform float uShaft;vec3 opal(vec3 p,vec3 N,vec3 v){float a=fb(p.xz*.03+p.y*.021+dot(N,v)*.55),b=fb(p.zy*.041+p.x*.017-dot(N,v)*.8+uT*.008);
- vec3 c=mix(vec3(.16,.42,.86),vec3(.35,.78,.95),smoothstep(.3,.62,a));c=mix(c,vec3(.93,.96,1.),smoothstep(.52,.72,b)*.8);
- c=mix(c,vec3(.52,.42,.88),smoothstep(.56,.7,ns(p.xy*.05+p.z*.03+3.))*.75);
- return mix(c,vec3(1.,.55,.18),smoothstep(.62,.74,ns(p.yz*.07+p.x*.05+11.+dot(N,v)))*.9);}`;
-const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,cU,uMurk),min(f,.985));}`;
+  `uniform float uShaft;
+// a soft step in wash ink, a cut in wood
+float inlay(float a,float b,float x){float m=(a+b)*.5;return uWood>.5?smoothstep(m-.012,m+.012,x):smoothstep(a,b,x);}
+vec3 opal(vec3 p,vec3 N,vec3 v){float a=fb(p.xz*.03+p.y*.021+dot(N,v)*.55),b=fb(p.zy*.041+p.x*.017-dot(N,v)*.8+uT*.008);
+ vec3 c=mix(vec3(.16,.42,.86),vec3(.35,.78,.95),inlay(.3,.62,a));c=mix(c,vec3(.93,.96,1.),inlay(.52,.72,b)*.8);
+ c=mix(c,vec3(.52,.42,.88),inlay(.56,.7,ns(p.xy*.05+p.z*.03+3.))*.75);
+ return mix(c,vec3(1.,.55,.18),inlay(.62,.74,ns(p.yz*.07+p.x*.05+11.+dot(N,v)))*.9);}`;
+const FADE = `vec3 haze(vec3 c,float d,float most){return mix(c,mix(ihaze,cU,uMurk),(1.-exp(-pow(d/(uFar*.6),1.4)))*mix(most,.97,uMurk));}
+vec3 fade(vec3 c,float d,float y){if(uWood>.5)return haze(c,d,.75);float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,cU,uMurk),min(f,.985));}`;
+// the woodblock look: every thing in two or three flat inks, with hard edges between them
+const CUT = `
+ if(uWood>.5){
+  float lu=dot(own,vec3(.3,.55,.15)),up=N.y*.75+abs(dot(N.xz,vec2(.54,.84)))*.5+dot(N.xz,uSun.xz)*.15;
+  #if defined(WISP)
+  c=(old>.75?icloud*.9:vec3(.91,.75,.35))*(up>.2?1.:.86);
+  #elif defined(PUFF)
+  c=lu<.42?mix(vec3(.2,.23,.31),vec3(.36,.38,.45),step(.2,up)):mix(own,icloud,.6)*(up>.2?1.:.85);
+  #elif defined(GLOW)
+  c=own;
+  #else
+  // land and leaves are printed quieter than machines, so that these stand out. Dark greys turn indigo, dark greens don't
+  #if MODE==6||defined(LEAFY)
+  c=mix(vec3(lu),own,1.05);
+  #else
+  c=clamp(mix(vec3(lu),own,1.3),0.,1.);
+  #endif
+  float hi=max(own.r,max(own.g,own.b)),grey=1.-smoothstep(.25,.5,(hi-min(own.r,min(own.g,own.b)))/max(hi,.01));if(lu<.28)c=mix(c,vec3(.137,.173,.29),.75*grey);
+  float st=up>.45?1.:up>.02?.8:.56;c=pow(c,vec3(.82))*st*vec3(1.02,1.,.94);if(st<.7)c=mix(c,vec3(.165,.227,.369),.28);
+  // windows, seams and ruts are cut as well, close enough to see them
+  #if MODE==2
+  // the sails stay nearly bare, with their ribs only hinted at
+  c=pow(own,vec3(.82))*(up>-.05?1.:.8)*vec3(1.02,1.,.94);c*=1.-.06*step(.08,mark);mark=0.;
+  #endif
+  c*=1.-.2*smoothstep(.13,.16,mark)*(1.-smoothstep(250.,600.,d));
+  #endif
+ }`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
 // 8 hazard stripes, 9 deck
 // hold: it stands in the dark of the mech bay, lit only near the lamps
@@ -314,6 +561,8 @@ const ink = (o = {}) => {
       uHide: { value: 0 },
       // how burnt and beaten it is
       uBurn: { value: 0 },
+      // 1 on a mech: in the woodblock look the haze takes less of it
+      uMech: { value: +!!o.mech },
     },
     defines: {
       MODE: o.mode || 0,
@@ -347,7 +596,10 @@ const ink = (o = {}) => {
  #if defined(PUFF)||defined(BURN)
  attribute vec2 age;varying vec2 vA;
  #endif
- void main(){
+ #ifdef BAKED
+ attribute vec3 aO,aM;
+ #endif
+void main(){
  #if defined(PUFF)||defined(BURN)
  vA=age;
  #endif
@@ -364,11 +616,17 @@ const ink = (o = {}) => {
  #ifdef USE_INSTANCING_COLOR
  vC*=instanceColor;
  #endif
- vec4 w=modelMatrix*p;vW=w.xyz;vN=mat3(modelMatrix)*n;vU=uv;vM=normal;vO=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));gl_Position=projectionMatrix*viewMatrix*w;}`,
+ vec4 w=modelMatrix*p;vW=w.xyz;vN=mat3(modelMatrix)*n;vU=uv;vM=normal;vO=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
+ #ifdef BAKED
+ vO=aO;vM=aM;
+ #endif
+ gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader:
       HEAD +
       FADE +
-      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
+      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn,uMech;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
+ // a soft edge in wash ink, a cut one in wood
+ float cut(float x){if(uWood<.5)return x;float w=max(fwidth(x),.004);return smoothstep(.5-w,.5+w,x);}
  float stroke(float x,float w){float f=fwidth(x);float a=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+f*1.2+.01,a))*(1.-smoothstep(.25,.6,f));}
  #if defined(PUFF)||defined(BURN)
  varying vec2 vA;
@@ -391,6 +649,7 @@ const ink = (o = {}) => {
   float t=clamp(vA.x*1.05+(.5-lu)*.55+(1.-ed)*.22,0.,1.);
   vec3 f=mix(vec3(1.,.97,.82),vec3(1.,.82,.30),smoothstep(.02,.22,t));f=mix(f,vec3(.96,.50,.10),smoothstep(.2,.44,t));
   f=mix(f,vec3(.66,.17,.05),smoothstep(.44,.7,t));f=mix(f,vec3(.15,.12,.11),smoothstep(.7,.92,t));
+  if(uWood>.5)f=t<.32?vec3(.98,.91,.66):t<.5?vec3(.94,.65,.24):t<.64?vec3(.87,.40,.15):t<.8?vec3(.80,.22,.14):vec3(.20,.19,.24);
   if(uView>1.5)f=mix(vec3(1.,.95,.72),vec3(.62,.34,.1),t);else f=fade(f,far*.6,vW.y);
   gl_FragColor=vec4(f,t<.72?1.:.98);return;
  }
@@ -403,7 +662,10 @@ const ink = (o = {}) => {
  float d=distance(cameraPosition,vW);float n=fb(vW.xz*.045+vW.y*vec2(.05,.03));float gem=0.;
  #ifdef SHAFT
  {float br=ns(vec2(atan(vO.z,vO.x)*9.,vW.y*.02+uT*.05))*.7+ns(vec2(atan(vO.z,vO.x)*31.,3.))*.3;
-  if(h2(floor(gl_FragCoord.xy))>smoothstep(.42,.8,br)*.3*uShaft*smoothstep(8.,60.,d)||uView>.5)discard;}
+  // speckled in wash ink, ruled lines in a print
+  if(uWood>.5){float ru=atan(vO.z,vO.x)*24.;if(br<.5||abs(fract(ru)-.5)>.035*smoothstep(8.,60.,d)*uShaft)discard;}
+  else if(h2(floor(gl_FragCoord.xy))>smoothstep(.42,.8,br)*.3*uShaft*smoothstep(8.,60.,d))discard;
+  if(uView>.5)discard;}
  #endif
  #ifdef FALL
  if(ns(vec2(vW.z*.55+7.,vW.y*.03+uT*1.5))+.12*smoothstep(20.,0.,vW.y)<.27)discard;
@@ -453,9 +715,10 @@ const ink = (o = {}) => {
   dn+=stroke(vU.x*13.,.045)*.22*smoothstep(.02,.3,vU.y)+stroke(vU.y*16.,.03)*.07;
   c=mix(c,cK,smoothstep(.45,1.,l)*.32*smoothstep(.35,.75,n+.15));
  #elif MODE==3
-  vec4 L=land(vW.xz);float g=smoothstep(.3,.7,L.g+(n-.5)*.5);
-  c=mix(mix(vC,cQ,smoothstep(.45,.7,fb(vW.xz*.011+4.))*.45),mix(cV,cD,smoothstep(.55,.8,fb(vW.xz*.02))*.35),g);dn=mix(.22,.55,g)+(n-.5)*.38;
-  c=mix(c,cD,1.-smoothstep(3.,16.,(L.r-.5)*400.+(n-.5)*14.));
+  vec4 L=land(vW.xz);float g=smoothstep(.3,.7,L.g+(n-.5)*.5),dry=smoothstep(.55,.8,fb(vW.xz*.02)),bare=smoothstep(.45,.7,fb(vW.xz*.011+4.)),shore=1.-smoothstep(3.,16.,(L.r-.5)*400.+(n-.5)*14.);
+  g=cut(g);dry=cut(dry);bare=cut(bare);shore=cut(shore);
+  c=mix(mix(vC,cQ,bare*.45),mix(cV,cD,dry*.35),g);dn=mix(.22,.55,g)+(n-.5)*.38;
+  c=mix(c,cD,shore);
   vec2 r=vec2(dot(vW.xz,vec2(.98,.2)),dot(vW.xz,vec2(-.2,.98)));
   // bitumen, with a kerb and a broken line down the middle of each street
   float rd=road(vW.xz),wr=uRoadG.w,px=min(fwidth(rd),4.),ro=1.-smoothstep(wr-.4-px,wr+.4+px,rd);
@@ -466,10 +729,10 @@ const ink = (o = {}) => {
   float li=max((1.-smoothstep(.12,.3,ce.x))*step(fract(r.y/9.),.45)*step(6.,ce.y),(1.-smoothstep(.12,.3,ce.y))*step(fract(r.x/9.),.45)*step(6.,ce.x))*ro*(1.-smoothstep(90.,240.,d));
   c=mix(c,cP,li);dn=mix(dn,.05,li);
  #elif MODE==6
-  vec4 L=land(vW.xz);float st=smoothstep(.1,.38,1.-N.y),g=smoothstep(.25,.75,L.g+(n-.5)*.6)*(1.-st),mu=smoothstep(.3,.7,L.b+(n-.5)*.4)*(1.-st);
-  c=mix(vC,cD,smoothstep(.48,.72,fb(vW.xz*.013+vW.y*.02))*.42);
-  c=mix(c,mix(cV,cV*vec3(1.22,1.06,.72),smoothstep(.4,.7,fb(vW.xz*.03+8.))),g*.86);dn=mix(uLo,uLo+.13,g)+(n-.5)*.36;
-  c=mix(c,cQ,max(st*.9,smoothstep(.62,.74,ns(vW.xz*.21))*.25));
+  vec4 L=land(vW.xz);float st=smoothstep(.1,.38,1.-N.y),g=smoothstep(.25,.75,L.g+(n-.5)*.6)*(1.-st),mu=smoothstep(.3,.7,L.b+(n-.5)*.4)*(1.-st);g=cut(g);mu=cut(mu);
+  c=mix(vC,cD,cut(smoothstep(.48,.72,fb(vW.xz*.013+vW.y*.02)))*.42);
+  c=mix(c,mix(cV,cV*vec3(1.22,1.06,.72),cut(smoothstep(.4,.7,fb(vW.xz*.03+8.)))),g*.86);dn=mix(uLo,uLo+.13,g)+(n-.5)*.36;
+  c=mix(c,cQ,max(cut(st)*.9,cut(smoothstep(.62,.74,ns(vW.xz*.21)))*.25));
 ${MAP.sheer ? '  // cliffs: red earth on top, and pale stone in bands down to the sea\n  c=mix(c,mix(cL*.82,mix(cQ,vec3(1.,.98,.92),.3+.3*stroke(vW.y/13.+n*.5,.2)),1.-smoothstep(27.,34.,vW.y+(n-.5)*16.)),st*smoothstep(60.,20.,(L.r-.5)*400.));' : ''}
 ${MAP.id === 'pit' ? '  // iron in stripes: red, nearly black, and pale\n  {float b=vW.y/7.+(n-.5)*.8;vec3 k=mix(cQ,cM,smoothstep(.4,.6,ns(vec2(b,3.5))));k=mix(k,cD,smoothstep(.6,.7,ns(vec2(b*1.3,9.5))));k=mix(k,vec3(.88,.7,.54),smoothstep(.66,.74,ns(vec2(b*1.9,21.5))));c=mix(c,k,smoothstep(.02,.14,1.-N.y)*.95);c=mix(c,cM*1.25,(1.-smoothstep(12.,70.,vW.y))*.5*smoothstep(260.,400.,(L.r-.5)*400.+300.));}' : ''}
 ${
@@ -478,10 +741,10 @@ ${
   {float w=max(st,step(N.y,.2)),q=fb(vec2(vW.x+vW.z*.6,vW.y*1.7+vW.z*.5)*.021+2.),line=1.-smoothstep(.006,.03,abs(fb(vW.zx*.017+vW.y*.02)-.5));
   c=mix(c,mix(cQ,cD,smoothstep(.35,.65,ns(vec2(vW.y*.23+n,2.)))),w*.7);
   gem=max(smoothstep(.56,.62,q)*w,line*mix(.75,1.,w)*smoothstep(.42,.55,ns(vW.xz*.011+vW.y*.01)));
-  c=mix(c,opal(vW,N,normalize(cameraPosition-vW)),gem);dn=mix(dn,.75+(n-.5)*.5,gem);}`
+  gem=cut(gem);c=mix(c,opal(vW,N,normalize(cameraPosition-vW)),gem);dn=mix(dn,.75+(n-.5)*.5,gem);}`
     : ''
 }
-  c=mix(c,cD,(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
+  c=mix(c,cD,cut(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
   c=mix(c,cM,mu);dn+=mu*.32;
   // contour lines on the slopes, and layers of rock where it is steep
   dn+=stroke(vW.y/11.+(n-.5)*.4,.05)*.16*smoothstep(.004,.03,1.-N.y);
@@ -494,7 +757,7 @@ ${
   float ru=(smoothstep(.65,.15,abs(rd-1.4))+smoothstep(.65,.15,abs(rd-3.)))*near;
   ro*=1.-g*near*smoothstep(1.,.3,rd)*.6;
   c=mix(c,cRd,ro*.92);dn=mix(dn,.42+(n-.5)*.3+ru*.24,ro);
-  float sn=smoothstep(uSnow-14.,uSnow+16.,vW.y+(n-.5)*46.)*(1.-st*.85)*(1.-ro*.7);dn=mix(dn,.03,sn);c=mix(c,vec3(.96,.98,1.),sn);
+  float sn=smoothstep(uSnow-14.,uSnow+16.,vW.y+(n-.5)*46.)*(1.-st*.85)*(1.-ro*.7);sn=cut(sn);dn=mix(dn,.03,sn);c=mix(c,vec3(.96,.98,1.),sn);
  #elif MODE==4
   c=mix(cW*.5,cZ,.25+.35*n);dn=.72+.2*n;dn-=stroke(vU.x*22.,.12)*.42;dn-=stroke(vU.y*9.,.08)*.2;
  #elif MODE==7||MODE==8
@@ -538,9 +801,11 @@ ${
   c=mix(c,vec3(.72,.72,.7),b*.8);dn=mix(dn,.2,b*.7);c=mix(c,cI,max(a*.88,h));dn=max(dn,max(a*.9,h));}
  if(uMist>0.)dn*=mix(.35,1.,smoothstep(2.,uMist,vW.y));
  dn=clamp(dn+(n-.5)*.12,0.,1.);
+ vec3 own=c;float mark=dn-mix(uLo,uHi,sh);
  c=mix(mix(cP,c,uTone*(1.-uHold)),c,dn);c=mix(c,mix(cI,vec3(.15,.17,.30),COOL*(1.-uHold)),sh*uInk*(.6+n*.7)*(uMist>0.?mix(.4,1.,smoothstep(2.,uMist,vW.y)):1.));
+${CUT}
  float lit=0.;
- if(uView>1.5){float k=1.-exp(-pow(d/uFar,1.7));c=uHot>0.&&d>3.6?mix(vec3(.62,.34,.1),vec3(1.,.95,.72),clamp(uHot*(.45+.7*l),0.,1.)):mix(vec3(.1+.26*dot(c,vec3(.333))),vec3(.24),k);}
+ if(uView>1.5){float k=1.-exp(-pow(d/uFar,1.7));c=uHot>0.&&d>3.6?mix(vec3(.62,.34,.1),vec3(1.,.95,.72),uWood>.5?ceil(clamp(uHot*(.45+.7*l),0.,1.)*4.)/4.:clamp(uHot*(.45+.7*l),0.,1.)):mix(vec3(.1+.26*dot(c,vec3(.333))),vec3(.24),k);}
 
  #ifdef HOLD
  else{
@@ -549,13 +814,15 @@ ${
   float li=exp(-dot(vW.xz,vW.xz)/520.)*(.3+.7*up)*.85;
   vec2 lp=vec2(abs(vW.x)-17.,mod(vW.z-33.,18.)-9.);
   li+=smoothstep(26.,36.,vW.z)*exp(-dot(lp,lp)/60.)*(.25+.75*up)*.8*(1.-hz*.4);
+  if(uWood>.5)li=floor(li*7.+.5+(n-.5)*.4)/7.;
   vec3 dark=mix(vec3(.045,.05,.06),uHaze,hz*(.62+.38*up));
   c=mix(dark,c*uLamp,clamp(li+.075*(1.-hz),0.,1.))*(.12+.88*uDim);
   vec3 av=vW-uArc.xyz;c+=vec3(.66,.84,1.)*uArc.w*exp(-dot(av,av)/170.)*.3;
  }
  #else
  else{vec3 bv=vW-uBlast.xyz;lit=uBlast.w*exp(-dot(bv,bv)/900.)*(.55+.45*max(0.,dot(N,-normalize(bv))));
-  c=mix(c,c*vec3(1.5,1.05,.6)+vec3(.42,.2,.03),min(1.,lit));c=fade(c,d,vW.y);}
+  if(uWood>.5)c=haze(mix(c,c*vec3(1.3,1.05,.7)+vec3(.3,.14,.02),step(.3,lit)*.7),d,mix(.75,.35,uMech));
+  else{c=mix(c,c*vec3(1.5,1.05,.6)+vec3(.42,.2,.03),min(1.,lit));c=fade(c,d,vW.y);}}
  #endif
  gl_FragColor=vec4(c,clamp(uId*.6+.2+.16*dot(N,vec3(.55,.35,.75)),0.02,.96));
  #ifdef SOFT
@@ -661,7 +928,18 @@ const sea = new T.Mesh(
   c=mix(c,uShowC,fa*.8);ga=max(ga,fa);}
  // the gull's own shadow
  vec2 g=(p-uGull.xz);float gr=length(g)+(ns(p*2.)-.5)*1.2;float sz=6.;c=mix(c,cI,(1.-smoothstep(sz*.5,sz,gr))*.55*exp(-uGull.y/70.));
- c=fade(c,d,20.);if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
+ if(uWood>.5){
+  float gn=ns(p*vec2(.02,.3));c=mix(ideep,ishoal,floor(smoothstep(30.,420.,d)*5.+gn*.5)/5.);c=mix(c,ifeet,smoothstep(70.,15.,d+gn*20.)*.8);
+  // rows of carved wavelets, riding the swell
+  float rw=p.x*.16+sin(p.y*.09+floor(p.x*.03)*2.)*.6+uT*.05,id=floor(rw),al2=p.y*.055+h2(vec2(id,3.))+uT*.02,cr=abs(fract(al2)-.5)*2.;
+  c=mix(c,icrest,smoothstep(.03,0.,abs(fract(rw)-.5-cr*cr*.38)-.045)*(1.-smoothstep(110.,260.,d))*.8*step(.35,h2(vec2(id,floor(al2)))));
+  float mu=smoothstep(.12,.16,si.r+(ns(p*.23+uT*.05)-.5)*.1);c=mix(c,mix(cM,cD,.35),mu*.7);
+  float fm=max(max(fo,ec*.9),smoothstep(.3,.62,si.g*.75+(ns(p*vec2(.6,.85)-uT*.2)-.5)*.75)*step(.03,si.g));c=mix(c,ifoam,smoothstep(.3,.36,fm));
+  float px2=dot(p,vec2(-sd2.y,sd2.x)),py=dot(p,sd2),pn=ns(vec2(px2*.09,py*.55+sin(px2*.07)*.7+uT*.25))*.65+ns(vec2(px2*.21+7.,py*1.1+uT*.3))*.35;
+  c=mix(c,mix(ipath,vec3(.9,.93,1.),uNight),smoothstep(.5,.54,pn+(gl-.5)*.42)*step(.12,gl)*smoothstep(12.,40.,d)*.9*(1.-smoothstep(.05,.3,uMurk)));
+  if(uShow.w>.02)c=mix(c,uShowC,step(.4,ga)*.8);
+  c=haze(c,d,.35);
+ }else c=fade(c,d,20.);if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
   }),
 );
 sea.frustumCulled = false;
@@ -685,6 +963,13 @@ const sky = new T.Mesh(
  // sun: one press of a yellow brush
  float sd=acos(clamp(dot(v,uSun),-1.,1.));float r=.105+(ns(vec2(a*30.,v.y*30.))-.5)*.006;
  float dsk=(1.-smoothstep(r-.003,r+.004,sd))*day;c=mix(c,cK,dsk*(.62+.33*fb(v.zy*28.))*(1.-.5*smoothstep(.5,.75,n2)));c=mix(c,cK,(1.-smoothstep(r,r*3.2,sd))*.2*day*(1.-dsk));
+ if(uWood>.5){
+  c=mix(ilow,ipale,smoothstep(.05,.2,v.y));c=mix(c,imid,smoothstep(.14,.33,v.y));c=mix(c,itop,smoothstep(.33,.5,v.y));
+  c=mix(c,iglow,(1.-smoothstep(.02,.11,v.y))*.55*day);
+  // clouds are cut shapes, long and flat
+  cl=smoothstep(.62,.625,fb(vec2(cos(a),sin(a))*2.+vec2(v.y*19.,v.y*-11.)+uT*.002))*step(.1,v.y);c=mix(c,icloud,cl*.85);
+  c=mix(c,isun,step(.5,dsk)*(1.-smoothstep(.05,.3,uMurk)));
+ }
  // night: stars, fewer beside a bright moon, and the moon as it is on that day. South of the line it grows from the left
  float lamp=0.;if(uNight>.01){
   c=mix(c,c*vec3(.62,.7,.86),uNight);float open=(1.-cl)*(1.-uRain)*smoothstep(.04,.28,v.y);
@@ -697,7 +982,7 @@ const sky = new T.Mesh(
  }
  // far ranges, washed wet into wet
  float west=(smoothstep(.55,-.6,v.x)*.75+.25)*uRange;
- for(int i=0;i<3;i++){float f=float(i);float h=(.075-.022*f)*(.35+fb(vec2(cos(a),sin(a))*(4.+f*3.)+f*11.)*1.3)*west;float e=smoothstep(h,h-.004,v.y)*smoothstep(-.012,h,v.y);c=mix(c,mix(mix(cQ,cV,.35)*.75,cZ,.55-.16*f),e*(.45+.14*f));}
+ for(int i=0;i<3;i++){float f=float(i);float h=(.075-.022*f)*(.35+fb(vec2(cos(a),sin(a))*(4.+f*3.)+f*11.)*1.3)*west;float e=smoothstep(h,h-.004,v.y)*smoothstep(-.012,h,v.y);if(uWood>.5)c=mix(c,mix(ihills,ihill,f*.5)*mix(1.,.45,uNight),step(.5,e));else c=mix(c,mix(mix(cQ,cV,.35)*.75,cZ,.55-.16*f),e*(.45+.14*f));}
  c=mix(c,cU,smoothstep(0.,.75,uMurk)*(.72+.28*(1.-smoothstep(.0,.5,v.y))));if(uView>1.5)c=vec3(.13+.05*dot(c,vec3(.333)));
  // the smoke round a burst, lit from inside
  if(uShow.w>.01){float hz=1.-dot(v,normalize(uShow.xyz-cameraPosition));float hb=exp(-hz*55.)*(.55+.6*fb(vec2(a*9.,v.y*14.)))*uShow.w*uNight;c+=uShowC*hb*.42;lamp=max(lamp,step(.02,hb)*(.985+.009*smoothstep(.02,.9,hb)));}
@@ -736,18 +1021,24 @@ const post = new T.Mesh(
       uFar: U.uFar,
       uHold: U.uHold,
       uBlind: U.uBlind,
+      uWood: U.uWood,
+      // how much of the paper's own colour shows. Pictures on a page have the page's
+      uWarm: { value: 1 },
+      // how far the view has turned, in dots, so that the grain of the wood turns with it
+      uTurn: { value: new T.Vector2() },
       uSmear: { value: new T.Vector2(BLIND.blur, BLIND.left) },
     },
     vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:
-      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold,uBlind;uniform vec2 uSmear,uMoon;uniform vec4 uShow;uniform vec3 uShowC,cI,cP;` +
+      `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold,uBlind;uniform float uWarm;uniform vec2 uSmear,uMoon,uTurn;uniform vec4 uShow;uniform vec3 uShowC,cI,cP;\n` +
+      LOOK +
       NOISE +
       `
  float iz(vec2 p){float z=texture2D(tD,p).x;return mix(1./.6,1./9000.,z);}
  void main(){vec2 px=uS/uR,s=u*uR/uS;
- vec2 wb=(vec2(ns(s*.045),ns(s*.045+50.))-.5)*2.4*px;
+ vec2 wb=(vec2(ns(s*.045),ns(s*.045+50.))-.5)*(uWood>.5?1.:2.4)*px;
  float w0=iz(u+wb);float near=exp(-1./w0/60.);
- float wd=.55+ns(s*.018+9.)*.85+near*.5;vec2 o=px*wd;
+ float wd=.55+ns(s*.018+9.)*.85+near*.5;if(uWood>.5)wd=mix(.65,1.6,smoothstep(300.,40.,1./w0))*(.7+.6*ns(s*.02));vec2 o=px*wd;
  float a=iz(u+wb+vec2(o.x,0)),b=iz(u+wb-vec2(o.x,0)),c=iz(u+wb+vec2(0,o.y)),d=iz(u+wb-vec2(0,o.y));
  float lap=max(abs(a+b-2.*w0),abs(c+d-2.*w0))/max(max(max(a,b),max(c,d)),w0);
  float A=texture2D(tC,u+wb).a;
@@ -758,27 +1049,34 @@ const post = new T.Mesh(
  float am=A;ivec2 at=ivec2((u+wb)*vec2(textureSize(tC,0))),st=ivec2(max(1.,ceil(max(o.x*uR.x,o.y*uR.y))));
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ivec2 g=ivec2(i,j);am=max(am,max(texelFetch(tC,at+g,0).a,texelFetch(tC,at+g*(st+1),0).a));}
  e*=1.-smoothstep(.962,.975,am);
- e*=mix(.5,1.,smoothstep(.25,.5,ns(s*vec2(.05,.09)+3.)))*exp(-pow(dist/min(2300.,uFar*1.1),1.5));
+ e*=(uWood>.5?1.:mix(.5,1.,smoothstep(.25,.5,ns(s*vec2(.05,.09)+3.))))*exp(-pow(dist/min(2300.,uFar*1.1),1.5));
  // pigment creeps past its line
  vec2 bl=(vec2(ns(s*.09),ns(s*.09+31.))-.5)*5.*px;
  vec3 col=texture2D(tC,u+bl).rgb*.6+texture2D(tC,u-bl*1.6).rgb*.4;
  float fib=ns(s*vec2(.9,.12))*.5+ns(s*vec2(.13,.8))*.5;float gr=h2(floor(s));
  float dk=1.-dot(col,vec3(.333));
  col+=(fib-.5)*.05+(gr-.5)*.035*(.4+dk);col+=(ns(s*.35)-.5)*.1*dk;
+ if(uWood>.5){ // a print: flat ink a little off its lines, thinner along the grain of the block, on warm paper
+  vec2 g=s+uTurn;float wo=ns(vec2(g.x*.012+fb(g*.004)*3.,g.y*.55))*.6+ns(vec2(g.x*.03,g.y*1.6))*.4;vec3 pa=mix(cP,vec3(.949,.902,.8),uWarm);
+  wo=mix(wo,.4,uHold*.5);col=texture2D(tC,u+px*vec2(1.3,-.9)).rgb;col=mix(col,mix(pa,vec3(.35,.34,.36),uHold),(wo*.34-.06)*mix(.5,.75,smoothstep(150.,500.,dist)))*mix(vec3(1.),pa,.35*uWarm);
+  col+=(h2(floor(s*1.5))-.5)*.035;e*=.95-wo*.12;
+ }
  // rain falls between you and everything but the cockpit
  float asp=uR.x/uR.y;float rn=0.;
  if(uRain>.02&&dist>5.)for(int i=0;i<3;i++){float f=float(i);vec2 r=vec2((u.x*asp+u.y*.13)*(46.+f*34.),u.y*(1.5+f*.8));float id=floor(r.x);r.y+=uT*(3.4+f*.7)+h2(vec2(id,f))*17.;float o=step(1.-.34*uRain,h2(vec2(id,floor(r.y))+f*3.));rn=max(rn,o*smoothstep(.62,1.,fract(r.y))*(1.-smoothstep(.05,.16,abs(fract(r.x)-.5)))*(.5-.1*f));}
  vec2 q=u-.5;float rim=length(q*vec2(1.,1.05))+(ns(s*.012)-.5)*.12,vg=smoothstep(.42,.78,rim);
  if(uView>1.5){ // thermal: cold things dark, warm things bright
-  col=mix(col,vec3(.42),clamp(e,0.,1.)*.5);col=mix(col,vec3(.3),rn*.5);col*=1.-vg*.6;col+=(h2(floor(s)+floor(uT*24.))-.5)*.05;
+  col=mix(col,vec3(.42),clamp(e,0.,1.)*.5);col=mix(col,vec3(.3),rn*.5);col*=1.-vg*.6;col+=(h2(floor(s)+floor(uT*24.))-.5)*(uWood>.5?.02:.05);
  }else{
-  col=mix(col,cI,clamp(e,0.,1.)*.92);
+  col=mix(col,uWood>.5?vec3(.114,.141,.22):cI,clamp(e,0.,1.)*.92);
   float far=dist>5000.?0.:1.-exp(-dist/uDark);
   if(uView>.5){ // night vision: green, grainy, and washed out by day
    float l=dot(col,vec3(.3,.5,.2));l=mix(.42+l*.62,l*(1.-far*.55),uNight);l=mix(l,l+.25,rn*.6);
-   l+=(h2(floor(s/1.5)+floor(uT*24.)*7.)-.5)*.13;col=vec3(.26,.8,.4)*l+vec3(.5,.35,.45)*smoothstep(.75,1.15,l);col*=1.-smoothstep(.4,.62,rim)*.85;
+   // cut in six greens
+   if(uWood>.5)l=floor(l*6.+.5)/6.;
+   l+=(h2(floor(s/1.5)+floor(uT*24.)*7.)-.5)*(uWood>.5?.03:.13);col=vec3(.26,.8,.4)*l+vec3(.5,.35,.45)*smoothstep(.75,1.15,l);col*=1.-smoothstep(.4,.62,rim)*.85;
   }else{
-   col=mix(col,cI,rn*(1.-uNight)*.5);col=mix(col,mix(cP,cI,uHold),vg*mix(.34,.65,uHold)*(1.-uNight));
+   col=mix(col,cI,rn*(1.-uNight)*.5);col=mix(col,mix(cP,cI,uHold),vg*mix(.34,.65,uHold)*(1.-uNight)*(1.-uWood));
    if(uNight>.01){ // the dark. Fire, tracers and the moon keep their light, and lamps help close by
     float glow=smoothstep(.986,.997,texture2D(tC,u+bl*.4).a);
     vec3 n=col*vec3(.27,.31,.41)*mix(.78,1.4,uMoon.x);n+=col*vec3(.3,.29,.25)*exp(-dist/60.)*smoothstep(.6,.05,length(q*vec2(asp*.62,1.)))*step(5.,dist);
@@ -794,7 +1092,7 @@ const post = new T.Mesh(
   float turn=h2(floor(s)+floor(uT*20.))*6.283;vec3 sm=vec3(0);
   for(int i=0;i<20;i++){float f=float(i)+.5,an=f*2.39996+turn,r=sqrt(f/20.)*uSmear.x*uBlind;sm+=texture2D(tC,clamp(u+wv+vec2(cos(an)/asp,sin(an))*r,.002,.998)).rgb;}
   float l=dot(sm/20.,vec3(.333)),fl=ns(hs*vec2(3.5,2.)+up*2.)*.6+ns(hs*vec2(8.,4.)+up*4.+7.)*.4;
-  float t=clamp(.42+(l-.5)*uSmear.y+(fl-.5)*.75+smoothstep(.25,.75,rim)*.3,0.,1.);
+  float t=clamp(.42+(l-.5)*uSmear.y+(fl-.5)*.75+smoothstep(.25,.75,rim)*.3,0.,1.);if(uWood>.5)t=floor(t*5.+.5)/5.;
   vec3 ht=mix(vec3(.24,.10,.03),vec3(.886,.52,.16),smoothstep(.1,.6,t));ht=mix(ht,vec3(.98,.86,.56),smoothstep(.6,1.,t));
   ht+=(h2(floor(s/1.5)+floor(uT*20.)*5.)-.5)*.2;ht*=.93+.07*sin(s.y*1.6);
   col=mix(col,ht,smoothstep(0.,.75,uBlind));
@@ -820,6 +1118,7 @@ const own = (m, more) => {
 
 export {
   ARC,
+  WASH,
   RUST,
   SIGNAL,
   C,

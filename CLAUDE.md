@@ -4,10 +4,11 @@ A three.js mech game set in Sydney Harbour and ten wilder ones. Plain JavaScript
 
 ## Rules for the look
 
-- The world is painted in colours that make sense: blue skies, warm haze near the sun, green grass, red sand, deep water with pale shallows, brick and glass. It should look like a watercolour, not a photo: ink outlines, paper showing through where the light falls, cool blue shadows.
-- Each place has its own colours in `TINT`, at the top of `src/ink.js`. Take ground, water, rock, dirt and leaves from there, so dust and debris match the land they came from.
+- The world is a Japanese woodblock print: flat inks in two or three steps, hard edges, one dark line round everything, wood grain, a red sun. Nothing soft or blended except the wiped bands of the sky. Colours make sense: blue skies, warm near the horizon, green grass, red sand, deep water with pale shallows.
+- Sydney Harbour, and only the harbour, can also be drawn in wash ink (`src/look.js`). It is the older look: watercolour with ink outlines and paper showing through. Anything seen in the harbour has to work in both, so look at both. In the shaders `uWood` is 1 for a print. Everywhere else it is always 1, and the wash half is left out.
+- Each place has its own colours in `TINT`, at the top of `src/ink.js`. Take ground, water, rock, dirt and leaves from there, so dust and debris match the land they came from. Its sky, water, far hills and haze are printed in the inks of `BLOCKS`, just below. A new place needs both.
 - Some colours have a job, so nothing else should be mistaken for them:
-  - pink: enemies' trim and markings, warnings, their missiles, and blossom
+  - pink: enemies' trim and markings, warnings, their missiles, and blossom. On the map and over your target, darker pink means more dangerous (`INKS` in `src/danger.js`), and grey means harmless
   - green on machines and markings: you, your squad and good news
   - yellow smoke: behind missiles only
   - white to yellow, orange, red and then black: anything hot or burning, in that order as it cools
@@ -15,10 +16,13 @@ A three.js mech game set in Sydney Harbour and ten wilder ones. Plain JavaScript
   - in the far north only: the laboratory's tanks and the spores out of them, glowing blue and violet
   - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
   - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
-  - on the campaign's map and Factions page only: one wash for each faction (`.of-…` in `styles.css`)
+  - on the campaign's map and Factions page only: one flat colour for each faction (`.of-…` in `styles.css`)
 - The page itself stays paper, ink, pink and green.
+- A mech drawn by section, on a card or in a fight, has its own profile, the one on its tile, never a general figure. `src/shapes.js` cuts the drawings in `index.html` into sections, and a new mech needs a line in its `CUTS`, and a new giant one in `PARTS`.
+- What is destroyed stays until the fight is over. Debris that has come to rest goes into a `bed()` or through `bake()` in `src/litter.js`, so it costs next to nothing. Only smoke and fire may die down.
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
-- Everything should read as Japanese wash ink. New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials.
+- New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials. They cut the flat inks from the object's own colour (`CUT` in `src/ink.js`). A new soft edge in a shader goes through `cut()` or `inlay()`.
+- No sun in rain or fog: a red sun washed out by mist turns pink, and pink is the enemy.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.
 - Page text is in Australian English and at least 13px.
 

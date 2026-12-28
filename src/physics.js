@@ -11,6 +11,7 @@ import { ROOF, TOWER, WALL, houses, towerCol, towers } from './city.js';
 import { near, terrain } from './collision.js';
 import { chip, emit, smoke, splash } from './effects.js';
 import { hitSolid } from './demolition.js';
+import { bake, unbake } from './litter.js';
 import { snd } from './sound.js';
 import { FL } from './mechs.js';
 import { say } from './radio.js';
@@ -143,6 +144,26 @@ import { hurt } from './damage.js';
       fixed.set(s, b);
     }
   };
+  /* ---------- rubble that has come to rest ---------- */
+  // pieces that lie still are joined into a few large meshes, and keep a body that nothing moves: shots still stop at
+  // them. They are there until the fight is over
+  const bedded = [],
+    waiting = [],
+    piles = [];
+  const freeze = c => {
+    c.b.setBodyType(RP.RigidBodyType.Fixed, false);
+    c.o.updateMatrixWorld(true);
+    c.still = true;
+    waiting.push(c);
+  };
+  const settle = () => {
+    piles.push(...bake(waiting.map(c => c.o)));
+    for (const c of waiting) {
+      scene.remove(c.o);
+      bedded.push(c.b);
+    }
+    waiting.length = 0;
+  };
   const retire = c => {
     if (c.b) {
       world.removeRigidBody(c.b);
@@ -186,8 +207,9 @@ import { hurt } from './damage.js';
     const c = { o, b, r, t: 0, hit: new Set(), pv: 0, wet: false, pop: tp.pop, share: tp.share ?? 1 };
     chunks.push(c);
     if (chunks.length > most()) {
-      const old = chunks.find(k => k.b);
-      old && retire(old);
+      // too many moving at once: the slowest is laid to rest where it is, or sinks if it is still in the air
+      const old = chunks.reduce((a, k) => (k.b && !k.still && k.t > 1 && (!a || k.pv < a.pv) ? k : a), null);
+      if (old) old.pv < 1.5 ? (old.rest = true) : chunks.length > most() * 1.5 && retire(old);
     }
     return c;
   };
@@ -287,7 +309,7 @@ import { hurt } from './damage.js';
       b,
     );
     wake(g.position.x, g.position.z, 60);
-    lims.push({ g, b, t: 16 });
+    lims.push({ g, b, t: 0 });
   };
   const kick = (p, r, k) => {
     for (const c of chunks) {
@@ -313,13 +335,13 @@ import { hurt } from './damage.js';
   };
   const rr = new RP.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
   const shot = (o, d, len, push) => {
-    if (!chunks.length) return null;
+    if (!chunks.length && !bedded.length) return null;
     rr.origin = o;
     rr.dir = d;
     const h = world.castRay(rr, len, true, undefined, 0xffff0002);
     if (!h) return null;
     const b = h.collider.parent();
-    if (b && push) {
+    if (b?.isDynamic() && push) {
       const v = b.linvel(),
         k = push / Math.max(2, Math.cbrt(b.mass()));
       b.setLinvel({ x: v.x + d.x * k, y: v.y + d.y * k + k * 0.2, z: v.z + d.z * k }, true);
@@ -328,7 +350,7 @@ import { hurt } from './damage.js';
   };
   let acc = 0;
   const step = dt => {
-    if (chunks.some(c => c.b) || lims.length) {
+    if (chunks.some(c => c.b) || lims.some(l => l.b)) {
       for (const m of mechs) {
         if (!m.alive || m.gone) {
           if (m.kb) {
@@ -377,8 +399,14 @@ import { hurt } from './damage.js';
         sp = Math.hypot(v.x, v.y, v.z);
       c.o.position.set(t.x, t.y, t.z);
       c.o.quaternion.set(r.x, r.y, r.z, r.w);
-      if (t.y < -40 || c.t > (c.small ? 9 : 17) + (i % 7)) {
+      if (t.y < -40) {
         retire(c);
+        continue;
+      }
+      // it has had its time to tumble, and stays where it came to rest
+      if (c.rest || (c.t > (c.small ? 5 : 8) && (sp < 0.4 || c.b.isSleeping())) || c.t > 40) {
+        freeze(c);
+        chunks.splice(i, 1);
         continue;
       }
       if (t.y < c.r * 0.5 && !c.wet && sd(t.x, t.z) < 0) {
@@ -437,19 +465,24 @@ import { hurt } from './damage.js';
           }
       }
     }
+    // a pile at a time, so that there are few meshes
+    if (waiting.length > 40 || (waiting.length && !chunks.length)) settle();
     for (let i = lims.length - 1; i >= 0; i--) {
       const l = lims[i];
-      l.t -= dt;
+      l.t += dt;
       if (l.b) {
         const t = l.b.translation(),
           r = l.b.rotation();
         l.g.position.set(t.x, t.y, t.z);
         l.g.quaternion.set(r.x, r.y, r.z, r.w);
       }
-      if (l.t < 0 || l.g.parent !== scene) {
+      if (l.g.parent !== scene) {
         if (l.b) world.removeRigidBody(l.b);
-        if (l.g.parent === scene) scene.remove(l.g);
         lims.splice(i, 1);
+      } else if (l.b && (l.t > 30 || (l.t > 6 && l.b.isSleeping()))) {
+        // it lies where it fell
+        world.removeRigidBody(l.b);
+        l.b = null;
       }
     }
   };
@@ -465,7 +498,19 @@ import { hurt } from './damage.js';
       scene.remove(c.o);
     }
     chunks.length = 0;
-    for (const l of lims) l.t = -1;
+    for (const c of waiting) {
+      world.removeRigidBody(c.b);
+      scene.remove(c.o);
+    }
+    waiting.length = 0;
+    for (const b of bedded) world.removeRigidBody(b);
+    unbake(piles);
+    bedded.length = 0;
+    for (const l of lims) {
+      if (l.b) world.removeRigidBody(l.b);
+      if (l.g.parent === scene) scene.remove(l.g);
+    }
+    lims.length = 0;
   };
   {
     const g = cuts.house.rough.f[0].g,
@@ -478,5 +523,22 @@ import { hurt } from './damage.js';
     }
     setTimeout(() => scene.remove(w, w2), 3000);
   }
-  game.physics = { cuts, shatter, home, limb, kick, shot, step, drop, clear, chunks, lims, world, fixed };
+  game.physics = {
+    bedded,
+    waiting,
+    piles,
+    cuts,
+    shatter,
+    home,
+    limb,
+    kick,
+    shot,
+    step,
+    drop,
+    clear,
+    chunks,
+    lims,
+    world,
+    fixed,
+  };
 })();

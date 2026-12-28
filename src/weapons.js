@@ -379,19 +379,15 @@ const shotStep = dt => {
   });
   for (let i = bits.length - 1; i >= 0; i--) {
     const b = bits[i];
-    b.t -= dt;
-    if (b.t < 0) {
-      scene.remove(b.g);
-      bits.splice(i, 1);
-      continue;
-    }
+    // it stays where it fell
+    if (b.lies) continue;
     const g = terrain(b.g.position.x, b.g.position.z) + 0.8;
     if (b.g.position.y > g || b.v.y > 0) {
       b.v.y -= 30 * MAP.grav * dt;
       b.g.position.addScaledVector(b.v, dt);
       b.g.rotation.x += b.r.x * dt;
       b.g.rotation.z += b.r.z * dt;
-    }
+    } else b.lies = true;
   }
 };
 

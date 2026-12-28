@@ -347,7 +347,7 @@ const gone = new T.Matrix4().makeScale(0, 0, 0),
   up = V(0, 1, 0);
 const chips = (t, y, n) => {
   for (let i = 0; i < n; i++)
-    emit(wood, t.x + R1() * t.r, y + R1(), t.z + R1() * t.r, 9, 6, 0.5 + t.r * 0.4, 1.3, 0, 24);
+    emit(wood, t.x + R1() * t.r, y + R1(), t.z + R1() * t.r, 9, 6, 0.5 + t.r * 0.4, 6, 0, 24);
 };
 // `dx, dz` is the way it is pushed
 const fell = (t, dx, dz) => {
