@@ -1,5 +1,6 @@
 // What Wren, Sunny and Priya do for the company: finding out, contracts with a catch, and prototypes. Nothing here
 // draws anything (see base.js). The words are in tide.js, and the numbers are SPY, DEAL and LAB in balance.js.
+import { dice } from './core.js';
 import { BOSS, COMPANY, DEAL, KIND, LAB, SPY, STIM, WP } from './balance.js';
 import { G1, S } from './state.js';
 import { STORY } from './tide.js';
@@ -14,17 +15,17 @@ const here = id => !!C.d && has(about(id).from);
 // nobody signs or finds out anything when the ship is on fire, or at the very end
 const calm = J => !J.now && !J.last;
 // the same all day for the same job, so looking away changes nothing
-const dice = J => [...J.id].reduce((a, c) => a * 31 + c.charCodeAt(0), C.d.day * 7) % 1009;
+const lotOf = J => [...J.id].reduce((a, c) => a * 31 + c.charCodeAt(0), C.d.day * 7) % 1009;
 
 /* ---------- Sunny: contracts ---------- */
 const clauses = J => {
   if (!here('sunny') || !calm(J)) return [];
   const all = Object.keys(DEAL.kinds).filter(k => !DEAL.kinds[k].not?.includes(J.kind)),
-    n = dice(J);
+    n = lotOf(J);
   return [all[n % all.length], all[(n + 1 + (n % (all.length - 1))) % all.length]];
 };
 // is there something on page nine?
-const nine = J => dice(J) % DEAL.nine.one === 0;
+const nine = J => lotOf(J) % DEAL.nine.one === 0;
 const sign = kind => {
   const { going: J } = C.d;
   J.deal = kind && clauses(J).includes(kind) ? { kind, nine: nine(J) } : null;
@@ -62,11 +63,11 @@ const smuggle = () => {
   const { n, rare: few, stims } = DEAL.counter,
     any = (l, k, most) =>
       l
-        .sort(() => Math.random() - 0.5)
+        .sort(() => dice() - 0.5)
         .slice(0, most)
         .map(x => k + x);
   C.d.counter = [
-    ...(Math.random() < few ? [oneOff()] : []),
+    ...(dice() < few ? [oneOff()] : []),
     ...any(
       Object.keys(WP).filter(w => WP[w].t > 5 && !WP[w].of),
       'w:',
@@ -126,7 +127,7 @@ const ask = what => {
     const l = lines(J);
     if (l) {
       // which of them it will be is settled now
-      const w = l.map(alt => alt[(Math.random() * alt.length) | 0]);
+      const w = l.map(alt => alt[(dice() * alt.length) | 0]);
       J.with = { ...J.with, waves: w.map(q => [q]) };
       J.wren.seen = w.map(q => names(q.f));
     } else J.wren.seen = BOSS[J.kind].with.map(names);

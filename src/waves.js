@@ -1,4 +1,5 @@
 // Spawning waves, repairs and starting over.
+import { dice } from './core.js';
 import { clearEwar } from './ewar.js';
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
 import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, ROAD, SEC, WAVES } from './balance.js';
@@ -63,7 +64,7 @@ let came = -1;
 // one side, or two that are well apart. Never the same main side twice running, and never off the map
 const sides = split => {
   const ok = COMPASS.map((_, i) => i).filter(i => inside(spot((i * Math.PI) / 4, ATTACK.far))),
-    pick = l => l[(Math.random() * l.length) | 0];
+    pick = l => l[(dice() * l.length) | 0];
   const a = pick(ok.filter(i => i !== came)) ?? pick(ok) ?? 0,
     b = split ? pick(ok.filter(i => Math.abs(((i - a + 12) % 8) - 4) >= 2)) : null;
   came = a;
@@ -74,14 +75,14 @@ const byRoad = () => {
   const { x, z } = game.pos,
     side = ([a, b]) => (Math.round(Math.atan2(a - x, z - b) / 0.7854) + 8) % 8,
     l = waysIn(x, z, ATTACK.near, ATTACK.far).filter(p => side(p[0]) !== came),
-    way = l[(Math.random() * l.length) | 0];
+    way = l[(dice() * l.length) | 0];
   if (way) came = side(way[0]);
   return way;
 };
 // first thoughts, and seconds before each weapon can fire
 const wakeUp = m => {
   m.ai = {
-    t: 1 + Math.random(),
+    t: 1 + dice(),
     gx: game.pos.x,
     gz: game.pos.z,
     see: false,
@@ -91,15 +92,14 @@ const wakeUp = m => {
     dodge: 0,
     lx: 0,
     lz: 0,
-    side: Math.random() < 0.5 ? -1 : 1,
+    side: dice() < 0.5 ? -1 : 1,
   };
-  for (const s in m.sl)
-    if (PILOT.first[m.sl[s]]) m.cd[s] = PILOT.first[m.sl[s]] + Math.random() * PILOT.first.more;
+  for (const s in m.sl) if (PILOT.first[m.sl[s]]) m.cd[s] = PILOT.first[m.sl[s]] + dice() * PILOT.first.more;
 };
 // an enemy with one of its load-outs
 const send = (kind, x, z, armour = 1, fit) => {
   const { fits } = KIND[kind],
-    m = mk(kind, fit ?? fits[(Math.random() * fits.length) | 0]);
+    m = mk(kind, fit ?? fits[(dice() * fits.length) | 0]);
   // a pilot with a name may drive anything
   if (fit) Object.assign(m, { fit, act: PILOT.nimble });
   mechs.push(m);
@@ -133,7 +133,7 @@ const startWave = () => {
   S.wave++;
   const plan = lines(),
     alt = plan[(S.wave - 1) % plan.length],
-    w = alt[(Math.random() * alt.length) | 0],
+    w = alt[(dice() * alt.length) | 0],
     extra = Math.max(0, S.wave - plan.length);
   for (let i = mechs.length - 1; i > 0; i--)
     if (!mechs[i].alive) {
@@ -147,13 +147,13 @@ const startWave = () => {
   const named = coming(S.wave),
     { f, armour } = muster(line),
     more = f.length > line.length;
-  const way = Math.random() < ROAD.march && byRoad(),
-    from = way ? [came] : sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
+  const way = dice() < ROAD.march && byRoad(),
+    from = way ? [came] : sides(S.wave >= ATTACK.splitFrom && dice() < ATTACK.split);
   S.from = from.map(i => COMPASS[i]);
   const whence = i =>
     spot(
-      (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
-      ATTACK.near + Math.random() * (ATTACK.far - ATTACK.near),
+      (from[i % from.length] * Math.PI) / 4 + (dice() * 2 - 1) * ATTACK.spread,
+      ATTACK.near + dice() * (ATTACK.far - ATTACK.near),
     );
   instead(f, named).forEach((k, i) => {
     if (!way) return send(k, ...whence(i), (1 + extra * ENDLESS.armour) * armour);

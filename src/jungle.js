@@ -1,7 +1,7 @@
 // The far north in the wet season: a laboratory that the jungle is taking back, what drifts out of it, two crocodiles
 // in the river, bats, a waterfall and sudden rain. The numbers are WET in balance.js. The rivers and hills are in maps.js.
 import * as T from 'three';
-import { R1, V, clamp, lerp, rnd, wrap } from './core.js';
+import { R1, V, clamp, dice, lerp, rnd, wrap } from './core.js';
 import { WET } from './balance.js';
 import { MAP } from './maps.js';
 import { H, sd, terrain } from './geography.js';
@@ -17,7 +17,7 @@ import { snd } from './sound.js';
 import { box, boxes3, crates, lamps, lattice, panes, pipes, plot, raise, steel, wall } from './yards.js';
 
 const on = MAP.id === 'jungle',
-  { sin, cos, hypot, atan2, random } = Math;
+  { sin, cos, hypot, atan2 } = Math;
 if (on) {
   plot(...WET.lab, 210, 170);
   for (const [x, z] of WET.traps) plot(x, z, 30, 30);
@@ -199,16 +199,16 @@ const buildTraps = () => {
 };
 
 /* ---------- what drifts out of it ---------- */
-const puff = (x, z, t, r) => clouds.push({ x, z, r, t, a: random() * 6.283 });
+const puff = (x, z, t, r) => clouds.push({ x, z, r, t, a: dice() * 6.283 });
 let next = 6;
 const sporeStep = dt => {
   const Q = WET.spores;
   if (S.mode !== 'play') return void ((clouds.length = 0), (next = 6));
   const live = tanks.filter(t => t.hp > 0);
   if ((next -= dt) <= 0) {
-    next = lerp(...Q.every, random());
+    next = lerp(...Q.every, dice());
     if (live.length && clouds.length < Q.most) {
-      const t = live[(random() * live.length) | 0];
+      const t = live[(dice() * live.length) | 0];
       puff(t.x, t.z, Q.last, Q.r);
     }
   }
@@ -224,13 +224,13 @@ const sporeStep = dt => {
     c.z += (sin(0.6) + sin(c.a) * 0.7) * Q.v * dt;
     if (hypot(c.x - game.pos.x, c.z - game.pos.z) < 700)
       for (let k = 0; k < 2; k++) {
-        if (random() > dt * 14) continue;
-        const a = random() * 6.283,
-          r = Math.sqrt(random()) * c.r,
+        if (dice() > dt * 14) continue;
+        const a = dice() * 6.283,
+          r = Math.sqrt(dice()) * c.r,
           q = emit(
             smoke,
             c.x + cos(a) * r,
-            Math.max(0, terrain(c.x, c.z)) + 2 + random() * 12,
+            Math.max(0, terrain(c.x, c.z)) + 2 + dice() * 12,
             c.z + sin(a) * r,
             1.4,
             0.5,
@@ -238,7 +238,7 @@ const sporeStep = dt => {
             3,
             1.4,
           );
-        q.c = GLOW[(random() * 3) | 0];
+        q.c = GLOW[(dice() * 3) | 0];
         q.lit = 1;
       }
     for (const m of mechs) {
@@ -429,8 +429,8 @@ const crocStep = (c, dt) => {
       m.p.y = Math.max(terrain(m.p.x, m.p.z), m.p.y - 9 * dt);
       gape = 0.2 + 0.12 * sin(game.time * 17);
       up = 0.4 * c.k;
-      hurt(m, random() < 0.5 ? 'LL' : 'RL', Q.chew * dt * (c.k / 1.3));
-      if (random() < dt * 20) splash(m.p.x + R1() * 5, m.p.z + R1() * 5, 1.4);
+      hurt(m, dice() < 0.5 ? 'LL' : 'RL', Q.chew * dt * (c.k / 1.3));
+      if (dice() < dt * 20) splash(m.p.x + R1() * 5, m.p.z + R1() * 5, 1.4);
       if (m === game.me) game.shake = Math.max(game.shake, 0.35);
     }
   } else if (c.state === 'lunge') {
@@ -476,7 +476,7 @@ const crocStep = (c, dt) => {
       if (c.rest > 0) up = -2.6 * c.k;
     }
     // all you see of it
-    if (c.v > 1 && random() < dt * c.v * 0.5)
+    if (c.v > 1 && dice() < dt * c.v * 0.5)
       splash(c.x - sin(c.yaw) * 7 * c.k, c.z - cos(c.yaw) * 7 * c.k, 0.5);
   }
   c.y = lerp(c.y, up, 1 - Math.exp(-dt * (c.state === 'lunge' || c.state === 'hold' ? 7 : 1.4)));
@@ -591,7 +591,7 @@ const rainStep = dt => {
   if (S.mode !== 'play' || WANT.weather !== 'clear') return void Object.assign(rain, { t: 40, on: false });
   if ((rain.t -= dt) <= 0) {
     rain.on = !rain.on;
-    rain.t = lerp(...(rain.on ? WET.rain.last : WET.rain.every), random());
+    rain.t = lerp(...(rain.on ? WET.rain.last : WET.rain.every), dice());
     sky.kind = rain.on ? 'rain' : 'clear';
     if (rain.on) note('Here comes the rain');
   }
@@ -622,11 +622,11 @@ const buildFalls = () => {
 };
 const fallsStep = dt => {
   const [x, z] = WET.falls.at;
-  if (hypot(x - game.pos.x, z - game.pos.z) > 900 || random() > dt * 22) return;
+  if (hypot(x - game.pos.x, z - game.pos.z) > 900 || dice() > dt * 22) return;
   const q = emit(
     smoke,
-    x + 8 + random() * 14,
-    1 + random() * 4,
+    x + 8 + dice() * 14,
+    1 + dice() * 4,
     z + R1() * WET.falls.wide * 0.5,
     4,
     5,

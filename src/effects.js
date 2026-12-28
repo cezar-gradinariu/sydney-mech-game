@@ -1,6 +1,6 @@
 // Smoke, sparks, splashes and ink blots.
 import * as T from 'three';
-import { R1 } from './core.js';
+import { J1 as R1 } from './core.js';
 import { game } from './state.js';
 import { sd } from './geography.js';
 import { C, OCHRE, PINK, SUN, TINT, U, ink, scene } from './ink.js';

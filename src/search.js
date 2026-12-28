@@ -1,6 +1,6 @@
 // The search mission: three places to look at, each with somebody waiting near it.
 import * as T from 'three';
-import { clamp } from './core.js';
+import { clamp, dice } from './core.js';
 import { MAP } from './maps.js';
 import { SEARCH } from './balance.js';
 import { S, foes, game, note, title } from './state.js';
@@ -37,7 +37,7 @@ const open = (x, z) => {
 };
 const begin = () => {
   const [sx, sz] = MAP.start,
-    turn = Math.random() < 0.5 ? 1 : -1;
+    turn = dice() < 0.5 ? 1 : -1;
   // towards the middle of the map, then round it
   let a = Math.atan2(-50 - sx, 100 - sz),
     [x, z] = [sx, sz];
@@ -81,7 +81,7 @@ const searchStep = () => {
   if (Math.hypot(game.pos.x - p[0], game.pos.z - p[1]) > SEARCH.reach || game.me.air) return;
   const named = coming(Q.i + 1),
     { f, armour } = muster((mission().groups ?? SEARCH.groups)[Q.i]),
-    a = Math.random() * 6.283;
+    a = dice() * 6.283;
   const at = i => {
     const q = a + (i % 2 ? 1 : -1) * (0.3 + i * 0.12);
     return [p[0] + Math.sin(q) * SEARCH.near, p[1] + Math.cos(q) * SEARCH.near];

@@ -1,4 +1,5 @@
 // Getting out: a flag a long way off, more and more of them behind you, and a ramp that takes its time.
+import { dice } from './core.js';
 import * as T from 'three';
 import { RETREAT } from './balance.js';
 import { MAP } from './maps.js';
@@ -43,7 +44,7 @@ const begin = () => {
 // a group, `k` metres towards the flag from you, or behind you if that is less than nothing
 const come = (line, k) => {
   const { f, armour } = muster(line),
-    a = Math.atan2(Q.at[0] - game.pos.x, Q.at[1] - game.pos.z) + (Math.random() - 0.5) * 0.7;
+    a = Math.atan2(Q.at[0] - game.pos.x, Q.at[1] - game.pos.z) + (dice() - 0.5) * 0.7;
   f.forEach((kind, i) => {
     const side = (i - (f.length - 1) / 2) * 30;
     send(

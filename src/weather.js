@@ -1,5 +1,5 @@
 // Weather, day and night, and the sights that help you see through them.
-import { $, V, clamp, lerp } from './core.js';
+import { $, V, clamp, lerp, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
 import { BLIND, BOW, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, WEATHER, MOD } from './balance.js';
@@ -44,10 +44,10 @@ const phaseOn = day => (NIGHT.first + day / 29.5) % 1,
 const VIEWS = ['plain', 'night', 'heat'];
 let view = 'plain';
 
-const pick = o => Object.keys(o)[(Math.random() * Object.keys(o).length) | 0];
+const pick = o => Object.keys(o)[(dice() * Object.keys(o).length) | 0];
 // `first` at the start of a game, when everything random is chosen afresh
 const turn = first => {
-  if (first || Math.random() < SIGHT.change) newSky(first);
+  if (first || dice() < SIGHT.change) newSky(first);
   // some things are only done at night
   let time = mission().time ?? WANT.time;
   if (time === 'show' && !MAP.city) time = 'dark';
@@ -56,10 +56,10 @@ const turn = first => {
   if (sky.show) sky.kind = 'clear';
   else if (MAP.under) sky.kind = 'clear';
   else if (WANT.weather !== 'random') sky.kind = WANT.weather;
-  else if (first || Math.random() < SIGHT.change) sky.kind = pick(WEATHER);
+  else if (first || dice() < SIGHT.change) sky.kind = pick(WEATHER);
   if (time === 'random') {
     if (!first) return;
-    time = ['day', 'day', 'night', 'dark'][(Math.random() * 4) | 0];
+    time = ['day', 'day', 'night', 'dark'][(dice() * 4) | 0];
   }
   sky.dark = time !== 'day';
   sky.phase = time === 'dark' || sky.show ? 0 : (WANT.moon ?? 0.5);
@@ -67,9 +67,9 @@ const turn = first => {
 };
 // another clear sky than the last. At the start of a game its clouds also lie elsewhere
 const newSky = first => {
-  if (first) U.uDrift.value = Math.random();
+  if (first) U.uDrift.value = dice();
   const any = (SKIES.at[MAP.id] ?? Object.keys(SKIES.sorts)).filter(k => k !== sky.look);
-  sky.look = any[(Math.random() * any.length) | 0];
+  sky.look = any[(dice() * any.length) | 0];
 };
 const settle = () => {
   ease(1e3);

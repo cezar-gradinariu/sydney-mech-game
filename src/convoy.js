@@ -1,6 +1,6 @@
 // The escort mission: ferries that need you beside them, and the ambushes waiting on their way.
 import * as T from 'three';
-import { R1, V, clamp, lerp } from './core.js';
+import { R1, V, clamp, lerp, dice } from './core.js';
 import { CONVOY, SILT } from './balance.js';
 import { stir } from './silt.js';
 import { S, game, mechs, note, title } from './state.js';
@@ -78,7 +78,7 @@ const sail = (m, dt) => {
     const k = clamp(m.die / CONVOY.sink, 0, 1);
     g.rotation.set(0.25 * k, m.yaw, 0.9 * k * m.lean);
     g.position.y = m.p.y - 22 * k * k;
-    if (k < 0.8 && Math.random() < dt * 8) {
+    if (k < 0.8 && dice() < dt * 8) {
       emit(soot, p.x + R1() * 8, 6, p.z + R1() * 8, 2, 9, 2.4, 3.6, 2);
       splash(p.x + R1() * 9, p.z + R1() * 9, 1.6);
     }
@@ -87,10 +87,9 @@ const sail = (m, dt) => {
   }
   for (const h of m.hs) h.w.set(p.x + d.x * h.o, m.p.y + 5, p.z + d.z * h.o);
   const hp = m.hp.CT / m.max.CT;
-  if (hp < 0.7 && Math.random() < dt * 5 * (1.1 - hp))
+  if (hp < 0.7 && dice() < dt * 5 * (1.1 - hp))
     emit(soot, p.x + R1() * 5, 11, p.z + R1() * 5, 1.5, 7, 1.6, 3, 2);
-  if (hp < 0.35 && Math.random() < dt * 9)
-    emit(fire, p.x + R1() * 4, 11, p.z + R1() * 4, 1.5, 5, 1.2, 0.7, 2);
+  if (hp < 0.35 && dice() < dt * 9) emit(fire, p.x + R1() * 4, 11, p.z + R1() * 4, 1.5, 5, 1.2, 0.7, 2);
 };
 const hitShip = (m, d) => {
   const was = m.hp.CT;
@@ -103,7 +102,7 @@ const hitShip = (m, d) => {
   if (m.hp.CT > 0) return;
   m.alive = false;
   m.die = 0;
-  m.lean = Math.random() < 0.5 ? 1 : -1;
+  m.lean = dice() < 0.5 ? 1 : -1;
   boom(V(m.p.x, 7, m.p.z), 3.4);
   fling(V(m.p.x, 7, m.p.z), 24, 17, 0.5, STEEL, 0.3);
   snd.boom(m.p, 1.4);
@@ -128,7 +127,7 @@ const ambush = (line, s) => {
   f.forEach((k, i) => {
     const p = at(s + CONVOY.ahead + i * 14),
       d = heading(s + CONVOY.ahead),
-      side = (i % 2 ? 1 : -1) * (CONVOY.wide + Math.random() * 40),
+      side = (i % 2 ? 1 : -1) * (CONVOY.wide + dice() * 40),
       m = send(k, p.x - d.z * side, p.z + d.x * side, armour);
     // every other one goes for the ferries, whatever you do
     if (i % 2 === 0) m.ai.prey = afloat;

@@ -1,7 +1,7 @@
 // Electronic warfare, yours and theirs: hiding, jamming, the scanning drone, and striking somebody who never saw you.
 // The numbers are EWAR in balance.js, and the parts are in MOD.
 import * as T from 'three';
-import { $, V, clamp, lerp, wrap } from './core.js';
+import { $, V, clamp, lerp, wrap, dice } from './core.js';
 import { CREW, EWAR, HORNET, MOD, SIGHT } from './balance.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
 import { cam, scene } from './ink.js';
@@ -94,7 +94,7 @@ const loud = m => !!m.jamOn && m.p.distanceTo(game.pos) < EWAR.foe.heard;
 // whether missiles `by` fires at `t` lose their way: jammed, by `lost`, or drawn off by its pilot's decoys. Whoever
 // jams best there has it to their credit
 const misled = (t, lost = 0, by = null) => {
-  if (Math.random() < lost) {
+  if (dice() < lost) {
     if (by && ours(t)) {
       const o = mechs
         .filter(o => o.jamOn && o.alive && ours(o) && o.p.distanceTo(by.p) < EWAR.jam.range)
@@ -103,7 +103,7 @@ const misled = (t, lost = 0, by = null) => {
     }
     return true;
   }
-  if (!(Math.random() < skill(t, 'decoy') * CREW.skills.decoy.k)) return false;
+  if (!(dice() < skill(t, 'decoy') * CREW.skills.decoy.k)) return false;
   // a handful of flares goes up
   const { x, y, z } = t.hs[0].w;
   for (let i = 0; i < 8; i++) emit(fire, x, y + 1, z, 16, 9, 0.6, 1.1, 0.4, 9);
@@ -233,14 +233,14 @@ const overhead = m => {
 const sport = m => {
   if (m.boss) return null;
   // a swarm round your ears comes first, for those who can't bear it
-  if (hornets.length && (m.fussy ??= Math.random() < HORNET.sport)) {
+  if (hornets.length && (m.fussy ??= dice() < HORNET.sport)) {
     const l = hornets.filter(h => h.alive && h.tgt === m && !(h.wait > 0) && h.p.distanceTo(m.p) < 90);
-    if (l.length) return l[(Math.random() * l.length) | 0];
+    if (l.length) return l[(dice() * l.length) | 0];
   }
   return (
     drones.find(d => {
       if (!d.alive || ours(d) === ours(m)) return false;
-      if (!d.sport.has(m)) d.sport.set(m, Math.random() < EWAR.drone.sport);
+      if (!d.sport.has(m)) d.sport.set(m, dice() < EWAR.drone.sport);
       return d.sport.get(m) && clearTo(m, d, EWAR.drone.shot);
     }) ?? null
   );
@@ -280,7 +280,7 @@ const droneStep = dt => {
     d.p.z -= Math.cos(d.yaw) * d.v * dt;
     const to = Math.min(Math.max(0, terrain(d.p.x, d.p.z)) + D.high, roof(d.p.x, d.p.z) - 9) - d.p.y;
     d.p.y += clamp(to, -D.climb * dt, D.climb * dt);
-    if (to > 5 && Math.random() < dt * 14) emit(smoke, d.p.x, d.p.y - 1, d.p.z, 1, -3, 0.4, 0.8, 1.2);
+    if (to > 5 && dice() < dt * 14) emit(smoke, d.p.x, d.p.y - 1, d.p.z, 1, -3, 0.4, 0.8, 1.2);
     d.g.position.copy(d.p);
     d.g.rotation.set(-0.12, d.yaw, d.out >= D.out ? 0.16 : 0);
     for (const s of d.spin) s.rotation.y += dt * 31;
@@ -323,7 +323,7 @@ const judge = (m, dt) => {
   if (m.lost < (scouting(m) ? E.eager : E.blind)) return;
   m.lost = 0;
   const o = hidden.reduce((a, q) => (q.p.distanceTo(m.p) < a.p.distanceTo(m.p) ? q : a));
-  launch(m, Math.atan2(m.p.x - o.p.x, m.p.z - o.p.z) + (Math.random() - 0.5) * E.wild);
+  launch(m, Math.atan2(m.p.x - o.p.x, m.p.z - o.p.z) + (dice() - 0.5) * E.wild);
 };
 // one of theirs jams while you are near and it knows it, with a rest in between, and looks from above when nobody has
 // found you
@@ -348,7 +348,7 @@ const plot = (m, dt) => {
   m.lost = l.some(o => o.ai?.see) ? 0 : (m.lost || 0) + 0.5;
   if (m.lost < E.blind) return;
   m.lost = 0;
-  launch(m, Math.atan2(m.p.x - game.pos.x, m.p.z - game.pos.z) + (Math.random() - 0.5) * EWAR.mate.wild);
+  launch(m, Math.atan2(m.p.x - game.pos.x, m.p.z - game.pos.z) + (dice() - 0.5) * EWAR.mate.wild);
 };
 const ewarStep = dt => {
   for (const m of mechs) {

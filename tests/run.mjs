@@ -1,11 +1,15 @@
 // Plays the game in a real browser, much faster than real time, and checks that nothing is broken.
 // Run with: npm test
+// While you work, npm test -- --changed runs only what your changes can have touched since it last passed: see passed.mjs
+// Chance is the same every time. SEED=7 npm test plays with other luck
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { build } from '../tools/build.mjs';
 import { serve } from '../tools/serve.mjs';
 import { noMouse } from '../tools/no-mouse.mjs';
+import { remember, same } from './passed.mjs';
 
 const root = new URL('../', import.meta.url);
 const shots = new URL('tests/shots/', root);
@@ -55,7 +59,10 @@ const autopilot = () => {
 let failed = 0;
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
-  if (!ok) failed++;
+  if (ok) return;
+  failed++;
+  const part = opened.getStore();
+  if (part) part.failed = true;
 };
 
 const server = await serve(0);
@@ -70,12 +77,31 @@ const browser = await chromium.launch({
   ],
 });
 
-// the pages each part opened, so they can be closed when it ends: a whole world each is a lot of memory
+// the pages each part opened, so they can be closed when it ends: a whole world each is a lot of memory. And whether it
+// failed, or did something the browser can't follow
 const opened = new AsyncLocalStorage();
 const open = async (options = {}) => {
   const context = await browser.newContext({ viewport: { width: 1200, height: 700 }, ...options.context });
-  opened.getStore().push(context);
-  const page = await context.newPage();
+  const page = await context.newPage(),
+    part = opened.getStore();
+  part.pages.push(page);
+  // on GitHub everything runs every time, so there is no need to know
+  if (!process.env.CI) {
+    const note = () => page.coverage.startJSCoverage({ resetOnNavigation: false }),
+      reload = page.reload.bind(page);
+    await note();
+    // a page that is loaded again forgets what ran before, so that is asked for first. When the game does it by itself,
+    // or closes the page, it is too late
+    let loads = 0;
+    page.reload = async () => {
+      part.seen.push(...(await page.coverage.stopJSCoverage()));
+      await note();
+      loads--;
+      return reload();
+    };
+    page.on('domcontentloaded', () => ++loads > 1 && (part.unsure = true));
+    page.on('close', () => (part.unsure ||= !part.done));
+  }
   // a picture or a page can take two minutes where there is no graphics card, with other parts running beside it
   page.setDefaultTimeout(180000);
   page.setDefaultNavigationTimeout(360000);
@@ -83,7 +109,7 @@ const open = async (options = {}) => {
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
   // stop the live loop: the tests step the game by hand
   await page.addInitScript(noMouse);
-  await page.addInitScript(() => (window.__stop = true));
+  await page.addInitScript(n => Object.assign(window, { __stop: true, __seed: n }), +(process.env.SEED ?? 1));
   await page.addInitScript(autopilot);
   await page.route(
     u => /^http/.test(u.protocol) && u.hostname !== '127.0.0.1',
@@ -3321,10 +3347,9 @@ const aftermath = async () => {
     hurt(M[3], 'RL', 1e4);
     // the arm goes with the torso
     out.took = Math.round(M[1].took) === Math.round(M[1].max.LT + M[1].max.LA);
-    const { random } = Math;
-    Math.random = () => 0.9;
+    __g.rig(() => 0.9);
     c.debrief('won');
-    Math.random = random;
+    __g.rig();
     g.openBase();
     const { squad, crew } = d.result;
     out.xp = crew[0].xp;
@@ -5316,15 +5341,14 @@ const pilots = async () => {
   const r = await page.evaluate(() => {
     const g = __g,
       { C } = g.company,
-      { random } = Math,
       who = n => C.d.pilots.find(p => p.name === n),
       // what happens to them after a fight, for a throw of the dice
       after = (n, down, dice) => {
-        Math.random = () => dice;
+        __g.rig(() => dice);
         try {
           return g.crew.wounds(who(n), down, 1);
         } finally {
-          Math.random = random;
+          __g.rig();
         }
       };
     C.d.money = 900;
@@ -5364,11 +5388,10 @@ const pilots = async () => {
   where.push(await beds());
   await page.screenshot({ path: new URL('campaign-sick.png', shots).pathname });
   await page.evaluate(() => {
-    window.dice = Math.random;
-    Math.random = () => 0.5;
+    __g.rig(() => 0.5);
   });
   await act(`operate:${await id('Kez')}`);
-  await page.evaluate(() => (Math.random = window.dice));
+  await page.evaluate(() => __g.rig());
   where.push(await beds());
   await page.evaluate(() => {
     const c = __g.company;
@@ -5595,8 +5618,7 @@ const pilots = async () => {
     m.skills = skills;
     // guns that jam, load and see according to who has them
     {
-      const { random } = Math,
-        gun = Object.keys(m.sl).find(s => m.sl[s] === 'llaser'),
+      const gun = Object.keys(m.sl).find(s => m.sl[s] === 'llaser'),
         shoot = l => {
           Object.assign(m, { skills: { ...skills, ...l }, jam: {}, heat: 90, off: 0 });
           m.sl[gun] = 'cannon';
@@ -5610,11 +5632,11 @@ const pilots = async () => {
             hi = 1;
           for (let i = 0; i < 20; i++) {
             const at = (lo + hi) / 2;
-            Math.random = () => at;
+            __g.rig(() => at);
             if (shoot(l).jam[gun] > 0) lo = at;
             else hi = at;
           }
-          Math.random = random;
+          __g.rig();
           return lo;
         },
         plain = risk({ guns: 0 });
@@ -5700,16 +5722,15 @@ const wayOut = async () => {
     const m = g.me,
       gun = m.K.slots.find(q => m.sl[q] === 'cannon'),
       beam = m.K.slots.find(q => m.sl[q] === 'laser'),
-      { random } = Math,
       aimAt = m.p.clone().setY(60).setZ(-500),
       fire = (w, sl, heat, dice = 0.0001) => {
         m.jam = {};
         m.cd[sl] = 0;
         m.off = 0;
         m.heat = heat;
-        Math.random = () => dice;
+        __g.rig(() => dice);
         g.fireW(m, w, aimAt, null, 1, 0, sl);
-        Math.random = random;
+        __g.rig();
         return m.jam[sl] > 0;
       };
     out.jams = [
@@ -5917,7 +5938,6 @@ const atlas = async () => {
       F = g.factions,
       { d } = C,
       out = {},
-      { random } = Math,
       job = (id, by) => {
         d.going = null;
         d.result = null;
@@ -5955,11 +5975,11 @@ const atlas = async () => {
     out.way = seen.filter(j => j.peace && j.by === 'port').length;
     const J = job('quiet');
     out.grudge = J.grudge;
-    Math.random = () => 0.1;
+    __g.rig(() => 0.1);
     out.ace = (F.ambush(J) ?? []).map(q => q.id).join();
-    Math.random = () => 0.9;
+    __g.rig(() => 0.9);
     out.none = (F.ambush(J) ?? []).map(q => q.id).join();
-    Math.random = random;
+    __g.rig();
     // a peace job, or money
     play(job('sorryPort'), 'won');
     out.peace = d.standing.port;
@@ -6520,10 +6540,9 @@ const counter = async () => {
     out.gun = g.me.sl.RA;
     const shot = g.fireW(g.me, 'longarm', g.me.p.clone().setZ(-900), null, 1, 0, 'RA');
     out.shot = shot;
-    const { random } = Math;
-    Math.random = () => 0.2;
+    __g.rig(() => 0.2);
     debrief('won');
-    Math.random = random;
+    __g.rig();
     out.left = JSON.stringify(C.d.stims);
     out.xp = p.xp;
     out.took = p.stim ?? null;
@@ -9088,6 +9107,29 @@ const skies = async () => {
   );
 };
 
+// games nobody would think of, by the bug hunter: always the same few here, each played twice to see that the same seed
+// gives the same game. `npm run hunt` plays others
+const hunted = async () => {
+  opened.getStore().unsure = true;
+  const tool = new URL('tools/hunt.mjs', root).pathname,
+    said = await new Promise(done =>
+      execFile(process.execPath, [tool, '--seed', '21', '--runs', '5', '--twice', 'yes'], (e, out, err) =>
+        done([!e, out + err]),
+      ),
+    );
+  check('five odd games go well, and come out the same twice', said[0], said[0] ? '' : said[1]);
+  // chance that a seed can't repeat is only for what is seen and heard
+  const free = ['ambience', 'core', 'effects', 'physics', 'sound'].map(f => `${f}.js`),
+    loose = fs
+      .readdirSync(new URL('src/', root))
+      .filter(
+        f =>
+          !free.includes(f) &&
+          /Math\.random|\brandom\b[^;]*\} = Math/.test(fs.readFileSync(new URL(`src/${f}`, root), 'utf8')),
+      );
+  check('the game takes its chances from dice()', !loose.length, loose.join(', '));
+};
+
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
@@ -9175,19 +9217,34 @@ const parts = {
   bare,
   single,
   phone,
+  hunted,
 };
-const wanted = process.argv.slice(2);
+const args = process.argv.slice(2),
+  changed = args.includes('--changed'),
+  wanted = args.filter(a => a !== '--changed');
 // SHARE=2/3 runs the second third of them, so that several computers can split the work
 const [share, shares] = (process.env.SHARE || '1/1').split('/').map(Number);
 if (!(share >= 1 && share <= shares)) throw new Error(`SHARE should look like 2/3, not ${process.env.SHARE}`);
+const left = [];
 const queue = Object.entries(parts)
   .filter(([name]) => !wanted.length || wanted.includes(name))
-  .filter((_, i) => i % shares === share - 1);
+  .filter((_, i) => i % shares === share - 1)
+  .filter(([name]) => !changed || !same(name) || void left.push(name));
+if (left.length) console.log(`Not touched since they passed: ${left.join(', ')}\n`);
 const worker = async () => {
   for (let next; (next = queue.shift());) {
-    const mine = [];
-    await opened.run(mine, next[1]).catch(e => check(`${next[0]} ran to the end`, false, e.message));
-    await Promise.all(mine.map(c => c.close()));
+    const mine = { pages: [], seen: [], failed: false, unsure: false, done: false };
+    await opened.run(mine, () => next[1]().catch(e => check(`${next[0]} ran to the end`, false, e.message)));
+    mine.done = true;
+    if (!process.env.CI && !mine.failed) {
+      const seen = mine.unsure
+        ? null
+        : [...mine.seen, ...(await Promise.all(mine.pages.map(p => p.coverage.stopJSCoverage()))).flat()];
+      // the packed game can't be followed either
+      const ours = seen?.filter(s => s.url.startsWith(`${url}src/`));
+      remember(next[0], ours?.length ? ours : null);
+    }
+    await Promise.all(mine.pages.map(p => p.context().close()));
   }
 };
 try {

@@ -3,7 +3,7 @@ import { figures } from './compare.js';
 import { CUTS, PARTS, shape } from './shapes.js';
 import { bite, danger, hide } from './danger.js';
 import { showNow, showSites } from './fireworks.js';
-import { $ } from './core.js';
+import { $, dicer, rig } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
 import {
   ATLAS,
@@ -130,6 +130,8 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  dicer,
+  rig,
   HS,
   ruins,
   dash,

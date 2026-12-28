@@ -1,7 +1,7 @@
 // The armoured train on the Nullarbor. An engine nothing much gets through to while it pulls wagons, guns on some of
 // them and mechs in others. Break a wagon and everything behind it is left standing. The numbers are RAILS in
 // balance.js.
-import { R1, lerp } from './core.js';
+import { R1, lerp, dice } from './core.js';
 import { RAILS } from './balance.js';
 import { S, game, mechs, note, title } from './state.js';
 import { terrain } from './geography.js';
@@ -32,7 +32,7 @@ const line = () => LINES[Q.way > 0 ? 1 : 0];
 const begin = () => {
   const more = 1 + (strength() - 1) * RAILS.each;
   Q = {
-    way: Math.random() < 0.5 ? 1 : -1,
+    way: dice() < 0.5 ? 1 : -1,
     pass: 1,
     wait: 0,
     v: 0,
@@ -120,7 +120,7 @@ const railsStep = dt => {
       Q.v *= Math.exp(-dt * 0.7);
       Q.x += Q.way * Q.v * dt;
       put();
-      if (Math.random() < dt * 14) emit(soot, m.p.x + R1() * 6, m.p.y + 6, m.p.z + R1() * 2, 2, 8, 2, 3, 2);
+      if (dice() < dt * 14) emit(soot, m.p.x + R1() * 6, m.p.y + 6, m.p.z + R1() * 2, 2, 8, 2, 3, 2);
     }
     if (S.fin) return;
     boom(m.hs[1].w, 3.4);
@@ -141,7 +141,7 @@ const railsStep = dt => {
   Q.v = lerp(Q.v || RAILS.speed, lerp(RAILS.light, RAILS.speed, pull), 1 - Math.exp(-dt * 0.5));
   Q.x += Q.way * Q.v * dt;
   put();
-  if (Math.random() < dt * 9) emit(soot, m.p.x, m.p.y + 9.5, m.p.z, 1, 7, 1.1, 2.4, 1.6);
+  if (dice() < dt * 9) emit(soot, m.p.x, m.p.y + 9.5, m.p.z, 1, 7, 1.1, 2.4, 1.6);
   for (const o of mechs) runOver(o, Q.x + Q.way * 9, line(), Q.v * Q.way);
   if (!Q.near && Math.abs(Q.x - game.pos.x) < RAILS.drop) {
     Q.near = true;

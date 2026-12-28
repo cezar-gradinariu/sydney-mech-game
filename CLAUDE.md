@@ -34,6 +34,7 @@ A three.js mech game set in Sydney Harbour and ten wilder ones. Plain JavaScript
 - Tunable numbers go in `src/balance.js`, not in the files that use them.
 - A value changed from more than one file lives on `game` in `src/state.js`. Imported names can't be reassigned.
 - Files import each other in circles. That's fine inside functions, but code that runs while a file loads may only use files that load before it. `npm test` catches mistakes.
+- Chance that can change a fight comes from `dice()`, `R1()` or `ri()` in `src/core.js`, never from `Math.random`, or a failed test can't be played again. Only sound, voices, particles and falling rubble may use `Math.random`.
 - Library versions are pinned in three places that must agree: `index.html` (three), `src/physics.js`, and `package.json` for the tests.
 - Anything new loaded over the network or from `assets` must also be packed by `tools/build.mjs`. Never edit or commit `sumi-mech.html`.
 - Physics and voices are optional. The game must still play when they fail to load.
@@ -46,5 +47,7 @@ A three.js mech game set in Sydney Harbour and ten wilder ones. Plain JavaScript
 ## Before finishing a change
 
 Check features against `docs/design.md`, and note surprising choices in `docs/decisions.md`.
+
+While you work, `npm test -- --changed` runs only what your changes can have touched. After a change to missions, enemies, giants or the land, also run `npm run hunt`.
 
 Run `npm run format` and `npm test`, look at the pictures in `tests/shots`, and add a line to `CHANGELOG.md`. Work on a branch, not on `main`.

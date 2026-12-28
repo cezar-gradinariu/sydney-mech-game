@@ -1,7 +1,7 @@
 // The mech bays: four big dark places, each with gantries, a crane, robot arms, a crew and everything they do.
 // All are the same size, so a bigger mech fills more of it.
 import * as T from 'three';
-import { R1, V, clamp, lerp, mdev } from './core.js';
+import { R1, V, clamp, lerp, mdev, dice } from './core.js';
 import { ARC, C, FLAME, RUST, SIGNAL, SUN, U, ink as wash } from './ink.js';
 import { boxG, mesh } from './geometry.js';
 import { shop } from './sound.js';
@@ -32,8 +32,8 @@ const M = {
   },
   cylG = new T.CylinderGeometry(1, 1, 1, 14),
   ballG = new T.SphereGeometry(1, 10, 8);
-const pick = a => a[(Math.random() * a.length) | 0],
-  between = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[(dice() * a.length) | 0],
+  between = (a, b) => a + dice() * (b - a);
 
 /* ---------- the room. Boxes of one material are drawn together ---------- */
 const heap = new Map();
@@ -669,13 +669,13 @@ const craneStep = (dt, t) => {
     c.wait = between(4, 10);
     shop.far('clank');
     // it picks something up, or leaves it, only at the bottom
-    if (c.len > 14) c.cargo = c.cargo ? 0 : 1 + ((Math.random() * 3) | 0);
+    if (c.len > 14) c.cargo = c.cargo ? 0 : 1 + ((dice() * 3) | 0);
   } else if ((c.wait -= dt) < 0) {
     const low = c.len < 14;
     c.to = low ? pick([-9.5, -7.5, 8, 10, 12]) : c.x;
     c.want = low ? between(18, 20.5) : between(4, 8);
     if (!low) c.to = pick([-13, -10, 8, 12]);
-    if (Math.random() < 0.5) shop.far('chain');
+    if (dice() < 0.5) shop.far('chain');
     else shop.far('motor', clamp((Math.abs(c.to - c.x) + Math.abs(c.want - c.len)) / 3, 1.5, 6));
   }
   c.g.position.x = c.x;
@@ -701,7 +701,7 @@ const spark = (p, n) => {
   for (let i = 0; i < n; i++) {
     const s = sparks[(turnOf = (turnOf + 1) % N)];
     s.p.copy(p);
-    s.v.set(R1() * 4, 1 + Math.random() * 5, R1() * 4 - 1.5);
+    s.v.set(R1() * 4, 1 + dice() * 5, R1() * 4 - 1.5);
     s.t = between(0.4, 1.1);
   }
 };
@@ -774,8 +774,8 @@ const robotStep = (r, dt) => {
     r.weld -= dt;
     // it creeps along the seam
     r.to.y += dt * 0.35;
-    if (Math.random() < dt * 34) spark(r.at, 2);
-    r.flash.visible = Math.random() < 0.75;
+    if (dice() < dt * 34) spark(r.at, 2);
+    r.flash.visible = dice() < 0.75;
     r.flash.scale.setScalar(between(0.25, 0.75));
   } else {
     r.flash.visible = false;
@@ -828,7 +828,7 @@ const person = vest => {
   mesh(ballG, M.skin, [0, 1.6, 0], 0, [0.14, 0.17, 0.15], g);
   mesh(ballG, pick([M.yellow, M.pale, M.red]), [0, 1.7, 0], 0, [0.2, 0.13, 0.22], g);
   hall.add(g);
-  return { g, legs, arms, ph: Math.random() * 6 };
+  return { g, legs, arms, ph: dice() * 6 };
 };
 // where each may walk: a height, and a box on the floor
 const FLOOR = [0, -14, 14, 9.5, 17],
@@ -851,7 +851,7 @@ const crew = [
     high: zone === AISLE,
     x: between(zone[1], zone[2]),
     z: between(zone[3], zone[4]),
-    wait: Math.random() * 4,
+    wait: dice() * 4,
     act: 0,
     yaw: Math.PI,
   });
@@ -924,7 +924,7 @@ const lift = { g: new T.Group(), x: 40, way: -1, wait: 5 };
 const liftStep = dt => {
   if (lift.wait > 0) {
     if ((lift.wait -= dt) <= 0) {
-      lift.box.visible = Math.random() < 0.7;
+      lift.box.visible = dice() < 0.7;
       if (lift.way > 0) shop.far('beep');
     }
   } else {
@@ -947,7 +947,7 @@ let place = -1,
   leaving = false;
 const LAMP = M.lamp.uniforms.uCol.value.clone();
 const other = (n, not) => {
-  const i = (Math.random() * (not < 0 ? n : n - 1)) | 0;
+  const i = (dice() * (not < 0 ? n : n - 1)) | 0;
   return not >= 0 && i >= not ? i + 1 : i;
 };
 const settleIn = n => {
@@ -962,8 +962,8 @@ const settleIn = n => {
   CLUTTER[clutter].g ??= group(CLUTTER[clutter]);
   P.g.visible = CLUTTER[clutter].g.visible = true;
   // sometimes the other way round
-  P.g.scale.x = Math.random() < 0.5 ? 1 : -1;
-  CLUTTER[clutter].g.scale.x = Math.random() < 0.5 ? 1 : -1;
+  P.g.scale.x = dice() < 0.5 ? 1 : -1;
+  CLUTTER[clutter].g.scale.x = dice() < 0.5 ? 1 : -1;
   U.uLamp.value.set(P.lamp);
   U.uHaze.value.set(P.haze);
   numbers.forEach((q, i) => (q.visible = i === place));
@@ -1008,7 +1008,7 @@ const workshop = (dt, t, { yaw, height, moving }) => {
     b.w.visible = awake;
   }
   // one lamp has a loose wire
-  lamps[1].visible = Math.sin(t * 0.7) < 0.9 || Math.random() < 0.6;
+  lamps[1].visible = Math.sin(t * 0.7) < 0.9 || dice() < 0.6;
   for (const l of loose) l.g.rotation.z = Math.sin(t * 0.8 + l.a) * 0.03;
   if (dt || !robots.set) {
     robots.set = true;

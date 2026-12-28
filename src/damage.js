@@ -1,7 +1,7 @@
 // Armour by section, lost limbs, and shots against mechs.
 import { cast } from './collision.js';
 import * as T from 'three';
-import { $, R1, V, clamp } from './core.js';
+import { $, R1, V, clamp, dice } from './core.js';
 import { G1, S, foes, game, mechs, note, ours } from './state.js';
 import { CREW, HEAD, MOD, SEC, WATER, WP } from './balance.js';
 import { scene } from './ink.js';
@@ -303,7 +303,7 @@ const waterBlast = (p, dmg, owner) => {
     if (!m.alive || ours(owner) === ours(m) || m.p.y > WATER.depth) continue;
     const d = Math.hypot(m.p.x - p.x, m.p.z - p.z);
     if (d > WATER.blast) continue;
-    hurt(m, ['LL', 'RL', 'LL', 'RL', 'CT'][(Math.random() * 5) | 0], dmg * (1 - d / WATER.blast), owner);
+    hurt(m, ['LL', 'RL', 'LL', 'RL', 'CT'][(dice() * 5) | 0], dmg * (1 - d / WATER.blast), owner);
     if (owner === game.me) S.hit = 0.2;
   }
 };

@@ -1,6 +1,6 @@
 // Trees: where they stand, and how they splinter, fall and burn.
 import * as T from 'three';
-import { R1, V, rnd } from './core.js';
+import { R1, V, rnd, dice } from './core.js';
 import { MAP, fb } from './maps.js';
 import { H, mud, park, sd } from './geography.js';
 import { ROAD, TREES, WET } from './balance.js';
@@ -367,7 +367,7 @@ const fell = (t, dx, dz) => {
   t.ang = 0.03;
   t.turn = 0.12;
   // it breaks a little way up, and leaves a splintered stump
-  t.cut = 1.2 + Math.random() * 2;
+  t.cut = 1.2 + dice() * 2;
   chips(t, t.y + t.cut, 9);
   snd.crack(t);
   moving.push(t);
@@ -391,7 +391,7 @@ const fallen = dt => {
     if (t.ang >= rest) {
       moving.splice(i, 1);
       for (let n = 0; n < 5; n++) {
-        const u = t.h * (0.3 + Math.random() * 0.7);
+        const u = t.h * (0.3 + dice() * 0.7);
         emit(smoke, t.x + t.dir[0] * u, t.y + 1, t.z + t.dir[1] * u, 6, 3, 1.3, 1.4, 2);
       }
       snd.thump(t);
@@ -476,8 +476,8 @@ const veil = (a, b, most) => {
 const hitTree = (t, dmg, dir, how) => {
   if (!t.h || t.down) return;
   t.hp = (t.hp ?? TREES.hp * (0.6 + t.r)) - dmg;
-  chips(t, t.y + 3 + Math.random() * 3, 2);
-  if (Math.random() < TREES.light[how] * Math.min(1, dmg / 6)) light(t);
+  chips(t, t.y + 3 + dice() * 3, 2);
+  if (dice() < TREES.light[how] * Math.min(1, dmg / 6)) light(t);
   if (t.hp <= 0) fell(t, dir.x, dir.z);
 };
 // an explosion among trees
@@ -488,7 +488,7 @@ const blast = (p, dmg, how) => {
         const d = Math.hypot(t.x - p.x, t.z - p.z);
         if (d > TREES.blast || p.y > t.y + t.h + 6) continue;
         if (t.h) hitTree(t, dmg * (1 - d / TREES.blast), { x: t.x - p.x || 0.1, z: t.z - p.z }, how);
-        else if (Math.random() < TREES.light[how]) light(t);
+        else if (dice() < TREES.light[how]) light(t);
       }
 };
 
@@ -496,7 +496,7 @@ const blast = (p, dmg, how) => {
 const CHAR = C('#2a2623');
 const light = t => {
   if (t.fire != null || t.burnt || burning.length >= TREES.most) return;
-  t.fire = TREES.burn * (0.7 + Math.random() * 0.6);
+  t.fire = TREES.burn * (0.7 + dice() * 0.6);
   t.full = t.fire;
   burning.push(t);
   if (burning.length === 1) snd.kindle(t);
@@ -511,12 +511,12 @@ const fireStep = (dt, wet) => {
     t.fire -= dt * (1 + wet * 2.5);
     const top = Math.max(3, t.h) * up,
       // a fallen tree burns along its length
-      u = t.down && t.dir ? Math.random() * t.h : 0,
+      u = t.down && t.dir ? dice() * t.h : 0,
       x = t.x + (t.dir ? t.dir[0] * u : 0) + R1() * 2.2,
       z = t.z + (t.dir ? t.dir[1] * u : 0) + R1() * 2.2;
-    if (Math.random() < dt * 14 * (1 - k * 0.6))
-      emit(blaze, x, t.y + top * (0.35 + Math.random() * 0.75), z, 1.5, 7, 1.5 + t.r, 0.7, -0.7);
-    if (Math.random() < dt * 3.5) emit(soot, x, t.y + top + 2, z, 2, 9, 1.4, 3.2, 1.6);
+    if (dice() < dt * 14 * (1 - k * 0.6))
+      emit(blaze, x, t.y + top * (0.35 + dice() * 0.75), z, 1.5, 7, 1.5 + t.r, 0.7, -0.7);
+    if (dice() < dt * 3.5) emit(soot, x, t.y + top + 2, z, 2, 9, 1.4, 3.2, 1.6);
     if (k > 0.35 && !t.black) {
       t.black = true;
       for (const e of t.parts) tint(e, CHAR);
@@ -525,9 +525,9 @@ const fireStep = (dt, wet) => {
     for (const m of mechs)
       if (m.alive && Math.hypot(m.p.x - t.x, m.p.z - t.z) < 9)
         m.heat = Math.min(99, m.heat + TREES.heat * dt);
-    if (Math.random() < TREES.spread * (1 - wet) * 9 * dt) {
+    if (dice() < TREES.spread * (1 - wet) * 9 * dt) {
       const l = near(t.x + R1() * TREES.near, t.z + R1() * TREES.near);
-      if (l.length) light(l[(Math.random() * l.length) | 0]);
+      if (l.length) light(l[(dice() * l.length) | 0]);
     }
     if (t.fire > 0) continue;
     burning.splice(i, 1);
@@ -535,7 +535,7 @@ const fireStep = (dt, wet) => {
     t.burnt = t.bare = true;
     // the leaves are gone, and a weakened trunk may come down by itself
     for (const e of t.parts) put(e, gone);
-    if (t.h && !t.down && Math.random() < 0.4) fell(t, R1(), R1());
+    if (t.h && !t.down && dice() < 0.4) fell(t, R1(), R1());
   }
 };
 export {

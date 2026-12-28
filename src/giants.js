@@ -1,6 +1,6 @@
 // The shapes of the giants, and how they move: a walking fortress, a gunship, a digger, a tunneller and a crocodile. What they do is in bosses.js.
 import * as T from 'three';
-import { V, clamp, lerp, wrap } from './core.js';
+import { V, clamp, lerp, wrap, dice } from './core.js';
 import { game } from './state.js';
 import { BOSS } from './balance.js';
 import { C, TINT, ink, scene } from './ink.js';
@@ -75,7 +75,7 @@ const frame = kind => {
   };
   for (const s in K.parts) m.hp[s] = m.max[s] = K.parts[s].hp;
   for (const s in K.guns) {
-    m.cd[s] = 2 + Math.random() * 3;
+    m.cd[s] = 2 + dice() * 3;
     m.sl[s] = K.guns[s].w;
   }
   m.disc = mesh(discG, discM, null);

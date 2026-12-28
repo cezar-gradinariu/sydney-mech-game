@@ -1,5 +1,6 @@
 // The company's pilots: what they are good at, how they get hurt, and what the doctor and the academy can do. Nothing
 // here draws anything (see base.js). The numbers are CREW in balance.js.
+import { dice } from './core.js';
 import { CREW, LEVEL, STIM, TRADE } from './balance.js';
 import { STORY } from './tide.js';
 import { C, pay, restock, save } from './company.js';
@@ -94,7 +95,7 @@ const lose = (p, how) => {
 const wounds = (p, down, left) => {
   const H = CREW.hurt,
     hurt = (state(p) === 'light' ? H.again : 1) * (LEVEL[C.d.level] ?? LEVEL.normal).hurt,
-    roll = Math.random();
+    roll = dice();
   p.fights++;
   // somebody starts on them before they are home
   const bad = hurt * worth('berth');
@@ -123,7 +124,7 @@ const comeDown = (p, what) => {
   delete p.stim;
   if (!--C.d.stims[k]) delete C.d.stims[k];
   // somebody worse off won't notice
-  if (what === 'dead' || what === 'grave' || !(Math.random() < (D.risk ?? 0))) return null;
+  if (what === 'dead' || what === 'grave' || !(dice() < (D.risk ?? 0))) return null;
   if (D.bad === 'sick') {
     if (what === 'light') return null;
     scratch(p);
@@ -219,8 +220,7 @@ const scratch = p => {
   const [a, b] = CREW.hurt.days;
   p.ill = 'light';
   // counted from when they are home again
-  p.until =
-    C.d.day + (C.d.going?.days ?? 0) + Math.max(1, a + ((Math.random() * (b - a + 1)) | 0) - step('ward'));
+  p.until = C.d.day + (C.d.going?.days ?? 0) + Math.max(1, a + ((dice() * (b - a + 1)) | 0) - step('ward'));
   return 'light';
 };
 
@@ -242,7 +242,7 @@ const rest = p => {
 const operate = p => {
   if (C.d.money < CREW.surgery.cost) return null;
   pay(-CREW.surgery.cost, `Operation: ${p.name}`);
-  const well = Math.random() >= CREW.surgery.risk * (C.d.flags.ward ? CREW.surgery.ward : 1);
+  const well = dice() >= CREW.surgery.risk * (C.d.flags.ward ? CREW.surgery.ward : 1);
   if (well) {
     p.ill = 'surgery';
     p.until = C.d.day + CREW.surgery.days;
@@ -281,7 +281,7 @@ const freshFaces = () => {
   const known = new Set([...C.d.pilots.map(p => p.name), ...(C.d.fallen ?? []).map(p => p.n)]),
     l = STORY.recruits.filter(p => !known.has(p.n));
   C.d.recruits = l
-    .sort(() => Math.random() - 0.5)
+    .sort(() => dice() - 0.5)
     .slice(0, CREW.hire.n)
     .map(p => p.n);
 };

@@ -1,5 +1,5 @@
 // The map in the corner: square, north up, with you in the middle and a compass round the edge.
-import { $, clamp, lerp } from './core.js';
+import { $, clamp, lerp, dice } from './core.js';
 import { TINT } from './ink.js';
 import { EWAR, RADAR } from './balance.js';
 import { droneMap } from './ewar.js';
@@ -320,13 +320,8 @@ const paintMap = (seen, lost) => {
   if (fuzzy)
     for (let i = 0; i < 130; i++) {
       mc.fillStyle = ['#18181840', '#f5f5f480', '#cf4d7660'][i % 3];
-      const w = 8 + Math.random() * 46;
-      mc.fillRect(
-        BAND + Math.random() * (SIZE - BAND * 2 - w),
-        BAND + Math.random() * (SIZE - BAND * 2 - 4),
-        w,
-        4,
-      );
+      const w = 8 + dice() * 46;
+      mc.fillRect(BAND + dice() * (SIZE - BAND * 2 - w), BAND + dice() * (SIZE - BAND * 2 - 4), w, 4);
     }
   // the darker, the more dangerous. Only an outline once out of sight, until the track is lost
   for (const m of seen)
@@ -354,7 +349,7 @@ const blankMap = () => {
   mc.fillRect(0, 0, SIZE, SIZE);
   for (let i = 0; i < 420; i++) {
     mc.fillStyle = ['#18181830', '#f5f5f459', '#e6b44099'][i % 3];
-    mc.fillRect(Math.random() * SIZE, Math.random() * SIZE, 20 + Math.random() * 90, 5);
+    mc.fillRect(dice() * SIZE, dice() * SIZE, 20 + dice() * 90, 5);
   }
   $('hdg').textContent = 'No signal';
 };
