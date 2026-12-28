@@ -1,10 +1,10 @@
 # The Long Dry
 
-A proposal for a second campaign. Nothing here is in the game yet. It gives everything away.
+A proposal for a second campaign. Nothing here is in the game yet. It gives everything away. It follows the new version of the first one, in `docs/long-tide-rewrite.md`.
 
 ## Why this story
 
-The Long Tide happens in four places: Sydney, Tall timber, the Red centre and the High country. Seven others have come since, and the story goes to none of them. They already share something: machines are digging in all of them, and nobody has said what for.
+The Long Tide, even rewritten, never goes to the Opal caves, the Pilbara, the Nullarbor or Gondwana. They already share something with the Rust yards and the Far north: machines dig or things grow there, and nobody has said what for.
 
 - In the **Opal caves** the Blind Mole digs, and "it isn't for opal".
 - In the **Pilbara** the biggest digger in the mine has got up and walked, among trucks with nobody in them.
@@ -48,7 +48,7 @@ The moss is the way out: with it there may be enough for everybody. But it is al
 
 ## The rivals
 
-- **Bess Tully** drives for the Board because her town is on the right half of the list. She can be won over, once you have seen the list.
+- **Bess Tully** fights for the Board because her town is on the right half of the list. She can be won over, once you have seen the list.
 - **The Auditor** counts everything, including your shots, out loud. Leaves when the numbers turn bad.
 - **Unit Nine** has nobody in it. It is one of the Pilbara's machines, learns from how you fought it last time, and is always polite about being shot.
 
@@ -62,7 +62,7 @@ Sixteen: twelve you must do, three only if you want them, and one for those who 
 
 1. **Coral coast.** *Guard the town.* Machines come for a town's last sweet well. They have a letterhead.
 2. **Nullarbor.** *Stop the armoured train.* It carries nothing but pipe, thousands of metres, and a timetable signed L. Kelleher. Nan goes quiet.
-3. **Rust yards.** *Steal the plans.* Who ordered walking diggers? The order book is there, and so is a drawing in Nan's own hand.
+3. **Rust yards.** *Stop the trucks.* Who ordered walking diggers? The last parts are leaving tonight, and the order book with them. So is a drawing in Nan's own hand.
 4. **Opal caves.** *Stop the Blind Mole.* The wells of Coober Pedy went dry overnight. When the Mole falls, Len comes on the radio himself, thanks you for the data, and offers you a place on the right half.
 
 ### Act 2: Five chairs
@@ -70,9 +70,9 @@ Sixteen: twelve you must do, three only if you want them, and one for those who 
 Take these in any order. The map of Australia is finally what you plan with.
 
 5. **Pilbara.** *Stop the Bilby.* The wreck is worth a fortune. Give it to Red Range, or to the Ironmongers. Whoever misses out can still be brought round before act 3, for a lot of money.
-6. **Far north.** *The last one out.* Bring out the samples of the moss. Tell everybody what isn't known about it, or keep that to yourself.
+6. **Far north.** *Search.* Priya knows the way back in. Find the three beds where the moss still grows. Tell everybody what isn't known about it, or keep that to yourself.
 7. **Tall timber.** *Get out alive.* The Stragglers have been stealing water back, and are surrounded. Get them out, or hand over the one who planned it and be paid.
-8. **Red centre.** *Stop the trucks.* Bess Tully's convoy. You find the list of towns, and hers is on it.
+8. **Red centre.** *Guard the town.* A town on the wrong half of the list is being emptied, and Bess Tully is driving the first machine. You find the list, and her own town is on the right half.
 
 After three of those, whether you are ready or not:
 
@@ -82,7 +82,7 @@ If you like:
 
 - **Far north.** *Evict the Landlord.* The old crocodile lives in the only clean intake on the river. Without him the moss grows faster, and mission 10 is shorter.
 - **Nullarbor.** *Take the fortress.* Break the pumps at the cliffs, and the last guard comes thin.
-- **High country.** *Steal the plans.* Read the Board's own measurements, and you can prove Len's sum wrong.
+- **Pilbara.** *Steal the plans.* Read the Board's own measurements, and you can prove Len's sum wrong.
 
 ### Act 3: The sum
 
