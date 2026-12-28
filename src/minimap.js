@@ -12,6 +12,7 @@ import { towers } from './city.js';
 import { yardMap } from './yards.js';
 import { plainMap } from './plain.js';
 import { pitMap, pitMarks } from './pit.js';
+import { echoes, opalMap } from './opal.js';
 import { roads } from './roads.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
@@ -119,7 +120,7 @@ land.width = land.height = N;
 {
   const c = land.getContext('2d');
   // halls, railway and concrete in the works
-  for (const [x, z, w, d, colour] of [...yardMap(), ...plainMap(), ...pitMap()]) {
+  for (const [x, z, w, d, colour] of [...yardMap(), ...plainMap(), ...pitMap(), ...opalMap()]) {
     c.fillStyle = colour;
     c.fillRect(X(x - w / 2), Y(z - d / 2), Math.max(1, w * K), Math.max(1, d * K));
   }
@@ -323,6 +324,8 @@ const paintMap = (seen, lost) => {
       (m.p.x + off(m, 1) - px) * Z,
       (m.p.z + off(m, 1.4) - pz) * Z,
     );
+  // pale from the start, and gone in a few seconds
+  for (const { m } of echoes) mark(m, '#e59ab3', size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
   for (const { m } of mates) if (m.alive) put(m, '#4c7657');
   mark(game.me, '#181818', size * 1.15, 0, 0);
   const deg = Math.round(((((way * 180) / Math.PI) % 360) + 360) % 360) % 360,

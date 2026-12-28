@@ -61,6 +61,8 @@ import { weather, weatherStep } from './weather.js';
 import { wildStep } from './wild.js';
 import { plainStep } from './plain.js';
 import { pitStep } from './pit.js';
+import { opalStep } from './opal.js';
+import { roof } from './geography.js';
 import { MAP } from './maps.js';
 
 const camP = V(0, 0, 0),
@@ -203,6 +205,7 @@ function step(dt) {
       e.y + (cam.aspect < 1 ? 0 : 8 * z),
       e.z + (wd ? Math.sin(a) * 8.5 * z : 0),
     );
+    if (MAP.under) cam.position.y = Math.min(cam.position.y, roof(cam.position.x, cam.position.z) - 3);
     camP.copy(cam.position);
     game.cameraReady = false;
   }
@@ -322,6 +325,7 @@ function step(dt) {
   wildStep(game.time);
   plainStep(dt);
   pitStep(dt);
+  opalStep(dt);
   lifeStep(dt);
   if (wheel.w) wheel.w.rotation.z = game.time * 0.12;
   sea.position.set(cam.position.x, 0, cam.position.z);

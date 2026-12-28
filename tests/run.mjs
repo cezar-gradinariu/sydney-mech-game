@@ -1560,7 +1560,7 @@ const wild = where => async () => {
     // a trunk stops a shell, gives way in the end, and burns
     // one on level ground, or the shell would start inside the hill
     const t = g.trees.find(t => t.h > 5 && !t.down && t.trunk && Math.abs(g.terrain(t.x - 6, t.z) - t.y) < 1);
-    for (let i = 0; i < 400 && !t.down; i++) {
+    for (let i = 0; i < 400 && t && !t.down; i++) {
       g.shots.push({
         p: t.trunk && new g.me.p.constructor(t.x - 6, t.y + 2, t.z),
         d: new g.me.p.constructor(1, 0, 0),
@@ -1571,12 +1571,12 @@ const wild = where => async () => {
       });
       g.shotStep(0.03);
     }
-    out.felled = t.down === true;
+    out.felled = t?.down === true;
     const b = g.trees.find(t => t.h > 5 && !t.down);
-    g.light(b);
+    if (b) g.light(b);
     out.lit = g.burning.length;
     for (let i = 0; i < 900; i++) g.step(1 / 30);
-    out.burnt = b.burnt === true;
+    out.burnt = b?.burnt === true;
     g.S.next = 0.1;
     let deep = 0;
     for (let i = 0; i < 14000 && g.S.mode === 'play' && g.G1.kills < 2; i++) {
@@ -1619,16 +1619,14 @@ const wild = where => async () => {
   check(
     `${where} can be fought in`,
     r.place === where &&
-      r.trees > 500 &&
+      // nothing grows under the ground
+      (where === 'opal' ? !r.trees : r.trees > 500 && r.felled && r.lit && r.burnt) &&
       !r.wet &&
       r.mud < 2 &&
       r.fuel[0] >= 4 &&
       r.fuel[0] <= 6 &&
       r.fuel[1] > 40 &&
       r.fuel[2] < 80 &&
-      r.felled &&
-      r.lit &&
-      r.burnt &&
       r.kills >= 2 &&
       r.sunk < 4 &&
       !errors.length,
@@ -1644,6 +1642,7 @@ const wild = where => async () => {
     yards: [14, 18],
     plain: [12, 16],
     pit: [10, 14],
+    opal: [14, 18],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -3466,9 +3465,13 @@ const giant = (kind, place) => async () => {
     };
     window.near = r => {
       const { p } = g.S.boss.m,
-        a = Math.atan2(p.x - g.me.p.x, p.z - g.me.p.z);
-      g.me.p.x = p.x - Math.sin(a) * r;
-      g.me.p.z = p.z - Math.cos(a) * r;
+        a = Math.atan2(p.x - g.me.p.x, p.z - g.me.p.z),
+        at = w => [p.x - Math.sin(w) * r, p.z - Math.cos(w) * r],
+        // from where you are, or the nearest side that isn't inside a cliff
+        w = [0, 0.4, -0.4, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1]
+          .map(q => a + q)
+          .find(w => Math.abs(g.terrain(...at(w)) - g.terrain(p.x, p.z)) < 40);
+      [g.me.p.x, g.me.p.z] = at(w ?? a);
       g.me.p.y = Math.max(0, g.terrain(g.me.p.x, g.me.p.z));
     };
     window.look = () => {
@@ -3507,7 +3510,8 @@ const giant = (kind, place) => async () => {
     // it goes for you
     near(130);
     let worst = 0;
-    for (let i = 0; i < 40 * 30; i++) {
+    // longer when it has to find its way round something first
+    for (let i = 0; i < 90 * 30 && (i < 40 * 30 || worst < 60); i++) {
       g.step(1 / 30);
       worst += Object.keys(g.me.hp).reduce((n, s) => n + g.me.max[s] - g.me.hp[s], 0);
       Object.assign(g.me.hp, g.me.max);
@@ -3533,6 +3537,7 @@ const giant = (kind, place) => async () => {
           devil: ['GUN', 'RACK', 'GL', 'L1', 'L2', 'L3'],
           fox: ['GUN', 'PL', 'EL', 'ER'],
           bilby: ['WHEEL', 'SLING', 'L1', 'L2'],
+          mole: ['WHEEL', 'RACK', 'L1', 'L2'],
         }[kind];
       out.bare = [];
       out.speed = [];
@@ -3607,7 +3612,7 @@ const giant = (kind, place) => async () => {
       (kind !== 'fox' || r.bombed) &&
       r.down &&
       r.high < 20 &&
-      r.gone >= { devil: 3, fox: 4, bilby: 2 }[kind] &&
+      r.gone >= { devil: 3, fox: 4, bilby: 2, mole: 2 }[kind] &&
       r.end.join() === `end,${r.name} down,true` &&
       r.again.join() === '0,1' &&
       Math.abs(r.grows) < 12 &&
@@ -4492,7 +4497,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,mountains,outback,pit,plain,reef,sydney,yards' &&
+    r.places === 'forest,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -7607,9 +7612,184 @@ const mine = async () => {
   );
 };
 
+// under Coober Pedy: a roof, opal that sends lasers back and comes down, false marks on the map, and what happened there
+const caves = async () => {
+  const { page, errors } = await open({ url: `${url}#opal` });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { me, S, opal } = g,
+      out = {},
+      V = (x, y, z) => new me.p.constructor(x, y, z),
+      go = kind => {
+        g.toHangar();
+        g.WANT.mission = kind;
+        document.getElementById('go').click();
+        S.next = 1e9;
+        g.step(1 / 30);
+      },
+      put = (x, z) => {
+        me.p.set(x, g.ground(x, z, 8), z);
+        Object.assign(me, { v: 0, vy: 0, air: false });
+      },
+      secs = (n, f) => {
+        for (let i = 0; i < n * 30 && !f?.(); i++) {
+          Object.assign(me.hp, me.max);
+          me.heat = 0;
+          g.step(1 / 30);
+        }
+      };
+    go('waves');
+    // a shot at the roof stops there, and one at a hole goes on into the sky
+    const [hx, hz] = g.PLACE.opal.start,
+      up = (x, z) => g.cast(V(x, g.terrain(x, z) + 10, z), V(0, 1, 0), 900);
+    out.up = [!!up(-60, 330).hit?.roof, Math.round(up(-60, 330).t), !!up(hx, hz).hit];
+    // so does a jump
+    put(-60, 330);
+    let top = 0;
+    g.keys.Space = 1;
+    secs(9, () => {
+      me.fuel = 1;
+      top = Math.max(top, me.p.y + 13 * me.K.sc - opal.roof(me.p.x, me.p.z));
+      return false;
+    });
+    g.keys.Space = 0;
+    out.head = +top.toFixed(1);
+    secs(4);
+    // walls stop you, all the way round
+    out.out = 0;
+    for (let a = 0; a < 6.28; a += 0.52) {
+      put(hx, hz);
+      g.aim.y = me.yaw = a;
+      g.keys.KeyW = 1;
+      secs(25);
+      if (g.terrain(me.p.x, me.p.z) > g.MAP.level + 20) out.out++;
+    }
+    g.keys.KeyW = 0;
+    // a laser goes on from a column, weaker, and hits what stands round the corner
+    const c = opal.columns.find(c => c.x === -110),
+      n = opal.bounce(c.s, V(c.x + c.r, 20, c.z), V(-0.8, 0, 0.6));
+    out.off = [n.x > 0.7, +n.length().toFixed(2), opal.bounce({}, V(0, 0, 0), n)];
+    // guns bring it down, and the roof after it, on whoever is there
+    put(c.x + 22, c.z);
+    let core = me.max.CT;
+    c.s.hit(1e3, me);
+    out.gone = [c.o.visible, c.stump.visible, c.s.y1 < c.y + 8];
+    secs(3, () => {
+      core = Math.min(core, me.hp.CT);
+      return false;
+    });
+    for (let i = 0; i < 60; i++) core = Math.min(core, me.hp.CT);
+    go('waves');
+    c.s.hit(1e3, me);
+    put(c.x + 22, c.z);
+    for (let i = 0; i < 60; i++) {
+      Object.assign(me.hp, me.max);
+      g.step(1 / 30);
+      core = Math.min(core, me.hp.CT);
+    }
+    out.fell = Math.round(me.max.CT - core);
+    go('waves');
+    g.step(1 / 30);
+    out.mended = [c.o.visible, c.hp > 50];
+    // false marks come and go
+    out.echo = 0;
+    secs(60, () => (out.echo = Math.max(out.echo, opal.echoes.length)) > 0);
+    secs(6);
+    out.quiet = opal.echoes.length;
+    // the story, once each
+    for (const { at } of g.OPAL.tales) {
+      put(at[0] + 12, at[1] + 12);
+      secs(1);
+    }
+    out.tales = S.tales.slice().sort().join('');
+    // the airship has a hole to come through
+    put(-60, 330);
+    secs(1);
+    g.callEvac();
+    const at = g.evacGoal();
+    out.way = !!at && g.OPAL.holes.some(([x, z]) => Math.hypot(x - at[0], z - at[1]) < 5);
+    // the Mole goes under, comes up where you are, and hurts. Without claws it stays up
+    go('mole');
+    const { m } = S.boss;
+    for (const q of g.mechs) if (q !== me && q !== m) q.alive = false;
+    put(-50, 780);
+    m.p.set(-50, g.ground(-50, 690, 8), 690);
+    for (const s of ['GL', 'GR', 'RACK', 'WHEEL']) m.hp[s] = 0;
+    m.cd.up = 0;
+    let deep = 0,
+      worst = 0;
+    const seen = new Set();
+    for (let i = 0; i < 30 * 14; i++) {
+      Object.assign(me.hp, me.max);
+      g.step(1 / 30);
+      if (m.dig) seen.add(m.dig);
+      deep = Math.max(deep, g.terrain(m.p.x, m.p.z) - m.p.y);
+      worst = Math.max(worst, me.max.CT - me.hp.CT);
+    }
+    out.dug = [[...seen].join(), Math.round(deep), Math.round(worst)];
+    secs(4, () => !m.dig);
+    // nor can you hide from it in the lake: it gives up, and comes out on the shore
+    const lake = [230, 40];
+    m.cd.up = 0;
+    out.lake = g.terrain(...lake) < -1;
+    // from the nearest dry ground, so that it is under the lake long before it has to come up
+    for (let i = 0, a = 0; i < 4000; i++, a += 2.4) {
+      const x = lake[0] + Math.cos(a) * i * 0.1,
+        z = lake[1] + Math.sin(a) * i * 0.1;
+      if (g.terrain(x, z) < 0) continue;
+      m.p.set(x, g.terrain(x, z), z);
+      break;
+    }
+    secs(60, () => {
+      put(...lake);
+      return m.dig === 'out';
+    });
+    out.ashore = [m.dig, g.terrain(m.p.x, m.p.z) > -1];
+    secs(4, () => !m.dig);
+    m.hp.L1 = m.hp.R1 = 0;
+    m.cd.up = 0;
+    seen.clear();
+    secs(6, () => void (m.dig && seen.add(m.dig)));
+    out.stuck = seen.size;
+    go('waves');
+    put(-60, 330);
+    secs(0.5);
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('caves.png', shots).pathname });
+  check(
+    'the caves have a roof, and walls',
+    r.up[0] && r.up[1] > 25 && !r.up[2] && r.head < 1 && r.head > -8 && !r.out && r.way && !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  check(
+    'opal turns lasers, holds up the roof, and fools the map',
+    r.off.join() === 'true,1,' &&
+      r.gone.join() === 'false,true,true' &&
+      r.fell > 5 &&
+      r.mended.join() === 'true,true' &&
+      r.echo > 0 &&
+      !r.quiet &&
+      r.tales === '01234',
+    JSON.stringify(r),
+  );
+  check(
+    'the Blind Mole comes up under you, unless it has no claws',
+    r.dug[0] === 'in,along,warn,out' &&
+      r.dug[1] > 15 &&
+      r.dug[2] > 10 &&
+      !r.stuck &&
+      r.lake &&
+      r.ashore.join() === 'out,true',
+    JSON.stringify(r),
+  );
+};
+
 // no hut stands in the ground, and none in another
 const homes = async () => {
-  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards', 'plain', 'pit']) {
+  for (const place of ['forest', 'outback', 'mountains', 'front', 'reef', 'yards', 'plain', 'pit', 'opal']) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
       const g = __g,
@@ -8206,6 +8386,7 @@ const parts = {
   devil: giant('devil', 'sydney'),
   fox: giant('fox', 'outback'),
   bilby: giant('bilby', 'pit'),
+  mole: giant('mole', 'opal'),
   newMissions,
   lesson,
   levels,
@@ -8215,6 +8396,7 @@ const parts = {
   jobsReef: jobs('reef'),
   jobsPlain: jobs('plain'),
   jobsPit: jobs('pit', true),
+  jobsOpal: jobs('opal', true),
   jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
@@ -8248,6 +8430,8 @@ const parts = {
   plain: wild('plain'),
   rails,
   pit: wild('pit'),
+  opal: wild('opal'),
+  caves,
   mine,
   works,
   lie,
@@ -8258,7 +8442,7 @@ const parts = {
   homes,
   searching,
   roadsCity: traffic('sydney'),
-  roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit'),
+  roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

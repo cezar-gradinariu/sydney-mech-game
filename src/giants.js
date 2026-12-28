@@ -1,9 +1,9 @@
-// The shapes of the giants, and how they move: a walking fortress and a gunship. What they do is in bosses.js.
+// The shapes of the giants, and how they move: a walking fortress, a gunship, a digger and a tunneller. What they do is in bosses.js.
 import * as T from 'three';
 import { V, clamp, lerp, wrap } from './core.js';
 import { game } from './state.js';
 import { BOSS } from './balance.js';
-import { C, ink, scene } from './ink.js';
+import { C, TINT, ink, scene } from './ink.js';
 import { mesh, surf } from './geometry.js';
 import { terrain } from './collision.js';
 import { FL, cyl, mats, tg } from './mechs.js';
@@ -17,6 +17,9 @@ const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
   skin = ink({ c: C('#4a3b48'), id: 0.55, lo: 0.4, hi: 0.9, ink: 0.3, two: 1, hot: 0.7 }),
   hull = FL('#c08a35', 0.5, 0.35, 0.86, 0.34),
   ore = FL('#7a4a38', 0.6, 0.4, 0.9, 0.36),
+  gold = FL('#b8934a', 0.45, 0.32, 0.84, 0.32),
+  pale = FL('#9aa0a6', 0.5, 0.35, 0.86, 0.3),
+  soil = ink({ c: C(TINT.ground), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 }),
   tooth = FL('#d8d2c4', 0.3, 0.1, 0.6, 0.3),
   hot = ink({ c: C('#ff8a2a'), id: 0.2, lo: 0.95, hi: 1, ink: 0, glow: 1, hot: 1 }),
   discG = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2),
@@ -513,7 +516,203 @@ const bilbyPose = (m, dt) => {
   m.boom.rotation.x = Math.sin(game.time * 0.7) * 0.05 - m.sink * 0.06;
   if (m.alive && m.hp.WHEEL > 0) m.wheel.rotation.x -= dt * 2.6 * m.spin;
 };
-const POSE = { devil: devilPose, fox: foxPose, bilby: bilbyPose };
+
+/* ---------- the Blind Mole: a tunneller on two tracks. A great drill for a nose, two claws, a gold back, and no eyes ---------- */
+const mole = () => {
+  const m = frame('mole'),
+    B = m.hip,
+    U = m.torso,
+    f = mats.frame,
+    pk = mats.pink;
+  // body: low, round and long, in plates that slide over each other as it turns under the ground
+  mesh(tg(13, 5, 25, 0.95, 0.95), f, [0, -1.6, 1], 0, null, B);
+  for (let i = 0; i < 6; i++) {
+    const w = 8.6 - Math.abs(i - 1.6) * 0.62;
+    mesh(
+      new T.CylinderGeometry(w, w * 0.94, 5.4, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2),
+      i % 2 ? gold : pale,
+      [0, 0, -8 + i * 4.6],
+      0,
+      null,
+      B,
+    );
+    mesh(new T.TorusGeometry(w + 0.1, 0.28, 5, 18, Math.PI), i ? f : pk, [0, 0, -10.6 + i * 4.6], 0, null, B);
+  }
+  // where eyes would be there are plates, bolted on
+  for (const s of [-1, 1]) {
+    const e = group(B, s * 5, 5.2, -11.4);
+    e.rotation.set(0.5, -s * 0.6, 0);
+    mesh(new T.CylinderGeometry(1.5, 1.5, 0.5, 10).rotateX(Math.PI / 2), skin, null, 0, null, e);
+    mesh(tg(3.2, 0.5, 0.4), pk, [0, 0, -0.3], 0, null, e);
+  }
+  // the tracks at the back
+  for (const [key, s] of [
+    ['L2', -1],
+    ['R2', 1],
+  ]) {
+    const l = (m.at[key] = group(B, s * 8.6, -3.4, 7));
+    mesh(tg(4.6, 5.4, 17, 1, 0.74), f, null, 0, null, l);
+    mesh(tg(4.8, 1, 13), gold, [0, 3, 0], 0, null, l);
+    for (let i = 0; i < 9; i++) mesh(tg(5.2, 0.7, 0.8), skin, [0, -2.7, -7 + i * 1.75], 0, null, l);
+    for (let i = 0; i < 4; i++)
+      mesh(
+        new T.CylinderGeometry(1.5, 1.5, 4.9, 12).rotateZ(Math.PI / 2),
+        pale,
+        [0, -0.6, -5.2 + i * 3.5],
+        0,
+        null,
+        l,
+      );
+    m.legs.push({ key, s, l });
+    ball(m, key, l, 0, 0, -4, 3.6);
+    ball(m, key, l, 0, 0, 4, 3.6);
+  }
+  // the claws in front: a short arm, and a hand like a shovel
+  for (const [key, s] of [
+    ['L1', -1],
+    ['R1', 1],
+  ]) {
+    const l = (m.at[key] = group(B, s * 7.4, -1, -7)),
+      kn = group(l, s * 4.6, -0.6, -2);
+    mesh(tg(6, 4, 4.6, 0.8, 0.8), gold, [s * 2, 0, 0], 0, null, l);
+    mesh(new T.SphereGeometry(2.7, 12, 8), f, null, 0, null, kn);
+    mesh(tg(5.4, 1.7, 6.4, 0.9, 0.8), pale, [0, -0.6, -4], 0, null, kn);
+    for (let i = 0; i < 4; i++) {
+      const c = mesh(
+        new T.ConeGeometry(0.75, 5.6, 6).rotateX(-Math.PI / 2),
+        tooth,
+        [(i - 1.5) * 1.5, -1, -9],
+        0,
+        null,
+        kn,
+      );
+      c.rotation.x = -0.25;
+    }
+    mesh(tg(5.6, 0.6, 1), pk, [0, 0.5, -6], 0, null, kn);
+    m.legs.push({ key, s, l, kn, down: true });
+    ball(m, key, kn, 0, -0.4, -4, 3.8);
+    ball(m, key, l, s * 1.4, 0, 0, 2.6);
+  }
+  // the drill
+  const w = (m.at.WHEEL = group(B, 0, 0.4, -12));
+  mesh(new T.CylinderGeometry(6.8, 7.4, 3, 24).rotateX(-Math.PI / 2), f, null, 0, null, w);
+  mesh(new T.TorusGeometry(7, 0.45, 6, 28), pk, [0, 0, -1.6], 0, null, w);
+  m.wheel = group(w, 0, 0, -6);
+  mesh(new T.ConeGeometry(6.2, 15, 20).rotateX(-Math.PI / 2), pale, [0, 0, -2.6], 0, null, m.wheel);
+  for (let k = 0; k < 3; k++)
+    for (let i = 0; i < 12; i++) {
+      const u = i / 12,
+        r = 6.3 * (1 - u) + 0.3,
+        a = k * 2.094 + u * 5.4,
+        t = mesh(new T.ConeGeometry(0.75 - u * 0.35, 2.4 - u, 5), i % 3 ? tooth : f, null, 0, null, m.wheel);
+      t.position.set(Math.cos(a) * r, Math.sin(a) * r, 4.6 - u * 14.6);
+      t.rotation.z = a - Math.PI / 2;
+    }
+  ball(m, 'WHEEL', w, 0, 0, -4.4, 6);
+  ball(m, 'WHEEL', w, 0, 0, -11, 3.4);
+  // guns on the shoulders
+  for (const [k, s] of [
+    ['GL', -1],
+    ['GR', 1],
+  ]) {
+    const q = (m.at[k] = group(B, s * 7.8, 3.6, -1)),
+      u = group(q, 0, 0.2, 0);
+    mesh(new T.SphereGeometry(2, 12, 8), gold, null, 0, null, q);
+    mesh(tg(2.6, 2.1, 2.8, 0.8, 0.8), f, [0, 0.3, 0], 0, null, u);
+    for (const y of [-0.6, 0.6]) {
+      mesh(cyl(0.4, 5.4), f, [y, 0.3, -3.6], 0, null, u);
+      mesh(cyl(0.58, 0.9), pk, [y, 0.3, -6.2], 0, null, u);
+    }
+    q.userData.turn = u;
+    muzzle(m, k, u, 0, 0.3, -6.8);
+    ball(m, k, q, 0, 0, -0.5, 2.6);
+  }
+  // missiles in a turret on its back
+  U.position.set(0, 8, 1);
+  const r = (m.at.RACK = group(U, 0, 0.6, 0));
+  mesh(new T.CylinderGeometry(3.4, 4, 1.6, 18), f, [0, -0.6, 0], 0, null, r);
+  mesh(tg(6.4, 3.4, 5.4, 0.92, 0.9), gold, [0, 1.8, 0], 0, null, r);
+  for (let i = 0; i < 8; i++)
+    mesh(cyl(0.5, 0.5), pk, [((i % 4) - 1.5) * 1.35, i > 3 ? 2.6 : 1.2, -2.8], 0, null, r);
+  muzzle(m, 'RACK', r, 0, 1.8, -3.4);
+  ball(m, 'RACK', r, 0, 1.6, 0, 3.2);
+  // the fan at the back that cools it: its weak spot
+  m.vent = group(B, 0, 1.4, 17);
+  mesh(new T.CylinderGeometry(4.4, 5, 2.4, 20).rotateX(Math.PI / 2), f, null, 0, null, m.vent);
+  mesh(new T.CircleGeometry(3.7, 20), hot, [0, 0, 1.25], 0, null, m.vent);
+  m.fan = group(m.vent, 0, 0, 1.5);
+  for (let i = 0; i < 3; i++) mesh(tg(7, 0.9, 0.2), f, null, 0, null, m.fan).rotation.z = (i * Math.PI) / 3;
+  ball(m, 'CT', B, 0, 1.4, 0, 6.8);
+  ball(m, 'CT', B, 0, 1, 9, 5.8);
+  ball(m, 'CT', m.vent, 0, 0, 1, 3.2, true);
+  m.hs.unshift(
+    m.hs.splice(
+      m.hs.findIndex(q => q.sec === 'CT'),
+      1,
+    )[0],
+  );
+  // what you see of it while it digs: the floor, lifting
+  m.mound = group(m.root, 0, 0, 0);
+  mesh(new T.SphereGeometry(13, 14, 5, 0, 6.283, 0, 1.2).scale(1, 0.36, 1.25), soil, null, 0, null, m.mound);
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7;
+    mesh(
+      new T.IcosahedronGeometry(1.4 + (i % 3) * 0.7, 0),
+      soil,
+      [Math.cos(a) * 9, 2.4, Math.sin(a) * 10],
+      i,
+      null,
+      m.mound,
+    );
+  }
+  m.mound.visible = false;
+  m.spin = 1;
+  m.dive = 0;
+  m.disc.scale.set(16, 1, 19);
+  return m;
+};
+const molePose = (m, dt) => {
+  m.ph += ((m.v / 6) * dt + Math.abs(m.turning || 0) * dt) * 1.2;
+  const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1),
+    lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0),
+    under = m.dive > 0.95;
+  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
+  m.hip.position.y = 6.6 - m.sink * 1.8 + Math.sin(m.ph * 2) * 0.25 * stp;
+  // nose down on the way in, nose up on the way out
+  m.hip.rotation.x = lerp(
+    m.hip.rotation.x,
+    m.dig === 'in' ? -0.62 : m.dig === 'out' ? 0.7 : 0,
+    1 - Math.exp(-dt * 5),
+  );
+  m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.05, -0.12, 0.12), dt * 2);
+  for (const l of m.legs) {
+    if (m.hp[l.key] <= 0 || !l.kn) continue;
+    const q = m.ph + (l.s > 0 ? Math.PI : 0),
+      dn = Math.sin(q) > 0,
+      dig = m.dig === 'in' ? Math.sin(game.time * 14 + l.s) * 0.5 : 0;
+    l.kn.rotation.x = Math.max(0, -Math.sin(q)) * 0.5 * stp + dig;
+    l.kn.position.z = -2 + Math.cos(q) * 2.4 * stp;
+    if (dn && !l.down && stp > 0.3 && !under) {
+      l.kn.getWorldPosition(spot);
+      for (let i = 0; i < 4; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 9, 2, 2, 1.1, 2);
+      const d = spot.distanceTo(game.pos);
+      game.shake = Math.max(game.shake, 0.3 * clamp(1 - d / 120, 0, 1));
+      snd.step(m, d * 0.5);
+    }
+    l.down = dn;
+  }
+  m.torso.rotation.y = wrap(m.ty - m.yaw);
+  if (m.alive) m.fan.rotation.z += dt * 9;
+  if (m.alive && m.hp.WHEEL > 0) m.wheel.rotation.z -= dt * (m.dig ? 11 : 4) * m.spin;
+  // it is under the ground, so what lifts has to be put back on top of it
+  m.hip.visible = !under;
+  m.mound.visible = m.dive > 0.4;
+  if (m.mound.visible) {
+    m.mound.position.y = terrain(m.p.x, m.p.z) - m.p.y - 1.4 + Math.sin(game.time * 23) * 0.25;
+    m.mound.rotation.y += Math.sin(game.time * 17) * 0.02;
+  }
+};
+const POSE = { devil: devilPose, fox: foxPose, bilby: bilbyPose, mole: molePose };
 const poseGiant = (m, dt) => {
   m.root.position.copy(m.p);
   m.root.rotation.y = m.yaw;
@@ -521,11 +720,11 @@ const poseGiant = (m, dt) => {
   m.g = Math.max(terrain(m.p.x, m.p.z), 0);
   m.disc.position.set(m.p.x, m.g + 0.35, m.p.z);
   m.disc.rotation.y = m.yaw;
-  m.disc.visible = m.alive && (m.kind === 'fox' || m.p.y > -1);
+  m.disc.visible = m.alive && (m.kind === 'fox' || m.p.y > -1) && !(m.dive > 0.2);
   m.root.updateMatrixWorld(true);
   for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
 };
 const spot = V(0, 0, 0);
-const GIANT = { devil, fox, bilby };
+const GIANT = { devil, fox, bilby, mole };
 
 export { GIANT, hot, poseGiant };

@@ -1,7 +1,8 @@
 // Ground height, and what a shot hits first.
 import * as T from 'three';
 import { clamp } from './core.js';
-import { sd, terrain } from './geography.js';
+import { roof, sd, terrain } from './geography.js';
+import { MAP } from './maps.js';
 import { solidMade, solids } from './geometry.js';
 import { shellMeshes } from './landmarks.js';
 import { onSpan } from './works.js';
@@ -92,6 +93,19 @@ const cast = (o, d, max, deep = false) => {
     const y = o.y + d.y * a,
       g = low(x, z);
     if (y > 0 && !deep) under = false;
+    if (MAP.under && y > roof(x, z)) {
+      let l = Math.max(0, a - 16),
+        h = a;
+      for (let i = 0; i < 5; i++) {
+        const m = (l + h) / 2;
+        o.y + d.y * m > roof(o.x + d.x * m, o.z + d.z * m) ? (h = m) : (l = m);
+      }
+      if (h < t) {
+        t = h;
+        hit = { roof: 1 };
+      }
+      break;
+    }
     if (y < g) {
       let l = Math.max(0, a - 16),
         h = a;

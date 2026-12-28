@@ -264,4 +264,10 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-28: the Bilby comes right up to you.** The Thorny Devil keeps its distance and the Flying Fox circles, so the third giant is one you have to walk away from. It throws rocks at whoever only does that.
 
+**2026-12-28: the Opal caves are one big cavern, not a maze of tunnels.** Enemies walk straight at you and go round what is in the way. In narrow tunnels they would get stuck, and every fight would be in a doorway. The walls in the middle and the columns do the work of corridors.
+
+**2026-12-28: it is always half dark in the caves, and the opal lights them.** The look of night was already there, with everything that glows kept bright. By night the shafts of sun go out and it is darker, but never black.
+
+**2026-12-28: nothing hits the Blind Mole while it is under the ground.** That is what makes it different from the other giants. It can't stay down, it shakes the floor before it comes up, and without claws it can't go down at all.
+
 **2026-12-28: six machines now, a sixth of the tests on each, and two pages at a time.** With nine places a third no longer fitted into 20 minutes either, and three pages at once made GitHub's machines stall for minutes. The checks and their time limits are the same.

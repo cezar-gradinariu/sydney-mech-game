@@ -5,7 +5,7 @@ import { HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
 import { heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
-import { mud, sd, terrain } from './geography.js';
+import { mud, roof, sd, terrain } from './geography.js';
 import { hurt } from './damage.js';
 import { breeze } from './plain.js';
 import { oven } from './pit.js';
@@ -146,6 +146,28 @@ const move = (m, th, turn, jump, dt) => {
     if (m === game.me && d > 0 && d < PLAIN.brink && !(m.brink > game.time)) {
       m.brink = game.time + 6;
       note('Cliff edge');
+    }
+  }
+  if (MAP.under) {
+    // no room to stand. It slides along the wall if it can
+    const room = (x, z) => Math.min(roof(x, z) - terrain(x, z) - ht * 1.15, MAP.level + 16 - terrain(x, z)),
+      had = room(ox, oz),
+      // from a tight spot anywhere wider will do, or it could never leave
+      tight = (x, z) => room(x, z) < Math.min(0, had);
+    if (tight(m.p.x, m.p.z)) {
+      hit = true;
+      if (!tight(m.p.x, oz)) m.p.z = oz;
+      else if (!tight(ox, m.p.z)) m.p.x = ox;
+      else {
+        m.p.x = ox;
+        m.p.z = oz;
+      }
+    }
+    const top = roof(m.p.x, m.p.z) - ht;
+    if (m.air && m.p.y > top) {
+      m.p.y = top;
+      if (m === game.me && m.vy > 4) note('Mind your head');
+      m.vy = Math.min(0, m.vy);
     }
   }
   // a leap ends against a cliff, not inside it

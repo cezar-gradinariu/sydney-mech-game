@@ -7,6 +7,7 @@ import { game } from './state.js';
 import { C, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { terrain } from './geography.js';
+import { MAP } from './maps.js';
 
 let A = null,
   body = null,
@@ -115,20 +116,25 @@ const put = (x, y, z, yaw) => {
 // over the start, a little in front of you, pointing the way you look
 const dropOff = () => {
   const { p, yaw } = game.me,
-    x = p.x - Math.sin(yaw) * 70,
-    z = p.z - Math.cos(yaw) * 70;
+    // through a hole in the roof there is only room right overhead
+    off = MAP.under ? 0 : 70,
+    x = p.x - Math.sin(yaw) * off,
+    z = p.z - Math.cos(yaw) * off;
   A = { what: 'leave', t: 0, x, z, y: Math.max(terrain(x, z), p.y) + AIRSHIP.high, yaw, v: 0, down: 1 };
   put(x, A.y, z, yaw);
 };
 // to the flag, from the side you are on, so that you see it come
 const fetch = ([x, z]) => {
   const { p } = game.me,
-    a = Math.atan2(x - p.x, z - p.z) + 0.7,
     y = Math.max(terrain(x, z), 0) + AIRSHIP.high;
+  let a = Math.atan2(x - p.x, z - p.z) + 0.7;
+  if (MAP.under) a = 0;
   A = {
     what: 'come',
     t: 0,
-    from: V(x + Math.sin(a) * AIRSHIP.from, y + 70, z + Math.cos(a) * AIRSHIP.from),
+    from: MAP.under
+      ? V(x, y + 240, z)
+      : V(x + Math.sin(a) * AIRSHIP.from, y + 70, z + Math.cos(a) * AIRSHIP.from),
     to: V(x, y, z),
     yaw: a,
     down: 0,
@@ -145,8 +151,11 @@ const airshipStep = dt => {
     A.down = clamp(1 - A.t / (AIRSHIP.stay * 0.8), 0, 1);
     if (out > 0) {
       A.v = Math.min(AIRSHIP.v, A.v + dt * 3.2);
-      A.x -= Math.sin(A.yaw) * A.v * dt;
-      A.z -= Math.cos(A.yaw) * A.v * dt;
+      if (MAP.under) A.y += A.v * dt * 0.6;
+      else {
+        A.x -= Math.sin(A.yaw) * A.v * dt;
+        A.z -= Math.cos(A.yaw) * A.v * dt;
+      }
       A.y += AIRSHIP.rise * dt * clamp(out / 5, 0, 1) * 2;
       if (out > AIRSHIP.away) return clearAirship();
     }

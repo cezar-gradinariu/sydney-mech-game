@@ -3,9 +3,9 @@
 // steep ground and over the bridges. The numbers are ROAD in balance.js.
 import * as T from 'three';
 import { V, clamp } from './core.js';
-import { PLAIN, ROAD } from './balance.js';
+import { OPAL, PLAIN, ROAD } from './balance.js';
 import { MAP, fb, haul } from './maps.js';
-import { park, sd, terrain } from './geography.js';
+import { park, sd, terrain, walled } from './geography.js';
 import { roadT } from './ink.js';
 import { solids } from './geometry.js';
 import './wild.js';
@@ -136,6 +136,7 @@ for (const s of solids) {
 }
 const open = (x, z, r) =>
   sd(x, z) > 8 &&
+  ![-1, 1].some(s => walled(x + s * r, z) || walled(x, z + s * r)) &&
   !block.get(sq(x) * 4096 + sq(z))?.some(s => Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + r);
 if (MAP.city) {
   // clear stretches along a street. `f` gives x and z at a distance along it
@@ -226,8 +227,18 @@ if (MAP.city) {
   for (let k = 0; k < n; k++) {
     const { far, from } = land.spread(home[1], home[2], toll, ROAD.steep, 9);
     // the easiest way out in this direction
-    let best = -1;
-    for (let i = 0; i < far.length; i++) {
+    let best = -1,
+      near = 1e9;
+    // underground there is no way out but the tunnels and the lift, so each road goes to one of those
+    if (MAP.under) {
+      const [tx, tz] = [...OPAL.tunnels, MAP.start, OPAL.drill][k];
+      for (let i = 0; i < far.length; i++) {
+        const [x, z] = land.at(i),
+          d = Math.hypot(x - tx, z - tz);
+        if (far[i] < 1e8 && d < near) [best, near] = [i, d];
+      }
+    }
+    for (let i = 0; i < far.length && !MAP.under; i++) {
       const [x, z] = land.at(i),
         r = Math.hypot(x + 50, z - 100);
       if (r < MAP.edge * 1.02 || r > MAP.edge * 1.1 || far[i] > 1e8) continue;

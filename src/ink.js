@@ -3,7 +3,7 @@ import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
 import { G, sd } from './geography.js';
 import { MAP } from './maps.js';
-import { BLIND, ROAD, SILT } from './balance.js';
+import { BLIND, OPAL, ROAD, SILT } from './balance.js';
 import { siltT } from './silt.js';
 
 /* ---------- ink renderer ---------- */
@@ -158,6 +158,21 @@ const TINT = {
     shallow: '#4fa596',
     leaves: ['#8fa07a', '#a9b08a', '#6f8a64'],
   },
+  // the glow has colours of its own: see opal() below
+  opal: {
+    zenith: '#4a96d8',
+    horizon: '#3a4468',
+    ground: '#c79a72',
+    grass: '#a88a68',
+    rock: '#b57e58',
+    mud: '#7a5e4c',
+    sand: '#e0c4a0',
+    dirt: '#a87e5c',
+    road: '#d8b890',
+    deep: '#123a68',
+    shallow: '#3f8fc0',
+    leaves: ['#8fa07a', '#a9b08a', '#6f8a64'],
+  },
 }[MAP.id];
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
@@ -223,6 +238,8 @@ const U = {
   uView: { value: 0 },
   uRain: { value: 0 },
   // how high the ranges stand on the horizon
+  // how much sun falls through the holes in a roof
+  uShaft: { value: 1 },
   uRange: { value: MAP.flat ? 0 : 1 },
   uMurk: { value: 0 },
   // what is stirred up in the water, and how many metres the picture of it covers
@@ -253,7 +270,13 @@ float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
   `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
 float road(vec2 p){return texture2D(uRoad,(p-uRoadG.xy)/uRoadG.z).r*${ROAD.reach.toFixed(1)};}
-vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
+vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` +
+  NOISE +
+  // blue, milk and violet, and here and there orange like a coal. It changes as you walk past
+  `uniform float uShaft;vec3 opal(vec3 p,vec3 N,vec3 v){float a=fb(p.xz*.03+p.y*.021+dot(N,v)*.55),b=fb(p.zy*.041+p.x*.017-dot(N,v)*.8+uT*.008);
+ vec3 c=mix(vec3(.16,.42,.86),vec3(.35,.78,.95),smoothstep(.3,.62,a));c=mix(c,vec3(.93,.96,1.),smoothstep(.52,.72,b)*.8);
+ c=mix(c,vec3(.52,.42,.88),smoothstep(.56,.7,ns(p.xy*.05+p.z*.03+3.))*.75);
+ return mix(c,vec3(1.,.55,.18),smoothstep(.62,.74,ns(p.yz*.07+p.x*.05+11.+dot(N,v)))*.9);}`;
 const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,cU,uMurk),min(f,.985));}`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
 // 8 hazard stripes, 9 deck
@@ -299,6 +322,10 @@ const ink = (o = {}) => {
       ...(o.scorch ? { SCORCH: 1 } : {}),
       // it gives light, so the dark doesn't swallow it
       ...(o.glow ? { GLOW: 1 } : {}),
+      // under a roof, a thing made of opal, and light falling through a hole
+      ...(MAP.under ? { UNDER: 1 } : {}),
+      ...(o.opal ? { OPAL: 1 } : {}),
+      ...(o.shaft ? { SHAFT: 1 } : {}),
     },
     vertexShader: `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform vec3 uCol;
  #if defined(PUFF)||defined(BURN)
@@ -357,7 +384,11 @@ const ink = (o = {}) => {
  #else
  vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
  #endif
- float d=distance(cameraPosition,vW);float n=fb(vW.xz*.045+vW.y*vec2(.05,.03));
+ float d=distance(cameraPosition,vW);float n=fb(vW.xz*.045+vW.y*vec2(.05,.03));float gem=0.;
+ #ifdef SHAFT
+ {float br=ns(vec2(atan(vO.z,vO.x)*9.,vW.y*.02+uT*.05))*.7+ns(vec2(atan(vO.z,vO.x)*31.,3.))*.3;
+  if(h2(floor(gl_FragCoord.xy))>smoothstep(.42,.8,br)*.3*uShaft*smoothstep(8.,60.,d)||uView>.5)discard;}
+ #endif
  #ifdef LEAFY
  // tufts: ragged at the edge, dabbed inside. Far away they would only shimmer
  float near=1.-smoothstep(120.,420.,d),tu=ns(vW.xz*1.15+vW.y*vec2(.9,.6))*.6+ns(vW.zy*2.3+vW.x*.8)*.4,rim=1.-abs(dot(N,(cameraPosition-vW)/d));
@@ -422,6 +453,15 @@ const ink = (o = {}) => {
   c=mix(c,cQ,max(st*.9,smoothstep(.62,.74,ns(vW.xz*.21))*.25));
 ${MAP.sheer ? '  // cliffs: red earth on top, and pale stone in bands down to the sea\n  c=mix(c,mix(cL*.82,mix(cQ,vec3(1.,.98,.92),.3+.3*stroke(vW.y/13.+n*.5,.2)),1.-smoothstep(27.,34.,vW.y+(n-.5)*16.)),st*smoothstep(60.,20.,(L.r-.5)*400.));' : ''}
 ${MAP.id === 'pit' ? '  // iron in stripes: red, nearly black, and pale\n  {float b=vW.y/7.+(n-.5)*.8;vec3 k=mix(cQ,cM,smoothstep(.4,.6,ns(vec2(b,3.5))));k=mix(k,cD,smoothstep(.6,.7,ns(vec2(b*1.3,9.5))));k=mix(k,vec3(.88,.7,.54),smoothstep(.66,.74,ns(vec2(b*1.9,21.5))));c=mix(c,k,smoothstep(.02,.14,1.-N.y)*.95);c=mix(c,cM*1.25,(1.-smoothstep(12.,70.,vW.y))*.5*smoothstep(260.,400.,(L.r-.5)*400.+300.));}' : ''}
+${
+  MAP.under
+    ? `  // veins and pockets of opal, in the walls and the roof more than on the floor
+  {float w=max(st,step(N.y,.2)),q=fb(vec2(vW.x+vW.z*.6,vW.y*1.7+vW.z*.5)*.021+2.),line=1.-smoothstep(.006,.03,abs(fb(vW.zx*.017+vW.y*.02)-.5));
+  c=mix(c,mix(cQ,cD,smoothstep(.35,.65,ns(vec2(vW.y*.23+n,2.)))),w*.7);
+  gem=max(smoothstep(.56,.62,q)*w,line*mix(.75,1.,w)*smoothstep(.42,.55,ns(vW.xz*.011+vW.y*.01)));
+  c=mix(c,opal(vW,N,normalize(cameraPosition-vW)),gem);dn=mix(dn,.75+(n-.5)*.5,gem);}`
+    : ''
+}
   c=mix(c,cD,(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
   c=mix(c,cM,mu);dn+=mu*.32;
   // contour lines on the slopes, and layers of rock where it is steep
@@ -464,6 +504,9 @@ ${MAP.id === 'pit' ? '  // iron in stripes: red, nearly black, and pale\n  {floa
  #elif MODE==5
   float a=vU.x;float e=ns(vec2(vU.y*26.,a*5.))*.65+ns(vec2(vU.y*60.,a*16.))*.35;if(e<.12+a*a*.5)discard;dn=.95;
  #endif
+ #ifdef OPAL
+ gem=1.;c=opal(vW*1.6,N,normalize(cameraPosition-vW));dn=.55+(n-.5)*.7+.25*max(0.,-dot(N,uSun));
+ #endif
  if(uHide>0.){float pa=ns(vW.xz*.55+vW.y*vec2(.8,.6));vec3 la=mix(mix(mix(cL,cV,smoothstep(.25,.75,land(vW.xz).g)*.86),cD,smoothstep(.52,.66,pa)*.6),cQ,1.-smoothstep(.24,.36,pa));c=mix(c,la,uHide);dn=mix(dn,.35+pa*.3,uHide*.75);}
  if(uBurn>0.){
   // soot in patches, paint scraped off to the metal, and black holes where shots went in
@@ -503,6 +546,14 @@ ${MAP.id === 'pit' ? '  // iron in stripes: red, nearly black, and pale\n  {floa
  gl_FragColor.a=1.;
  #endif
  if(lit>.3)gl_FragColor.a=1.;
+ #ifdef UNDER
+ if(uView<.5){
+  // opal gives light, and the sun lies under each hole
+  if(gem>.35)gl_FragColor.a=mix(.988,1.,smoothstep(.35,.9,gem));
+  float su=0.;${MAP.under ? OPAL.holes.map(([x, z, r]) => `su=max(su,1.-smoothstep(${(r * 0.75).toFixed(1)},${(r * 1.25).toFixed(1)},distance(vW.xz,vec2(${x.toFixed(1)},${z.toFixed(1)}))+(n-.5)*9.));`).join('') : ''}
+  if(su>.02&&uShaft>.1){gl_FragColor.rgb*=1.+.12*su;gl_FragColor.a=max(gl_FragColor.a,.985+.013*su*uShaft);}
+ }
+ #endif
  #ifndef HOLD
  // light from lamps: the nearer, the less of it the dark takes away
  if(uNight>.01&&uView<.5){float po=0.;for(int i=0;i<3;i++){if(uPool[i].w>0.)po=max(po,1.-smoothstep(.12,1.,distance(vW,uPool[i].xyz)/uPool[i].w));}

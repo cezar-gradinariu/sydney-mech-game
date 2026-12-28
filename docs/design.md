@@ -68,11 +68,13 @@ The Nullarbor is about having nowhere to hide. What cover there is stands far ap
 
 The Pilbara is about heights and other people's machines. The pit is the shortest way across and the worst place to be: hot, overlooked, and blown up now and then. Trucks are cover that moves, and hurt everybody the same. Everything that can hit you there is announced: the siren and a mark on the map before a blast, and trucks that keep to their road until somebody shoots the hut that steers them.
 
+The Opal caves are about light and about the roof. It is the only place that glows by itself, and the only one with something overhead: jumps and missiles have less room, and the way out is a hole. The columns are cover you can lose. Opal fools everybody's lasers and your map, but an echo is always paler than an enemy, so you can learn to tell them apart. The story is told by what people left there, and nobody has to stop for it.
+
 New Year's Eve in the harbour is for the joy of it. The fireworks light the fight, but never hurt, block or mislead anybody.
 
 What to do is always on the screen: what you must, what you may, and how each is going. A named enemy is only listed once you have met them.
 
-Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast, broken concrete in the Rust yards, one straight road on the Nullarbor, red dirt in the Pilbara, where the trucks have a wide one to themselves. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
+Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast, broken concrete in the Rust yards, one straight road on the Nullarbor, red dirt in the Pilbara, where the trucks have a wide one to themselves, and tracks between the tunnels in the Opal caves. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 

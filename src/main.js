@@ -3,7 +3,7 @@ import { figures } from './compare.js';
 import { showNow, showSites } from './fireworks.js';
 import { $ } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
-import { ATLAS, CROWD, ENGINE, KIND, PLACE, PLATING, ROAD, ROLE, WAVES, WP, YARDS } from './balance.js';
+import { ATLAS, CROWD, ENGINE, KIND, OPAL, PLACE, PLATING, ROAD, ROLE, WAVES, WP, YARDS } from './balance.js';
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
@@ -18,6 +18,8 @@ import * as ewar from './ewar.js';
 import * as swarm from './hornets.js';
 import { onSpan, spans, tanks } from './works.js';
 import { blast, trucks } from './pit.js';
+import { bounce, columns, echoes } from './opal.js';
+import { roof } from './geography.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
 import { MISSIONS, mission } from './missions.js';
@@ -108,6 +110,8 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
   pit: { blast, trucks },
+  OPAL,
+  opal: { bounce, columns, echoes, roof },
   ATLAS,
   advice,
   assists,

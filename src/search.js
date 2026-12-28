@@ -5,7 +5,7 @@ import { MAP } from './maps.js';
 import { SEARCH } from './balance.js';
 import { S, foes, game, note, title } from './state.js';
 import { scene } from './ink.js';
-import { sd, terrain } from './geography.js';
+import { sd, terrain, walled } from './geography.js';
 import { near } from './collision.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
@@ -26,6 +26,7 @@ const open = (x, z) => {
       Z = z + Math.sin(a) * r;
     if (
       sd(X, Z) > 14 &&
+      !walled(X, Z) &&
       Math.hypot(X + 50, Z - 100) < MAP.edge * 0.8 &&
       Math.abs(terrain(X + 9, Z) - terrain(X - 9, Z)) + Math.abs(terrain(X, Z + 9) - terrain(X, Z - 9)) < 8 &&
       !near(X, Z).some(s => !s.dead && Math.hypot(s.x - X, s.z - Z) < Math.hypot(s.w, s.d) + 12)
