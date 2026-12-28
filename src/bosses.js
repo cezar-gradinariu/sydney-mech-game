@@ -328,8 +328,7 @@ const burrow = (m, dt) => {
     m.t0 = 0;
     snd.boom(m.p, 1);
     if (T1 === game.me || d < 200) note('It’s going under. Keep moving');
-    if (!m.said)
-      say('ctl', "It's gone under! Keep moving, lad. It comes up where you are!", 3, 'under', 60);
+    if (!m.said) say('ctl', "It's gone under! Keep moving, lad. It comes up where you are!", 3, 'under', 60);
     m.said = true;
   }
   m.t0 += dt;
