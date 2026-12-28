@@ -1,16 +1,16 @@
 // Mechs that come as 3D models: their parts, as shapes to build them from. tools/model.mjs makes the data.
 import * as T from 'three';
-import cassowary from './models/cassowary.js';
-import cockatoo from './models/cockatoo.js';
-import cockatosaurus from './models/cockatosaurus.js';
-import dingo from './models/dingo.js';
-import greatwhite from './models/greatwhite.js';
-import kangaroo from './models/kangaroo.js';
-import lorikeet from './models/lorikeet.js';
-import stingray from './models/stingray.js';
-import thylacine from './models/thylacine.js';
-import wallaby from './models/wallaby.js';
-import wombat from './models/wombat.js';
+import cassowary from './models/mechs/cassowary.js';
+import cockatoo from './models/mechs/cockatoo.js';
+import cockatosaurus from './models/mechs/cockatosaurus.js';
+import dingo from './models/mechs/dingo.js';
+import greatwhite from './models/mechs/greatwhite.js';
+import kangaroo from './models/mechs/kangaroo.js';
+import lorikeet from './models/mechs/lorikeet.js';
+import stingray from './models/mechs/stingray.js';
+import thylacine from './models/mechs/thylacine.js';
+import wallaby from './models/mechs/wallaby.js';
+import wombat from './models/mechs/wombat.js';
 
 const DATA = {
   cassowary,

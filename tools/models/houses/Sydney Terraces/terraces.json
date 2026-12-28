@@ -1,0 +1,114 @@
+[
+  {
+    "file": "terrace_01.glb",
+    "name": "Classic lace terrace",
+    "type": "terrace",
+    "width": 5.0,
+    "triangles": 442,
+    "min": [-2.5, 0.0, -18.0],
+    "max": [2.6, 11.0, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  },
+  {
+    "file": "terrace_02.glb",
+    "name": "Single-storey workers terrace",
+    "type": "terrace",
+    "width": 4.4,
+    "triangles": 318,
+    "min": [-2.3, 0.0, -17.0],
+    "max": [2.2, 7.5, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  },
+  {
+    "file": "terrace_03.glb",
+    "name": "Grand three-storey",
+    "type": "terrace",
+    "width": 6.0,
+    "triangles": 704,
+    "min": [-3.1, 0.0, -19.0],
+    "max": [3.1, 15.0, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  },
+  {
+    "file": "terrace_04.glb",
+    "name": "Italianate parapet",
+    "type": "terrace",
+    "width": 5.2,
+    "triangles": 551,
+    "min": [-2.6, 0.0, -18.0],
+    "max": [2.7, 10.3, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  },
+  {
+    "file": "terrace_05.glb",
+    "name": "Federation gable",
+    "type": "terrace",
+    "width": 5.6,
+    "triangles": 398,
+    "min": [-2.9, 0.0, -18.0],
+    "max": [2.8, 11.0, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  },
+  {
+    "file": "terrace_06.glb",
+    "name": "Plain Georgian with dormer",
+    "type": "terrace",
+    "width": 4.8,
+    "triangles": 351,
+    "min": [-2.4, 0.0, -18.0],
+    "max": [2.5, 10.4, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  },
+  {
+    "file": "terrace_07.glb",
+    "name": "Corner shop",
+    "type": "terrace",
+    "width": 6.0,
+    "triangles": 248,
+    "min": [-3.0, -0.0, -7.0],
+    "max": [3.2, 10.2, 6.9],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "iron"]
+  },
+  {
+    "file": "terrace_08.glb",
+    "name": "Modern renovation",
+    "type": "terrace",
+    "width": 5.0,
+    "triangles": 373,
+    "min": [-2.5, 0.0, -18.0],
+    "max": [2.6, 11.0, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  },
+  {
+    "file": "terrace_09.glb",
+    "name": "Run-down",
+    "type": "terrace",
+    "width": 5.0,
+    "triangles": 412,
+    "min": [-2.6, 0.0, -18.0],
+    "max": [2.5, 11.0, 4.2],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "roof_2",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "paving",
+      "leaves",
+      "iron"
+    ]
+  },
+  {
+    "file": "terrace_10.glb",
+    "name": "Row of three",
+    "type": "terrace",
+    "width": 15.0,
+    "triangles": 1488,
+    "min": [-7.6, 0.0, -18.0],
+    "max": [7.6, 10.3, 4.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves", "iron"]
+  }
+]

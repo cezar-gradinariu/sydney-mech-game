@@ -1,0 +1,444 @@
+[
+  {
+    "file": "harbour/harbour_01.glb",
+    "type": "harbour",
+    "triangles": 480,
+    "min": [-20.7, -2.4, -9.3],
+    "max": [18.6, 12.6, 32.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "harbour/harbour_02.glb",
+    "type": "harbour",
+    "triangles": 428,
+    "min": [-22.5, -2.4, -8.9],
+    "max": [25.0, 10.2, 28.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "harbour/harbour_03.glb",
+    "type": "harbour",
+    "triangles": 480,
+    "min": [-20.7, -2.4, -9.9],
+    "max": [18.2, 10.4, 34.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "harbour/harbour_04.glb",
+    "type": "harbour",
+    "triangles": 476,
+    "min": [-11.5, -2.4, -9.4],
+    "max": [14.0, 16.6, 26.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "harbour/harbour_05.glb",
+    "type": "harbour",
+    "triangles": 450,
+    "min": [-20.0, -2.4, -8.6],
+    "max": [23.2, 10.0, 31.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "harbour/harbour_06.glb",
+    "type": "harbour",
+    "triangles": 484,
+    "min": [-20.0, -2.4, -8.4],
+    "max": [16.4, 11.0, 32.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "harbour/harbour_07.glb",
+    "type": "harbour",
+    "triangles": 612,
+    "min": [-22.0, -2.4, -8.6],
+    "max": [19.5, 15.2, 32.0],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "pool", "leaves"]
+  },
+  {
+    "file": "harbour/harbour_08.glb",
+    "type": "harbour",
+    "triangles": 564,
+    "min": [-20.0, -2.4, -8.6],
+    "max": [22.6, 11.5, 28.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "cottage/cottage_01.glb",
+    "type": "cottage",
+    "triangles": 352,
+    "min": [-11.9, -0.0, -7.9],
+    "max": [7.9, 9.6, 9.0],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood", "metal", "leaves"]
+  },
+  {
+    "file": "cottage/cottage_02.glb",
+    "type": "cottage",
+    "triangles": 294,
+    "min": [-6.2, -0.0, -7.2],
+    "max": [9.7, 7.9, 9.0],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood", "metal", "leaves"]
+  },
+  {
+    "file": "cottage/cottage_03.glb",
+    "type": "cottage",
+    "triangles": 324,
+    "min": [-7.6, -0.0, -8.7],
+    "max": [11.1, 8.3, 9.0],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood", "metal", "leaves"]
+  },
+  {
+    "file": "cottage/cottage_04.glb",
+    "type": "cottage",
+    "triangles": 241,
+    "min": [-9.0, -0.0, -6.0],
+    "max": [7.5, 7.1, 8.5],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood"]
+  },
+  {
+    "file": "cottage/cottage_05.glb",
+    "type": "cottage",
+    "triangles": 227,
+    "min": [-9.0, -0.0, -7.1],
+    "max": [5.0, 9.9, 5.1],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood", "metal", "leaves"]
+  },
+  {
+    "file": "cottage/cottage_06.glb",
+    "type": "cottage",
+    "triangles": 394,
+    "min": [-11.1, -0.0, -8.0],
+    "max": [7.0, 8.1, 9.0],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood", "metal", "leaves"]
+  },
+  {
+    "file": "cottage/cottage_07.glb",
+    "type": "cottage",
+    "triangles": 390,
+    "min": [-12.9, -0.0, -9.3],
+    "max": [11.1, 9.2, 4.3],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood", "metal", "leaves"]
+  },
+  {
+    "file": "cottage/cottage_08.glb",
+    "type": "cottage",
+    "triangles": 262,
+    "min": [-10.5, -0.0, -5.3],
+    "max": [7.9, 9.3, 7.5],
+    "materials": ["walls", "walls_2", "roof_2", "trim", "windows", "wood", "paving", "leaves"]
+  },
+  {
+    "file": "station/station_01.glb",
+    "type": "station",
+    "triangles": 1096,
+    "min": [-21.0, -0.0, -16.7],
+    "max": [28.4, 12.6, 13.1],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves",
+      "hay"
+    ]
+  },
+  {
+    "file": "station/station_02.glb",
+    "type": "station",
+    "triangles": 840,
+    "min": [-19.0, -0.0, -16.1],
+    "max": [18.1, 12.6, 11.1],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves",
+      "hay"
+    ]
+  },
+  {
+    "file": "station/station_03.glb",
+    "type": "station",
+    "triangles": 868,
+    "min": [-23.7, -0.0, -13.8],
+    "max": [25.5, 12.6, 13.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves",
+      "hay"
+    ]
+  },
+  {
+    "file": "station/station_04.glb",
+    "type": "station",
+    "triangles": 1000,
+    "min": [-23.1, -0.0, -16.2],
+    "max": [25.9, 12.6, 14.6],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "station/station_05.glb",
+    "type": "station",
+    "triangles": 1004,
+    "min": [-25.8, -0.0, -16.4],
+    "max": [19.5, 11.0, 15.5],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves",
+      "hay"
+    ]
+  },
+  {
+    "file": "station/station_06.glb",
+    "type": "station",
+    "triangles": 582,
+    "min": [-11.0, -0.0, -8.4],
+    "max": [15.1, 13.4, 12.1],
+    "materials": [
+      "walls",
+      "roof",
+      "roof_2",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves"
+    ]
+  },
+  {
+    "file": "station/station_07.glb",
+    "type": "station",
+    "triangles": 1312,
+    "min": [-24.1, -0.0, -22.3],
+    "max": [27.1, 12.6, 13.1],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves",
+      "hay"
+    ]
+  },
+  {
+    "file": "station/station_08.glb",
+    "type": "station",
+    "triangles": 1578,
+    "min": [-23.8, -0.0, -18.3],
+    "max": [30.4, 12.6, 14.0],
+    "materials": [
+      "walls",
+      "walls_2",
+      "roof",
+      "trim",
+      "door",
+      "windows",
+      "wood",
+      "metal",
+      "paving",
+      "pool",
+      "leaves",
+      "hay"
+    ]
+  },
+  {
+    "file": "queenslander/queenslander_01.glb",
+    "type": "queenslander",
+    "triangles": 723,
+    "min": [-12.8, -0.0, -8.1],
+    "max": [14.6, 9.6, 10.5],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "metal", "paving", "leaves"]
+  },
+  {
+    "file": "queenslander/queenslander_02.glb",
+    "type": "queenslander",
+    "triangles": 392,
+    "min": [-10.0, -0.0, -4.4],
+    "max": [10.0, 8.0, 8.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "metal", "paving", "leaves"]
+  },
+  {
+    "file": "queenslander/queenslander_03.glb",
+    "type": "queenslander",
+    "triangles": 840,
+    "min": [-15.5, -0.0, -8.8],
+    "max": [15.9, 10.0, 8.7],
+    "materials": ["walls", "roof", "trim", "door", "windows", "wood", "metal", "paving", "leaves"]
+  },
+  {
+    "file": "queenslander/queenslander_04.glb",
+    "type": "queenslander",
+    "triangles": 486,
+    "min": [-11.0, -0.0, -5.8],
+    "max": [10.4, 8.9, 10.5],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves"]
+  },
+  {
+    "file": "queenslander/queenslander_05.glb",
+    "type": "queenslander",
+    "triangles": 842,
+    "min": [-14.0, -0.0, -9.8],
+    "max": [11.8, 9.6, 7.7],
+    "materials": ["walls", "roof", "trim", "door", "windows", "wood", "metal", "paving", "leaves"]
+  },
+  {
+    "file": "queenslander/queenslander_06.glb",
+    "type": "queenslander",
+    "triangles": 468,
+    "min": [-11.6, -0.1, -6.3],
+    "max": [11.2, 9.6, 11.2],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "leaves"]
+  },
+  {
+    "file": "queenslander/queenslander_07.glb",
+    "type": "queenslander",
+    "triangles": 577,
+    "min": [-11.0, -0.1, -5.3],
+    "max": [12.4, 9.0, 9.4],
+    "materials": ["walls", "walls_2", "roof", "roof_2", "trim", "door", "windows", "wood", "paving", "leaves"]
+  },
+  {
+    "file": "queenslander/queenslander_08.glb",
+    "type": "queenslander",
+    "triangles": 657,
+    "min": [-12.0, -0.0, -10.4],
+    "max": [12.2, 10.0, 10.4],
+    "materials": ["walls", "walls_2", "roof", "trim", "door", "windows", "wood", "paving", "leaves"]
+  }
+]

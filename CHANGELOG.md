@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **New houses everywhere.** There are 42 of them, in five families: glass houses by the harbour, terraces in The Rocks, weathered cottages, outback stations with windmills that turn, and high Queenslanders. Sydney has more than 400 houses on the water, side by side, most with a jetty and some with a boat shed
+- **Sydney is green.** Its suburbs have lawns instead of bare ground, and twenty thousand trees and hedges stand in the gardens and along the streets. The Botanic Garden runs from the steps of the Opera House round Farm Cove to Mrs Macquaries Point, and nobody has a house there. The far shore is seen through a greener haze
+- **The Rocks and Circular Quay look like themselves.** Terraces with iron lace, dormers and chimneys stand wall to wall round every block, with a shop on the corner. Two rows of towers line the quay beside the Opera House, and the city behind it is denser. Under the southern end of the bridge is a green hill with benches
+- **Places outside Sydney are laid out like real ones.** The Red centre has one cattle station and an outstation far away. The Nullarbor has a motel by the highway and a railway siding with six houses in a row. The Pilbara has a mining camp in a grid, Tall timber a village along one street, the Coral coast houses facing the beach, and the High country farms far apart. They used to stand in a ring
+- A shed comes down with its house. Where a town to be guarded has only a few houses, each of them takes more
 - **Long-range enemies no longer run away from you.** When you come near they walk backwards for a few seconds, facing you, and then stand and fight. Once you are close they stay. They used to turn round and run at full speed, and most mechs could hardly catch them
 - **A new start page.** One half is the campaign, and says how far you are. The other half is a fight right now, with your own mech standing in the world
 - **An instant fight is planned on the map of the country.** Press a place to see a picture of it, what it is like and which missions it has. Missions that only one place has are pinned to it. Weather, time and difficulty are small drawings to press, and your mech and squad are along the bottom. You can look at every place before anything has to load, and then fly there. Broken ground is on the map too, though the campaign never goes there

@@ -9,7 +9,7 @@ const root = new URL('../', import.meta.url),
   out = new URL('assets/views/', root);
 // how each is seen. from, to: metres east of, above and south of where you begin there
 const VIEWS = {
-  sydney: { from: [-560, 62, 330], to: [-330, 34, 20] },
+  sydney: { from: [-690, 48, 220], to: [-520, 30, -230] },
   forest: { from: [90, 34, 90], to: [-60, 22, -80] },
   outback: { from: [-60, 40, 150], to: [40, 32, -60] },
   mountains: { from: [90, 62, 110], to: [-60, 40, -80] },

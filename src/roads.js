@@ -127,7 +127,7 @@ const block = new Map(),
   sq = v => Math.floor(v / 60);
 for (const s of solids) {
   if (s.deck) continue;
-  const r = Math.hypot(s.w, s.d) + 7;
+  const r = Math.max(11, Math.hypot(s.w, s.d)) + 7;
   for (let i = sq(s.x - r); i <= sq(s.x + r); i++)
     for (let j = sq(s.z - r); j <= sq(s.z + r); j++) {
       const k = i * 4096 + j;
@@ -137,7 +137,10 @@ for (const s of solids) {
 const open = (x, z, r) =>
   sd(x, z) > 8 &&
   ![-1, 1].some(s => walled(x + s * r, z) || walled(x, z + s * r)) &&
-  !block.get(sq(x) * 4096 + sq(z))?.some(s => Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + r);
+  !block.get(sq(x) * 4096 + sq(z))?.some(
+    // a small house gets as much room as a large one, because a road runs straight from one square to the next
+    s => Math.hypot(s.x - x, s.z - z) < Math.max(Math.hypot(s.w, s.d), s.kind === 'h' || s.of ? 11 : 0) + r,
+  );
 if (MAP.city) {
   // houses keep off the streets, so all that matters is how near the wall of anything comes
   const free = (x, z, r) =>

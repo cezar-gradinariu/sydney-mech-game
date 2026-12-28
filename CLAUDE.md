@@ -27,7 +27,7 @@ A three.js mech game set in Sydney Harbour and eleven wilder ones. Plain JavaScr
 - No sun in rain or fog: a red sun washed out by mist turns pink, and pink is the enemy.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.
 - Page text is in Australian English and at least 13px. No Japanese or other foreign script, although the look is Japanese.
-- Buildings never stand on a road, in water or in one another. In Sydney `lot()` in `src/city.js` finds them a place.
+- Buildings never stand on a road, in water or in one another. In Sydney `lot()` in `src/city.js` finds them a place. Elsewhere `VILLAGE` in `src/balance.js` says where each house stands, laid out as such a place is in Australia: a street, a row along a railway, one lonely farm. Never a ring of huts.
 
 ## Rules for the code
 

@@ -1,4 +1,4 @@
-// Made by tools/model.mjs out of tools/models/greatwhite.glb. Don't edit it here.
+// Made by tools/model.mjs out of tools/models/mechs/greatwhite.glb. Don't edit it here.
 // joints: where each limb is held by the one before. box: the lowest and highest corner of each part. far: what the
 // largest number stands for. spots: how many numbers are corners, three to a corner. parts: first corner, first index,
 // how many indices

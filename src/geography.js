@@ -2,7 +2,7 @@
 // line. The other places are described in maps.js. Both end up in the same grid.
 import { clamp, lerp, sm } from './core.js';
 import { MAP, roofShape, shape } from './maps.js';
-import { OPAL } from './balance.js';
+import { OPAL, SUBURB } from './balance.js';
 
 /* ---------- geography: real latitude/longitude, 1 unit = 1 metre, origin at the Opera House ---------- */
 const LAT0 = -33.8568,
@@ -36,9 +36,20 @@ const ell = (la, lo, a, b, r = 0) => {
 };
 const LANDS = [SOUTH, NORTH, ell(-33.8522, 151.1965, 125, 75, 0.3), ell(-33.8549, 151.2256, 48, 20, 0.25)];
 const GREEN = [
+  // the Botanic Garden and the Domain, from the steps of the Opera House round Farm Cove to Mrs Macquaries Point.
+  // Nobody has a house there
   coast(
-    `8582,2146 8590,2164 8608,2170 8622,2184 8622,2200 8608,2212 8594,2226 8605,2232 8640,2225 8690,2203 8685,2130 8640,2132 8615,2142`,
+    `8583,2151 8579,2168 8590,2168 8608,2174 8619,2186 8619,2199 8606,2210 8588,2224 8590,2240 8606,2236 8640,2230 8690,2210 8702,2206 8715,2202 8715,2136 8613,2137 8600,2143`,
   ),
+  // Dawes Point: open grass from the bridge down to the water
+  [
+    [-500, -320],
+    [-425, -320],
+    [-425, 5],
+    [-645, 5],
+  ],
+  // the hill under the southern end of the bridge
+  ell(-33.8558, 151.2089, 82, 74),
   coast(`8513,2110 8513,2140 8490,2135 8490,2120`),
   coast(`8566,2003 8553,2022 8560,2030 8585,2012 8585,2003`),
   coast(`8500,2290 8500,2305 8440,2305 8440,2290`),
@@ -136,11 +147,19 @@ const samp = (A, x, z) => {
 const sd = (x, z) => samp(G.sd, x, z),
   park = (x, z) => samp(G.gr, x, z),
   mud = (x, z) => samp(G.mud, x, z);
+// where Sydney has pavements and not gardens
+const stony = (x, z) =>
+  SUBURB.paved.city.some(([w, e, n, s]) => x > w && x < e && z > n && z < s) ||
+  SUBURB.paved.round.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
 const hill = (x, z) => {
   const d = sd(x, z);
   if (d < 35) return 0;
   const n = 0.6 + 0.4 * Math.sin(x * 0.004 + 1) * Math.cos(z * 0.0047);
-  return sm(35, 520, d) * (z < -600 ? 58 : x < -1900 ? 30 : 26) * n;
+  const [a, b, r, up] = SUBURB.knoll;
+  return (
+    sm(35, 520, d) * (z < -600 ? 58 : x < -1900 ? 30 : 26) * n +
+    up * sm(r, r * 0.15, Math.hypot(x - a, z - b))
+  );
 };
 // height of the ground, or of the bed under water. Wild ground is read off the same triangles that are drawn
 const terrain = (x, z) => {
@@ -175,4 +194,25 @@ const onB = (s, o) => [BS[0] + BD[0] * s - BD[1] * o, BS[1] + BD[1] * s + BD[0] 
 const BA = onB(-640, 0),
   BB = onB(BL + 600, 0);
 
-export { BA, BB, BD, BL, BS, G, GREEN, H, LANDS, hill, ll, mud, onB, park, roof, sd, walled, segD, terrain };
+export {
+  BA,
+  BB,
+  BD,
+  BL,
+  BS,
+  G,
+  GREEN,
+  H,
+  LANDS,
+  hill,
+  ll,
+  mud,
+  onB,
+  park,
+  roof,
+  sd,
+  walled,
+  segD,
+  stony,
+  terrain,
+};

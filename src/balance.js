@@ -1054,7 +1054,7 @@ const FLARE = { cnt: 8, cd: 12, life: 3.2, range: 260, fool: 0.75, v: 24 };
 const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 /* ---------- places ---------- */
 // start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
-// heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
+// heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x and z of the middle of the houses, see VILLAGE.
 // fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
 // tanks on the nearest flat ground to each x, z. level: how high the ground is at the fortress and where you start, 9
 // unless it says so. dust: what hides things there is dust, not fog. soft: what the ground that slows you is called. under: there is a roof over it, see OPAL. sheer: the land ends in a cliff. flat: no ranges on the horizon. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
@@ -1067,10 +1067,10 @@ const PLACE = {
     edge: 1750,
     // wharves: Circular Quay, Walsh Bay, the navy at Garden Island, Blues Point and Neutral Bay
     fuel: [
-      [-492, 340],
-      [-804, -152],
+      [-476, 376],
+      [-804, -138],
       [1020, 424],
-      [-1116, -884],
+      [-1108, -886],
       [300, -1340],
     ],
     cool: 1,
@@ -1098,7 +1098,7 @@ const PLACE = {
     trees: 5200,
     scrub: 700,
     rocks: 70,
-    huts: [430, 640, 7],
+    huts: [430, 640],
     fort: [-200, 1000],
   },
   outback: {
@@ -1117,7 +1117,7 @@ const PLACE = {
     trees: 420,
     scrub: 1500,
     rocks: 150,
-    huts: [330, 20, 6],
+    huts: [330, 20],
     fort: [-450, 50],
   },
   mountains: {
@@ -1140,7 +1140,7 @@ const PLACE = {
     scrub: 500,
     rocks: 170,
     snow: 105,
-    huts: [60, 150, 9],
+    huts: [60, 150],
     fort: [700, 230],
   },
   front: {
@@ -1151,14 +1151,14 @@ const PLACE = {
     // behind your own line, by the village that was
     fuel: [
       [-330, 830],
-      [-560, 700],
+      [-600, 750],
     ],
     cool: 0.95,
     grav: 1,
     trees: 900,
     scrub: 500,
     rocks: 60,
-    huts: [-450, 800, 8],
+    huts: [-450, 800],
     fort: [300, -120],
   },
   reef: {
@@ -1180,7 +1180,7 @@ const PLACE = {
     // metres of sand along the shore
     beach: 42,
     light: [790, -190],
-    huts: [400, 130, 8],
+    huts: [400, 130],
     fort: [-140, -620],
   },
   yards: {
@@ -1204,7 +1204,7 @@ const PLACE = {
     trees: 1300,
     scrub: 900,
     rocks: 0,
-    huts: [-330, 1230, 9],
+    huts: [-330, 1230],
     fort: [0, -560],
   },
   plain: {
@@ -1217,7 +1217,7 @@ const PLACE = {
     // both ends of the settlement
     fuel: [
       [330, 570],
-      [150, 590],
+      [150, 550],
     ],
     // cliffs: a fall from them is the end of anybody
     sheer: true,
@@ -1229,7 +1229,7 @@ const PLACE = {
     trees: 14,
     scrub: 2600,
     rocks: 9,
-    huts: [230, 520, 6],
+    huts: [230, 520],
     fort: [-250, -640],
   },
   pit: {
@@ -1250,7 +1250,7 @@ const PLACE = {
     trees: 420,
     scrub: 2400,
     rocks: 90,
-    huts: [210, 600, 9],
+    huts: [210, 600],
     fort: [-760, -640],
   },
   opal: {
@@ -1268,11 +1268,11 @@ const PLACE = {
     trees: 0,
     scrub: 0,
     rocks: 70,
-    huts: [-420, 330, 9],
+    huts: [-420, 330],
     // by the houses, and by the old drill
     fuel: [
-      [-308, 292],
-      [-500, 350],
+      [-290, 280],
+      [-505, 405],
     ],
     fort: [260, -560],
   },
@@ -1302,7 +1302,7 @@ const PLACE = {
     trees: 10500,
     scrub: 5200,
     rocks: 60,
-    huts: [-340, 1010, 9],
+    huts: [-340, 1010],
     fort: [-700, -1080],
   },
   gondwana: {
@@ -1319,7 +1319,7 @@ const PLACE = {
     haze: 0.46,
     // both ends of the village
     fuel: [
-      [330, 480],
+      [345, 530],
       [520, 640],
     ],
     bridges: [
@@ -1332,7 +1332,7 @@ const PLACE = {
     trees: 2700,
     scrub: 4200,
     rocks: 40,
-    huts: [420, 560, 8],
+    huts: [420, 560],
     fort: [-380, -760],
   },
 };
@@ -2005,8 +2005,11 @@ const ENDLESS = {
 // each wave shoot at it rather than you. crowd: how much a squad's extra enemies leave it alone. dmg: how much harder their guns are on it than on a mech. start: where you begin
 const GUARD = {
   least: 0.6,
-  // what a house takes, when it is the town you are guarding
-  house: 900,
+  // what the houses of the town you are guarding take, all of them together, and the most for one
+  whole: 7200,
+  house: 1800,
+  // metres from the middle of a town to the last house that belongs to it
+  wide: 240,
   share: 0.5,
   crowd: 0.6,
   dmg: 3,
@@ -4135,6 +4138,197 @@ const TREES = {
   heat: 5,
 };
 /* ---------- buildings ---------- */
+// Houses in Sydney. near: metres from the camera at which they are drawn in full, small: the same on a small device,
+// far: where only a box with a roof is left. step: metres you go before that is worked out again. tints: how many
+// sets of colours each shape comes in. apart: metres between two places where a house is tried. empty: the share of
+// them left without one, and tower: with a block of flats. shore: those on the water, side by side: the least and the
+// most metres between two of them, how often a gap is left for trees and how wide it is, from the terrace to the
+// water's edge, how much land must lie behind the terrace, and how high it may be. quay: x, z and radius of the shore
+// that has wharves instead. old: The Rocks, as west, east, north and south, where terraces stand wall to wall round
+// each block. line, back: metres from the middle of the street, and from the water, to their fences. row: which
+// terraces stand there, some oftener than others: the one with a single storey is left out. paints: their sets of
+// colours, without the one that prints as pink. tall: where towers stand along the east of Circular Quay, how far
+// each row is from the water, and their width, depth and height. knoll: x, z, radius and height of the hill under the
+// bridge. benches: how many stand on it. paved: the middle of the city, as west, east, north and south, and other
+// ground without lawns, as x, z and radius. trees: metres between the places where one may grow, the same in the
+// yards of The Rocks, the share of them where one does, how many are in blossom, how large they are, how large the
+// hedges are that grow where there is no room for a tree, and the share of trees where the ground is paved. plain:
+// from this far away their leaves are drawn with fewer sides
+const SUBURB = {
+  near: 340,
+  small: 170,
+  far: 620,
+  step: 20,
+  tints: 2,
+  apart: 20,
+  empty: 0.05,
+  tower: 0.018,
+  shore: { gap: [0.8, 2.6], park: 0.04, wide: 18, back: 2.4, deep: 34, high: 9 },
+  quay: [
+    [-640, 170, 640],
+    [0, 0, 280],
+    [1020, 424, 260],
+    [-1116, -884, 130],
+    [300, -1340, 130],
+  ],
+  old: {
+    at: [-1180, -430, -300, 545],
+    line: 7.7,
+    back: 7,
+    row: ['01', '03', '04', '10', '05', '03', '06', '01', '09', '10', '08', '04', '03'],
+    paints: [0, 1, 2, 4, 5, 6, 7],
+  },
+  tall: { at: [-270, -40, 185, 520], rows: [11, 43], wide: [22, 32], deep: 21, high: [42, 92] },
+  knoll: [-592, -111, 92, 14],
+  benches: 26,
+  paved: {
+    city: [
+      [-1180, -170, 540, 2100],
+      [-275, 0, 140, 560],
+      [-440, -170, 470, 560],
+    ],
+    round: [
+      [-720, -1930, 440],
+      [0, 0, 170],
+      [1020, 424, 260],
+    ],
+  },
+  trees: {
+    apart: 18,
+    yard: 10,
+    share: 0.8,
+    bloom: 0.12,
+    size: [3.6, 7],
+    hedge: [1.5, 2.6],
+    paved: 0.12,
+    plain: 600,
+  },
+};
+// Where houses stand outside Sydney, laid out as such places are in Australia: which model, metres east and south of
+// `huts` in PLACE, which way it faces (0 south, 1.57 east, 3.14 north), and its colours. They move a little from there to level ground. Those
+// far from the middle stand alone on the map. Left out are the last colours of the cottages and the fifth of the
+// Queenslanders: they print as pink, and pink is the enemy's.
+const VILLAGE = {
+  // a timber town: one street, the houses on both sides of it, and huts in the bush
+  forest: [
+    ['cottage_01', -92, 20, 0, 0],
+    ['cottage_06', -48, 20, 0, 3],
+    ['cottage_03', 46, 20, 0, 1],
+    ['cottage_02', 88, 20, 0, 4],
+    ['cottage_07', -70, 66, 3.14, 2],
+    ['cottage_02', -24, 66, 3.14, 4],
+    ['cottage_01', 20, 66, 3.14, 3],
+    ['cottage_06', 64, 66, 3.14, 0],
+    ['cottage_05', -760, -420, 0.9, 2],
+    ['cottage_08', 270, -430, 2.2, 1],
+  ],
+  // a cattle station: homestead, the men's quarters in one long row and the woolshed, all within a shout. Then nobody
+  // for a very long way, but for an outstation at another bore and a homestead that somebody gave up
+  outback: [
+    ['station_08', -8, -58, 0, 1],
+    ['cottage_07', -92, 16, 1.57, 2],
+    ['station_04', 104, 2, -1.2, 0],
+    ['station_06', -760, -520, 0.6, 2],
+    ['cottage_08', 560, 760, 2.4, 0],
+  ],
+  // farms in the valley, each on its own land, and cattlemen's huts up in the hills
+  mountains: [
+    ['cottage_03', -40, 20, 0.5, 1],
+    ['cottage_06', 74, 60, -0.7, 4],
+    ['cottage_01', -150, 90, 0.9, 0],
+    ['cottage_02', -120, -70, 0.2, 3],
+    ['cottage_05', -560, -330, 0.4, 2],
+    ['cottage_05', 520, 560, -2.4, 2],
+    ['cottage_04', 430, -620, 1.2, 4],
+  ],
+  // what two years of shells have left of a street
+  front: [
+    ['cottage_04', -100, 4, 0, 0],
+    ['cottage_08', -56, 4, 0, 2],
+    ['cottage_08', 44, 4, 0, 4],
+    ['cottage_04', 88, 4, 0, 3],
+    ['cottage_08', -78, 52, 3.14, 4],
+    ['cottage_06', -30, 52, 3.14, 1],
+    ['cottage_04', 18, 52, 3.14, 2],
+    ['cottage_08', 64, 52, 3.14, 0],
+  ],
+  // one row along the beach, facing the water, with more across the road behind it
+  reef: [
+    ['queenslander_04', -138, 0, 3.14, 0],
+    ['queenslander_02', -98, 0, 3.14, 1],
+    ['queenslander_08', -56, 0, 3.14, 2],
+    ['queenslander_01', 40, 0, 3.14, 3],
+    ['queenslander_06', 82, 0, 3.14, 5],
+    ['queenslander_07', -76, 62, 3.14, 5],
+    ['queenslander_03', -28, 62, 3.14, 1],
+    ['queenslander_05', 56, 62, 3.14, 0],
+  ],
+  // the company's houses for its workers: two straight rows, all alike, and the manager's at the end
+  yards: [
+    ['cottage_07', -78, -14, 0, 0],
+    ['cottage_07', -44, -14, 0, 0],
+    ['cottage_07', -10, -14, 0, 0],
+    ['cottage_07', 24, -14, 0, 0],
+    ['cottage_05', -74, 28, 3.14, 0],
+    ['cottage_05', -50, 28, 3.14, 0],
+    ['cottage_05', -26, 28, 3.14, 0],
+    ['cottage_05', -2, 28, 3.14, 0],
+    ['cottage_05', 22, 28, 3.14, 0],
+    ['cottage_03', 78, 8, -1.57, 1],
+  ],
+  // the roadhouse has a motel, in rows that face the highway. The railway has a siding, with six houses in one row
+  // along the line, as the fettlers had them every 30 kilometres. There is nothing else
+  plain: [
+    ['cottage_07', -26, -14, 3.14, 4],
+    ['cottage_07', 14, -14, 3.14, 4],
+    ['cottage_07', 54, -14, 3.14, 4],
+    ['station_02', 100, 20, 3.14, 1],
+    ['cottage_01', -150, -416, 3.14, 3],
+    ['cottage_01', -116, -416, 3.14, 0],
+    ['cottage_01', -82, -416, 3.14, 3],
+    ['cottage_01', -48, -416, 3.14, 0],
+    ['cottage_01', -14, -416, 3.14, 3],
+    ['cottage_08', 20, -416, 3.14, 0],
+  ],
+  // a camp for people who fly in: the same block again and again, in a grid. A cattle station was there before the mine
+  pit: [
+    ['cottage_07', -40, 34, 0, 4],
+    ['cottage_07', 0, 34, 0, 4],
+    ['cottage_07', 40, 34, 0, 4],
+    ['cottage_07', -40, 64, 0, 4],
+    ['cottage_07', 0, 64, 0, 4],
+    ['cottage_07', 40, 64, 0, 4],
+    ['station_03', 104, 30, -1.57, 2],
+    ['station_01', -900, -130, 0.8, 0],
+  ],
+  // nobody ever planned the opal fields. Every miner put a hut down by the claim, along whatever track there was
+  opal: [
+    ['cottage_05', -112, 26, 2.6, 2],
+    ['cottage_02', -70, -24, 0.4, 0],
+    ['cottage_05', -30, 30, 3.5, 4],
+    ['cottage_06', 6, -34, -0.3, 1],
+    ['cottage_04', 44, 24, 2.9, 3],
+    ['cottage_05', 86, -16, 0.7, 4],
+    ['cottage_08', 540, -40, 1.9, 2],
+  ],
+  // high houses strung out along one road, and one that is all alone by the river
+  jungle: [
+    ['queenslander_05', -96, -20, 0, 2],
+    ['queenslander_02', -44, -20, 0, 3],
+    ['queenslander_03', 14, -20, 0, 0],
+    ['queenslander_07', 66, 32, 3.14, 5],
+    ['queenslander_06', -66, 40, 3.14, 1],
+    ['queenslander_02', 760, 60, -1.2, 0],
+  ],
+  // a few houses in clearings, each out of sight of the next
+  gondwana: [
+    ['queenslander_01', -10, -20, 0.3, 5],
+    ['queenslander_04', 78, 30, -1.1, 0],
+    ['queenslander_02', -76, 52, 1.5, 2],
+    ['queenslander_08', 30, 92, 2.8, 3],
+    ['queenslander_06', -640, -20, 1.2, 1],
+  ],
+};
 const BUILDING = { house: 10, tower: 70, perMetre: 0.45 };
 // how many pieces a tall tower, a shorter one and a house break into. `rough` is for slower devices, and for
 // when a lot is already falling. `most` is the limit on pieces in play
@@ -4216,6 +4410,8 @@ const AMBIENCE = {
 };
 
 export {
+  SUBURB,
+  VILLAGE,
   BOW,
   CAMERA,
   COCKPIT,
