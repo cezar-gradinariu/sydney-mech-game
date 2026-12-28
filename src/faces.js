@@ -67,6 +67,9 @@ const EXTRA = {
   },
   mark: {
     scar: line('M38 21L41 34', 1.5) + line('M37 25l4-1M38 29l4-1', 1.1),
+    // lichen, that has settled in
+    moss:
+      blot('M20 20q6 1 5 6 4 3 0 7-4-1-5-5z', '#7d9468') + blot('M36 38q5-3 7-6 1 7-4 9-3 0-3-3z', '#7d9468'),
     smudge: blot('M36 34q5-2 6 1q-2 3-6 1z', WASH),
   },
 };

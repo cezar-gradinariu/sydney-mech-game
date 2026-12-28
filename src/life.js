@@ -258,7 +258,7 @@ const manI = crowd(
     people.length,
   ),
   // up north they are cassowaries: black, with a blue neck and a horn on the head
-  cass = MAP.id === 'jungle',
+  cass = ['jungle', 'gondwana'].includes(MAP.id),
   mCass = c => ink({ c: C(c), id: 0.75, lo: 0.55, hi: 0.95, ink: 0.3, hot: 0.75 }),
   mRoo = ink({ c: C('#94714b'), id: 0.7, lo: 0.55, hi: 0.95, ink: 0.3, hot: 0.75 }),
   rooI = crowd(

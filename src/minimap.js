@@ -14,6 +14,7 @@ import { plainMap } from './plain.js';
 import { pitMap, pitMarks } from './pit.js';
 import { echoes, opalMap } from './opal.js';
 import { jungleMap } from './jungle.js';
+import { groveMap } from './gondwana.js';
 import { roads } from './roads.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
@@ -27,7 +28,7 @@ import { INKS, danger } from './danger.js';
 // a square round the whole playing area. The harbour is drawn from its outlines, the wild places dot by dot
 const HALF = MAP.edge * 1.2,
   MID = [-50, 100],
-  N = MAP.city ? 1600 : ['yards', 'jungle'].includes(MAP.id) ? 1000 : 640,
+  N = MAP.city ? 1600 : ['yards', 'jungle', 'gondwana'].includes(MAP.id) ? 1000 : 640,
   // dots to the metre
   K = N / (HALF * 2),
   X = x => (x - MID[0] + HALF) * K,
@@ -128,6 +129,7 @@ land.width = land.height = N;
     ...pitMap(),
     ...opalMap(),
     ...jungleMap(),
+    ...groveMap(),
   ]) {
     c.fillStyle = colour;
     c.fillRect(X(x - w / 2), Y(z - d / 2), Math.max(1, w * K), Math.max(1, d * K));

@@ -1672,7 +1672,8 @@ const wild = where => async () => {
       // nothing grows under the ground
       (where === 'opal' ? !r.trees : r.trees > 500 && r.felled && r.lit && r.burnt) &&
       !r.wet &&
-      r.mud < 2 &&
+      // Gondwana is half marsh, and says so
+      (where === 'gondwana' ? r.mud > 15 && r.mud < 35 : r.mud < 2) &&
       r.fuel[0] >= 4 &&
       r.fuel[0] <= 6 &&
       r.fuel[1] > 40 &&
@@ -1694,6 +1695,7 @@ const wild = where => async () => {
     pit: [10, 14],
     opal: [14, 18],
     jungle: [10, 14],
+    gondwana: [9, 13],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -4602,7 +4604,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,jungle,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
+    r.places === 'forest,gondwana,jungle,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -5996,15 +5998,25 @@ const atlas = async () => {
     out.buy = ['gun', 'gun', 'stim', 'mech', 'mech'].map(w => F.buyGear('port', w));
     out.mine = [d.store[gun], d.stims[stim.slice(2)], d.mechs.filter(m => m.k === mech).length].join();
     out.unfit = g.unfit(mech);
+    // the Understorey has no mech to sell, but everything else
+    d.standing.root = 10;
+    d.money = 5000;
+    out.root = [
+      F.gear('root').mech ?? 'none',
+      ...['mech', 'gun', 'stim'].map(w => F.buyGear('root', w)),
+    ].join();
     // never sold by anybody else
     out.yard =
       d.shop.mechs?.some(m => g.KIND[m.k].by) ||
-      d.shop.items.some(p => /pilotfish|rivet|cutter|blunder/.test(p));
+      d.shop.items.some(p => /pilotfish|rivet|cutter|blunder|seedpod/.test(p));
     g.openBase();
     return out;
   });
   await act('page:factions');
   const tiles = await page.$$eval('.factions .bot.thing', l => l.length);
+  await act('pick:factions:root');
+  const root = await text('.factions .bench');
+  await page.screenshot({ path: new URL('campaign-understorey.png', shots).pathname });
   await act('pick:factions:rust');
   const rust = await text('.factions .bench');
   await page.screenshot({ path: new URL('campaign-factions.png', shots).pathname });
@@ -6026,11 +6038,13 @@ const atlas = async () => {
       f.shut2 === false &&
       f.buy.join() === 'true,false,true,true,false' &&
       f.mine === '1,1,1' &&
+      f.root === 'none,false,true,true' &&
       !f.unfit &&
       !f.yard &&
-      tiles === 4 &&
+      tiles === 5 &&
       /Yabby/.test(rust) &&
-      !/undefined|NaN/.test(rust) &&
+      /Seed pods/.test(root) &&
+      !/undefined|NaN/.test(rust + root) &&
       !errors.length,
     errors[0] || JSON.stringify([f, tiles, rust]),
   );
@@ -7745,6 +7759,127 @@ const mine = async () => {
   );
 };
 
+// Gondwana: trunks that nothing fells, leaves over every mech, a biolab with two floors that everybody can get into,
+// tanks, and showers
+const grove = async () => {
+  const { page, errors } = await open({ url: `${url}#gondwana` });
+  await page.click('#go');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { me, S } = g,
+      out = {},
+      [hx, hz] = g.GROVE.hall,
+      put = (x, z, y = 8) => {
+        me.p.set(x, g.ground(x, z, y), z);
+        Object.assign(me, { v: 0, vy: 0, air: false });
+      },
+      secs = (n, f) => {
+        for (let i = 0; i < n * 30 && !f?.(); i++) {
+          Object.assign(me.hp, me.max);
+          me.heat = 0;
+          g.step(1 / 30);
+        }
+      },
+      walk = (x, z, yaw, n) => {
+        put(x, z);
+        me.yaw = me.ty = g.aim.y = yaw;
+        g.keys.KeyW = 1;
+        secs(n);
+        g.keys.KeyW = 0;
+      };
+    S.next = 1e9;
+    const { trunks } = g.gondwana,
+      low = Math.min(...trunks.map(t => t.h)),
+      thick = Math.max(...trunks.map(t => t.r));
+    out.trunks = [trunks.length, Math.round(low), Math.round(thick * 2)];
+    // none in water, on a road or in the way of a door
+    out.wrong = trunks.filter(
+      t => g.sd(t.x, t.z) < 4 || (g.toRoad(t.x, t.z) < 5 && Math.hypot(t.x - hx, t.z - hz) > 190),
+    ).length;
+    // walk into one: it stands, and you stop
+    const [t] = trunks
+      .filter(t => Math.hypot(t.x + 50, t.z - 100) < 800)
+      .sort((a, b) => Math.hypot(a.x + 330, a.z - 330) - Math.hypot(b.x + 330, b.z - 330));
+    walk(t.x, t.z + t.r + 12, 0, 4);
+    out.stopped = Math.round((me.p.z - t.z - t.r) * 10) / 10;
+    // up the stairs to the upper floor, and across the bridge
+    walk(hx - 110, hz - 76, -Math.PI / 2, 9);
+    out.up = Math.round(me.p.y - g.terrain(hx, hz));
+    put(hx - 53, hz - 70, 40);
+    walk(hx - 53, hz - 70, Math.PI, 0);
+    put(hx - 53, hz - 70, 40);
+    g.keys.KeyW = 1;
+    secs(9);
+    g.keys.KeyW = 0;
+    out.over = [Math.round(me.p.y - g.terrain(hx, hz)), me.p.z > hz + 40];
+    // and under it
+    walk(hx - 90, hz, -Math.PI / 2, 4);
+    out.under = [me.p.x > hx - 45, Math.round(me.p.y - g.terrain(hx, hz))];
+    // enemies find the doors, and the stairs
+    const come = (y, up) => {
+      g.reset();
+      S.next = 1e9;
+      const m = g.send('dingo', hx + 40, hz - 190);
+      let got = false;
+      for (let i = 0; i < 30 * 60 && !got; i++) {
+        put(hx - 25, up ? hz - 76 : hz + 6, y);
+        Object.assign(me.hp, me.max);
+        Object.assign(m.hp, m.max);
+        me.heat = m.heat = 0;
+        m.ai.kx = me.p.x;
+        m.ai.kz = me.p.z;
+        m.ai.lost = 0;
+        g.step(1 / 30);
+        got =
+          Math.abs(m.p.x - hx) < 115 && Math.abs(m.p.z - hz) < 90 && (!up || m.ai.see || m.p.y > me.p.y - 5);
+      }
+      return got;
+    };
+    out.come = [come(8, false), come(40, true)];
+    // a tank breaks, and lets out what is in it
+    g.reset();
+    S.next = 1e9;
+    put(-50, 350);
+    const J = g.jungle;
+    J.vats[0].s.hit(1e3, me);
+    out.vats = [J.vats.length, J.clouds.length > 0, J.vats[0].full.visible];
+    // showers, one after another
+    let times = 0,
+      was = false;
+    secs(260, () => {
+      if (J.rain.on && !was) times++;
+      was = J.rain.on;
+      return false;
+    });
+    out.showers = times;
+    g.reset();
+    S.next = 1e9;
+    g.WANT.weather = 'clear';
+    put(hx - 5, hz + 80);
+    me.yaw = me.ty = g.aim.y = 0.35;
+    secs(0.5);
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('grove-hall.png', shots).pathname });
+  check(
+    'Gondwana: great trunks stand, everybody finds the way into the biolab and up its stairs, and it showers',
+    r.trunks[0] > 1200 &&
+      r.trunks[1] > 45 &&
+      r.trunks[2] >= 10 &&
+      !r.wrong &&
+      r.stopped > 0 &&
+      r.up === 21 &&
+      r.over.join() === '21,true' &&
+      r.under.join() === 'true,0' &&
+      r.come.join() === 'true,true' &&
+      r.vats.join() === '5,true,false' &&
+      r.showers >= 2 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
 // up north: crocodiles that take your leg, spores out of the tanks, bats on the map, rain, and the last scientist
 const wet = async () => {
   const { page, errors } = await open({ url: `${url}#jungle` });
@@ -8107,6 +8242,7 @@ const homes = async () => {
     'pit',
     'opal',
     'jungle',
+    'gondwana',
   ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(() => {
@@ -8762,6 +8898,7 @@ const lots = async () => {
     'pit',
     'opal',
     'jungle',
+    'gondwana',
   ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(place => {
@@ -9159,6 +9296,7 @@ const parts = {
   jobsPit: jobs('pit', true),
   jobsOpal: jobs('opal', true),
   jobsJungle: jobs('jungle', true),
+  jobsGrove: jobs('gondwana', true),
   jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
@@ -9198,6 +9336,8 @@ const parts = {
   pit: wild('pit'),
   opal: wild('opal'),
   jungle: wild('jungle'),
+  gondwana: wild('gondwana'),
+  grove,
   wet,
   caves,
   mine,
@@ -9211,7 +9351,7 @@ const parts = {
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
-  roadsNorth: traffic('jungle'),
+  roadsNorth: traffic('jungle', 'gondwana'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

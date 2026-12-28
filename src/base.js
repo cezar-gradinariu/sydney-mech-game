@@ -1294,7 +1294,7 @@ const factionPage = () => {
     <p class="quote">“${F.says[now]}”</p>
     <p class="meta">${F.d}</p>
     <p><b class="tag">Sells:</b> ${F.sells[0].toLowerCase()}${F.sells.slice(1)}. <b class="tag">Can’t stand:</b> ${called(F.rival)}.</p>
-    <ul class="gear">${sell('gun', drawing(g.gun), part(g.gun).n, part(g.gun).d, price(g.gun))}${sell('stim', drawing(g.stim), part(g.stim).n, part(g.stim).d, price(g.stim))}${sell('mech', icon(g.mech), `${KIND[g.mech].name}, ${KIND[g.mech].t} t`, KIND[g.mech].desc, mechPrice(g.mech))}</ul>
+    <ul class="gear">${sell('gun', drawing(g.gun), part(g.gun).n, part(g.gun).d, price(g.gun))}${sell('stim', drawing(g.stim), part(g.stim).n, part(g.stim).d, price(g.stim))}${g.mech ? sell('mech', icon(g.mech), `${KIND[g.mech].name}, ${KIND[g.mech].t} t`, KIND[g.mech].desc, mechPrice(g.mech)) : ''}</ul>
     ${now ? '' : `<div class="foot">${btn(`sorry:${on}`, `Make peace, ${cash(FACTION.sorry.cost)}`, `class="go"${FACTION.sorry.cost > C.d.money ? ' disabled' : ''}`)}</div><p class="meta">Or look for their peace job on the map.</p>`}
   </section></div>`;
 };

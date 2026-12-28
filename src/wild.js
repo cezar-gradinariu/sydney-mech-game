@@ -13,6 +13,7 @@ import { buildPlain } from './plain.js';
 import { buildPit } from './pit.js';
 import { buildOpal } from './opal.js';
 import { buildJungle } from './jungle.js';
+import { buildGrove } from './gondwana.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
 // boulders match the ground they came from: rusty sandstone, mossy river stone, or bare granite
@@ -26,6 +27,7 @@ const ROCK = {
   pit: ['#a4482c', '#7c3428', '#bf6a42'],
   opal: ['#c99a70', '#d8b088', '#a87552'],
   jungle: ['#5f6a55', '#73745f', '#4f5d4c'],
+  gondwana: ['#5a6450', '#4c5646', '#6d6c58'],
 }[MAP.id]?.map(C);
 let sails = null;
 const mBand = ink({ c: C('#a4532b'), id: 0.6, lo: 0.3, hi: 0.8, ink: 0.4 }),
@@ -152,6 +154,7 @@ if (!MAP.city) {
   else if (MAP.id === 'pit') buildPit();
   else if (MAP.id === 'opal') buildOpal();
   else if (MAP.id === 'jungle') buildJungle();
+  else if (MAP.id === 'gondwana') buildGrove();
   else if (MAP.light) {
     // a lighthouse on the cape, and a jetty out over the lagoon
     const [lx, lz] = MAP.light,

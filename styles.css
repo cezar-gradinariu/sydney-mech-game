@@ -3381,6 +3381,9 @@ h2 {
 .of-raid {
   --of: #c8668a;
 }
+.of-root {
+  --of: #7c9a58;
+}
 .map {
   position: relative;
 }
@@ -3669,7 +3672,7 @@ h2 {
   grid-template-columns: 1fr 530px;
 }
 .factions .stock > .bots {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 .scale {
   position: relative;
