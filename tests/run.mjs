@@ -4494,7 +4494,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
+    r.places === 'forest,jungle,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
