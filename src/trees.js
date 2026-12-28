@@ -205,7 +205,7 @@ if (MAP.city) {
   }
 } else {
   const forest = MAP.id === 'forest',
-    dry = MAP.id === 'outback',
+    dry = MAP.id === 'outback' || MAP.id === 'plain',
     warm = MAP.id === 'reef',
     small = matchMedia('(pointer:coarse)').matches ? 0.45 : 1,
     reach = MAP.edge + 260,

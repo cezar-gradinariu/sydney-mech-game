@@ -148,6 +148,8 @@ const wound = (m, sec, d, by, head) => {
     S.hurt = Math.min(1, S.hurt + d * 0.03);
     game.shake = Math.max(game.shake, 0.16 + d * 0.012);
   }
+  // an engine in armour
+  if (m.plate) d *= m.plate();
   if (m.hp[sec] <= 0) {
     sec = 'CT';
     d *= 0.7;

@@ -1776,6 +1776,62 @@ const JOBS = [
     },
   },
   {
+    id: 'express',
+    by: 'port',
+    from: 2,
+    in: ['plain'],
+    n: 'Not stopping here',
+    pay: 360,
+    days: 3,
+    kind: 'train',
+    brief:
+      'Raiders have got hold of a train, and collect tolls from it. The client would like it to stop, in every sense.',
+    with: {
+      2: { crew: [['dingo'], ['magpie', 'dingo'], ['goanna'], ['goanna', 'dingo']] },
+      3: {},
+    },
+  },
+  {
+    id: 'pie',
+    by: 'raid',
+    in: ['plain'],
+    n: 'Pie in the sky',
+    pay: 235,
+    days: 3,
+    kind: 'town',
+    brief:
+      'The roadhouse has a giant pie on a plinth, and raiders want it. Nobody has liked to tell them it is concrete.',
+    with: {
+      1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
+      2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['echidna', 'goanna', 'dingo'] }]] },
+    },
+  },
+  {
+    id: 'whales',
+    by: 'port',
+    in: ['plain'],
+    n: 'Whale watching',
+    pay: 215,
+    days: 2,
+    brief:
+      'Twelve people have paid to look at whales in silence. Somebody is shooting on the clifftop. The whales have not complained, but the twelve people have.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['magpie', 'magpie', 'dingo'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'goanna'],
+      ],
+      3: [
+        ['kookaburra', 'goanna', 'dingo'],
+        ['echidna', 'kookaburra'],
+      ],
+    },
+  },
+  {
     id: 'shift',
     by: 'mine',
     in: ['outback', 'mountains'],

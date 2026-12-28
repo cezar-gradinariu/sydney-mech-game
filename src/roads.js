@@ -3,7 +3,7 @@
 // steep ground and over the bridges. The numbers are ROAD in balance.js.
 import * as T from 'three';
 import { V, clamp } from './core.js';
-import { ROAD } from './balance.js';
+import { PLAIN, ROAD } from './balance.js';
 import { MAP, fb } from './maps.js';
 import { park, sd, terrain } from './geography.js';
 import { roadT } from './ink.js';
@@ -147,6 +147,13 @@ if (MAP.city) {
     survey(a => [0.98 * 76 * k - 0.2 * a, 0.2 * 76 * k + 0.98 * a], -1300, 1600);
     survey(a => [0.98 * a - 0.2 * 92 * k, 0.2 * a + 0.98 * 92 * k], -1500, 1500);
   }
+} else if (MAP.id === 'plain') {
+  // one, without a bend in it, a track to the lookout and one over the railway
+  const line = (n, f) => roads.push(Array.from({ length: n + 1 }, (_, i) => f(i * ROAD.step))),
+    from = -50 - MAP.edge * 1.08;
+  line(Math.round((MAP.edge * 2.16) / ROAD.step), a => [from + a, PLAIN.road]);
+  line(30, a => [-300 + Math.sin(a * 0.012) * 14, PLAIN.road + a]);
+  line(112, a => [430 - Math.sin(a * 0.004) * 30, PLAIN.road - a]);
 } else if (ROAD.out[MAP.id]) {
   const [hx, hz] = MAP.huts,
     n = ROAD.out[MAP.id],

@@ -23,7 +23,7 @@ import {
   WP,
 } from './balance.js';
 import { S, game } from './state.js';
-import { phaseOn, shine } from './weather.js';
+import { phaseOn, shine, skyName } from './weather.js';
 import { STORY } from './tide.js';
 import { MAP, goTo } from './maps.js';
 import { MISSIONS } from './missions.js';
@@ -252,7 +252,7 @@ const facts = m =>
   `<ul class="facts">${[
     ['place', PLACE[m.place].n],
     ['days', `${days(away(m))}${away(m) < m.days ? `, not ${m.days}` : ''}`],
-    [night(m) ? 'night' : m.weather || 'clear', WEATHER[m.weather || 'clear'].n + night(m)],
+    [night(m) ? 'night' : m.weather || 'clear', skyName(m.weather || 'clear', m.place) + night(m)],
     ['foe', enemy(m)],
   ]
     .map(([k, t]) => `<li>${drawing(`q:${k}`)}${t}</li>`)

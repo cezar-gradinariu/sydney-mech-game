@@ -64,11 +64,13 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - Whatever they do to you has an answer you can find: their jammer rests between spells and shows on your map while it runs, their drone can be shot down, and you are told when either starts.
 - A drone swarm is a weapon, so any mech with room for it may carry one. It does as much damage as a good volley, to somebody you can't hit yourself, and is gone after two uses.
 
+The Nullarbor is about having nowhere to hide. What cover there is stands far apart, or is moving. The cliffs are the one place where a step can kill you, so you are warned before the edge, and nobody else ever falls.
+
 New Year's Eve in the harbour is for the joy of it. The fireworks light the fight, but never hurt, block or mislead anybody.
 
 What to do is always on the screen: what you must, what you may, and how each is going. A named enemy is only listed once you have met them.
 
-Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast, broken concrete in the Rust yards. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
+Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney, dirt in the forest, red dirt in the outback, gravel in the high country, sandy tracks on the Coral coast, broken concrete in the Rust yards, one straight road on the Nullarbor. Broken ground has none, and no cars. They are the quickest way for everybody: you walk faster on them, and so does the enemy, who sometimes comes down one.
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 

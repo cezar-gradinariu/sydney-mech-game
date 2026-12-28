@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, PLACE, YARDS } from './balance.js';
+import { FRONT, PLACE, PLAIN, YARDS } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world
 const chosen = () => {
@@ -115,6 +115,8 @@ const ISLES = [
     ],
     28,
   );
+const dune = (x, z) =>
+  PLAIN.dunes.reduce((a, [p, q, r]) => Math.max(a, sm(r, r * 0.45, Math.hypot(x - p, z - q))), 0);
 const SHAPE = {
   forest: {
     water: [
@@ -232,6 +234,29 @@ const SHAPE = {
     // oily puddles
     mud: (x, z) => sm(0.77, 0.83, fb(x * 0.018 + 21, z * 0.018 + 5)),
   },
+  plain: {
+    // the ocean, below the cliffs
+    water: [
+      (x, z) =>
+        PLAIN.cliff +
+        Math.sin(x * 0.0021 + 1) * 70 +
+        Math.sin(x * 0.0067) * 24 +
+        (ns(x * 0.011, 3) - 0.5) * 60 -
+        z,
+    ],
+    high: (x, z) => {
+      // nearly flat, except where the ground fell in, and where sand has blown up against the old station
+      let h = LEVEL + (fb(x * 0.004 + 3, z * 0.004) - 0.45) * 5;
+      for (const [a, b, r, deep] of PLAIN.holes)
+        h -= deep * sm(r, r * 0.5, Math.hypot(x - a, z - b) + (ns(x * 0.02, z * 0.02) - 0.5) * r * 0.3);
+      return h + dune(x, z) * (9 + 5 * Math.sin(x * 0.045 + z * 0.02));
+    },
+    // far down once you are out from the shore
+    bed: (x, z, d) => -8.2 - 90 * sm(80, 500, -d),
+    green: (x, z) => clamp(fb(x * 0.007 + 5, z * 0.007 + 9) * 1.7 - 0.35, 0, 0.85) * (1 - dune(x, z)),
+    // soft sand, which is no better to walk in
+    mud: (x, z) => dune(x, z),
+  },
 };
 // level ground for the fortress and the landing zone
 const LEVEL = MAP.level ?? 9;
@@ -245,7 +270,12 @@ const shape = (x, z) => {
   ])
     h = lerp(LEVEL, h, sm(r, r + 130, Math.hypot(x - p[0], z - p[1])));
   // banks slope gently into the water
-  h = d > 0 ? Math.min(3, 0.4 + d * 0.13) + h * sm(0, 24, d) : (s.bed?.(x, z, d) ?? Math.max(-8.2, d * 0.4));
+  h =
+    d > 0
+      ? MAP.sheer
+        ? h
+        : Math.min(3, 0.4 + d * 0.13) + h * sm(0, 24, d)
+      : (s.bed?.(x, z, d) ?? Math.max(-8.2, d * 0.4));
   return { d, h, green: s.green(x, z, d), mud: s.mud(x, z, d) };
 };
 

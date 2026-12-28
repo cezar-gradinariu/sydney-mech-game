@@ -1,11 +1,13 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp } from './core.js';
 import { game, mechs, note } from './state.js';
-import { HEAT, JET, MOD, ROAD, SILT, USUAL, WALK } from './balance.js';
+import { HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
 import { heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
-import { mud, terrain } from './geography.js';
+import { mud, sd, terrain } from './geography.js';
+import { hurt } from './damage.js';
+import { breeze } from './plain.js';
 import { ground, near } from './collision.js';
 import { toRoad } from './roads.js';
 import { emit, fire, smoke, splash } from './effects.js';
@@ -45,7 +47,8 @@ const move = (m, th, turn, jump, dt) => {
     game.onRoad = true;
     note('On a road. You walk faster here');
   }
-  if (m === game.me && boggy > 0.6 && !(m.mud > 0.6) && Math.abs(m.v) > 3) note('Deep mud');
+  if (m === game.me && boggy > 0.6 && !(m.mud > 0.6) && Math.abs(m.v) > 3)
+    note(MAP.sheer ? 'Soft sand' : 'Deep mud');
   m.mud = boggy;
   // metres gained for each one walked. Only going up costs anything
   const way = th < 0 ? -1 : 1,
@@ -132,6 +135,19 @@ const move = (m, th, turn, jump, dt) => {
     hit = true;
     if (m === game.me) note('The paper ends here');
   }
+  if (MAP.sheer) {
+    const d = sd(m.p.x, m.p.z);
+    // everybody but you keeps away from the edge
+    if (m !== game.me && d < PLAIN.keep && d < sd(ox, oz)) {
+      m.p.x = ox;
+      m.p.z = oz;
+      hit = true;
+    }
+    if (m === game.me && d > 0 && d < PLAIN.brink && !(m.brink > game.time)) {
+      m.brink = game.time + 6;
+      note('Cliff edge');
+    }
+  }
   // a leap ends against a cliff, not inside it
   if (m.air && terrain(m.p.x, m.p.z) > m.p.y + 3 && terrain(m.p.x, m.p.z) > terrain(ox, oz)) {
     m.p.x = ox;
@@ -177,6 +193,11 @@ const move = (m, th, turn, jump, dt) => {
           emit(smoke, m.p.x + R1() * 3, g + 1, m.p.z + R1() * 3, 14, 2, 1.6, 1.1, 2);
       snd.step(m, Math.hypot(m.p.x - game.pos.x, m.p.z - game.pos.z) * 0.6);
       m.vy = 0;
+      // nobody walks away from that
+      if (MAP.sheer && sd(m.p.x, m.p.z) < 0 && m.alive) {
+        if (m === game.me) note('Off the cliff');
+        hurt(m, 'CT', 1e5);
+      }
     }
   } else if (g < m.p.y - 4) {
     m.air = true;
@@ -188,7 +209,7 @@ const move = (m, th, turn, jump, dt) => {
       k = (Math.abs(m.v) * dt * K.t) / 55;
     stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - g / SILT.deep), foam * k);
   }
-  const soak = m.p.y < -2 ? HEAT.wet : HEAT.cool;
+  const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m);
   if (m.engine) {
     // the engine heats you as you run, and sinks carry it away. Shut down, it makes none
     const { make, shed } = heatFlow(K, m.engine, kit(m, 'sink'), Math.abs(m.v) / (K.spd * act.spd || 1)),

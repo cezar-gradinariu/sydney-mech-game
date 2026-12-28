@@ -271,4 +271,59 @@ const post = hp => {
   return m;
 };
 
-export { dump, howitzer, lamp, mast, post, truck };
+const bogie = (par, z) => {
+  mesh(tg(3.8, 1.2, 4.4, 1, 1), mats.frame, [0, 1.5, z], 0, null, par);
+  for (const o of [-1.4, 1.4])
+    for (const x of [-1.7, 1.7]) mesh(wheel, mTyre, [x, 1.15, z + o], 0, null, par);
+};
+// an engine in plate from end to end, with a plough in front
+const engine = hp => {
+  const m = thing('engine', 'Train engine', 120, hp, [
+    [0, 4.6, -6.4, 3.7],
+    [0, 4.6, -1.4, 3.7],
+    [0, 4.6, 3.6, 3.7],
+    [0, 4.4, 7.6, 3.2],
+  ]);
+  m.K.sc = 1;
+  const { torso } = m;
+  for (const z of [-5.4, 5.4]) bogie(torso, z);
+  mesh(tg(4.8, 0.9, 18), mats.frame, [0, 2.6, 0], 0, null, torso);
+  mesh(tg(4.8, 4.8, 13.4, 0.72, 0.97), mats.foe, [0, 5.4, 1.8], 0, null, torso);
+  mesh(tg(5, 0.7, 13.6), mats.pink, [0, 3.6, 1.8], 0, null, torso);
+  // the nose, leaning back, with a slit to see out of
+  mesh(tg(5, 5.8, 4.6, 0.8, 0.5), mats.foe, [0, 5.4, -6.4], 0, null, torso);
+  mesh(tg(3.7, 0.6, 0.6), mTyre, [0, 7.3, -7.6], 0, null, torso);
+  for (const x of [-1, 1]) {
+    const blade = mesh(tg(3.4, 2.6, 0.7, 1, 1), mSteel, [x * 1.4, 1.9, -9.6], x * -0.6, null, torso);
+    blade.rotation.x = -0.25;
+    mesh(new T.CylinderGeometry(0.75, 0.9, 1.6, 12), mTyre, [x * 1.1, 8.4, 1], 0, null, torso);
+    for (const z of [-1.6, 2, 5.6]) mesh(tg(0.5, 3.2, 2.8), mSteel, [x * 2.5, 5, z], 0, null, torso);
+  }
+  mesh(tg(2.4, 0.5, 8), mSteel, [0, 8, 3], 0, null, torso);
+  return m;
+};
+// what it pulls. flat: with a mount on it for a gun
+const van = (hp, flat) => {
+  const m = thing('van', flat ? 'Gun wagon' : 'Troop wagon', 40, hp, [
+    [0, flat ? 3 : 4.4, -5.6, 3.3],
+    [0, flat ? 3 : 4.6, 0, 3.5],
+    [0, flat ? 3 : 4.4, 5.6, 3.3],
+  ]);
+  m.K.sc = 1;
+  const { torso } = m;
+  for (const z of [-5.6, 5.6]) bogie(torso, z);
+  mesh(tg(4.6, 0.9, 17.4), mats.frame, [0, 2.6, 0], 0, null, torso);
+  if (flat) {
+    mesh(tg(4.8, 1.6, 17.2, 1, 1), mats.foe, [0, 3.7, 0], 0, null, torso);
+    mesh(tg(4.9, 0.5, 17.3), mats.pink, [0, 3.2, 0], 0, null, torso);
+    for (const z of [-7, 7]) mesh(tg(4.6, 1.8, 1, 0.9), mSteel, [0, 5, z], 0, null, torso);
+  } else {
+    mesh(tg(4.7, 5, 16.8, 0.84, 0.98), mats.foe, [0, 5.4, 0], 0, null, torso);
+    mesh(tg(4.9, 0.6, 17), mats.pink, [0, 3.6, 0], 0, null, torso);
+    for (const x of [-2.3, 2.3]) mesh(tg(0.4, 4, 5), mSteel, [x, 5.2, 0], 0, null, torso);
+  }
+  m.top = 4.5;
+  return m;
+};
+
+export { dump, engine, howitzer, lamp, mast, post, truck, van };

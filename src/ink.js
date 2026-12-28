@@ -130,6 +130,20 @@ const TINT = {
     shallow: '#86885e',
     leaves: ['#7d8248', '#94884a', '#5f7046'],
   },
+  plain: {
+    zenith: '#3b8ad0',
+    horizon: '#f3dfc0',
+    ground: '#c98d5e',
+    grass: '#97a17c',
+    rock: '#d8b98c',
+    mud: '#e0c793',
+    sand: '#e4c79a',
+    dirt: '#a8663e',
+    road: '#6f6e70',
+    deep: '#12507f',
+    shallow: '#38a3b8',
+    leaves: ['#8b9c80', '#a3ab86', '#74886f'],
+  },
 }[MAP.id];
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
@@ -168,6 +182,8 @@ const U = {
   cRd: { value: C(TINT.road) },
   uGull: { value: V(0, 0, 0) },
   cP: { value: PAPER },
+  // what hangs in the air when you can't see: fog, or dust
+  cU: { value: MAP.dust ? C(TINT.horizon).lerp(C(TINT.ground), 0.45) : C('#dbdede') },
   cI: { value: INK },
   cK: { value: SUN },
   cG: { value: GRN },
@@ -192,6 +208,8 @@ const U = {
   uMoon: { value: new T.Vector2(0, 0.5) },
   uView: { value: 0 },
   uRain: { value: 0 },
+  // how high the ranges stand on the horizon
+  uRange: { value: MAP.flat ? 0 : 1 },
   uMurk: { value: 0 },
   // what is stirred up in the water, and how many metres the picture of it covers
   uSilt: { value: siltT },
@@ -219,10 +237,10 @@ float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract(
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
 const HEAD =
-  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
+  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
 float road(vec2 p){return texture2D(uRoad,(p-uRoadG.xy)/uRoadG.z).r*${ROAD.reach.toFixed(1)};}
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` + NOISE;
-const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,vec3(.86,.87,.87),uMurk),min(f,.985));}`;
+const FADE = `vec3 fade(vec3 c,float d,float y){float f=1.-exp(-pow(d/uFar,1.7));f=max(f,(1.-exp(-d/min(1500.,uFar*1.4)))*.55*(1.-smoothstep(0.,60.,y)));return mix(c,mix(cH,cU,uMurk),min(f,.985));}`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
 // 8 hazard stripes, 9 deck
 // hold: it stands in the dark of the mech bay, lit only near the lamps
@@ -388,6 +406,7 @@ const ink = (o = {}) => {
   c=mix(vC,cD,smoothstep(.48,.72,fb(vW.xz*.013+vW.y*.02))*.42);
   c=mix(c,mix(cV,cV*vec3(1.22,1.06,.72),smoothstep(.4,.7,fb(vW.xz*.03+8.))),g*.86);dn=mix(uLo,uLo+.13,g)+(n-.5)*.36;
   c=mix(c,cQ,max(st*.9,smoothstep(.62,.74,ns(vW.xz*.21))*.25));
+${MAP.sheer ? '  // cliffs: red earth on top, and pale stone in bands down to the sea\n  c=mix(c,mix(cL*.82,mix(cQ,vec3(1.,.98,.92),.3+.3*stroke(vW.y/13.+n*.5,.2)),1.-smoothstep(27.,34.,vW.y+(n-.5)*16.)),st*smoothstep(60.,20.,(L.r-.5)*400.));' : ''}
   c=mix(c,cD,(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
   c=mix(c,cM,mu);dn+=mu*.32;
   // contour lines on the slopes, and layers of rock where it is steep
@@ -570,7 +589,7 @@ const sky = new T.Mesh(
     vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:
       HEAD +
-      `varying vec3 vD;uniform float uRain;void main(){float day=1.-uNight;vec3 v=normalize(vD);float a=atan(v.z,v.x),near=dot(v,uSun);vec3 c=mix(cH,cZ,pow(smoothstep(-.02,.8,v.y),.62));
+      `varying vec3 vD;uniform float uRain,uRange;void main(){float day=1.-uNight;vec3 v=normalize(vD);float a=atan(v.z,v.x),near=dot(v,uSun);vec3 c=mix(cH,cZ,pow(smoothstep(-.02,.8,v.y),.62));
  c=mix(c,vec3(.98,.74,.44),pow(max(0.,near),7.)*.5*day*(1.-smoothstep(.1,.7,v.y)));
  vec2 q=v.xz/(abs(v.y)+.22);float n=fb(q*1.3+uT*.006),n2=fb(q*vec2(3.,1.2)+n*2.);
  float cl=smoothstep(.45,.8,n)*smoothstep(.02,.3,v.y);// white above, blue-grey below, warm towards the sun
@@ -589,9 +608,9 @@ const sky = new T.Mesh(
    c=mix(c,vec3(.98,.97,.9)*(1.-.2*smoothstep(.5,.72,fb(m*1.7+3.))),lit*uNight*veil);lamp=max(lamp*(1.-on),lit*veil);}
  }
  // far ranges, washed wet into wet
- float west=smoothstep(.55,-.6,v.x)*.75+.25;
+ float west=(smoothstep(.55,-.6,v.x)*.75+.25)*uRange;
  for(int i=0;i<3;i++){float f=float(i);float h=(.075-.022*f)*(.35+fb(vec2(cos(a),sin(a))*(4.+f*3.)+f*11.)*1.3)*west;float e=smoothstep(h,h-.004,v.y)*smoothstep(-.012,h,v.y);c=mix(c,mix(mix(cQ,cV,.35)*.75,cZ,.55-.16*f),e*(.45+.14*f));}
- c=mix(c,vec3(.86,.87,.87),smoothstep(0.,.75,uMurk)*(.72+.28*(1.-smoothstep(.0,.5,v.y))));if(uView>1.5)c=vec3(.13+.05*dot(c,vec3(.333)));
+ c=mix(c,cU,smoothstep(0.,.75,uMurk)*(.72+.28*(1.-smoothstep(.0,.5,v.y))));if(uView>1.5)c=vec3(.13+.05*dot(c,vec3(.333)));
  // the smoke round a burst, lit from inside
  if(uShow.w>.01){float hz=1.-dot(v,normalize(uShow.xyz-cameraPosition));float hb=exp(-hz*55.)*(.55+.6*fb(vec2(a*9.,v.y*14.)))*uShow.w*uNight;c+=uShowC*hb*.42;lamp=max(lamp,step(.02,hb)*(.985+.009*smoothstep(.02,.9,hb)));}
  gl_FragColor=vec4(c,max(dsk,lamp*step(.5,uNight))*(1.-uMurk));}`,

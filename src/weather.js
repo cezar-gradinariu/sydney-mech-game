@@ -2,7 +2,7 @@
 import { $, V, clamp, lerp } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { BLIND, NIGHT, SHOW, SIGHT, WEATHER, MOD } from './balance.js';
+import { BLIND, NIGHT, PLACE, SHOW, SIGHT, WEATHER, MOD } from './balance.js';
 import { kit } from './kit.js';
 import { mission } from './missions.js';
 import { U } from './ink.js';
@@ -98,8 +98,10 @@ const setSight = v => {
   if (S.mode === 'play') note({ plain: 'Plain sight', night: 'Night vision', heat: 'Thermal sight' }[v]);
 };
 const nextSight = () => setSight(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]);
+// inland, what hides things is dust
+const skyName = (k, place = MAP.id) => (k === 'fog' && PLACE[place]?.dust ? 'Dust storm' : WEATHER[k].n);
 const words = () =>
-  [WEATHER[sky.kind].n, sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon')]
+  [skyName(sky.kind), sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon')]
     .filter(Boolean)
     .join(', ');
 
@@ -140,6 +142,7 @@ export {
   settle,
   shine,
   sky as weather,
+  skyName,
   theirSight,
   turn,
   weatherStep,
