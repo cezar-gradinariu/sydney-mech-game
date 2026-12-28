@@ -8,7 +8,7 @@ import { ACTUATOR, ENGINE, KIND, SEC, USUAL, WP } from './balance.js';
 import { cam, scene } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
-import { FL, mats, mk, paint, pose, tg } from './mechs.js';
+import { FL, greens, mats, mk, paint, pose, tg } from './mechs.js';
 import { hush } from './radio.js';
 import { roomTone, shop, sound } from './sound.js';
 import { hall, workshop } from './workshop.js';
@@ -275,7 +275,7 @@ const dress = m => {
   // what the armour hides
   const I = (p, g, mt, x, y, z, c) => TAG(mesh(g, mt, [x, y, z], 0, null, p), c),
     f = mats.frame;
-  I(T1, new T.CylinderGeometry(0.62, 0.62, 1.9, 12), mats.pink, 0, 1.7, 0.2, 'reactor');
+  I(T1, new T.CylinderGeometry(0.62, 0.62, 1.9, 12), mats.lens, 0, 1.7, 0.2, 'reactor');
   for (const y of [0.75, 1.7, 2.65])
     I(T1, new T.TorusGeometry(0.8, 0.13, 6, 18).rotateX(Math.PI / 2), f, 0, y, 0.2, 'reactor');
   for (let i = 0; i < 4; i++) {
@@ -306,7 +306,7 @@ const dress = m => {
   ])
     EX(I(T1, g, mats.mineG, 0, y, sz + z, 'seat'), 0, 3, -1.4);
   for (const r of [0, 1.571])
-    I(m.hip, new T.TorusGeometry(0.62, 0.11, 6, 18).rotateY(r), mats.pink, 0, 1.55, 0, 'gyro');
+    I(m.hip, new T.TorusGeometry(0.62, 0.11, 6, 18).rotateY(r), mats.lens, 0, 1.55, 0, 'gyro');
   I(m.hip, new T.SphereGeometry(0.34, 10, 8), f, 0, 1.55, 0, 'gyro');
   for (const o of m.hip.children) if (o.userData.comp === 'gyro') EX(o, 0, 0.35, -2.6);
   m.hip.updateMatrixWorld(true);
@@ -426,6 +426,7 @@ const buildBay = () => {
     if (B.slot === 'CM') counterOn(q, w || 'none', a, true);
     else if (!sh) GP(q, tg(1.6, 1.5, 3.3, 0.85, 0.9), mats.mineL, 0, 0, -0.9, 'Forearm mount', [0, 0, 2.4]);
     if (B.slot !== 'CM') (sh ? rackOn : gunOn)(q, w, a, mats.mineL, true);
+    greens(q);
     bay.add(g);
     bake(g);
     g.updateMatrixWorld(true);
@@ -846,11 +847,12 @@ $('vw').onclick = () => view2(true);
 $('vb').onclick = () => bare(!B.bare);
 $('prevm').onclick = () => swapMech(-1);
 $('nextm').onclick = () => swapMech(1);
-$('fit').onclick = openBay;
+$('fit').onclick = $('tobay').onclick = openBay;
 $('bback').onclick = $('bno').onclick = () => closeBay();
 $('bok').onclick = () => closeBay(true);
 $('bgo').onclick = () => {
   closeBay();
+  game.front = 'fight';
   $('go').click();
 };
 

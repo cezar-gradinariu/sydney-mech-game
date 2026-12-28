@@ -23,6 +23,9 @@ const mats = {
   pink: FL('#df6189', 0.55, 0.65, 0.95, 0.15),
   flare: FL('#e2932f', 0.5, 0.65, 0.95, 0.15),
   glass: FL('#d9487a', 0.1, 0.75, 1, 0.05),
+  // the same two on yours and your squad's. Pink is the enemy's
+  lens: FL('#5fb58a', 0.55, 0.65, 0.95, 0.15),
+  pane: FL('#a6dcc0', 0.1, 0.75, 1, 0.05),
 };
 // machines show up in thermal sight, joints and barrels a little less
 for (const k in mats) mats[k].uniforms.uHot.value = k === 'frame' ? 0.45 : 0.85;
@@ -42,6 +45,12 @@ const paint = k =>
   CHASSIS[k]
     ? mats[CHASSIS[k].a]
     : { wagtail: mats.mineL, bunyip: mats.mineD }[k] || (KIND[k].mine ? mats.mine : mats.foe);
+// what was built for anybody, in the colours of your side
+const greens = root =>
+  root.traverse(o => {
+    if (o.material === mats.pink) o.material = mats.lens;
+    if (o.material === mats.glass) o.material = mats.pane;
+  });
 // a mech that can hide has paint of its own, which can take on the colours of the land
 const ownPaint = m => {
   const had = new Map();
@@ -465,6 +474,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   // the cockpit. It sits in front of the core, so a shot has to come from ahead or above. Only yours has its own armour
   H1(K.mine ? 'HD' : 'CT', torso, 0, gy + 0.2, wag ? -3.3 : gz - 0.5, 0.95);
   m.hs.at(-1).head = true;
+  // only yours come with a fit: an enemy brings a load-out, whatever it drives
+  if (inside) greens(root);
   if (K.camo && !bay) ownPaint(m);
   m.disc = mesh(discG, discM, null, 0, [5 * K.sc, 1, 4.4 * K.sc]);
   return m;
@@ -649,4 +660,4 @@ const foot = (m, l) => {
   snd.step(m, d);
 };
 
-export { FL, cyl, free, mats, mk, mkTurret, paint, pose, tg };
+export { FL, cyl, free, greens, mats, mk, mkTurret, paint, pose, tg };

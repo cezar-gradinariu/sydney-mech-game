@@ -11,6 +11,7 @@ const types = {
   '.mjs': 'text/javascript',
   '.css': 'text/css',
   '.mp3': 'audio/mpeg',
+  '.webp': 'image/webp',
 };
 
 export const serve = (port = 8080) =>

@@ -109,7 +109,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | New Year's Eve | `SHOW` in `src/balance.js`, `src/fireworks.js` |
 | Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
 | Who can see whom                                                         | `src/contacts.js`                                                                                    |
-| The start screen's choices                                               | `src/brief.js`                                                                                       |
+| The start page: its two halves, the map of an instant fight and its choices | `src/brief.js`, `src/atlas.js` |
+| The pictures on the start page | `assets/views`, made by `npm run views` (`tools/views.mjs`) |
 | How the world is drawn                                                             | `src/ink.js`                                                                                         |
 | The inks of each place, and wash ink in the harbour | `BLOCKS` in `src/ink.js`, `src/look.js` |
 | Ruins of houses | `ruinG()` in `src/city.js`, `src/demolition.js` |
@@ -156,6 +157,8 @@ An autopilot plays all seventeen mechs, opens the bay, knocks down a tower, chec
 `npm test -- --changed` leaves out whatever your changes can't have touched since it last passed. Run everything once before you finish.
 
 Chance is the same every time, so a test that fails will usually fail again. `SEED=7 npm test` plays with other luck.
+
+`npm run views` takes the pictures on the start page again, from the game itself. Run it after changing how a place, or the world, looks: `npm run views -- reef` for one of them.
 
 `npm run hunt` looks for bugs by playing games nobody would think of, in any place, from odd spots and with keys pressed at random. When something goes wrong it prints the line that plays the same game again.
 

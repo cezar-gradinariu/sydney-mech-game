@@ -140,7 +140,7 @@ const body = foe => {
   const g = new T.Group();
   const [main, vane] = foe ? [mats.pink, mats.foe] : [mats.mineD, mats.mine];
   mesh(tg(1.7, 0.7, 2.4, 0.7, 0.7), main, null, 0, null, g);
-  mesh(new T.SphereGeometry(0.5, 10, 8), mats.glass, [0, -0.5, -0.5], 0, null, g);
+  mesh(new T.SphereGeometry(0.5, 10, 8), foe ? mats.glass : mats.pane, [0, -0.5, -0.5], 0, null, g);
   const spin = [];
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {

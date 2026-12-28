@@ -31,10 +31,18 @@ const packed = {
   ],
   'radio.js': [[`fetch('assets/radio.mp3')`, `fetch(TAPE)`]],
   'voices.js': [[`fetch('assets/cast.mp3')`, `fetch(CAST_TAPE)`]],
+  'brief.js': [['const view = k => `assets/views/${k}.webp`;', 'const view = k => VIEWS[k];']],
 };
+const views = fs
+  .readdirSync(at('assets/views'))
+  .filter(f => f.endsWith('.webp'))
+  .map(f => f.slice(0, -5));
 const imports = {
   'radio.js': `import TAPE from '../assets/radio.mp3';\n`,
   'voices.js': `import CAST_TAPE from '../assets/cast.mp3';\n`,
+  'brief.js':
+    views.map(k => `import v_${k} from '../assets/views/${k}.webp';\n`).join('') +
+    `const VIEWS = { ${views.map(k => `${k}: v_${k}`).join(', ')} };\n`,
 };
 
 const pack = {
@@ -42,7 +50,7 @@ const pack = {
   setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: at(`node_modules/${three}`) }));
     b.onResolve({ filter: /^packed:/ }, a => ({ path: at(`node_modules/${a.path.slice(7)}`) }));
-    b.onLoad({ filter: /[\\/]src[\\/](physics|radio|voices)\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](brief|physics|radio|voices)\.js$/ }, a => {
       const name = a.path.split(/[\\/]/).pop();
       const code = packed[name].reduce(
         (text, [from, to]) => swap(text, from, to, `src/${name}`),
@@ -62,7 +70,7 @@ export const build = async () => {
     target: 'es2022',
     minify: true,
     charset: 'utf8',
-    loader: { '.mp3': 'dataurl' },
+    loader: { '.mp3': 'dataurl', '.webp': 'dataurl' },
     plugins: [pack],
     logLevel: 'warning',
   });

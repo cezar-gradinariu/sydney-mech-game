@@ -9,7 +9,7 @@ A three.js mech game set in Sydney Harbour and eleven wilder ones. Plain JavaScr
 - Each place has its own colours in `TINT`, at the top of `src/ink.js`. Take ground, water, rock, dirt and leaves from there, so dust and debris match the land they came from. Its sky, water, far hills and haze are printed in the inks of `BLOCKS`, just below. A new place needs both.
 - Some colours have a job, so nothing else should be mistaken for them:
   - pink: enemies' trim and markings, warnings, their missiles, and blossom. On the map and over your target, darker pink means more dangerous (`INKS` in `src/danger.js`), and grey means harmless
-  - green on machines and markings: you, your squad and good news
+  - green on machines and markings: you, your squad and good news. Your own glass and lenses too (`greens()` in `src/mechs.js`)
   - yellow smoke: behind missiles only
   - white to yellow, orange, red and then black: anything hot or burning, in that order as it cools
   - in the Opal caves only: glowing opal, in blue, milk, violet and fire-orange (`opal()` in `src/ink.js`). Never pink or green
@@ -36,7 +36,7 @@ A three.js mech game set in Sydney Harbour and eleven wilder ones. Plain JavaScr
 - Files import each other in circles. That's fine inside functions, but code that runs while a file loads may only use files that load before it. `npm test` catches mistakes.
 - Chance that can change a fight comes from `dice()`, `R1()` or `ri()` in `src/core.js`, never from `Math.random`, or a failed test can't be played again. Only sound, voices, particles and falling rubble may use `Math.random`.
 - Library versions are pinned in three places that must agree: `index.html` (three), `src/physics.js`, and `package.json` for the tests.
-- Anything new loaded over the network or from `assets` must also be packed by `tools/build.mjs`. Never edit or commit `sumi-mech.html`.
+- Anything new loaded over the network or from `assets` must also be packed by `tools/build.mjs`. The pictures in `assets/views` are made by `npm run views`: take them again when a place changes its look. Never edit or commit `sumi-mech.html`.
 - Physics and voices are optional. The game must still play when they fail to load.
 - There is no music. The ambience is made in code, stays at 15–25% of the guns' loudness and keeps to low pitches, so it never covers weapons, warnings or voices.
 - Radio voices stay off until the player turns them on.

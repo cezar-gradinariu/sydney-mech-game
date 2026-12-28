@@ -132,6 +132,8 @@ const open = async (options = {}) => {
   );
   await page.goto(options.url || url, { timeout: 180000 });
   await page.waitForFunction('window.__ready', null, { timeout: 180000 });
+  // straight to the map, where the buttons are, unless it's the first page that is wanted
+  if (!options.home) await page.evaluate(() => __g.front('fight', true));
   return { page, errors };
 };
 
@@ -206,7 +208,6 @@ const bayAndFights = async () => {
   const { page, errors } = await open();
   await page.waitForFunction('__g.phy', null, { timeout: 60000 });
   check('game starts, physics loads', true);
-  await page.screenshot({ path: new URL('start.png', shots).pathname });
 
   // mech bay
   await page.click('#fit');
@@ -3210,7 +3211,7 @@ const duties = async () => {
 // what pilots are called, what each point costs, who gets the credit for helping, and the squad side by side afterwards
 const aftermath = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   const rules = await page.evaluate(() => {
     const { crew, company } = __g,
@@ -3997,6 +3998,7 @@ const newMissions = async () => {
 // two mechs side by side, wherever they come from
 const compared = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
+  await page.click('#pback');
   await page.click('#row2 .compare');
   const read = () =>
     page.evaluate(() => ({
@@ -4041,6 +4043,7 @@ const compared = async () => {
   });
   await page.keyboard.press('Escape');
   const shut = !(await read()).open;
+  await page.click('#fight .sign');
   // the game's own typeface isn't loaded here, so a wide one stands in for it: nothing runs into anything in the bay
   await page.click('#fit');
   const tight = await page.evaluate(() => {
@@ -4061,7 +4064,7 @@ const compared = async () => {
   });
   await page.click('#bback');
   // the company's: two of a kind, one of them damaged, from the Mechs page
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   const own = await page.evaluate(() => {
     const g = __g,
       c = g.company;
@@ -4129,13 +4132,18 @@ const compared = async () => {
 // New Year's Eve: only in the harbour, always clear, and it hurts nobody
 const newYear = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.selectOption('#oweather', 'rain');
-  await page.selectOption('#otime', 'show');
+  await page.click('[data-weather=rain]');
+  await page.click('[data-time=show]');
   const r = await page.evaluate(() => {
     const g = __g,
       out = {},
       $ = i => document.getElementById(i);
-    out.sky = [$('oweather').disabled, $('oweather').value, g.weather.kind, g.weather.dark];
+    out.sky = [
+      $('oweather').querySelectorAll(':disabled').length > 0,
+      $('oweather').querySelector('[aria-pressed=true]').dataset.weather,
+      g.weather.kind,
+      g.weather.dark,
+    ];
     $('go').click();
     out.sites = g.showSites.length;
     let most = 0,
@@ -4174,13 +4182,13 @@ const newYear = async () => {
     g.draw();
   });
   await page.screenshot({ path: new URL('new-year.png', shots).pathname });
-  await page.selectOption('#otime', 'day', { force: true });
+  await page.evaluate(() => document.querySelector('[data-time=day]').click());
   const after = await page.evaluate(() => {
     for (let i = 0; i < 200; i++) __g.step(1 / 30);
     return [__g.showNow()[0], __g.weather.kind];
   });
   const bush = await open({ url: `${url}#forest` }),
-    there = await bush.page.evaluate(() => !!document.querySelector('#otime [value=show]'));
+    there = await bush.page.evaluate(() => !!document.querySelector('#otime [data-time=show]'));
   check(
     'New Year’s Eve lights up the harbour, and only the harbour',
     r.sky.join() === 'true,clear,clear,true' &&
@@ -4488,7 +4496,7 @@ const front = async () => {
 const lesson = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   await act('take:raid');
   await act('told');
@@ -4599,7 +4607,7 @@ const jobsFront = async () => {
       word,
       going: C.d.going,
       now: board().some(j => j.place === 'front'),
-      shown: document.querySelectorAll('.pin:not(.main)').length,
+      shown: document.querySelectorAll('#base .pin:not(.main)').length,
       still: 'front' in __g.PLACE,
     };
   });
@@ -4880,7 +4888,7 @@ const fresh = page =>
 
 const levels = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.selectOption('#olevel', 'hard');
+  await page.click('[data-level=hard]');
   const r = await page.evaluate(() => {
     const g = __g,
       out = {};
@@ -4900,7 +4908,8 @@ const levels = async () => {
   await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 3000 }).catch(() => {});
   await page.evaluate(() => __g.toHangar());
   await page.waitForFunction(() => !document.pointerLockElement);
-  await page.click('#camp');
+  await page.click('#pback');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.check('#bbody [value=easy]');
   await page.screenshot({ path: new URL('campaign-level.png', shots).pathname });
   await page.click('[data-act=new]');
@@ -4972,7 +4981,7 @@ const wilds = async () => {
       if (p && !foes().length) g.me.p.set(p[0], g.terrain(...p), p[1]);
       clear(i);
     });
-    out.menu = [...document.getElementById('omission').options].map(o => o.value).join();
+    out.menu = [...document.getElementById('omission').children].map(o => o.dataset.duty).join();
     return out;
   });
   check(
@@ -5038,7 +5047,7 @@ const campaign = async () => {
     answer = async () => {
       while (await page.$('#base [data-act^="say:"]')) await page.click('#base [data-act^="say:"]');
     };
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.screenshot({ path: new URL('campaign-new.png', shots).pathname });
   await act('new');
   const first = await state();
@@ -5061,7 +5070,7 @@ const campaign = async () => {
   // out with a broken arm: it stays broken, whatever the field repairs do
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.pin:not(.main)');
+  await page.click('#base .pin:not(.main)');
   await page.click('.bench [data-act^="chore:"]');
   await act('launch');
   const armless = await page.evaluate(() => {
@@ -5080,7 +5089,7 @@ const campaign = async () => {
   // getting out is a loss too, and the loan mech goes out when nothing else can
   await act('page:work');
   // whichever easy one it is today
-  await page.click('.pin:not(.main)');
+  await page.click('#base .pin:not(.main)');
   await page.click('.bench [data-act^="chore:"]');
   const grounded = await page.isDisabled('[data-act="launch"]');
   await page.selectOption('[data-sel="mine"]', { label: 'Quokka, 20 t, on loan' });
@@ -5339,7 +5348,7 @@ const pilots = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`),
     id = n => page.evaluate(n => __g.company.C.d.pilots.find(p => p.name === n).id, n);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   const r = await page.evaluate(() => {
     const g = __g,
@@ -5412,11 +5421,11 @@ const pilots = async () => {
   );
   await page.screenshot({ path: new URL('campaign-absent.png', shots).pathname, fullPage: true });
   // a job for whoever comes along, kept until you change it. Without a jammer nobody can be told to jam
-  await page.selectOption('[data-job]', 'scout');
+  await page.selectOption('#base [data-job]', 'scout');
   check(
     'a pilot in the campaign has a job too',
     await page.evaluate(() => {
-      const e = document.querySelector('[data-job]'),
+      const e = document.querySelector('#base [data-job]'),
         p = __g.company.C.d.pilots.find(q => q.id === +e.dataset.job);
       return (
         p.job === 'scout' &&
@@ -5428,7 +5437,7 @@ const pilots = async () => {
     }),
   );
   await page.mouse.move(5, 5);
-  await page.hover('[data-job]');
+  await page.hover('#base [data-job]');
   await page.screenshot({ path: new URL('campaign-job.png', shots).pathname });
   const card = () =>
     page.evaluate(() => {
@@ -5439,7 +5448,7 @@ const pilots = async () => {
         : `${e.firstChild.textContent},${r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight},${e.contains(document.elementFromPoint(r.x + 20, r.y + 20)) || getComputedStyle(e).pointerEvents === 'none'}`;
     });
   const cards = [await card()];
-  await page.selectOption('[data-job]', 'own');
+  await page.selectOption('#base [data-job]', 'own');
   cards.push(await card());
   await page.mouse.move(5, 5);
   await page.evaluate(() => document.activeElement.blur());
@@ -5888,7 +5897,7 @@ const atlas = async () => {
         chores('sydney');
         __g.openBase();
       }, where);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   await act('page:work');
   await page.evaluate(() => {
@@ -5898,8 +5907,8 @@ const atlas = async () => {
   // every pin can be pressed where it is, and none leaves the map
   const pins = () =>
     page.evaluate(() => {
-      const box = document.querySelector('.map').getBoundingClientRect();
-      return [...document.querySelectorAll('.pin')].map(e => {
+      const box = document.querySelector('#base .map').getBoundingClientRect();
+      return [...document.querySelectorAll('#base .pin')].map(e => {
         const r = e.getBoundingClientRect(),
           top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return e.contains(top) && r.right <= box.right + 8 && r.left >= box.left && r.top >= box.top;
@@ -6055,7 +6064,7 @@ const atlas = async () => {
 const slipway = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   await page.evaluate(() => {
     __g.company.C.d.money = 9000;
@@ -6191,7 +6200,7 @@ const slipway = async () => {
 const shop = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   const odds = await page.evaluate(() => {
     const { C, restock, rare } = __g.company,
@@ -6305,7 +6314,7 @@ const slip = async () => {
     act = a => page.click(`[data-act="${a}"]`),
     tall = () => page.evaluate(() => document.getElementById('base').scrollHeight),
     text = q => page.textContent(q);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   // seven mechs, three of them hurt, and money for the first two
   const ids = await page.evaluate(() => {
@@ -6333,7 +6342,7 @@ const slip = async () => {
   });
   const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.bot.work .ic').length)];
   // press an odd job, and it is the one in full
-  const odd = page.locator('.pin').last();
+  const odd = page.locator('#base .pin').last();
   work.push((await text('.bench .task')).length > 20, (await odd.getAttribute('title')).split(': ')[1]);
   await odd.click();
   work.push(await text('.bench h4'), await page.$$eval('.bench .facts li', l => l.length));
@@ -6433,7 +6442,7 @@ const counter = async () => {
   await page.evaluate(() => __g.openBay());
   const hidden = await page.evaluate(() => document.querySelectorAll('#bin [data-it="w:longarm"]').length);
   await page.evaluate(() => __g.closeBay());
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   await page.evaluate(() => {
     const { C } = __g.company;
@@ -6591,7 +6600,7 @@ const counter = async () => {
 // the biscuit tin before a fight: dragging, pressing, the keyboard, and what Sunny would do
 const biscuits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
   const ids = await page.evaluate(() => {
     const { C, freshFit, offers, take } = __g.company,
@@ -6713,7 +6722,7 @@ const biscuits = async () => {
 const deals = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
   const early = await page.evaluate(() => {
     const { C, offers, take } = __g.company;
@@ -6829,7 +6838,7 @@ const endings = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`),
     title = () => page.textContent('#bbody h3');
-  await page.click('#camp');
+  await page.evaluate(() => document.getElementById('camp').click());
   // everything up to the last night is behind you, with these flags
   const night = async flags => {
       await page.evaluate(flags => {
@@ -8836,8 +8845,7 @@ const woodblock = async () => {
       K = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK' }));
     const shown = !$('drawn').hidden && !$('look').hidden;
     see();
-    $('odrawn').value = 'ink';
-    $('odrawn').onchange({ target: $('odrawn') });
+    document.querySelector('[data-drawn=ink]').click();
     see();
     $('go').click();
     see();
@@ -8847,7 +8855,13 @@ const woodblock = async () => {
     says.push($('look').textContent);
     $('look').click();
     see();
-    return { out, says, shown, kept: localStorage.getItem('sumi-mech-drawn'), menu: $('odrawn').value };
+    return {
+      out,
+      says,
+      shown,
+      kept: localStorage.getItem('sumi-mech-drawn'),
+      menu: document.querySelector('[data-drawn][aria-pressed=true]').dataset.drawn,
+    };
   });
   await page.screenshot({ path: new URL('wash-ink.png', shots).pathname });
   const bay = await page.evaluate(() => {
@@ -9440,9 +9454,112 @@ const hunted = async () => {
   check('the game takes its chances from dice()', !loose.length, loose.join(', '));
 };
 
+// the first page has two doors. Behind one is the map: every place on it can be chosen, and is flown to
+const startPage = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney`, home: true });
+  await page.evaluate(() => (__g.step(1 / 30), __g.draw()));
+  await page.waitForFunction(() => document.getElementById('poster').naturalWidth > 0);
+  await page.screenshot({ path: new URL('start.png', shots).pathname });
+  await page.click('#fight .sign');
+  const all = await page.evaluate(async () => {
+    const $ = i => document.getElementById(i),
+      out = [];
+    for (const p of Object.keys(__g.PLACE)) {
+      document.querySelector(`.dest[data-place=${p}]`).click();
+      await $('pview')
+        .decode()
+        .catch(() => out.push(`${p} has no picture`));
+      const jobs = [...$('omission').children].map(b => b.dataset.duty),
+        name = $('pname').textContent,
+        go = $('go').textContent;
+      if (name !== __g.PLACE[p].n) out.push(`${p} says ${name}`);
+      if (go !== (p === 'sydney' ? 'Power up' : `Fly to ${name}`)) out.push(`${p}: ${go}`);
+      if (jobs.length < 8) out.push(`${p} has ${jobs.length} missions`);
+      if ($('drawn').hidden !== (p !== 'sydney')) out.push(`${p}: drawn as`);
+      // names and pins don't cover each other, and nothing runs out of the page
+      const l = [...document.querySelectorAll('#pmap .pin')].map(e => e.getBoundingClientRect());
+      l.forEach((a, i) =>
+        l.slice(i + 1).forEach(b => {
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1)
+            if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(`${p}: pins meet`);
+        }),
+      );
+      const { scrollHeight: h, clientHeight: H, scrollWidth: w, clientWidth: W } = $('plan');
+      if (h > H + 1 || w > W + 1) out.push(`${p} runs out of the page: ${[h, H, w, W]}`);
+    }
+    return out;
+  });
+  // a pin is a place and what to do there, and that mission is always at night
+  await page.click('.pin[data-duty=samples]');
+  await page.click('.duty[data-duty=lamps]');
+  const dark = await page.evaluate(() => [
+    document.querySelector('#otime [aria-pressed=true]').dataset.time,
+    document.querySelectorAll('#otime :disabled').length,
+  ]);
+  await page.click('.pin[data-duty=samples]');
+  await page.screenshot({ path: new URL('start-map.png', shots).pathname });
+  await page.click('#go');
+  await page.waitForFunction(() => window.__ready && __g.MAP.id === 'jungle');
+  await page.evaluate(() => (__g.step(1 / 30), __g.draw()));
+  const there = await page.evaluate(() => [
+    document.getElementById('start').dataset.at,
+    document.getElementById('here').textContent,
+    document.getElementById('herem').textContent,
+  ]);
+  await page.screenshot({ path: new URL('start-ready.png', shots).pathname });
+  await page.click('#now');
+  const on = await page.evaluate(() => {
+    const was = [__g.S.mode, __g.mission().n];
+    __g.toHangar();
+    return [...was, document.getElementById('start').dataset.at];
+  });
+  await page.keyboard.press('Escape');
+  const home = await page.evaluate(() => document.getElementById('start').dataset.at);
+  // on a phone nothing is wider than the screen
+  const small = await open({ url: `${url}#reef`, context: { viewport: { width: 390, height: 844 } } });
+  const wide = await small.page.evaluate(() => {
+    const p = document.getElementById('plan');
+    return p.scrollWidth - p.clientWidth;
+  });
+  await small.page.screenshot({ path: new URL('start-phone.png', shots).pathname });
+  check(
+    'the first page leads to the campaign or to the map, and from there to every place',
+    !all.length &&
+      dark.join() === 'dark,3' &&
+      there.join() === 'ready,Far north,The last one out' &&
+      on.join() === 'play,The last one out,fight' &&
+      home === 'home' &&
+      wide <= 0 &&
+      !errors.length &&
+      !small.errors.length,
+    errors[0] || small.errors[0] || JSON.stringify([all, dark, there, on, home, wide]),
+  );
+  // pink is the enemy's: nothing on your own mechs has it, and theirs keep it
+  const paints = await page.evaluate(() => {
+    const g = __g,
+      pinks = m => {
+        let n = 0;
+        m.root.traverse(o => {
+          const c = o.material?.uniforms?.uCol?.value?.getHSL?.({});
+          if (c && c.s > 0.3 && c.h > 0.88) n++;
+        });
+        return n;
+      },
+      bad = [];
+    for (const k of g.MINE) {
+      g.HG.kind = k;
+      g.setMech();
+      if (pinks(g.me)) bad.push(k);
+    }
+    return [bad, pinks(g.send('goanna', 300, 300)) > 0];
+  });
+  check('none of your mechs has any pink on it', !paints[0].length && paints[1], JSON.stringify(paints));
+};
+
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
 const parts = {
   bayAndFights,
+  startPage,
   light: later(['quokka', 'lorikeet', 'stingray', 'quoll', 'bandicoot', 'wallaby', 'brolga']),
   heavy: later(['cockatosaurus', 'wombat', 'cockatoo', 'pelican', 'kangaroo', 'greatwhite', 'saltie']),
   ambience,
@@ -9557,7 +9674,8 @@ const worker = async () => {
         : [...mine.seen, ...(await Promise.all(mine.pages.map(p => p.coverage.stopJSCoverage()))).flat()];
       // the packed game can't be followed either
       const ours = seen?.filter(s => s.url.startsWith(`${url}src/`));
-      remember(next[0], ours?.length ? ours : null);
+      // now and then the browser has lost the text of a file, and then it can't tell either
+      remember(next[0], ours?.length && ours.every(s => s.source) ? ours : null);
     }
     await Promise.all(mine.pages.map(p => p.context().close()));
   }
