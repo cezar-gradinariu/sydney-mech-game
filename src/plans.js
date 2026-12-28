@@ -67,7 +67,7 @@ const begin = () => {
       post(e, q.x + r.by, q.z + r.by);
     });
   });
-  title('<span lang="ja">潜入</span>', 'Copy what is on their masts');
+  title('Break in', 'Copy what is on their masts');
   say('ctl', 'Quiet as a mouse, lad. Stand by a mast, and I can copy what is on it.', 2, 'plans', 1, 12);
 };
 const patrol = dt => {
@@ -105,7 +105,7 @@ const wayOut = () => {
       .map(a => openGround(cx + Math.sin(a) * PLANS.out, cz + Math.cos(a) * PLANS.out));
   Q.at = l.find(p => far(p) >= PLANS.away) ?? l.reduce((a, b) => (far(b) > far(a) ? b : a));
   Q.flag = raise(Q.at, PLANS.zone);
-  title('<span lang="ja">離脱</span>', 'Get to the green flag');
+  title('Get out', 'Get to the green flag');
   snd.horn();
   say('ctl', "That's enough tae hang them. Now get tae the green flag.", 3, 'out', 1);
 };

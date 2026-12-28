@@ -46,7 +46,7 @@ const begin = () => {
       e.ai.eyes = eyes;
     });
   });
-  title('<span lang="ja">夜襲</span>', 'Put out their lamps');
+  title('Lights out', 'Put out their lamps');
   say('ctl', 'Quiet now. Put their lamps oot, and they cannae see ye.', 2, 'lamps', 1, 12);
 };
 const alarm = () => {

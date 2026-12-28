@@ -152,6 +152,13 @@ const haul = (() => {
 const byHaul = trail(haul),
   gorge = trail(PIT.gorge),
   inPit = (x, z) => Math.hypot((x - PIT.at[0]) / PIT.wide[0], (z - PIT.at[1]) / PIT.wide[1]);
+// the Nullarbor's highway, the track to the lookout and the one over the railway: x along the first, and x of the
+// others so many metres from it
+const tracks = [a => -300 + Math.sin(a * 0.012) * 14, a => 430 - Math.sin(a * 0.004) * 30],
+  // whether somewhere is within `r` metres of one
+  onTrack = (x, z, r) =>
+    MAP.id === 'plain' &&
+    (Math.abs(z - PLAIN.road) < r || Math.abs(x - tracks[+(z < PLAIN.road)](Math.abs(z - PLAIN.road))) < r);
 // under the ground: metres of open cave from here to the nearest wall, or less than nothing inside the rock
 const hollow = (x, z) => {
   const wob = (ns(x * 0.011 + 3, z * 0.011) - 0.5) * 60 + (ns(x * 0.04, z * 0.04 + 7) - 0.5) * 16;
@@ -411,4 +418,4 @@ const shape = (x, z) => {
   return { d, h, green: s.green(x, z, d), mud: s.mud(x, z, d) };
 };
 
-export { MAP, fb, goTo, haul, ns, roofShape, shape };
+export { MAP, fb, goTo, haul, ns, onTrack, roofShape, shape, tracks };

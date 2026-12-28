@@ -89,4 +89,26 @@ const paint = (g, f) => {
   return g;
 };
 
-export { beams, block, boxG, inst, mesh, paint, solid, solidMade, solids, surf };
+// many small things in one, so they cost as much to draw as one. Each is [geometry, colour, place, turn, size]
+const weld = list => {
+  const out = { position: [], normal: [], color: [], uv: [] },
+    o = new T.Object3D();
+  for (const [g0, c, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]] of list) {
+    const g = g0.index ? g0.toNonIndexed() : g0.clone();
+    o.position.set(...p);
+    o.rotation.set(...r);
+    o.scale.set(...s);
+    o.updateMatrix();
+    g.applyMatrix4(o.matrix);
+    out.position.push(...g.attributes.position.array);
+    out.normal.push(...g.attributes.normal.array);
+    out.uv.push(...g.attributes.uv.array);
+    for (let i = 0; i < g.attributes.position.count; i++) out.color.push(c.r, c.g, c.b);
+    g.dispose();
+  }
+  const g = new T.BufferGeometry();
+  for (const k in out) g.setAttribute(k, new T.Float32BufferAttribute(out[k], k === 'uv' ? 2 : 3));
+  return g;
+};
+
+export { weld, beams, block, boxG, inst, mesh, paint, solid, solidMade, solids, surf };

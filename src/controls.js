@@ -22,7 +22,6 @@ import { voice } from './voices.js';
 const play = () => {
   S.mode = 'play';
   $('start').hidden = $('squad').hidden = $('end').hidden = $('keys').hidden = true;
-  $('kana').hidden = true;
   $('cred').hidden = true;
   $('hud').hidden = false;
   setPause(false);

@@ -2,8 +2,9 @@
 import { R1 } from './core.js';
 import { G1, S, game, note } from './state.js';
 import { BUILDING } from './balance.js';
-import { CR, HS, TW, crowns, houses, towers } from './city.js';
+import { CR, HS, TW, crowns, houses, ruins, towers } from './city.js';
 import { terrain } from './collision.js';
+import { C } from './ink.js';
 import { solids } from './geometry.js';
 import { breach } from './fort.js';
 import { igniteFuel, strike } from './hazards.js';
@@ -27,6 +28,7 @@ const kill = (s, dir) => {
     }
   }
   if (s.kind === 'h') {
+    layRuin(s);
     G1.crushed++;
     snd.crunch(s);
     for (let i = 0; i < 4; i++) emit(smoke, s.x + R1() * 6, s.y1 - 3, s.z + R1() * 6, 5, 2, 2, 1.4, 1.6);
@@ -64,6 +66,21 @@ const hitSolid = (s, d, dir, by) => {
   s.hp ??= s.kind === 'h' ? BUILDING.house : BUILDING.tower + s.h * BUILDING.perMetre;
   if ((s.hp -= d) <= 0) kill(s, dir && s.kind !== 'h' ? dir : undefined);
 };
+// what is left of a house stands in it from the start, and shows as it comes down
+const own = C('#ffffff');
+const layRuin = s => {
+  const e = houses[s.ref],
+    I = ruins[s.ref % 2],
+    i = I.count++;
+  O.position.set(e[0], e[1], e[2]);
+  O.rotation.set(0, (e[6] || 0) + (s.ref % 4 > 1 ? Math.PI : 0), 0);
+  O.scale.set(e[3] * 0.98, e[4], e[5] * 0.98);
+  O.updateMatrix();
+  I.setMatrixAt(i, O.matrix);
+  HS.getColorAt(s.ref, own);
+  I.setColorAt(i, own);
+  I.instanceMatrix.needsUpdate = I.instanceColor.needsUpdate = true;
+};
 const setI = (I, i, e, y, sy, rx, rz) => {
   O.position.set(e[0], y, e[2]);
   O.rotation.set(rx, e[6] || 0, rz);
@@ -74,6 +91,7 @@ const setI = (I, i, e, y, sy, rx, rz) => {
 };
 // houses are built again for the next game. Towers are not: what is left of them is rock by then
 const mendHouses = () => {
+  for (const I of ruins) I.count = 0;
   for (const s of solids) {
     if (s.kind !== 'h') continue;
     s.hp = undefined;
@@ -94,7 +112,8 @@ const fallStep = dt => {
     if (s.kind === 'h') {
       const k = Math.min(1, f.t * 4),
         e = houses[s.ref];
-      setI(HS, s.ref, e, e[1], e[4] * (1 - 0.86 * k), f.a * k, f.b * k);
+      // down into its own ruin, and then it is gone
+      setI(HS, s.ref, e, k < 1 ? e[1] : -300, e[4] * (1 - 0.86 * k), f.a * k, f.b * k);
       if (k >= 1) falling.splice(i, 1);
     } else if (f.phys) {
       const e = towers[s.ref],

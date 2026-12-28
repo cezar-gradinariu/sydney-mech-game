@@ -59,7 +59,7 @@ const begin = () => {
   put();
   for (const m of [Q.m, ...Q.on]) m.pose();
   for (const m of Q.on) if (m.gun) pose(m.gun, 0);
-  title('<span lang="ja">装甲列車</span>', 'Wreck the engine');
+  title('Armoured train', 'Wreck the engine');
   snd.horn();
   say(
     'ctl',

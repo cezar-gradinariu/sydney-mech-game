@@ -2,7 +2,7 @@
 import { $, V, clamp, lerp } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { BLIND, NIGHT, PLACE, SHOW, SIGHT, WEATHER, MOD } from './balance.js';
+import { BLIND, BOW, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, WEATHER, MOD } from './balance.js';
 import { kit } from './kit.js';
 import { mission } from './missions.js';
 import { U } from './ink.js';
@@ -23,6 +23,13 @@ const sky = {
   moon: 0,
   phase: 0.5,
   far: WEATHER.clear.far,
+  // which sort of clear sky it is, and how much of each cloud there is just now
+  look: 'bands',
+  cloud: { ...SKIES.sorts.bands },
+  // the rainbow: how clear it is, and the seconds it has left
+  bow: 0,
+  left: 0,
+  soaked: false,
 };
 // where the light comes from: the sun, the moon, or nowhere much
 const SUN = U.uSun.value.clone(),
@@ -40,6 +47,7 @@ let view = 'plain';
 const pick = o => Object.keys(o)[(Math.random() * Object.keys(o).length) | 0];
 // `first` at the start of a game, when everything random is chosen afresh
 const turn = first => {
+  if (first || Math.random() < SIGHT.change) newSky(first);
   // some things are only done at night
   let time = mission().time ?? WANT.time;
   if (time === 'show' && !MAP.city) time = 'dark';
@@ -57,7 +65,28 @@ const turn = first => {
   sky.phase = time === 'dark' || sky.show ? 0 : (WANT.moon ?? 0.5);
   sky.moon = sky.dark ? shine(sky.phase) : 0;
 };
-const settle = () => ease(1e3);
+// another clear sky than the last. At the start of a game its clouds also lie elsewhere
+const newSky = first => {
+  if (first) U.uDrift.value = Math.random();
+  const any = (SKIES.at[MAP.id] ?? Object.keys(SKIES.sorts)).filter(k => k !== sky.look);
+  sky.look = any[(Math.random() * any.length) | 0];
+};
+const settle = () => {
+  ease(1e3);
+  Object.assign(sky, { bow: 0, left: 0, soaked: false });
+};
+// a rainbow comes when hard rain gives way to sun, and to nothing else
+const bowStep = dt => {
+  if (sky.rain > BOW.soaked) sky.soaked = true;
+  const fair = sky.kind === 'clear' && !sky.dark && !MAP.under;
+  if (!fair) sky.left = 0;
+  else if (sky.soaked && sky.rain < BOW.from) {
+    sky.soaked = false;
+    sky.left = BOW.last;
+  }
+  sky.left = Math.max(0, sky.left - dt);
+  sky.bow = clamp(sky.bow + (sky.left > BOW.fade ? dt : -dt) / BOW.fade, 0, 1);
+};
 const ease = dt => {
   const w = WEATHER[sky.kind],
     k = 1 - Math.exp(-dt / 6);
@@ -66,9 +95,21 @@ const ease = dt => {
   // distances are eased by their inverse, so fog rolls in evenly
   sky.far = 1 / lerp(1 / sky.far, 1 / (w.far * (MAP.haze ?? 1)), k);
   sky.night = lerp(sky.night, sky.dark ? 1 : 0, k);
+  const c = SKIES.sorts[sky.look];
+  for (const i in c) sky.cloud[i] = lerp(sky.cloud[i], c[i], k);
 };
 // what gets through the clouds
 const moonlight = () => sky.moon * (1 - 0.7 * sky.murk) * (1 - 0.6 * sky.rain);
+// how much the sun shines, for shadows: none at night, in rain, fog or a cave
+const sunshine = () =>
+  MAP.under
+    ? 0
+    : clamp(1 - sky.night * 3, 0, 1) * clamp(1 - sky.murk * 4, 0, 1) * clamp(1 - sky.rain * 4, 0, 1);
+// what throws shadows, and how dark they are. The sun hands over to the moon at dusk, when neither throws any
+const lamp = () =>
+  sky.night < 0.5 || MAP.under
+    ? { from: SUN, k: sunshine() }
+    : { from: MOON, k: SHADOW.moon * moonlight() * clamp(sky.night * 3 - 2, 0, 1) };
 // how far eyes reach: the weather, then the dark
 const eyes = night => {
   const w = WEATHER[sky.kind];
@@ -110,6 +151,7 @@ const words = () =>
 
 const weatherStep = dt => {
   ease(dt);
+  bowStep(dt);
   const inBay = S.mode === 'bay',
     v = S.mode === 'play' ? view : 'plain';
   U.uHold.value = +inBay;
@@ -119,6 +161,9 @@ const weatherStep = dt => {
   U.uSun.value.copy(inBay || !sky.dark ? SUN : sky.moon ? MOON : STARS);
   U.uMoon.value.set(MAP.under && !inBay ? NIGHT.glow : moonlight(), sky.phase);
   U.uView.value = VIEWS.indexOf(v);
+  U.uCloud.value.set(sky.cloud.band, sky.cloud.heap, sky.cloud.row);
+  U.uCover.value = sky.cloud.shade;
+  U.uBow.value = inBay ? 0 : sky.bow;
   U.uRain.value = inBay ? 0 : sky.rain;
   U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk;
   U.uFar.value = inBay ? 2500 : v === 'heat' ? 1500 : sky.far;
@@ -148,6 +193,7 @@ export {
   shine,
   sky as weather,
   skyName,
+  lamp,
   theirSight,
   turn,
   weatherStep,

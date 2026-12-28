@@ -393,7 +393,7 @@ $('sqs').onclick = () => {
 const show = v => {
   $('squad').hidden = !v;
   $('start').hidden = v;
-  $('kana').hidden = $('cred').hidden = v;
+  $('cred').hidden = v;
   paintSquad();
   $(v ? 'sqs' : 'sqd').focus({ preventScroll: true });
 };

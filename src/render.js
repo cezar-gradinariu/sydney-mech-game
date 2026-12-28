@@ -1,9 +1,11 @@
 // Canvas size, drawing, and lowering resolution when a device struggles.
+import { $ } from './core.js';
 import { S, game } from './state.js';
-import { R, cam, pC, pS, post, rt, scene } from './ink.js';
+import { R, U, cam, pC, pS, post, rt, scene } from './ink.js';
 import { bay } from './bay.js';
 import { step } from './loop.js';
 import { look } from './look.js';
+import { drop, shadows } from './shadows.js';
 
 let q = Math.min(devicePixelRatio || 1, 1.5);
 const size = () => {
@@ -22,19 +24,33 @@ addEventListener('resize', size);
 size();
 const draw = () => {
   look();
+  shadows();
   R.setRenderTarget(rt);
   R.render(S.mode === 'bay' ? bay : scene, cam);
+  // the bay and the pictures of mechs have a light of their own
+  U.uShade.value = 0;
   R.setRenderTarget(null);
   R.render(pS, pC);
 };
 let last = 0,
   ema = 16,
-  cool = 60;
+  cool = 60,
+  drawn = 0,
+  since = 0;
+// pictures in the last half second, under the map
+const count = t => {
+  drawn++;
+  if (t - since < 500) return;
+  $('fps').textContent = `${Math.round((drawn * 1000) / (t - since))} FPS`;
+  drawn = 0;
+  since = t;
+};
 function loop(t) {
   requestAnimationFrame(loop);
   if (window.__stop) return;
   const raw = t - last;
   last = t;
+  count(t);
   const dt = Math.min(0.05, raw / 1000 || 0.016);
   if (!game.paused) step(dt);
   draw();
@@ -43,8 +59,11 @@ function loop(t) {
     game.smooth = ema < 22;
     if (--cool < 0) {
       if (ema > 27 && q > 0.6) {
-        q = Math.max(0.6, q * 0.82);
-        size();
+        // coarser first, then without shadows, then coarser still
+        if (!(q < 1 && drop())) {
+          q = Math.max(0.6, q * 0.82);
+          size();
+        }
         cool = 90;
       } else cool = 30;
     }

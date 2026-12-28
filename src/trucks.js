@@ -134,7 +134,7 @@ const begin = () => {
     [e.ai.kx, e.ai.kz] = e.ai.home;
     e.yaw = e.ty = m.yaw;
   });
-  title('<span lang="ja">待ち伏せ</span>', 'Stop the trucks before they get away');
+  title('Ambush', 'Stop the trucks before they get away');
   snd.horn();
   say('ctl', 'Trucks on the road, lad. Stop them before they get away.', 2, 'trucks', 1, 12);
 };

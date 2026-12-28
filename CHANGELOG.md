@@ -3,6 +3,16 @@
 ## Unreleased
 
 - **The whole game is a woodblock print now**: flat inks, hard edges, a red sun and carved waves. Every place has inks of its own, and so do the mech bay, night vision, thermal sight, the pictures of mechs and the campaign's map
+- **The sun throws shadows:** mechs, trees, rocks, buildings and hills, in flat ink with hard edges, in every place with a sky. There are none in rain or in fog. The dark disc under each mech is gone while there are shadows, except under one in the air, to show where it will land. A device that is struggling leaves the shadows out
+- **The moon throws shadows too**, as sharp as the sun's but fainter, and fainter still when the moon is thin. A night without a moon has none. Clouds throw big patches of shade that drift over land and water
+- **No two clear skies are alike.** There are long bands, thin streaks, heaped clouds with flat bottoms, broken fields of cloud and nearly bare skies. Each place has the ones that suit it, and they change during a fight
+- **A rainbow** stands opposite the sun for about a minute when rain clears by day
+- **A new cockpit:** a canopy that is thin in a light mech and armoured in a heavy one, and a dashboard that works. It has dials for speed, heat, jets and armour, a horizon that tilts with you, a scope with friends and enemies, and warning lamps. The glass cracks as you are hit and rain runs down it. A koala swings from the roof
+- **Houses that come down leave a ruin**, with broken walls, beams and pieces of roof. They used to be pressed flat, and looked buried
+- The view from outside no longer dips into the hillside behind you
+- **Sydney has proper streets.** Houses and towers stand in blocks, square to the street, and no longer on a road, in the ferry terminal or in each other. The streets run through for longer, so there is more road to drive on. A house on the Nullarbor has moved off the highway
+- The Japanese words are gone. What comes up at the start of a wave or a mission is in English, such as Wave 2, Ambush or Fall back
+- Pictures a second (FPS) are shown under the map
 - **Sydney Harbour can still be drawn in wash ink.** Choose it under Drawn as on the start screen, or press K or the Wash ink button at any time, even in a fight. The game remembers
 - **Mechs in pieces are small cards now.** The outline shows what you have, dark, and what is missing, white, as it does after a battle. The hammer builds it: point at it, or tap it once on a phone, to see what it does and what it costs
 - **Every mech has its own shape wherever its sections are shown:** mechs in pieces, salvage, the details of a mech with its guns, and the damage in a fight, yours and your target's. It used to be one figure for all of them

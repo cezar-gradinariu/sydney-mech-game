@@ -22,9 +22,12 @@ A three.js mech game set in Sydney Harbour and ten wilder ones. Plain JavaScript
 - What is destroyed stays until the fight is over. Debris that has come to rest goes into a `bed()` or through `bake()` in `src/litter.js`, so it costs next to nothing. Only smoke and fire may die down.
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
 - New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials. They cut the flat inks from the object's own colour (`CUT` in `src/ink.js`). A new soft edge in a shader goes through `cut()` or `inlay()`.
+- Everything made with `ink()` throws a shadow and takes one, except smoke, fire, light and marks on the ground (`NONE` in `src/shadows.js`). A small thing in great numbers gets `small = true`, so it throws none.
+- The rainbow, only when rain clears by day, is the one thing with all the colours. Its red is a dull one, never pink.
 - No sun in rain or fog: a red sun washed out by mist turns pink, and pink is the enemy.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.
-- Page text is in Australian English and at least 13px.
+- Page text is in Australian English and at least 13px. No Japanese or other foreign script, although the look is Japanese.
+- Buildings never stand on a road, in water or in one another. In Sydney `lot()` in `src/city.js` finds them a place.
 
 ## Rules for the code
 

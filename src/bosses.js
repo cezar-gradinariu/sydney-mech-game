@@ -702,11 +702,11 @@ const thinkGiant = (m, dt) => {
 /* ---------- the mission ---------- */
 // what is written over it as it comes, and what Harbour Control says
 const COMES = {
-  devil: ['歩く城', 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.'],
-  fox: ['空の影', 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.'],
-  croc: ['川の主', "The Landlord's in the river, lad, and the rent is due. Get him on dry land."],
-  mole: ['地の底の者', "Something's coming through the wall, lad. The Blind Mole. Watch the floor."],
-  bilby: ['鉄を食う者', 'The Bilby is walking. Break its wheel, lad, and keep away from it till you have.'],
+  devil: 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.',
+  fox: 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
+  croc: "The Landlord's in the river, lad, and the rent is due. Get him on dry land.",
+  mole: "Something's coming through the wall, lad. The Blind Mole. Watch the floor.",
+  bilby: 'The Bilby is walking. Break its wheel, lad, and keep away from it till you have.',
 };
 const startBoss = kind => {
   const m = GIANT[kind](),
@@ -734,9 +734,9 @@ const startBoss = kind => {
   S.boss = { m };
   escort(m);
   guess(m);
-  title(`<span lang="ja">${COMES[kind][0]}</span>`, `${m.K.name}, from the ${from}. Take it apart`);
+  title(m.K.name, `From the ${from}. Take it apart`);
   snd.horn();
-  say('ctl', COMES[kind][1], 2, 'boss', 1, 14);
+  say('ctl', COMES[kind], 2, 'boss', 1, 14);
 };
 const escort = m => {
   const { f, armour } = muster(m.boss.with.map(ri));
@@ -752,7 +752,7 @@ const bossStep = (dt, kind) => {
   if (m.alive || S.won) return;
   S.won = true;
   S.fin = 5.5;
-  title('<span lang="ja">撃破</span>', `${m.K.name} destroyed`);
+  title(m.K.name, 'Destroyed');
 };
 const clearBoss = () => {
   for (const b of bombs) scene.remove(b.o);

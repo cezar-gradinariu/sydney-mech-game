@@ -544,7 +544,7 @@ const openBay = () => {
   hush();
   letGo();
   drop();
-  for (const i of ['start', 'squad', 'end', 'hud', 'kana', 'cred', 'keys']) $(i).hidden = true;
+  for (const i of ['start', 'squad', 'end', 'hud', 'cred', 'keys']) $(i).hidden = true;
   $('bay').hidden = false;
   bare(false);
   B.t = 0;

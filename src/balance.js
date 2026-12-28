@@ -3562,7 +3562,7 @@ const SIGHT = {
 };
 /* ---------- roads ---------- */
 // out: how many leave the huts for the edge of the map. wide: metres from the middle to the edge. steep: metres up for
-// each one along that they can climb. step: metres between their points. lane: metres from the middle that cars keep
+// each one along that they can climb. grid: metres from street to street in Sydney, which run askew, `askew` radians. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
   out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5, opal: 5, jungle: 5 },
@@ -3580,6 +3580,8 @@ const ROAD = {
     jungle: 5,
   },
   steep: 0.3,
+  grid: [76, 92],
+  askew: 0.2013,
   step: 12,
   lane: 2.2,
   span: 1.2,
@@ -3688,6 +3690,68 @@ const BLAST = {
 };
 // a wreck smokes this many puffs a second at first, `calm` seconds later a third of that, and never less than `least`
 const WRECK = { smoke: 2.5, calm: 40, least: 0.2 };
+/* ---------- shadows ---------- */
+// high: degrees the sun stands for them. The one in the sky is at 12, and shadows would be five times as long as things
+// are high. near, far: half the width of the sharp map around you and of the coarse one, in metres. dots: how fine they
+// are, and on a phone. every: the coarse one is redrawn once in this many pictures. ahead: how far they are moved the way
+// you look, as a share of their half width. deep: metres of the world they hold
+// moon: how dark they are under a full moon, where the sun's are 1. cloud: how dark the shadow of a cloud is beside
+// that of a thing
+const SHADOW = {
+  high: 27,
+  near: 70,
+  far: 420,
+  dots: 2048,
+  phone: 1024,
+  every: 3,
+  ahead: 0.6,
+  deep: 2400,
+  moon: 0.9,
+  cloud: 0.5,
+};
+/* ---------- the cockpit ---------- */
+// light, heavy: the size of a mech up to which its canopy is thin, and from which it is thick. range: metres to the
+// rim of the scope, and blips: how many of each side it shows. hot, hurt: the heat, and the share of armour on the core
+// or cockpit, that light the lamps. cracks: the shares at which the glass cracks. drops: of rain on it. dim: how much
+// darker the instruments are at night
+const COCKPIT = {
+  light: 0.85,
+  heavy: 1.1,
+  range: 450,
+  blips: 16,
+  hot: 70,
+  hurt: 0.35,
+  cracks: [0.7, 0.45, 0.22],
+  drops: 60,
+  dim: 0.45,
+};
+/* ---------- the view from outside ---------- */
+// over: metres it keeps above the ground
+const CAMERA = { over: 2 };
+/* ---------- skies ---------- */
+// how much there is of each sort of cloud in a clear sky, from 0 to 1: long flat bands, heaps with flat bottoms, and
+// rows of small ones. shade: how much of the land lies in their shadow. at: which skies a place gets. The rest get any
+const SKIES = {
+  sorts: {
+    bands: { band: 0.8, heap: 0, row: 0, shade: 0.45 },
+    streaks: { band: 0.35, heap: 0, row: 0, shade: 0.2 },
+    heaps: { band: 0, heap: 0.65, row: 0, shade: 0.5 },
+    towers: { band: 0.2, heap: 1, row: 0, shade: 0.7 },
+    rows: { band: 0, heap: 0, row: 0.8, shade: 0.35 },
+    mixed: { band: 0.4, heap: 0.35, row: 0.35, shade: 0.5 },
+    bare: { band: 0.12, heap: 0.12, row: 0, shade: 0 },
+  },
+  at: {
+    outback: ['bare', 'streaks', 'rows', 'heaps'],
+    pit: ['bare', 'streaks', 'rows', 'bands'],
+    plain: ['bare', 'streaks', 'bands', 'heaps'],
+    jungle: ['heaps', 'towers', 'mixed'],
+    reef: ['heaps', 'towers', 'rows', 'mixed', 'streaks'],
+  },
+};
+// a rainbow, once rain has cleared by day. soaked: how hard it has to have rained. from: how light the rain is by the
+// time it shows. last: seconds it stays, and fade: how long it takes to come and go
+const BOW = { soaked: 0.6, from: 0.5, last: 75, fade: 5 };
 /* ---------- danger ---------- */
 // how an enemy is judged against you. rest: what armour outside its core counts for. aim: share of your shots that
 // hit. steps: from weak to an even match, to dangerous, to deadly
@@ -3803,6 +3867,11 @@ const AMBIENCE = {
 };
 
 export {
+  BOW,
+  CAMERA,
+  COCKPIT,
+  SHADOW,
+  SKIES,
   AIRSHIP,
   ATLAS,
   FACTION,

@@ -285,15 +285,6 @@ h2 {
 #keys dd {
   margin: 0;
 }
-#kana {
-  position: fixed;
-  top: clamp(16px, 4vw, 44px);
-  right: clamp(16px, 4vw, 48px);
-  writing-mode: vertical-rl;
-  font-size: clamp(28px, 4.4vw, 50px);
-  letter-spacing: 0.12em;
-  line-height: 1;
-}
 .touch {
   display: none;
 }
@@ -1544,6 +1535,15 @@ h2 {
   font-size: 16px;
   line-height: 1.2;
 }
+/* pictures a second, under the heading */
+#fps {
+  right: 14px;
+  top: 257px;
+  width: 220px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.2;
+}
 #ret {
   left: 50%;
   top: 50%;
@@ -1892,6 +1892,11 @@ h2 {
     top: 154px;
     font-size: 14px;
   }
+  #fps {
+    width: 140px;
+    top: 172px;
+    font-size: 13px;
+  }
   #info {
     font-size: 17px;
   }
@@ -1922,6 +1927,11 @@ h2 {
     width: 140px;
     top: 154px;
     font-size: 14px;
+  }
+  #fps {
+    width: 140px;
+    top: 172px;
+    font-size: 13px;
   }
 }
 
@@ -2024,7 +2034,8 @@ h2 {
   }
 }
 /* at night, and in either sight, the marks over the scene turn to paper */
-.dark #hud #hdg {
+.dark #hud #hdg,
+.dark #hud #fps {
   color: var(--paper);
   text-shadow: 0 0 6px #181818;
 }
@@ -2033,7 +2044,7 @@ h2 {
 }
 .blind #note,
 .blind #hdg,
-.dark #kana,
+.blind #fps,
 .dark #cred,
 .dark #hud #tgt,
 .dark #place,

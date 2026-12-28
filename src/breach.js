@@ -75,7 +75,7 @@ const begin = () => {
   });
   (M.pickets ?? BREACH.pickets).forEach((g, i) => watch(g, i % 2 ? 260 : -300, i > 1 ? 60 : 400, 30));
   [...Q.marks, ...Q.guns].forEach((m, i) => guards[i] && watch(guards[i], m.p.x, m.p.z, BREACH.near));
-  title('<span lang="ja">突破</span>', only ? 'Silence the guns' : 'Break through, and break three things');
+  title('Break through', only ? 'Silence the guns' : 'Break through, and break three things');
   snd.horn();
   say(
     'ctl',
@@ -112,7 +112,7 @@ const openWay = () => {
   Q.at = openGround(...BREACH.out);
   Q.flag = raise(Q.at, BREACH.zone);
   Q.spare = Q.late ? 0 : Q.clock;
-  title('<span lang="ja">離脱</span>', 'Get to the green flag');
+  title('Get out', 'Get to the green flag');
   snd.horn();
   say('ctl', "That's the lot. Now get tae the green flag.", 3, 'out', 1);
 };

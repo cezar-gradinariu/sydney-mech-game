@@ -36,7 +36,7 @@ const begin = () => {
   Q.all = left();
   // the way out is in front of you
   game.me.yaw = game.me.ty = aim.y = Math.atan2(sx - at[0], sz - at[1]);
-  title('<span lang="ja">撤退</span>', 'Get to the green flag');
+  title('Fall back', 'Get to the green flag');
   snd.horn();
   say('ctl', "There's too many of them, lad. Get tae the green flag, and dinnae stop.", 2, 'retreat', 1, 12);
 };

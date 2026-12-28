@@ -56,16 +56,7 @@ const place = (m, x, z, far = 120) => {
   m.p.set(x, ground(x, z, 60), z);
 };
 // compass points clockwise from north, which is up on the map
-const COMPASS = [
-  ['north', '北'],
-  ['north-east', '北東'],
-  ['east', '東'],
-  ['south-east', '南東'],
-  ['south', '南'],
-  ['south-west', '南西'],
-  ['west', '西'],
-  ['north-west', '北西'],
-];
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const spot = (dir, dist) => [game.pos.x + Math.sin(dir) * dist, game.pos.z - Math.cos(dir) * dist];
 const inside = ([x, z]) => Math.hypot(x + 50, z - 100) < MAP.edge - ATTACK.margin && dryLand(x, z);
 let came = -1;
@@ -158,7 +149,7 @@ const startWave = () => {
     more = f.length > line.length;
   const way = Math.random() < ROAD.march && byRoad(),
     from = way ? [came] : sides(S.wave >= ATTACK.splitFrom && Math.random() < ATTACK.split);
-  S.from = from.map(i => COMPASS[i][0]);
+  S.from = from.map(i => COMPASS[i]);
   const whence = i =>
     spot(
       (from[i % from.length] * Math.PI) / 4 + (Math.random() * 2 - 1) * ATTACK.spread,
@@ -177,10 +168,7 @@ const startWave = () => {
   named.forEach((r, i) => bring(r, ...whence(i)));
   guess(foes()[0]);
   if (S.wave > 1) turn();
-  title(
-    `<span lang="ja">${from.map(i => COMPASS[i][1]).join('と')}より敵襲</span>`,
-    `Wave ${S.wave}: from the ${S.from.join(' and the ')}`,
-  );
+  title(`Wave ${S.wave}`, `From the ${S.from.join(' and the ')}`);
   snd.horn();
   say(
     'ctl',
@@ -309,7 +297,7 @@ const reset = () => {
 const approach = k => {
   const [i] = sides(false),
     [x, z] = spot((i * Math.PI) / 4, ATTACK.far * k);
-  return { x, z, from: COMPASS[i][0] };
+  return { x, z, from: COMPASS[i] };
 };
 
 // one wave after another, with a breather and repairs between them. After the last you have won

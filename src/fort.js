@@ -152,7 +152,7 @@ const startFort = () => {
   F.home.position.set(LZ[0], Math.max(terrain(LZ[0], LZ[1]), 0) + 0.9, LZ[1]);
   scene.add(F.home);
   guess({ p: { x: FX, z: FZ } });
-  title('<span lang="ja">城攻め</span>', 'Take the flag, or leave nobody to guard it');
+  title('Storm the fort', 'Take the flag, or leave nobody to guard it');
   snd.horn();
   say('ctl', 'Fortress ahead. Flatten it, or pinch their flag and bring it home.', 2, 'fort', 1, 12);
 };

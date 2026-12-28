@@ -11,6 +11,8 @@ const bed = (n, g, m) => {
   I.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
   I.frustumCulled = false;
   I.count = 0;
+  // too small to throw a shadow worth drawing
+  I.small = true;
   let next = 0;
   scene.add(I);
   const b = {

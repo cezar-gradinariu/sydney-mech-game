@@ -44,6 +44,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Bridges and fuel tanks: shapes and places, and what happens to them      | `SPAN`, `FUEL` and `PLACE` in `src/balance.js`, `src/works.js`, `src/hazards.js`                     |
 | The colours of each place                                                | `TINT` in `src/ink.js`                                                                               |
 | What stays on the ground after a fight: wrecks, scrap and rubble | `src/litter.js`, `BLAST` and `WRECK` in `src/balance.js` |
+| Shadows | `SHADOW` in `src/balance.js`, `src/shadows.js`, and `SHADE` and `DARKEN` in `src/ink.js` |
 | How dangerous an enemy is, and its colours | `DANGER` in `src/balance.js`, `src/danger.js` |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
 | The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
@@ -109,6 +110,9 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The start screen's choices                                               | `src/brief.js`                                                                                       |
 | How the world is drawn                                                             | `src/ink.js`                                                                                         |
 | The inks of each place, and wash ink in the harbour | `BLOCKS` in `src/ink.js`, `src/look.js` |
+| Ruins of houses | `ruinG()` in `src/city.js`, `src/demolition.js` |
+| The cockpit | `src/cockpit.js`, `COCKPIT` in `src/balance.js` |
+| Clouds and the rainbow | `SKIES` and `BOW` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
 | Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
 | Ambience, effects, radio                                                 | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                   |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |

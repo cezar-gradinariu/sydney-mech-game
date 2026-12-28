@@ -926,7 +926,8 @@ const poseGiant = (m, dt) => {
   m.g = Math.max(terrain(m.p.x, m.p.z), 0);
   m.disc.position.set(m.p.x, m.g + 0.35, m.p.z);
   m.disc.rotation.y = m.yaw;
-  m.disc.visible = m.alive && (m.kind === 'fox' || m.p.y > -1) && !(m.dive > 0.2);
+  m.disc.visible =
+    m.alive && (m.kind === 'fox' || !game.shaded) && (m.kind === 'fox' || m.p.y > -1) && !(m.dive > 0.2);
   m.root.updateMatrixWorld(true);
   for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
 };
