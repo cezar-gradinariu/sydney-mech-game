@@ -663,6 +663,7 @@ export {
   steel,
   stripes,
   track,
+  wagon,
   wall,
   yardMap,
 };

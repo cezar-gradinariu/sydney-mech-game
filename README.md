@@ -94,6 +94,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The harbour, bridge, Opera House, city                                   | `src/geography.js`, `src/landmarks.js`, `src/city.js`                                                |
 | Rust yards: halls, cranes, trains and half-built mechs | `YARDS` in `src/balance.js`, `src/yards.js`, `src/hulks.js` |
 | The Nullarbor: roadhouse, trains, blowholes and whales, and the armoured train | `PLAIN` and `RAILS` in `src/balance.js`, `src/plain.js`, `src/rails.js` |
+| The Pilbara: the pit, trucks, blasting and the ore train | `PIT` in `src/balance.js`, `src/pit.js`, and the shape of the land in `src/maps.js` |
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |

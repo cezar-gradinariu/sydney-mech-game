@@ -3,6 +3,7 @@
 import { $, cap } from './core.js';
 import {
   ATLAS,
+  BOSS,
   COMPANY,
   CREW,
   DEAL,
@@ -245,7 +246,7 @@ const enemy = m => {
   [game.plan, game.team] = was;
   return cap(text);
 };
-const sort = m => (['devil', 'fox'].includes(m.kind) ? 'j:giant' : `j:${m.kind}`);
+const sort = m => (BOSS[m.kind] ? 'j:giant' : `j:${m.kind}`);
 // a job that was taken already counts the way there
 const away = m => (m === C.d.going ? m.days : trip(m));
 const facts = m =>

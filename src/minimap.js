@@ -6,11 +6,12 @@ import { droneMap } from './ewar.js';
 import { hornetMap } from './hornets.js';
 import { evacMap } from './evac.js';
 import { S, aim, game } from './state.js';
-import { MAP } from './maps.js';
+import { MAP, haul } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
 import { yardMap } from './yards.js';
 import { plainMap } from './plain.js';
+import { pitMap, pitMarks } from './pit.js';
 import { roads } from './roads.js';
 import { hint } from './contacts.js';
 import { mission } from './missions.js';
@@ -118,7 +119,7 @@ land.width = land.height = N;
 {
   const c = land.getContext('2d');
   // halls, railway and concrete in the works
-  for (const [x, z, w, d, colour] of [...yardMap(), ...plainMap()]) {
+  for (const [x, z, w, d, colour] of [...yardMap(), ...plainMap(), ...pitMap()]) {
     c.fillStyle = colour;
     c.fillRect(X(x - w / 2), Y(z - d / 2), Math.max(1, w * K), Math.max(1, d * K));
   }
@@ -128,6 +129,12 @@ land.width = land.height = N;
   for (const p of roads) {
     c.beginPath();
     p.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](X(x), Y(z)));
+    c.stroke();
+  }
+  if (MAP.id === 'pit') {
+    c.lineWidth = 26 * K;
+    c.beginPath();
+    haul.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](X(x), Y(z)));
     c.stroke();
   }
 }
@@ -267,6 +274,7 @@ const paintMap = (seen, lost) => {
   }
   shellMap(mc, at, to, Z);
   mineMap(mc, at, to);
+  pitMarks(mc, at, to, Z);
   mission().map?.(mc, at, to, cx, cy);
   droneMap(mc, at, to, Z);
   hornetMap(mc, at, to);

@@ -8,6 +8,7 @@ import { MAP } from './maps.js';
 import { mud, sd, terrain } from './geography.js';
 import { hurt } from './damage.js';
 import { breeze } from './plain.js';
+import { oven } from './pit.js';
 import { ground, near } from './collision.js';
 import { toRoad } from './roads.js';
 import { emit, fire, smoke, splash } from './effects.js';
@@ -47,8 +48,7 @@ const move = (m, th, turn, jump, dt) => {
     game.onRoad = true;
     note('On a road. You walk faster here');
   }
-  if (m === game.me && boggy > 0.6 && !(m.mud > 0.6) && Math.abs(m.v) > 3)
-    note(MAP.sheer ? 'Soft sand' : 'Deep mud');
+  if (m === game.me && boggy > 0.6 && !(m.mud > 0.6) && Math.abs(m.v) > 3) note(MAP.soft ?? 'Deep mud');
   m.mud = boggy;
   // metres gained for each one walked. Only going up costs anything
   const way = th < 0 ? -1 : 1,
@@ -209,7 +209,7 @@ const move = (m, th, turn, jump, dt) => {
       k = (Math.abs(m.v) * dt * K.t) / 55;
     stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - g / SILT.deep), foam * k);
   }
-  const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m);
+  const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m) * oven(m);
   if (m.engine) {
     // the engine heats you as you run, and sinks carry it away. Shut down, it makes none
     const { make, shed } = heatFlow(K, m.engine, kit(m, 'sink'), Math.abs(m.v) / (K.spd * act.spd || 1)),

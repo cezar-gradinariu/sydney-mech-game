@@ -17,6 +17,7 @@ import { boats, ferries } from './landmarks.js';
 import * as ewar from './ewar.js';
 import * as swarm from './hornets.js';
 import { onSpan, spans, tanks } from './works.js';
+import { blast, trucks } from './pit.js';
 import { MAP } from './maps.js';
 import { fortStep, startFort } from './fort.js';
 import { MISSIONS, mission } from './missions.js';
@@ -106,6 +107,7 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  pit: { blast, trucks },
   ATLAS,
   advice,
   assists,

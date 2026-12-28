@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, PLACE, PLAIN, YARDS } from './balance.js';
+import { FRONT, PIT, PLACE, PLAIN, YARDS } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world
 const chosen = () => {
@@ -117,7 +117,79 @@ const ISLES = [
   );
 const dune = (x, z) =>
   PLAIN.dunes.reduce((a, [p, q, r]) => Math.max(a, sm(r, r * 0.45, Math.hypot(x - p, z - q))), 0);
+// metres to a line of points that have heights, and how high the nearest point of it is
+const trail = pts => (x, z) => {
+  let d = 1e9,
+    y = 0;
+  for (let k = 1; k < pts.length; k++) {
+    const [ax, az, ay] = pts[k - 1],
+      [bx, bz, by] = pts[k],
+      dx = bx - ax,
+      dz = bz - az,
+      t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1),
+      q = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (q < d) [d, y] = [q, lerp(ay, by, t)];
+  }
+  return [d, y];
+};
+// the way the trucks go: over the floor of the pit, half way round it on the way up, and out to the crusher
+const haul = (() => {
+  const { at, wide, floor } = PIT,
+    { level } = PLACE.pit,
+    l = [[at[0] - 60, at[1] + 90, floor]];
+  for (let i = 0; i <= 26; i++) {
+    const k = i / 26,
+      a = 0.35 - k * 3.35,
+      q = 0.3 + k * 0.78;
+    l.push([
+      at[0] + Math.cos(a) * wide[0] * q,
+      at[1] + Math.sin(a) * wide[1] * q,
+      lerp(floor, level, sm(0.02, 0.98, k) * 0.4 + clamp(k * 1.05 - 0.03, 0, 1) * 0.6),
+    ]);
+  }
+  return [...l, [-130, -385, level], [-225, -385, level]];
+})();
+const byHaul = trail(haul),
+  gorge = trail(PIT.gorge),
+  inPit = (x, z) => Math.hypot((x - PIT.at[0]) / PIT.wide[0], (z - PIT.at[1]) / PIT.wide[1]);
 const SHAPE = {
+  pit: {
+    // a long pool at the bottom of the gorge
+    water: [river(PIT.gorge.slice(2, 7), 24)],
+    high: (x, z) => {
+      const { floor, steps, ore } = PIT,
+        // low ranges further out
+        out = sm(620, 1500, Math.hypot(x + 50, z - 100)),
+        r = 1 - Math.abs(2 * fb(x * 0.0021 + 3, z * 0.0021 + 8) - 1);
+      let h = LEVEL + (fb(x * 0.006, z * 0.006 + 2) - 0.45) * 12 + r * r * 120 * out;
+      for (const [a, b, w, t] of ore) h += t * sm(1, 0.1, Math.hypot(x - a, z - b) / w);
+      const q = inPit(x, z) + (ns(x * 0.008, z * 0.008) - 0.5) * 0.09;
+      if (q < 1) {
+        const t = clamp((q - 0.42) / 0.58, 0, 1) * steps,
+          n = Math.floor(t);
+        h = lerp(
+          floor + (fb(x * 0.02, z * 0.02) - 0.5) * 3,
+          h,
+          Math.min(1, (n + sm(0.72, 1, t - n)) / steps),
+        );
+      }
+      const [d, y] = byHaul(x, z);
+      h = lerp(y, h, sm(24, 52, d));
+      const [e, f] = gorge(x, z),
+        edge = e + (ns(x * 0.013 + 5, z * 0.013) - 0.5) * 40;
+      return lerp(Math.min(f, h), h, sm(42, 100, edge) * 0.8 + sm(60, 190, edge) * 0.2);
+    },
+    // spinifex, but not in the pit, and thick by the pool
+    green: (x, z) => {
+      const [e, f] = gorge(x, z);
+      return Math.max(
+        sm(60, 25, e) * sm(30, 8, f),
+        clamp(fb(x * 0.012 + 5, z * 0.012 + 9) * 1.9 - 0.62, 0, 0.8) * sm(0.98, 1.1, inPit(x, z)),
+      );
+    },
+    mud: (x, z) =>
+      PIT.ore.reduce((a, [p, q, w]) => Math.max(a, sm(0.95, 0.65, Math.hypot(x - p, z - q) / w)), 0),
+  },
   forest: {
     water: [
       river(
@@ -279,4 +351,4 @@ const shape = (x, z) => {
   return { d, h, green: s.green(x, z, d), mud: s.mud(x, z, d) };
 };
 
-export { MAP, fb, goTo, ns, shape };
+export { MAP, fb, goTo, haul, ns, shape };

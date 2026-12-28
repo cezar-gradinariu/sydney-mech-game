@@ -15,6 +15,9 @@ const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
   fur = FL('#5b4a55', 0.62, 0.45, 0.92, 0.36),
   chest = FL('#a8643c', 0.45, 0.35, 0.85, 0.3),
   skin = ink({ c: C('#4a3b48'), id: 0.55, lo: 0.4, hi: 0.9, ink: 0.3, two: 1, hot: 0.7 }),
+  hull = FL('#c08a35', 0.5, 0.35, 0.86, 0.34),
+  ore = FL('#7a4a38', 0.6, 0.4, 0.9, 0.36),
+  tooth = FL('#d8d2c4', 0.3, 0.1, 0.6, 0.3),
   hot = ink({ c: C('#ff8a2a'), id: 0.2, lo: 0.95, hi: 1, ink: 0, glow: 1, hot: 1 }),
   discG = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2),
   discM = ink({ c: C('#1c1c1c'), lo: 0.55, hi: 0.6, ink: 0.2, soft: 1 });
@@ -349,7 +352,168 @@ const foxPose = (m, dt) => {
   m.gun.rotation.x = m.pitch;
   m.disc.scale.set(17, 1, 8);
 };
-const POSE = { devil: devilPose, fox: foxPose };
+
+/* ---------- the Bilby: a digger that walks. A wheel of buckets on a long snout, two tall ears, and four great feet ---------- */
+const bilby = () => {
+  const m = frame('bilby'),
+    B = m.hip,
+    U = m.torso,
+    f = mats.frame,
+    pk = mats.pink,
+    // a girder: two rods above, two below, and what holds them apart
+    girder = (par, a, b, w) => {
+      const n = Math.round(a.distanceTo(b) / 4),
+        rod = (p, q, r) => {
+          const o = mesh(cyl(r, 1), f, null, 0, null, par);
+          o.position.copy(p).lerp(q, 0.5);
+          o.scale.z = p.distanceTo(q);
+          // cylinders lie along z, and lookAt wants world places
+          o.quaternion.setFromUnitVectors(V(0, 0, 1), q.clone().sub(p).normalize());
+        },
+        at = (k, x, y) =>
+          a
+            .clone()
+            .lerp(b, k)
+            .add(V(x, y, 0));
+      for (const x of [-w, w]) for (const y of [-w, w]) rod(at(0, x, y), at(1, x, y), 0.32);
+      for (let i = 0; i < n; i++)
+        for (const x of [-w, w]) {
+          rod(at(i / n, x, -w), at((i + 1) / n, x, w), 0.18);
+          rod(at(i / n, x, w), at(i / n, -x, w), 0.18);
+        }
+    };
+  // what the feet carry
+  mesh(tg(15, 3.4, 19, 0.9, 0.9), f, [0, -3, 0], 0, null, B);
+  mesh(new T.CylinderGeometry(7.4, 8, 2, 24), ore, [0, -0.6, 0], 0, null, B);
+  // feet: a leg out and down to a plate as big as a room
+  for (const [key, s, z] of [
+    ['L1', -1, -8],
+    ['L2', -1, 8],
+    ['R1', 1, -8],
+    ['R2', 1, 8],
+  ]) {
+    const l = group(B, s * 7.5, -3, z),
+      kn = group(l, s * 6.5, 0, 0);
+    mesh(tg(9, 3.2, 4, 0.9, 0.8), hull, [s * 3, 0.2, 0], 0, null, l);
+    mesh(new T.CylinderGeometry(1.7, 1.7, 8, 12), f, [0, -3, 0], 0, null, kn);
+    mesh(new T.CylinderGeometry(2.5, 2.5, 3.6, 12), hull, [0, 0, 0], 0, null, kn);
+    mesh(tg(8.6, 2.2, 10.6, 0.8, 0.85), hull, [0, -6.8, 0], 0, null, kn);
+    mesh(tg(8.8, 0.7, 10.8, 1, 1), pk, [0, -7.6, 0], 0, null, kn);
+    for (const q of [-4, 0, 4]) mesh(tg(9.2, 0.6, 1, 1, 1), f, [0, -8, q], 0, null, kn);
+    m.at[key] = l;
+    m.legs.push({ key, s, z, l, kn, down: true, ph: s * z > 0 ? Math.PI : 0 });
+    ball(m, key, l, s * 4, 0, 0, 2.8);
+    ball(m, key, kn, 0, -5.4, 0, 4.3);
+  }
+  // guns on the corners of the frame
+  for (const [k, s] of [
+    ['GL', -1],
+    ['GR', 1],
+  ]) {
+    const q = (m.at[k] = group(B, s * 8, 0.6, 0));
+    mesh(new T.SphereGeometry(2.2, 12, 8), hull, null, 0, null, q);
+    const u = group(q, 0, 0.2, 0);
+    mesh(tg(2.8, 2.2, 2.6, 0.8, 0.8), hull, [0, 0.2, 0], 0, null, u);
+    for (const y of [-0.6, 0.6]) {
+      mesh(cyl(0.42, 6), f, [y, 0.2, -4], 0, null, u);
+      mesh(cyl(0.6, 0.9), pk, [y, 0.2, -6.8], 0, null, u);
+    }
+    q.userData.turn = u;
+    muzzle(m, k, u, 0, 0.2, -7.4);
+    ball(m, k, q, 0, 0, -0.6, 2.7);
+  }
+  // the house that turns, with a cab in front and motors behind
+  U.position.set(0, 1, 0);
+  mesh(tg(12, 7.5, 17, 0.86, 0.9), hull, [0, 3.8, 1.5], 0, null, U);
+  mesh(tg(12.4, 1, 17.4, 1, 1), pk, [0, 1, 1.5], 0, null, U);
+  mesh(tg(9, 3, 10, 0.8, 0.8), ore, [0, 9, 2.5], 0, null, U);
+  mesh(tg(4.4, 3.6, 4, 0.85, 0.8), hull, [3.6, 9.4, -6], 0, null, U);
+  mesh(tg(4.1, 1.5, 0.4, 0.95), mats.glass, [3.6, 9.8, -7.8], 0, null, U);
+  for (const s of [-1, 1])
+    for (let i = 0; i < 4; i++) mesh(tg(0.5, 4, 2), f, [s * 5.9, 3.6, -3.5 + i * 3.6], 0, null, U);
+  // the ears: two tall scoops for air
+  for (const s of [-1, 1]) {
+    const e = group(U, s * 3, 10, 4.5);
+    e.rotation.set(0.3, 0, -s * 0.24);
+    mesh(tg(3.4, 11, 1.6, 0.35, 0.6), hull, [0, 5.4, 0], 0, null, e);
+    mesh(tg(2.2, 8.4, 0.5, 0.35, 0.6), pk, [0, 5.2, -0.9], 0, null, e);
+  }
+  // motors, glowing: its weak spot
+  m.vent = group(U, 0, 4.4, 10.4);
+  mesh(tg(7.6, 4.4, 2, 0.9, 0.85), f, null, 0, null, m.vent);
+  for (const y of [-1.1, 0, 1.1]) mesh(tg(6, 0.6, 0.5), hot, [0, y, 1.1], 0, null, m.vent);
+  // the snout, and the wheel at the end of it
+  m.boom = group(U, 0, 6.4, -6);
+  const w = (m.at.WHEEL = group(m.boom, 0, 0, 0));
+  girder(w, V(0, 0, 0), V(0, -4.2, -20), 1.7);
+  mesh(tg(2, 0.5, 21), ore, [0, -1.4, -10], 0, null, w).rotation.x = -0.2;
+  const hub = group(w, 0, -4.8, -23.5);
+  mesh(tg(5.4, 3, 6, 0.8, 0.8), hull, [0, 0.4, 3.4], 0, null, hub);
+  m.wheel = group(hub, 0, 0, 0);
+  mesh(new T.CylinderGeometry(5.6, 5.6, 2.4, 28).rotateZ(Math.PI / 2), ore, null, 0, null, m.wheel);
+  mesh(new T.CylinderGeometry(2, 2, 4.4, 14).rotateZ(Math.PI / 2), f, null, 0, null, m.wheel);
+  mesh(new T.TorusGeometry(5.7, 0.5, 6, 28).rotateY(Math.PI / 2), pk, null, 0, null, m.wheel);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * 6.283,
+      b = group(m.wheel, 0, Math.cos(a) * 6.6, Math.sin(a) * 6.6);
+    b.rotation.x = a;
+    mesh(tg(3.2, 2.4, 2.4, 0.9, 0.7), f, null, 0, null, b);
+    for (const x of [-1, 0, 1]) mesh(new T.ConeGeometry(0.36, 1.5, 5), tooth, [x, 1.6, 0.9], 0, null, b);
+  }
+  ball(m, 'WHEEL', hub, 0, 0, 0, 6.6);
+  ball(m, 'WHEEL', w, 0, -2, -10, 2.4);
+  // the tail: a belt that used to load trains, and now throws what is on it
+  const t = (m.at.SLING = group(U, 0, 8, 11));
+  girder(t, V(0, 0, 0), V(0, 5, 15), 1.4);
+  mesh(tg(3, 0.6, 17), ore, [0, 3.2, 7.6], 0, null, t).rotation.x = -0.32;
+  mesh(tg(5, 4, 5, 0.8, 0.8), hull, [0, 5.4, 15.5], 0, null, t);
+  mesh(new T.CylinderGeometry(1.6, 1.6, 4.4, 14).rotateZ(Math.PI / 2), pk, [0, 7.4, 16], 0, null, t);
+  ball(m, 'SLING', t, 0, 5, 14.5, 3.4);
+  ball(m, 'SLING', t, 0, 2.6, 7, 2.2);
+  // cables from a mast to both ends
+  mesh(new T.CylinderGeometry(0.5, 0.8, 15, 8), f, [0, 16, -1], 0, null, U);
+  ball(m, 'CT', U, 0, 4, 0, 6.6);
+  ball(m, 'CT', U, 0, 4, 7, 5.6);
+  ball(m, 'CT', B, 0, -2.4, 0, 6);
+  ball(m, 'CT', m.vent, 0, 0, 1, 2.8, true);
+  m.hs.unshift(
+    m.hs.splice(
+      m.hs.findIndex(q => q.sec === 'CT'),
+      1,
+    )[0],
+  );
+  m.spin = 1;
+  m.disc.scale.set(18, 1, 20);
+  return m;
+};
+const bilbyPose = (m, dt) => {
+  m.ph += ((m.v / 7) * dt + Math.abs(m.turning || 0) * dt) * 1.1;
+  const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1),
+    lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0);
+  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
+  m.hip.position.y = 11.4 - m.sink * 5.4 + Math.sin(m.ph * 2) * 0.35 * stp;
+  m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.06, -0.14, 0.14), dt * 2);
+  for (const l of m.legs) {
+    if (m.hp[l.key] <= 0) continue;
+    const q = m.ph + l.ph;
+    // up, along, and down flat
+    l.kn.position.y = Math.max(0, -Math.sin(q)) * 3 * stp + m.sink * 5;
+    l.kn.position.z = Math.cos(q) * 2.6 * stp;
+    const dn = Math.sin(q) > 0;
+    if (dn && !l.down && stp > 0.3) {
+      l.kn.getWorldPosition(spot);
+      for (let i = 0; i < 6; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 11, 2, 2.2, 1.2, 2);
+      const d = spot.distanceTo(game.pos);
+      game.shake = Math.max(game.shake, 0.45 * clamp(1 - d / 140, 0, 1));
+      snd.step(m, d * 0.45);
+    }
+    l.down = dn;
+  }
+  m.torso.rotation.y = wrap(m.ty - m.yaw);
+  m.boom.rotation.x = Math.sin(game.time * 0.7) * 0.05 - m.sink * 0.06;
+  if (m.alive && m.hp.WHEEL > 0) m.wheel.rotation.x -= dt * 2.6 * m.spin;
+};
+const POSE = { devil: devilPose, fox: foxPose, bilby: bilbyPose };
 const poseGiant = (m, dt) => {
   m.root.position.copy(m.p);
   m.root.rotation.y = m.yaw;
@@ -362,6 +526,6 @@ const poseGiant = (m, dt) => {
   for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
 };
 const spot = V(0, 0, 0);
-const GIANT = { devil, fox };
+const GIANT = { devil, fox, bilby };
 
 export { GIANT, hot, poseGiant };

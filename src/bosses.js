@@ -4,7 +4,7 @@ import { $, R1, V, clamp, lerp, tmp, wrap } from './core.js';
 import { BOSS, PILOT, SEC, WP } from './balance.js';
 import { S, game, mechs, note, ours, title } from './state.js';
 import { MAP } from './maps.js';
-import { scene } from './ink.js';
+import { C, TINT, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { cast, near, terrain } from './collision.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot, sparks } from './effects.js';
@@ -22,6 +22,7 @@ import { approach, place, send, tape } from './waves.js';
 import { snd } from './sound.js';
 import { ri, say } from './radio.js';
 
+const rock = ink({ c: C(TINT.rock), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 });
 const giants = Object.keys(BOSS),
   isGiant = k => giants.includes(k);
 const lost = m => Object.keys(m.boss.parts).filter(s => s !== 'CT' && m.hp[s] <= 0).length;
@@ -82,11 +83,11 @@ const breakPart = (m, sec) => {
   if (sec === 'GUN') m.charge = null;
   mend(K.mend);
   note(`${K.parts[sec].n} destroyed. Field repairs done`);
-  if (m.kind === 'devil') {
+  if (m.legs.length) {
     const live = m.legs.filter(l => m.hp[l.key] > 0),
       left = live.filter(l => l.s < 0).length;
-    if (live.length < 3 || !left || left === live.length) collapse(m);
-  } else if (m.wings.every(q => m.hp[q.key] <= 0) && !m.down) {
+    if (live.length < K.stand || !left || left === live.length) collapse(m);
+  } else if (m.wings?.every(q => m.hp[q.key] <= 0) && !m.down) {
     m.fell = true;
     m.vy = 4;
     note('Both engines gone. Look out below');
@@ -229,6 +230,55 @@ const stamp = (m, dt) => {
   }
   game.shake = Math.max(game.shake, clamp(1.3 - m.p.distanceTo(game.pos) / 120, 0, 1));
 };
+// the wheel of the digger: buckets with teeth, always turning
+const grind = (m, dt) => {
+  const Q = m.boss.wheel;
+  if (m.hp.WHEEL <= 0) return;
+  const w = m.wheel.getWorldPosition(V(0, 0, 0));
+  m.spin = m.down ? 0.25 : 1;
+  if (m.cd.chew > 0) return;
+  m.cd.chew = 0.25;
+  for (const s of [...near(w.x, w.z)])
+    if (!s.dead && Math.hypot(s.x - w.x, s.z - w.z) < Math.hypot(s.w, s.d) + 8) hitSolid(s, Q.chew * 0.25);
+  if (m.down) return;
+  for (const o of mechs) {
+    if (!ours(o) || !o.alive || Math.hypot(o.p.x - w.x, o.p.z - w.z) > Q.reach || o.p.y > w.y + 9) continue;
+    hurt(o, ri(['LL', 'RL', 'CT', 'LT', 'RT', 'LA', 'RA']), Q.dmg * m.fierce * 0.25);
+    o.v *= 0.6;
+    for (let i = 0; i < 8; i++)
+      emit(sparks, w.x + R1() * 4, w.y + R1() * 4, w.z + R1() * 4, 16, 9, 0.16, 0.4, 0, 12);
+    if (o !== game.me) continue;
+    game.shake = Math.max(game.shake, 0.5);
+    if (!(m.cd.told > game.time)) {
+      m.cd.told = game.time + 9;
+      note('You’re under the wheel. Get out');
+    }
+  }
+};
+// rocks, thrown so that they all come down round one place
+const sling = (m, T1, d) => {
+  const Q = m.boss.sling;
+  if (m.hp.SLING <= 0 || m.cd.sling > 0 || d > Q.far || d < Q.near) return;
+  m.cd.sling = Q.every * (0.85 + Math.random() * 0.3);
+  const from = m.at.SLING.getWorldPosition(V(0, 0, 0)),
+    to = lead(T1, d, d / Q.fly);
+  from.y += 5;
+  snd.boom(from, 0.5);
+  for (let i = 0; i < Q.n; i++) {
+    const x = to.x + R1() * Q.stray,
+      z = to.z + R1() * Q.stray,
+      t = Q.fly * (0.92 + Math.random() * 0.2),
+      o = mesh(rockG, rock, from.toArray());
+    o.scale.setScalar(1.2 + Math.random() * 1.1);
+    bombs.push({
+      m,
+      o,
+      p: o.position.clone(),
+      v: V((x - from.x) / t, (terrain(x, z) - from.y) / t + 15 * MAP.grav * t, (z - from.z) / t),
+    });
+  }
+  if (T1 === game.me) note('Rocks coming down');
+};
 // what it can't knock down it goes round: along it, until the way to you is clear, and the other way if that leads
 // nowhere. The way to walk
 const skirt = (m, want, d, dt) => {
@@ -255,7 +305,7 @@ const skirt = (m, want, d, dt) => {
   }
   return want + Q.side * 1.75;
 };
-const walkDevil = (m, dt) => {
+const walk = (m, dt) => {
   const K = m.boss,
     A = m.ai,
     T1 = A.foe,
@@ -267,11 +317,17 @@ const walkDevil = (m, dt) => {
     legs = m.legs.filter(l => m.hp[l.key] > 0).length,
     rel = wrap(skirt(m, want, d, dt) - m.yaw);
   // each leg it loses slows it down. With no guns left it comes for you
-  m.bonus = (legs / 6) * (armed ? 1 : 1.5);
+  m.bonus = (legs / m.legs.length) * (armed ? 1 : 1.5);
   if (!m.down) {
     const keep = armed && A.see ? K.range : 0,
-      go = m.stamp != null || d < keep || d < 20 ? 0 : 1;
-    const r = move(m, Math.abs(rel) < 0.9 ? go : go * 0.3, clamp(-rel * 2, -1, 1) * (legs / 6), false, dt);
+      go = m.stamp != null || d < keep || d < (K.close ?? 20) ? 0 : 1;
+    const r = move(
+      m,
+      Math.abs(rel) < 0.9 ? go : go * 0.3,
+      clamp(-rel * 2, -1, 1) * (legs / m.legs.length),
+      false,
+      dt,
+    );
     // held up for a second by something that stays up
     A.held = r.hit && Math.abs(m.v) < 3 && go ? (A.held || 0) + dt : 0;
     if (A.held > 1 && !A.skirt)
@@ -280,23 +336,25 @@ const walkDevil = (m, dt) => {
       for (const s of [...near(m.p.x, m.p.z)])
         if (!s.dead && Math.hypot(s.x - m.p.x, s.z - m.p.z) < Math.hypot(s.w, s.d) + 14)
           hitSolid(s, K.ram * dt, { x: s.x - m.p.x, y: 0, z: s.z - m.p.z });
-    if (m.stamp == null && d < K.stomp.near && !(m.cd.stomp > 0)) {
+    if (K.stomp && m.stamp == null && d < K.stomp.near && !(m.cd.stomp > 0)) {
       m.stamp = 0;
       if (T1 === game.me) note('It’s going to stamp. Jump');
     }
-    stamp(m, dt);
+    if (K.stomp) stamp(m, dt);
   }
   const G = K.guns,
-    set = m.charge != null && m.charge > G.GUN.charge - G.GUN.set;
+    set = G.GUN && m.charge != null && m.charge > G.GUN.charge - G.GUN.set;
   if (!set) {
     m.ty += clamp(wrap(want - m.ty), -K.torso * dt, K.torso * dt);
-    const o = m.hs.find(h => h.sec === 'GUN').w;
+    const o = (m.hs.find(h => h.sec === 'GUN') ?? m.hs[0]).w;
     m.pitch = lerp(m.pitch, clamp(Math.atan2(T1.hs[0].w.y - o.y, d), -0.3, 0.5), 1 - Math.exp(-dt * 3));
   }
+  if (K.wheel) grind(m, dt);
   if (!T1.alive || !game.me.alive) return;
-  railGun(m, T1, d, Math.abs(wrap(want - m.ty)) < 0.1, dt);
+  if (G.GUN) railGun(m, T1, d, Math.abs(wrap(want - m.ty)) < 0.1, dt);
   if (!A.see) return;
-  if (d < G.RACK.far && d > 45 && fireGun(m, 'RACK', T1.hs[0].w, T1)) warned(T1);
+  if (K.sling) sling(m, T1, d);
+  if (G.RACK && d < G.RACK.far && d > 45 && fireGun(m, 'RACK', T1.hs[0].w, T1)) warned(T1);
   // the side guns only reach their own side, and stop for breath
   for (const [k, s] of [
     ['GL', 1],
@@ -313,6 +371,7 @@ const walkDevil = (m, dt) => {
 
 /* ---------- the gunship ---------- */
 const bombs = [];
+const rockG = new T.IcosahedronGeometry(1.3, 0);
 const bombG = new T.CylinderGeometry(0.5, 0.7, 2.6, 8).rotateX(Math.PI / 2);
 const bombStep = dt => {
   for (let i = bombs.length - 1; i >= 0; i--) {
@@ -468,7 +527,7 @@ const flyFox = (m, dt) => {
     });
   }
 };
-const THINK = { devil: walkDevil, fox: flyFox };
+const THINK = { devil: walk, bilby: walk, fox: flyFox };
 const thinkGiant = (m, dt) => {
   const A = m.ai;
   m.heat = 0;
@@ -490,6 +549,12 @@ const thinkGiant = (m, dt) => {
 };
 
 /* ---------- the mission ---------- */
+// what is written over it as it comes, and what Harbour Control says
+const COMES = {
+  devil: ['歩く城', 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.'],
+  fox: ['空の影', 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.'],
+  bilby: ['鉄を食う者', 'The Bilby is walking. Break its wheel, lad, and keep away from it till you have.'],
+};
 const startBoss = kind => {
   const m = GIANT[kind](),
     k = strength(),
@@ -516,21 +581,9 @@ const startBoss = kind => {
   S.boss = { m };
   escort(m);
   guess(m);
-  title(
-    `<span lang="ja">${kind === 'devil' ? '歩く城' : '空の影'}</span>`,
-    `${m.K.name}, from the ${from}. Take it apart`,
-  );
+  title(`<span lang="ja">${COMES[kind][0]}</span>`, `${m.K.name}, from the ${from}. Take it apart`);
   snd.horn();
-  say(
-    'ctl',
-    kind === 'devil'
-      ? 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.'
-      : 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
-    2,
-    'boss',
-    1,
-    14,
-  );
+  say('ctl', COMES[kind][1], 2, 'boss', 1, 14);
 };
 const escort = m => {
   const { f, armour } = muster(m.boss.with.map(ri));
@@ -563,8 +616,8 @@ let shown = null;
 const chips = m => {
   const P = m.boss.parts;
   $('bossp').innerHTML =
-    Object.keys(m.boss.guns)
-      .concat(Object.keys(P).filter(s => /^E/.test(s)))
+    Object.keys(P)
+      .filter(s => s !== 'CT' && !P[s].leg)
       .map(s => `<span data-s="${s}">${P[s].n}</span>`)
       .join('') + (m.legs.length ? '<span data-s="legs"></span>' : '');
 };
@@ -584,7 +637,7 @@ const bossHud = () => {
     if (s === 'legs') {
       const n = m.legs.filter(l => m.hp[l.key] > 0).length;
       e.textContent = `${n} ${n === 1 ? 'leg' : 'legs'}`;
-      e.className = n ? (n < 6 ? 'low' : '') : 'gone';
+      e.className = n ? (n < m.legs.length ? 'low' : '') : 'gone';
     } else e.className = m.hp[s] <= 0 ? 'gone' : m.hp[s] < m.max[s] * 0.4 ? 'low' : '';
   }
 };
