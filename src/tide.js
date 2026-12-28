@@ -1832,6 +1832,65 @@ const JOBS = [
     },
   },
   {
+    id: 'nev',
+    by: 'rust',
+    from: 1,
+    in: ['opal'],
+    kind: 'search',
+    n: 'Nev hasn’t come up',
+    pay: 260,
+    days: 2,
+    brief:
+      'The man who found the cave went down on Tuesday to have a word with whoever is digging. He took a thermos. Two of his neighbours went after him, and they had no thermos.',
+    with: {
+      1: { groups: [['magpie'], ['dingo', 'magpie'], ['goanna', 'dingo']] },
+      2: {
+        groups: [
+          ['dingo', 'magpie'],
+          ['goanna', 'dingo'],
+          ['kookaburra', 'goanna'],
+        ],
+      },
+      3: {
+        groups: [
+          ['goanna', 'dingo'],
+          ['kookaburra', 'goanna'],
+          ['echidna', 'goanna', 'dingo'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'lastorders',
+    by: 'rust',
+    from: 1,
+    in: ['opal'],
+    kind: 'town',
+    n: 'Last orders',
+    pay: 270,
+    days: 3,
+    brief:
+      'Nine people still live in the cave, and somebody wants them out of it by the weekend. They have voted. It was eight to one, and the one was asleep.',
+    with: {
+      1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
+      2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['echidna', 'goanna', 'dingo'] }]] },
+    },
+  },
+  {
+    id: 'inwalls',
+    by: 'rust',
+    from: 3,
+    in: ['opal'],
+    kind: 'mole',
+    n: 'Something in the walls',
+    pay: 440,
+    days: 3,
+    brief:
+      'It wakes the last nine people in Coober Pedy at three every morning. Nobody down there is digging for opal any more, so find out who is, and what they’re digging with.',
+    with: { 3: {} },
+  },
+  {
     id: 'walked',
     by: 'mine',
     from: 3,

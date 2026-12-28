@@ -1,7 +1,8 @@
 // The lie of the land. Sydney Harbour comes from latitude and longitude: coastline, parks, hills, bridge
 // line. The other places are described in maps.js. Both end up in the same grid.
 import { clamp, lerp, sm } from './core.js';
-import { MAP, shape } from './maps.js';
+import { MAP, roofShape, shape } from './maps.js';
+import { OPAL } from './balance.js';
 
 /* ---------- geography: real latitude/longitude, 1 unit = 1 metre, origin at the Opera House ---------- */
 const LAT0 = -33.8568,
@@ -66,11 +67,15 @@ const segD = (x, z, a, b) => {
 // Wild places also bake their height, as `hi`
 const G = MAP.city
   ? { n: 400, x0: -3200, z0: -3100, w: 6600, h: 6000 }
-  : { n: 320, x0: -4050, z0: -3900, w: 8000, h: 8000 };
+  : MAP.wide
+    ? { n: 320, x0: -50 - MAP.wide / 2, z0: 100 - MAP.wide / 2, w: MAP.wide, h: MAP.wide }
+    : { n: 320, x0: -4050, z0: -3900, w: 8000, h: 8000 };
 G.sd = new Float32Array(G.n * G.n);
 G.gr = new Float32Array(G.n * G.n);
 G.mud = new Float32Array(G.n * G.n);
 if (!MAP.city) G.hi = new Float32Array(G.n * G.n);
+// underground, the roof as well
+if (MAP.under) G.lo = new Float32Array(G.n * G.n);
 for (let j = 0; j < G.n; j++)
   for (let i = 0; i < G.n; i++) {
     const x = G.x0 + (i / (G.n - 1)) * G.w,
@@ -82,6 +87,7 @@ for (let j = 0; j < G.n; j++)
       G.hi[k] = q.h;
       G.gr[k] = q.green;
       G.mud[k] = q.mud;
+      if (G.lo) G.lo[k] = roofShape(x, z);
       continue;
     }
     let d = 1e9,
@@ -130,6 +136,11 @@ const terrain = (x, z) => {
   const d = sd(x, z);
   return d > 0 ? 3 + hill(x, z) : -Math.min(8.2, -d * 0.25);
 };
+// how high the roof is over a point: as good as endless where there is none
+const roof = (x, z) =>
+  !G.lo || OPAL.holes.some(([a, b, r]) => Math.hypot(a - x, b - z) < r) ? 1e4 : samp(G.lo, x, z);
+// underground: rock from floor to roof, or too low to stand in
+const walled = (x, z) => !!G.lo && (terrain(x, z) > MAP.level + 14 || roof(x, z) - terrain(x, z) < 38);
 const H = (x, z) => (sd(x, z) > 0 ? terrain(x, z) : 0);
 /* bridge line, south pylons to north pylons */
 const BS = [-522, -270],
@@ -140,4 +151,4 @@ const onB = (s, o) => [BS[0] + BD[0] * s - BD[1] * o, BS[1] + BD[1] * s + BD[0] 
 const BA = onB(-640, 0),
   BB = onB(BL + 600, 0);
 
-export { BA, BB, BD, BL, BS, G, GREEN, H, LANDS, hill, ll, mud, onB, park, sd, segD, terrain };
+export { BA, BB, BD, BL, BS, G, GREEN, H, LANDS, hill, ll, mud, onB, park, roof, sd, walled, segD, terrain };

@@ -9,7 +9,7 @@ import { putAway } from './report.js';
 import { clearSilt } from './silt.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
-import { sd } from './geography.js';
+import { sd, walled } from './geography.js';
 import { waysIn } from './roads.js';
 import { snd } from './sound.js';
 import { free, mk, pose } from './mechs.js';
@@ -30,8 +30,8 @@ import { mendHouses } from './demolition.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
 
-// nobody starts out in the sea under a cliff
-const dryLand = (x, z) => !MAP.sheer || sd(x, z) > 60;
+// nobody starts out in the sea under a cliff, or inside a wall
+const dryLand = (x, z) => !walled(x, z) && (!MAP.sheer || sd(x, z) > 60);
 const place = (m, x, z, far = 120) => {
   for (let i = 0; i < 60; i++) {
     const a = i * 2.4,
@@ -245,6 +245,9 @@ const reset = () => {
     spied: false,
     // what has been done to the hut that steers the trucks in the Pilbara
     hut: 0,
+    // underground: which tales you have been told, and whether you have met an echo
+    tales: [],
+    echoed: false,
   });
   turn(true);
   settle();

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A tenth place: the **Opal caves**, under Coober Pedy today. Somebody broke through into a cavern bigger than the town, and all of it is opal, so opal is worth nothing and nearly everybody has left. The walls glow. An airship lowers you through a hole in the roof, and sun falls through the others. There is a lake, a church, and a pub called the Worthless. Walk up to what people left behind and you are told what happened
+- **Opal is part of the fight.** Lasers bounce off its columns, a little weaker each time. Heavy guns bring a column down, and a moment later the roof it held up, on whoever is below. Now and then it sends your radar an echo: pale marks on the map, where nobody is
+- **Stop the Blind Mole**, a new mission in the Opal caves. A tunnelling machine that goes under the ground and comes up where you are standing. Keep moving when the floor shakes, and break its claws to keep it up
+- Three more odd jobs, all in the Opal caves: Something in the walls, Nev hasn’t come up, and Last orders
 - A ninth place: the **Pilbara**, an iron mine. A pit eighty metres deep in steps of striped red rock, where the heat at the bottom hardly lets a mech cool, and a gorge with a cold pool that does. Trucks bigger than a house drive themselves round and round, and stop for nobody. Shoot the hut that steers them and they stop, or go wild. Every minute or two a siren sounds, and a bit of the pit is blown up: it is marked on your map
 - **Stop the Bilby**, a new mission in the Pilbara. The biggest digger in the mine has got up and walked. Its wheel eats mechs and walls, and its tail throws rocks a long way
 - Three more odd jobs, all in the Pilbara: It walked off the job, Nobody at the wheel, and No swimming

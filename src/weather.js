@@ -46,6 +46,7 @@ const turn = first => {
   sky.show = time === 'show';
   // nobody lets them off in the rain
   if (sky.show) sky.kind = 'clear';
+  else if (MAP.under) sky.kind = 'clear';
   else if (WANT.weather !== 'random') sky.kind = WANT.weather;
   else if (first || Math.random() < SIGHT.change) sky.kind = pick(WEATHER);
   if (time === 'random') {
@@ -99,7 +100,8 @@ const setSight = v => {
 };
 const nextSight = () => setSight(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]);
 // inland, what hides things is dust
-const skyName = (k, place = MAP.id) => (k === 'fog' && PLACE[place]?.dust ? 'Dust storm' : WEATHER[k].n);
+const skyName = (k, place = MAP.id) =>
+  PLACE[place]?.under ? 'Underground' : k === 'fog' && PLACE[place]?.dust ? 'Dust storm' : WEATHER[k].n;
 const words = () =>
   [skyName(sky.kind), sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon')]
     .filter(Boolean)
@@ -110,9 +112,11 @@ const weatherStep = dt => {
   const inBay = S.mode === 'bay',
     v = S.mode === 'play' ? view : 'plain';
   U.uHold.value = +inBay;
-  U.uNight.value = inBay ? 0 : sky.night;
+  // it is never light down there, and never quite dark: the opal sees to that
+  U.uNight.value = inBay ? 0 : MAP.under ? lerp(NIGHT.under, 0.97, sky.night) : sky.night;
+  U.uShaft.value = 1 - sky.night * 0.94;
   U.uSun.value.copy(inBay || !sky.dark ? SUN : sky.moon ? MOON : STARS);
-  U.uMoon.value.set(moonlight(), sky.phase);
+  U.uMoon.value.set(MAP.under && !inBay ? NIGHT.glow : moonlight(), sky.phase);
   U.uView.value = VIEWS.indexOf(v);
   U.uRain.value = inBay ? 0 : sky.rain;
   U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk;

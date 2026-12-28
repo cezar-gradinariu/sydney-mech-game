@@ -499,7 +499,9 @@ const board = () => {
     day: C.d.day,
     jobs: list.map(j => ({
       id: j.id,
-      place: j.here ? at() : spread(j.in ?? (j.wild ? all.slice(1) : all)),
+      place: j.here
+        ? at()
+        : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
       weather: j.weather ?? any(['clear', 'clear', 'clear', 'rain', 'fog']),
       time: j.time ?? any(['day', 'day', 'day', 'night']),
     })),

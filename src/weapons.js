@@ -1,7 +1,7 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm } from './core.js';
 import { S, game, note, ours } from './state.js';
-import { CREW, BLAST, HEAT, HOMING, JAM, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
+import { CREW, BLAST, HEAT, HOMING, JAM, OPAL, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
 import { setOff } from './mines.js';
 import { MAP } from './maps.js';
@@ -23,6 +23,7 @@ import {
   trail,
 } from './effects.js';
 import { hitSolid } from './demolition.js';
+import { bounce } from './opal.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { flares } from './counter.js';
@@ -170,13 +171,30 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       aim.p = Math.min(0.9, aim.p + 0.022);
     }
   } else if (D.ty === 'laser') {
-    const h = cast(o, d, 900),
-      tr = inWay(o, d, h.t);
+    let h = cast(o, d, 900),
+      left = 1,
+      from = o;
+    const tr = inWay(o, d, h.t);
     if (tr) Object.assign(h, { t: tr.t, hit: { tree: tr.tree } });
-    const q = struck(o, d, h, m),
-      t = q ? q.t : h.t,
-      e = o.clone().addScaledVector(d, t);
-    beamsL.push({ a: o, b: e, l: 0.26, m, w: D.bw || 1 });
+    let q = struck(o, d, h, m);
+    // off a column of opal and on, a little weaker each time
+    for (let i = 0; i < OPAL.bounce.most && !q; i++) {
+      const at = from.clone().addScaledVector(d, h.t),
+        on = bounce(h.hit?.s, at, d);
+      if (!on) break;
+      beamsL.push({ a: from, b: at, l: 0.26, m, w: (D.bw || 1) * left });
+      hitSolid(h.hit.s, D.dmg * k * left * (1 - OPAL.bounce.k), d, m);
+      chip(at);
+      left *= OPAL.bounce.k;
+      d.copy(on);
+      from = at.addScaledVector(d, 0.6);
+      h = cast(from, d, 500);
+      q = struck(from, d, h, m);
+    }
+    const t = q ? q.t : h.t,
+      e = from.clone().addScaledVector(d, t);
+    k *= left;
+    beamsL.push({ a: from, b: e, l: 0.26, m, w: (D.bw || 1) * left });
     if (q) {
       hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m), m, q.h.head);
       q.wet ? splash(e.x, e.z, 1.6) : chip(e);
@@ -187,7 +205,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       hitSolid(h.hit.s, D.dmg * k, d, m);
       if (h.hit.tree) hitTree(h.hit.tree, D.dmg * k, d, 'laser');
     }
-    game.physics?.shot(o, d, t, 16);
+    game.physics?.shot(from, d, t, 16);
     snd.zap(m);
   } else if (D.ty === 'drones') release(m, sl, o, tgt, D.dmg * k);
   else {

@@ -1,7 +1,7 @@
 // Calling it off: a green flag a good way from you and from the enemy, and an airship to hoist you up. Anybody
 // may come after you until it has. What it means for a campaign is in base.js.
 import * as T from 'three';
-import { EVAC } from './balance.js';
+import { EVAC, OPAL } from './balance.js';
 import { C } from './company.js';
 import { worth } from './home.js';
 import { fetch } from './airship.js';
@@ -29,6 +29,15 @@ const pick = () => {
   const { x, z } = game.pos,
     far = hoist()[1],
     l = foes();
+  // underground, one of the holes that it fits through
+  if (MAP.under) {
+    const near = ([a, b]) => Math.min(...l.map(m => Math.hypot(m.p.x - a, m.p.z - b)), far),
+      score = q => near(q) - Math.abs(Math.hypot(q[0] - x, q[1] - z) - far);
+    return OPAL.holes
+      .filter(q => q[2] > 35 && Math.hypot(q[0] - x, q[1] - z) > 90)
+      .reduce((a, b) => (score(b) > score(a) ? b : a))
+      .slice(0, 2);
+  }
   let best = null,
     most = -1e9;
   for (let i = 0; i < EVAC.looks; i++) {

@@ -8,6 +8,7 @@ import { scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { mats, tg } from './mechs.js';
 import { cast, terrain } from './collision.js';
+import { roof } from './geography.js';
 import { clearTo, known } from './contacts.js';
 import { emit, smoke } from './effects.js';
 import { snd } from './sound.js';
@@ -147,7 +148,7 @@ const hornetStep = dt => {
       h.d.lerp(to, 1 - Math.exp(-dt * H.steer));
     }
     h.p.addScaledVector(h.d, dt);
-    h.p.y = Math.max(h.p.y, floor + 3);
+    h.p.y = Math.min(Math.max(h.p.y, floor + 3), roof(h.p.x, h.p.z) - 3);
     h.v = h.d.length();
     if (h.v > 2) h.yaw = h.ty = Math.atan2(-h.d.x, -h.d.z);
     if (t && (h.cd -= dt) <= 0 && far < H.near * sc) sting(h);

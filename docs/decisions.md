@@ -263,3 +263,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: the trucks in the Pilbara can't be destroyed, but the hut that steers them can.** Six burning trucks would leave an empty road for the rest of the fight. One hut gives you a choice with a risk in it, because half the time they go wild instead of stopping.
 
 **2026-12-28: the Bilby comes right up to you.** The Thorny Devil keeps its distance and the Flying Fox circles, so the third giant is one you have to walk away from. It throws rocks at whoever only does that.
+
+**2026-12-28: the Opal caves are one big cavern, not a maze of tunnels.** Enemies walk straight at you and go round what is in the way. In narrow tunnels they would get stuck, and every fight would be in a doorway. The walls in the middle and the columns do the work of corridors.
+
+**2026-12-28: it is always half dark in the caves, and the opal lights them.** The look of night was already there, with everything that glows kept bright. By night the shafts of sun go out and it is darker, but never black.
+
+**2026-12-28: nothing hits the Blind Mole while it is under the ground.** That is what makes it different from the other giants. It can't stay down, it shakes the floor before it comes up, and without claws it can't go down at all.

@@ -9,6 +9,7 @@ import { kit } from './kit.js';
 import { mesh } from './geometry.js';
 import { mats, tg } from './mechs.js';
 import { terrain } from './collision.js';
+import { roof } from './geography.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { treesNear } from './trees.js';
@@ -277,7 +278,7 @@ const droneStep = dt => {
     d.ty = d.yaw;
     d.p.x -= Math.sin(d.yaw) * d.v * dt;
     d.p.z -= Math.cos(d.yaw) * d.v * dt;
-    const to = Math.max(0, terrain(d.p.x, d.p.z)) + D.high - d.p.y;
+    const to = Math.min(Math.max(0, terrain(d.p.x, d.p.z)) + D.high, roof(d.p.x, d.p.z) - 9) - d.p.y;
     d.p.y += clamp(to, -D.climb * dt, D.climb * dt);
     if (to > 5 && Math.random() < dt * 14) emit(smoke, d.p.x, d.p.y - 1, d.p.z, 1, -3, 0.4, 0.8, 1.2);
     d.g.position.copy(d.p);

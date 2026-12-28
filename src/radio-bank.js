@@ -319,6 +319,11 @@ const BANK = {
   "You've shot the hut that steers the trucks. They're loose, lad. Mind yersel.": [788.336, 3.46],
   "You've shot the hut that steers the trucks. They've stopped. So has somebody's bonus.": [792.016, 3.937],
   "That's the blast siren. They're about to blow a bit of the pit up. Don't be on it.": [796.173, 3.902],
+  "Something's coming through the wall, lad. The Blind Mole. Watch the floor.": [800.295, 3.518],
+  "It's gone under! Keep moving, lad. It comes up where you are!": [804.033, 2.988],
+  "That was holding the roof up, lad. Worthless, mind. But it was holding the roof up.": [807.241, 3.748],
+  "Somebody's digging down there again, lad. And it isn't for opal.": [811.209, 3.36],
+  "There was a whole town down there. Have a look round, if nobody's shooting at you.": [814.789, 3.842],
 };
 
 export { BANK };

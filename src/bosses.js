@@ -7,6 +7,7 @@ import { MAP } from './maps.js';
 import { C, TINT, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { cast, near, terrain } from './collision.js';
+import { walled } from './geography.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot, sparks } from './effects.js';
 import { GIANT, hot, poseGiant } from './giants.js';
 import { free } from './mechs.js';
@@ -251,7 +252,7 @@ const grind = (m, dt) => {
     game.shake = Math.max(game.shake, 0.5);
     if (!(m.cd.told > game.time)) {
       m.cd.told = game.time + 9;
-      note('You’re under the wheel. Get out');
+      note(`You’re under the ${m.kind === 'mole' ? 'drill' : 'wheel'}. Get out`);
     }
   }
 };
@@ -305,7 +306,96 @@ const skirt = (m, want, d, dt) => {
   }
   return want + Q.side * 1.75;
 };
+// under the ground: down, along as a moving mound, a warning, and up through the floor under your feet
+const burrow = (m, dt) => {
+  const Q = m.boss.burrow,
+    T1 = m.ai.foe,
+    dx = T1.p.x - m.p.x,
+    dz = T1.p.z - m.p.z,
+    d = Math.hypot(dx, dz),
+    top = () => terrain(m.p.x, m.p.z),
+    claws = m.legs.filter(l => l.kn && m.hp[l.key] > 0).length;
+  if (m.down) {
+    m.dig = null;
+    m.dive = 0;
+    return false;
+  }
+  if (!m.dig) {
+    m.dive = 0;
+    m.cd.up ??= Q.up[0];
+    if (m.cd.up > 0 || claws < Q.claws || !game.me.alive) return false;
+    m.dig = 'in';
+    m.t0 = 0;
+    snd.boom(m.p, 1);
+    if (T1 === game.me || d < 200) note('It’s going under. Keep moving');
+    if (!m.said)
+      say('ctl', "It's gone under! Keep moving, lad. It comes up where you are!", 3, 'under', 60);
+    m.said = true;
+  }
+  m.t0 += dt;
+  m.v = 0;
+  m.turning = 0;
+  const dust = (n, r, up) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283;
+      emit(smoke, m.p.x + Math.cos(a) * r, top() + 1, m.p.z + Math.sin(a) * r, 5, up, 2.6, 1.4, 2.4);
+    }
+  };
+  if (m.dig === 'in') {
+    m.dive = Math.min(1, m.t0 / 1.4);
+    if (Math.random() < dt * 40) dust(2, 9, 7);
+    if (m.dive >= 1) {
+      m.dig = 'along';
+      m.t0 = 0;
+    }
+  } else if (m.dig === 'along') {
+    // towards where you will be, as fast as it can dig. Rock doesn't stop it, but it needs room to come up
+    const go = Math.min(d, m.K.spd * Q.fast * dt * (0.5 + 0.25 * claws)),
+      room = !walled(m.p.x, m.p.z);
+    if (d > 1) {
+      m.yaw = m.ty = Math.atan2(-dx, -dz);
+      m.p.x += (dx / d) * go;
+      m.p.z += (dz / d) * go;
+    }
+    if (Math.random() < dt * 24) dust(1, 6, 5);
+    game.shake = Math.max(game.shake, 0.22 * clamp(1.2 - d / 150, 0, 1));
+    if (room && top() > -1 && (d < 7 || m.t0 > Q.down)) {
+      m.dig = 'warn';
+      m.t0 = 0;
+      snd.boom(m.p, 0.6);
+      if (Math.hypot(m.p.x - game.pos.x, m.p.z - game.pos.z) < Q.far * 1.6) note('It’s under you. Get away');
+    }
+  } else if (m.dig === 'warn') {
+    if (Math.random() < dt * 60) dust(2, 4 + 14 * Math.random(), 10);
+    game.shake = Math.max(game.shake, 0.5 * clamp(1.2 - d / 120, 0, 1));
+    if (m.t0 > Q.warn) {
+      m.dig = 'out';
+      m.t0 = 0;
+      const at = V(m.p.x, top() + 2, m.p.z);
+      boom(at, 3);
+      fling(at, 40, 26, 1, [C(TINT.ground), C(TINT.rock)], 0);
+      snd.boom(m.p, 2);
+      dust(30, 14, 16);
+      for (const o of mechs) {
+        const far = Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z);
+        if (!ours(o) || !o.alive || far > Q.far || o.p.y > top() + 14) continue;
+        for (const s of ['LL', 'RL', 'CT']) hurt(o, s, Q.dmg * m.fierce * (1 - (far / Q.far) * 0.6));
+        o.v *= 0.2;
+      }
+      game.shake = Math.max(game.shake, clamp(1.4 - d / 110, 0, 1));
+    }
+  } else {
+    m.dive = Math.max(0, 1 - m.t0 / 0.5);
+    if (m.t0 > 0.9) {
+      m.dig = null;
+      m.cd.up = Q.up[0] + Math.random() * (Q.up[1] - Q.up[0]);
+    }
+  }
+  m.p.y = top() - m.dive * Q.deep;
+  return true;
+};
 const walk = (m, dt) => {
+  if (m.boss.burrow && burrow(m, dt)) return;
   const K = m.boss,
     A = m.ai,
     T1 = A.foe,
@@ -527,7 +617,7 @@ const flyFox = (m, dt) => {
     });
   }
 };
-const THINK = { devil: walk, bilby: walk, fox: flyFox };
+const THINK = { devil: walk, bilby: walk, mole: walk, fox: flyFox };
 const thinkGiant = (m, dt) => {
   const A = m.ai;
   m.heat = 0;
@@ -553,6 +643,7 @@ const thinkGiant = (m, dt) => {
 const COMES = {
   devil: ['歩く城', 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.'],
   fox: ['空の影', 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.'],
+  mole: ['地の底の者', "Something's coming through the wall, lad. The Blind Mole. Watch the floor."],
   bilby: ['鉄を食う者', 'The Bilby is walking. Break its wheel, lad, and keep away from it till you have.'],
 };
 const startBoss = kind => {
@@ -636,7 +727,7 @@ const bossHud = () => {
     const s = e.dataset.s;
     if (s === 'legs') {
       const n = m.legs.filter(l => m.hp[l.key] > 0).length;
-      e.textContent = `${n} ${n === 1 ? 'leg' : 'legs'}`;
+      e.textContent = `${n} ${m.boss.limbs ?? 'leg'}${n === 1 ? '' : 's'}`;
       e.className = n ? (n < m.legs.length ? 'low' : '') : 'gone';
     } else e.className = m.hp[s] <= 0 ? 'gone' : m.hp[s] < m.max[s] * 0.4 ? 'low' : '';
   }

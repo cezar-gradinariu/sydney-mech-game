@@ -831,7 +831,7 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 // heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x, z and how many.
 // fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
 // tanks on the nearest flat ground to each x, z. level: how high the ground is at the fortress and where you start, 9
-// unless it says so. dust: what hides things there is dust, not fog. soft: what the ground that slows you is called. sheer: the land ends in a cliff. flat: no ranges on the horizon. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
+// unless it says so. dust: what hides things there is dust, not fog. soft: what the ground that slows you is called. under: there is a roof over it, see OPAL. sheer: the land ends in a cliff. flat: no ranges on the horizon. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
 const PLACE = {
   sydney: {
     n: 'Sydney Harbour',
@@ -1027,6 +1027,144 @@ const PLACE = {
     huts: [210, 600, 9],
     fort: [-760, -640],
   },
+  opal: {
+    n: 'Opal caves',
+    d: 'A cave bigger than the town above it, under Coober Pedy, and the walls are opal. It glows. Lasers bounce off it, it fools your map, and it holds the roof up.',
+    start: [-50, 780],
+    level: 9,
+    edge: 1000,
+    // metres to each side that are worked out at all. There is nothing past the walls
+    wide: 2900,
+    under: true,
+    flat: true,
+    cool: 0.95,
+    grav: 1,
+    trees: 0,
+    scrub: 0,
+    rocks: 70,
+    huts: [-420, 330, 9],
+    // by the houses, and by the old drill
+    fuel: [
+      [-308, 292],
+      [-500, 350],
+    ],
+    fort: [260, -560],
+  },
+};
+// the opal caves. roof: metres up in most places. holes: x, z and radius of each hole in it. rocks: walls in the middle
+// of the cave, from floor to roof, as x, z and radius. columns: of opal. column: what one nine metres thick takes,
+// seconds until the roof follows it, how far that reaches, and the damage. bounce: what is left of a laser after each
+// time, and how often it can. echo: seconds between false marks on the map, and how long they stay. tunnels: about where
+// each comes out. near: how close you come to a tale to be told it
+const OPAL = {
+  roof: 58,
+  holes: [
+    [-50, 780, 64],
+    [-640, -130, 36],
+    [470, -210, 42],
+    [660, 460, 30],
+    [-330, -640, 26],
+    [60, 330, 24],
+  ],
+  rocks: [
+    [-270, 560, 70],
+    [230, 560, 85],
+    [-190, 90, 62],
+    [520, 210, 75],
+    [-470, -330, 90],
+    [40, -260, 70],
+    [-760, 180, 65],
+    [760, 60, 60],
+    [-90, -760, 80],
+    [600, -640, 70],
+    [-640, 640, 60],
+    [470, 760, 60],
+  ],
+  columns: [
+    [-120, 610, 9],
+    [60, 640, 11],
+    [30, 500, 8],
+    [-110, 420, 12],
+    [120, 400, 8],
+    [-30, 230, 10],
+    [-330, 120, 11],
+    [-560, 60, 9],
+    [-330, -110, 12],
+    [-180, -120, 9],
+    [-90, -430, 11],
+    [150, -120, 10],
+    [330, -330, 9],
+    [430, -60, 12],
+    [640, -100, 10],
+    [670, 290, 9],
+    [380, 420, 11],
+    [560, 600, 8],
+    [330, 700, 9],
+    [-460, 760, 10],
+    [-780, 420, 9],
+    [-820, -40, 11],
+    [-700, -330, 9],
+    [-560, -560, 12],
+    [-250, -520, 8],
+    [90, -660, 10],
+    [-250, -830, 9],
+    [430, -760, 11],
+    [780, -330, 10],
+    [-160, 270, 8],
+  ],
+  column: { hp: 130, late: 1.1, reach: 30, dmg: 24 },
+  bounce: { k: 0.7, most: 2 },
+  echo: { every: [16, 34], stay: 5 },
+  teeth: 420,
+  crystals: 1500,
+  heaps: [
+    [-690, 350, 15],
+    [-720, 395, 11],
+    [-240, 400, 13],
+    [-330, 460, 10],
+    [330, 60, 12],
+    [-40, -580, 14],
+  ],
+  pub: [[-580, 300]],
+  church: [-330, -650],
+  drill: [-560, 470],
+  tunnels: [
+    [905, 330],
+    [-985, -220],
+    [330, -845],
+  ],
+  near: 34,
+  tales: [
+    {
+      at: [-160, 690],
+      says: [
+        'Nev’s ladder. He hit this wall with a pick, and it fell away from him',
+        'A cave bigger than the town, and all of it opal',
+      ],
+    },
+    {
+      at: [-300, 290],
+      says: [
+        'The price of opal. In March, a house for a handful',
+        'In April somebody has written: take it, please',
+      ],
+    },
+    {
+      at: [-580, 336],
+      says: [
+        'The Worthless. The bar is solid opal',
+        'Nev drank here for nothing. In the end there was nobody to pour it',
+      ],
+    },
+    {
+      at: [-330, -600],
+      says: ['The last wedding was in May', 'The bride kept the ring, and gave back the stone'],
+    },
+    {
+      at: [845, 310],
+      says: ['A new tunnel, and it isn’t for opal', 'Something very big came through here this week'],
+    },
+  ],
 };
 // the Pilbara. at: the middle of the pit, `wide` metres to each side, `floor` its height, in so many `steps`. ore: heaps,
 // as x, z, radius and height. gorge: x, z and how high its floor is, all the way along. oven: the share of the usual
@@ -1788,6 +1926,7 @@ const ATLAS = {
     yards: [137.5, 32.6],
     plain: [128.9, 31.7],
     pit: [118.6, 22.4],
+    opal: [134.7, 29],
   },
   side: {
     sydney: [1, 14, 1],
@@ -1798,6 +1937,7 @@ const ATLAS = {
     yards: [-1, 18],
     plain: [-1, 14],
     pit: [1, 14],
+    opal: [1, -6],
   },
   holds: {
     sydney: 'port',
@@ -1808,6 +1948,7 @@ const ATLAS = {
     forest: 'raid',
     plain: 'raid',
     pit: 'mine',
+    opal: 'rust',
   },
   land: [
     [142.5, 10.7],
@@ -2390,6 +2531,53 @@ const BOSS = {
     // rocks, a few at a time: how far, how many, seconds in the air, metres they miss by, and between throws
     sling: { far: 480, near: 55, n: 6, fly: 3.2, stray: 13, every: 8 },
     bomb: { dmg: 13, far: 12 },
+    ram: 160,
+    with: [
+      ['magpie', 'dingo'],
+      ['dingo', 'magpie'],
+    ],
+    mend: 0.1,
+  },
+  // the tunneller under Coober Pedy. It goes down, and comes up under you
+  mole: {
+    name: 'Blind Mole',
+    // what the panel calls its claws and tracks
+    limbs: 'limb',
+    t: 700,
+    sc: 2.4,
+    spd: 10,
+    turn: 0.42,
+    acc: 1,
+    torso: 0.5,
+    plate: 0.24,
+    mass: 0.6,
+    each: 1.2,
+    fierce: 0.42,
+    open: 4,
+    stand: 3,
+    weak: 'Fan hit',
+    range: 0,
+    close: 26,
+    parts: {
+      CT: { n: 'Hull', hp: 900 },
+      WHEEL: { n: 'Drill', hp: 460 },
+      RACK: { n: 'Missiles', hp: 270 },
+      GL: { n: 'Left guns', hp: 230 },
+      GR: { n: 'Right guns', hp: 230 },
+      L1: { n: 'Claw', hp: 250, leg: -1 },
+      L2: { n: 'Track', hp: 280, leg: -1 },
+      R1: { n: 'Claw', hp: 250, leg: 1 },
+      R2: { n: 'Track', hp: 280, leg: 1 },
+    },
+    guns: {
+      RACK: { w: 'swarm', k: 0.19, every: 14, far: 320, miss: 0.05 },
+      GL: { w: 'cannon', k: 0.13, every: 0.6, far: 240, miss: 0.03 },
+      GR: { w: 'cannon', k: 0.13, every: 0.6, far: 240, miss: 0.03 },
+    },
+    wheel: { reach: 13, dmg: 26, chew: 900 },
+    // up: seconds it stays up, down: seconds it can stay down. fast: how much faster it goes down there. warn: seconds
+    // the ground shakes before it breaks out. far and dmg: of the breaking out. deep: metres. claws: how many it needs
+    burrow: { up: [16, 24], down: 14, fast: 2.3, warn: 1.5, far: 24, dmg: 21, deep: 24, claws: 1 },
     ram: 160,
     with: [
       ['magpie', 'dingo'],
@@ -3121,6 +3309,10 @@ const WEATHER = {
 // much further everybody sees by it. first: its phase as a campaign begins, where 0 is new and 0.5 full. A moon thinner
 // than `least` gives no light. desert: how much better the outback cools at night
 const NIGHT = {
+  // how dark it is under a roof by day
+  under: 0.62,
+  // and how much the opal lights up, where a full moon is 1
+  glow: 1.25,
   see: 0.4,
   goggles: 0.95,
   pilots: 0.6,
@@ -3190,7 +3382,7 @@ const SIGHT = {
 // each one along that they can climb. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
 const ROAD = {
-  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5 },
+  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5, opal: 5 },
   wide: {
     sydney: 5,
     forest: 4.2,
@@ -3201,6 +3393,7 @@ const ROAD = {
     yards: 5,
     plain: 6,
     pit: 5.5,
+    opal: 4.4,
   },
   steep: 0.3,
   step: 12,
@@ -3219,7 +3412,18 @@ const LIFE = {
   flocks: 5,
   flock: 7,
   birdsGone: 16,
-  cars: { sydney: 64, forest: 6, outback: 9, mountains: 9, front: 0, reef: 8, yards: 8, plain: 7, pit: 8 },
+  cars: {
+    sydney: 64,
+    forest: 6,
+    outback: 9,
+    mountains: 9,
+    front: 0,
+    reef: 8,
+    yards: 8,
+    plain: 7,
+    pit: 8,
+    opal: 5,
+  },
   carFlee: 30,
   people: {
     sydney: 90,
@@ -3231,8 +3435,9 @@ const LIFE = {
     yards: 16,
     plain: 14,
     pit: 16,
+    opal: 12,
   },
-  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3, plain: 9, pit: 5 },
+  roos: { forest: 4, outback: 7, mountains: 3, front: 0, reef: 0, yards: 3, plain: 9, pit: 5, opal: 0 },
   // people, kangaroos
   run: [6.5, 14],
   hide: 15,
@@ -3377,6 +3582,8 @@ const AMBIENCE = {
     // nothing to stop it for a thousand kilometres
     plain: [270, 1.9, 2.5, 8],
     pit: [290, 1.7, 1.8, 10],
+    // it breathes through the holes
+    opal: [150, 0.8, 0.8, 16],
   },
 };
 
@@ -3454,6 +3661,7 @@ export {
   SCOUT,
   PILOT,
   PLACE,
+  OPAL,
   PIT,
   PLAIN,
   RAILS,

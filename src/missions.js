@@ -353,6 +353,14 @@ const MISSIONS = {
     'Hunt the Flying Fox',
     'A gunship is hunting you. Shoot out its weapons to change how it attacks, and its engines to bring it down.',
   ),
+  mole: {
+    ...giant(
+      'mole',
+      'Stop the Blind Mole',
+      'Something is digging under Coober Pedy, and it isn’t for opal. When it goes down, move: it comes up where you are. Break its drill, then its claws. Without claws it can’t dig.',
+    ),
+    place: 'opal',
+  },
   bilby: {
     ...giant(
       'bilby',
@@ -362,7 +370,11 @@ const MISSIONS = {
     place: 'pit',
   },
 };
-const fits = k => (!MISSIONS[k].place || MISSIONS[k].place === MAP.id) && !(MISSIONS[k].wild && MAP.city);
+const fits = k =>
+  (!MISSIONS[k].place || MISSIONS[k].place === MAP.id) &&
+  !(MISSIONS[k].wild && MAP.city) &&
+  // nothing with wings gets under a roof
+  !(k === 'fox' && MAP.under);
 // the one that was asked for, or the waves where it can't happen
 const job = () => game.plan?.kind ?? (MISSIONS[WANT.mission] && fits(WANT.mission) ? WANT.mission : 'waves'),
   // a campaign changes the details: see `with` in tide.js

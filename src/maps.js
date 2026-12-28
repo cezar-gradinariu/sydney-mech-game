@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, PIT, PLACE, PLAIN, YARDS } from './balance.js';
+import { FRONT, OPAL, PIT, PLACE, PLAIN, YARDS } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world
 const chosen = () => {
@@ -152,7 +152,38 @@ const haul = (() => {
 const byHaul = trail(haul),
   gorge = trail(PIT.gorge),
   inPit = (x, z) => Math.hypot((x - PIT.at[0]) / PIT.wide[0], (z - PIT.at[1]) / PIT.wide[1]);
+// under the ground: metres of open cave from here to the nearest wall, or less than nothing inside the rock
+const hollow = (x, z) => {
+  const wob = (ns(x * 0.011 + 3, z * 0.011) - 0.5) * 60 + (ns(x * 0.04, z * 0.04 + 7) - 0.5) * 16;
+  return Math.min(
+    MAP.edge - 14 - Math.hypot(x + 50, z - 100) + wob * 0.9,
+    ...OPAL.rocks.map(([a, b, r]) => Math.hypot(x - a, z - b) - r + wob * 0.5),
+  );
+};
+// how high the roof is, or a long way up under a hole
+const roofShape = (x, z) => {
+  const d = hollow(x, z);
+  let h = OPAL.roof + (fb(x * 0.008 + 4, z * 0.008 + 6) - 0.5) * 34 + (ns(x * 0.05, z * 0.05) - 0.5) * 7;
+  // higher over the lake, lower along the walls
+  h += 26 * sm(300, 60, Math.hypot(x - 230, z - 40));
+  return lerp(h * 0.62, h, sm(0, 60, d));
+};
 const SHAPE = {
+  opal: {
+    // still water, clear to the bottom
+    water: [lake(230, 40, 170, 105), lake(-620, -760, 90, 50)],
+    high: (x, z, d) => {
+      const e = hollow(x, z);
+      return (
+        lerp(LEVEL, LEVEL + (fb(x * 0.009, z * 0.009) - 0.42) * 22, sm(5, 90, d)) * sm(0, 40, d) +
+        // the foot of a wall, and then rock all the way up
+        9 * sm(26, 2, e) +
+        130 * sm(5, -12, e)
+      );
+    },
+    green: () => 0,
+    mud: () => 0,
+  },
   pit: {
     // a long pool at the bottom of the gorge
     water: [river(PIT.gorge.slice(2, 7), 24)],
@@ -351,4 +382,4 @@ const shape = (x, z) => {
   return { d, h, green: s.green(x, z, d), mud: s.mud(x, z, d) };
 };
 
-export { MAP, fb, goTo, haul, ns, shape };
+export { MAP, fb, goTo, haul, ns, roofShape, shape };
