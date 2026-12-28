@@ -1,6 +1,7 @@
 // Small pictures of mechs, in the state they are in: for the report after a fight. Each is built, beaten up, drawn with
 // the same ink as the world, and taken apart again.
 import * as T from 'three';
+import { V } from './core.js';
 import { SEC } from './balance.js';
 import { R, U, own, pC, pS, post, scene } from './ink.js';
 import { FL, free, mats, mk, pose, tg } from './mechs.js';
@@ -153,12 +154,21 @@ const batter = (m, hp) => {
     }
   for (const l of m.legs)
     if (gone(l.key)) {
-      const L = m.K.leg || 1;
-      for (const [par, n] of [
-        [l.h, 3.5],
-        [l.kn, 3.6],
-      ])
-        mesh(new T.CylinderGeometry(0.24, 0.3, n * L, 6), mats.frame, [0, (-n * L) / 2, 0], 0, null, par);
+      // from each joint to the next
+      const chain = [l.h, l.kn, l.sh, l.an].filter(Boolean);
+      for (let i = 1; i < chain.length; i++) {
+        const to = chain[i].position,
+          o = mesh(
+            new T.CylinderGeometry(0.24, 0.3, to.length(), 6),
+            mats.frame,
+            null,
+            0,
+            null,
+            chain[i - 1],
+          );
+        o.position.copy(to).multiplyScalar(0.5);
+        o.quaternion.setFromUnitVectors(V(0, -1, 0), to.clone().normalize());
+      }
     }
   if (gone('HD')) m.headg.visible = false;
   // a lame leg gives way, and a dead machine sinks to its knees

@@ -444,6 +444,7 @@ h2 {
   display: grid;
   justify-items: center;
   padding: 5px 0;
+  text-align: center;
   border-width: 2px;
   font-size: 13px;
   line-height: 1.1;

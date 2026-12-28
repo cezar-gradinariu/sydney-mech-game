@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A new medium mech, the Palm Cockatoo** (65 t), made from a 3D model. Six barrels turn on its right arm, ten missile tubes sit on its left, and a laser is set in its chest. Its legs fold in three like a bird’s. It is the only one that takes missiles on an arm
+- **A new heavy mech, the Great White** (95 t). It is hunched and quick for its weight, with a radar fin, a sloped prow, two barrels on its autocannon, and legs that bend backwards and are pushed by rams. It has one mount fewer than the Bunyip
 - **The whole game is a woodblock print now**: flat inks, hard edges, a red sun and carved waves. Every place has inks of its own, and so do the mech bay, night vision, thermal sight, the pictures of mechs and the campaign's map
 - **The sun throws shadows:** mechs, trees, rocks, buildings and hills, in flat ink with hard edges, in every place with a sky. There are none in rain or in fog. The dark disc under each mech is gone while there are shadows, except under one in the air, to show where it will land. A device that is struggling leaves the shadows out
 - **The moon throws shadows too**, as sharp as the sun's but fainter, and fainter still when the moon is thin. A night without a moon has none. Clouds throw big patches of shade that drift over land and water

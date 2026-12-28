@@ -4,7 +4,7 @@ import { fitDeal, fromBay } from './base.js';
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, sm, tmp } from './core.js';
 import { S, game } from './state.js';
-import { ACTUATOR, ENGINE, KIND, SEC, USUAL } from './balance.js';
+import { ACTUATOR, ENGINE, KIND, SEC, USUAL, WP } from './balance.js';
 import { cam, scene } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
@@ -96,6 +96,11 @@ const FACT = {
   eyes: ['Eyes', 'Lamps on stalks. They light up the shed very nicely.'],
   wings: ['Wings', 'It doesn’t fly. It comes down slower than you’d think, and further off.'],
   radiators: ['Radiators', 'Red Range built it for the outback, and it shows.'],
+  dorsal: ['Dorsal fin', 'Radar in front, radio behind. For most people it is the first they see of you.'],
+  prow: ['Prow', 'Sloped plate with a notched edge, for going through things. It doesn’t open.'],
+  chin: ['Chin armour', 'Catches what comes up from below. The notches lock with the ones above.'],
+  gills: ['Louvres', 'They let the heat out and keep the splinters from coming in.'],
+  dish: ['Dish and spotlight', 'One finds them, the other lets them know.'],
   ears: ['Ears', 'Aerials in disguise. They don’t hear a thing.'],
   snout: ['Nose', 'Always first round the corner.'],
   bars: ['Bars', 'They break up its outline. The paint does the rest.'],
@@ -187,6 +192,7 @@ const dress = m => {
     TAG(l.h, l.key);
     EX(l.h, l.s * 1.7, -1.3, 0);
     EX(l.kn, 0, -1.5, 0);
+    EX(l.sh, 0, -1.1, 0);
     EX(l.an, 0, -1.4, 0);
   }
   EX(m.hip, 0, 4.2, 0);
@@ -239,6 +245,8 @@ const dress = m => {
     EX(g, s * 3.2, 0, 0);
     for (const o of g.children)
       if (o.isMesh) {
+        // some of it knows what it is already
+        if (o.userData.comp) continue;
         if (o.position.z > 2) {
           TAG(o, 'jets');
           EX(o, -s * 1.4, 0.4, 4);
@@ -354,7 +362,9 @@ const open = (m, room) => {
   // the torso first, because the shoulders and arms ride on it
   apart(m.torso, 'CT', false, true);
   // the head is several things on the torso, lifted together
-  const lift = foot + spot('HD')[1] * tall - boxOf(m.torso, 'cockpit').getCenter(V(0, 0, 0)).y;
+  // One that sits further back looks lower from where you stand, so it goes up a little more
+  const head = boxOf(m.torso, 'cockpit').getCenter(V(0, 0, 0)),
+    lift = foot + spot('HD')[1] * tall - head.y + Math.max(0, head.z + 2) * 0.35;
   for (const o of m.torso.children)
     if (['cockpit', 'seat', 'aerial'].includes(o.userData.comp)) {
       o.userData.fx = V(0, lift / m.K.sc, 0);
@@ -409,7 +419,8 @@ const buildBay = () => {
       q = new T.Group(),
       a = paint(k);
     g.add(q);
-    const sh = B.slot[1] === 'T';
+    // a rack, and a gun on a shoulder, stand on their own. A gun on an arm has a forearm behind it
+    const sh = B.slot[1] === 'T' || WP[w]?.ty === 'missile';
     if (B.slot === 'CM') counterOn(q, w || 'none', a, true);
     else if (!sh) GP(q, tg(1.6, 1.5, 3.3, 0.85, 0.9), mats.mineL, 0, 0, -0.9, 'Forearm mount', [0, 0, 2.4]);
     if (B.slot !== 'CM') (sh ? rackOn : gunOn)(q, w, a, mats.mineL, true);

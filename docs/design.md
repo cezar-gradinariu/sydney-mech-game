@@ -17,8 +17,10 @@ Yours come in three classes. No two should win the same way.
 - **Brolga** (48 t) stands tall, sees far and snipes. It loses a brawl.
 - **Currawong** (55 t) is the all-rounder, and the one a new player starts with.
 - **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
+- **Palm Cockatoo** (65 t) shoots all the time, and jumps to where it can shoot from. As heavy as a Wombat, faster, and not nearly as tough.
 - **Pelican** (75 t) fires racks of missiles from behind a hill.
 - **Bunyip** (90 t) wins by standing in the right place. It can't get out of trouble quickly.
+- **Great White** (95 t) closes in faster than anything near its weight, and has only three mounts to do it with.
 - **Saltie** (100 t) carries the most of everything and is the slowest.
 
 Four more belong to factions, and are sold only to a friend:

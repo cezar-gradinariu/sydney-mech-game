@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
-import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, SEC, TURRET, WP } from './balance.js';
+import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TURRET, WP } from './balance.js';
 import { C, ink, own, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
@@ -65,6 +65,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     f = mats.frame,
     pk = mats.pink,
     W = K.w,
+    // a shape is told as the numbers for a tapered box, or as a function that makes it
+    cast = (q, s) => (typeof q === 'function' ? q(s) : tg(...q)),
     // how long the legs are
     L = K.leg || 1;
   const root = new T.Group(),
@@ -73,7 +75,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   root.scale.setScalar(K.sc);
   root.add(hip);
   hip.add(torso);
-  torso.position.y = 1.5;
+  torso.position.y = X?.waist ?? 1.5;
   scene.add(root);
   const m = {
     kind,
@@ -111,9 +113,21 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   };
   for (const s of SEC)
     m.hp[s] = m.max[s] = ARMOUR[s] * K.hp * (1 + (ar?.[s] || 0) * PLATE.step) * PLATING[pl].k;
-  mesh(tg(3.2 * W, 1.7, 2.4, 0.8, 0.9), f, [0, 0, 0], 0, null, hip);
-  mesh(new T.CylinderGeometry(1.1, 1.3, 1.2, 10), f, [0, 1.1, 0], 0, null, hip);
+  const put = (g, c, at, to, turn) => {
+    const o = mesh(g, mats[c], at, 0, null, to);
+    if (turn) o.rotation.set(...turn);
+    return o;
+  };
+  if (X?.hips) X.hips(put, hip);
+  else {
+    mesh(tg(3.2 * W, 1.7, 2.4, 0.8, 0.9), f, [0, 0, 0], 0, null, hip);
+    mesh(new T.CylinderGeometry(1.1, 1.3, 1.2, 10), f, [0, 1.1, 0], 0, null, hip);
+  }
   for (const s of [-1, 1]) {
+    if (X?.limb) {
+      m.legs.push({ ...X.limb(put, hip, s), s, key: s < 0 ? 'LL' : 'RL', down: true });
+      continue;
+    }
     const h = new T.Group(),
       kn = new T.Group(),
       an = new T.Group();
@@ -123,6 +137,13 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     hip.add(h);
     h.add(kn);
     kn.add(an);
+    if (X?.legs) {
+      X.legs(put, { h, kn, an }, s, L);
+      const l = { s, h, kn, an, key: s < 0 ? 'LL' : 'RL', down: true };
+      l.rams = rig(X.rams(L), l, s * 0.2);
+      m.legs.push(l);
+      continue;
+    }
     mesh(new T.SphereGeometry(0.95, 10, 8), f, null, 0, null, h);
     mesh(tg(1.5, 3.1 * L, 1.9, 1.15, 1.1), a, [s * 0.15, -1.8 * L, -0.05], 0, null, h);
     mesh(tg(1.7, 1.3 * L, 0.5, 0.8), b, [s * 0.15, -1.6 * L, -1.15], 0, null, h);
@@ -145,7 +166,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     [gy, gz] = X ? X.glass : [2.75, wag ? -2.9 : liz ? -2.7 : -1.75];
   mesh(
     X
-      ? tg(...X.shell[0])
+      ? cast(X.shell[0])
       : wag
         ? tg(1.9, 2.1, 6.2, 0.7, 0.62, 0.2)
         : tg(2.7 * W, 3.1, liz ? 5 : 3.7, 0.85, 0.8, 0.1),
@@ -156,17 +177,24 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     T1,
   );
   mesh(
-    X ? tg(...X.nose[0]) : wag ? tg(1.2, 1.1, 2.2, 0.6, 0.3, 0.6) : tg(2.1 * W, 1.7, 1.7, 0.7, 0.55, 0.35),
+    X ? cast(X.nose[0]) : wag ? tg(1.2, 1.1, 2.2, 0.6, 0.3, 0.6) : tg(2.1 * W, 1.7, 1.7, 0.7, 0.55, 0.35),
     b,
     X ? [0, X.nose[1], X.nose[2]] : [0, wag ? 1.45 : 1.35, wag ? -4.6 : liz ? -3.1 : -2.3],
     0,
     null,
     T1,
   );
-  mesh(tg(1.5 * W, 1, 1.6, 0.62, 0.6, 0.4), mats.glass, [0, gy, gz], 0, null, T1);
   mesh(
-    tg(1.8 * W, 0.25, 1.9, 0.9, 0.9),
-    f,
+    X?.visor ? X.visor() : tg(1.5 * W, 1, 1.6, 0.62, 0.6, 0.4),
+    mats[X?.visorPaint ?? 'glass'],
+    [0, gy, gz],
+    0,
+    null,
+    T1,
+  );
+  mesh(
+    X?.brow ? X.brow() : tg(1.8 * W, 0.25, 1.9, 0.9, 0.9),
+    X?.brow ? a : f,
     [0, gy + 0.57, X ? gz + 0.4 : wag ? -2.2 : liz ? -2.3 : -1.35],
     0,
     null,
@@ -178,19 +206,24 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     T1.add(g);
     side[s] = g;
     mesh(
-      X ? tg(...X.side) : wag ? tg(0.95, 1.5, 3, 0.8, 0.7, 0.3) : tg(1.9 * W, 2.8, 3.3, 0.8, 0.75, 0.15),
+      X ? cast(X.side, s) : wag ? tg(0.95, 1.5, 3, 0.8, 0.7, 0.3) : tg(1.9 * W, 2.8, 3.3, 0.8, 0.75, 0.15),
       K.mine ? b : a,
       [s * 2.15 * W, 1.9, 0.1],
       0,
       null,
       g,
     );
+    if (X?.flank) {
+      X.flank(put, g, s);
+      continue;
+    }
     mesh(tg(1.1, 0.35, 1.3), f, [s * 2.15 * W, 1.9, -1.75], 0, null, g);
     mesh(tg(1.1, 0.35, 1.3), f, [s * 2.15 * W, 1.2, -1.75], 0, null, g);
     mesh(tg(1.2, 2.2, 1), f, [s * 1.1, 1.9, 2.2], 0, null, g);
     mesh(cyl(0.42, 0.9, 0.55), f, [s * 1.1, 0.8, 2.6], 0, null, g).rotation.x = 0.9;
   }
-  mesh(cyl(0.09, 3.4), f, [1.1 * W, 4.6, 1.4], 0, null, T1).rotation.x = Math.PI / 2;
+  if (X?.mast) mesh(X.mast(), a, null, 0, null, T1);
+  else mesh(cyl(0.09, 3.4), f, [1.1 * W, 4.6, 1.4], 0, null, T1).rotation.x = Math.PI / 2;
   if (hump) {
     mesh(tg(0.55, 2.3, 3, 0.5, 0.4, 0.5), pk, [0, 4.4, -0.4], 0, null, T1);
   }
@@ -274,18 +307,31 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     }
   }
   // player weapons are bolted on by loadout; each returns where its shots leave
-  const armGun = (e, w, sec) => {
+  const armGun = (e, w, sec, mz) => {
     const g = new T.Group();
     e.add(g);
     m.wg[sec] = g;
-    return gunOn(g, w, a, b, bay);
+    // some come with a gun of their own, and say where its shots leave
+    const own = X?.gun?.(put, g, WP[w].of ?? w, sec, m);
+    if (own) return mz.position.set(...own);
+    const z = gunOn(g, w, a, b, bay);
+    if (X?.twin && (WP[w].of ?? w) === 'cannon') double(g, X.twin);
+    mz.position.set(g.position.x, g.position.y + 0.1, g.position.z + z);
   };
   const podOn = (s, par, w, sec) => {
     const g = new T.Group();
     g.position.set(s * 2.3 * W, (WP[w].of ?? w) === 'swarm' ? 4.4 : 4.1, 0.1);
+    if (X?.pod) {
+      g.position.y = X.pod[0];
+      g.position.z = X.pod[1];
+      g.scale.setScalar(X.pod[2]);
+    }
     par.add(g);
-    const mz = new T.Object3D();
-    mz.position.z = rackOn(g, w, a, b, bay);
+    const mz = new T.Object3D(),
+      // some have a place of their own for it
+      own = X?.chest?.(put, g, WP[w].of ?? w, s);
+    if (own) mz.position.set(...own);
+    else mz.position.z = rackOn(g, w, a, b, bay);
     g.add(mz);
     m.pods[sec] = { g, mz };
   };
@@ -296,7 +342,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     ])
       if (lo[q]) podOn(s, side[s], lo[q], q);
       // no mount there, only a cover
-      else mesh(tg(1.6 * W, 1, 1.8, 0.7), b, [s * 2.15 * W, X ? 3.4 : 3.7, 0], 0, null, side[s]);
+      else if (!X?.flank)
+        mesh(tg(1.6 * W, 1, 1.8, 0.7), b, [s * 2.15 * W, X ? 3.4 : 3.7, 0], 0, null, side[s]);
   } else if (lo.LT) podOn(-1, side[-1], lo.LT, 'LT');
   m.side = side;
   // what's in the head: long eyes either side of the glass, a box of brains behind, a dish on top
@@ -344,7 +391,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   for (const s of [-1, 1]) {
     fins(mod[s < 0 ? 'LT' : 'RT']?.sink, side[s], s * 2.15 * W, 1.1, 1.85);
     const l = m.legs.find(q => q.s === s);
-    fins(mod[l.key]?.sink, l.kn, 0, -2.6, 1);
+    if (l.sh) fins(mod[l.key]?.sink, l.sh, 0, -1.6, 0.3);
+    else fins(mod[l.key]?.sink, l.kn, 0, -2.6, 1);
   }
   m.backg = new T.Group();
   T1.add(m.backg);
@@ -362,10 +410,10 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     const g = new T.Group();
     g.position.set(s * (3.35 * W + 0.5), 2.6, 0);
     T1.add(g);
-    mesh(new T.SphereGeometry(0.95, 10, 8), f, null, 0, null, g);
+    if (!X?.fore) mesh(new T.SphereGeometry(0.95, 10, 8), f, null, 0, null, g);
     mesh(
       X
-        ? tg(...X.pad)
+        ? cast(X.pad, s)
         : bun
           ? tg(2.9, 2.3, 3.4, 0.7, 0.75)
           : wag
@@ -377,17 +425,20 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
       null,
       g,
     );
-    mesh(tg(1.1, 2, 1.3), f, [s * 0.35, -1.2, 0], 0, null, g);
+    const reach = X?.reach || 0;
+    if (!X?.fore) mesh(tg(1.1, 2 + reach, 1.3), f, [s * 0.35, -1.2 - reach / 2, 0], 0, null, g);
+    X?.shoulder?.(put, g, s);
     const e = new T.Group();
-    e.position.set(s * 0.35, -2, 0);
+    e.position.set(s * 0.35, -2 - reach, 0);
     g.add(e);
-    mesh(tg(1.6, 1.5, 3.3, 0.85, 0.9), b, [0, 0, -0.9], 0, null, e);
+    const w = m.sl[s < 0 ? 'LA' : 'RA'];
+    if (X?.fore) X.fore(put, e, s, WP[w].of ?? w);
+    else mesh(tg(1.6, 1.5, 3.3, 0.85, 0.9), b, [0, 0, -0.9], 0, null, e);
     const mz = new T.Object3D();
     e.add(mz);
     if (wag || X) e.scale.setScalar(X ? X.arm : 0.8);
-    const w = m.sl[s < 0 ? 'LA' : 'RA'];
     fins(mod[s < 0 ? 'LA' : 'RA']?.sink, e, 0, 0.8, 0.3);
-    mz.position.set(0, 0.1, armGun(e, w, s < 0 ? 'LA' : 'RA'));
+    armGun(e, w, s < 0 ? 'LA' : 'RA', mz);
     m.arms[s < 0 ? 'LA' : 'RA'] = { g, e, mz, home: g.position.clone() };
   }
   const H1 = (sec, n, x, y, z, r) => m.hs.push({ sec, n, o: V(x, y, z), r: r * K.sc, w: V(0, 0, 0) });
@@ -397,6 +448,11 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   H1('LA', m.arms.LA.g, 0, -1.4, -1, 1.6);
   H1('RA', m.arms.RA.g, 0, -1.4, -1, 1.6);
   for (const l of m.legs) {
+    if (l.sh) {
+      H1(l.key, l.h, 0, -1, -0.6, 1.4);
+      H1(l.key, l.sh, 0, -1.2, -0.8, 1.4);
+      continue;
+    }
     H1(l.key, l.h, 0, -1.8 * L, 0, 1.4);
     H1(l.key, l.kn, 0, -1.9 * L, 0, 1.4);
   }
@@ -485,8 +541,68 @@ const free = m => {
   scene.remove(m.root, m.disc);
   m.gone = true;
 };
+// a second barrel under the first, and both moved so that shots still leave from the middle
+const double = (g, gap) => {
+  for (const o of g.children.filter(q => q.position.z < -3)) {
+    const low = new T.Mesh(o.geometry, o.material);
+    low.position.copy(o.position);
+    low.position.y -= gap / 2;
+    o.position.y += gap / 2;
+    // in the bay it flies out with the first
+    if (o.userData.ex) Object.assign(low.userData, o.userData, { ex: o.userData.ex.clone() });
+    g.add(low);
+  }
+};
+/* ---------- rams: a barrel on one bone and a rod on the next, each always pointing at the other's end ---------- */
+const BORE = 0.62;
+const rig = (list, l, x) =>
+  list.map(([p, [ay, az], c, [by, bz], barrel, rod, r]) => {
+    const A = new T.Group(),
+      B = new T.Group();
+    A.position.set(x, ay, az);
+    B.position.set(x, by, bz);
+    l[p].add(A);
+    l[c].add(B);
+    // both point along their own -z
+    mesh(cyl(r, barrel), mats.mineG, [0, 0, -barrel / 2], 0, null, A);
+    mesh(cyl(r * 1.25, 0.18), mats.frame, [0, 0, -barrel + 0.09], 0, null, A);
+    mesh(new T.BoxGeometry(r * 3.4, r * 2, r * 2), mats.frame, null, 0, null, A);
+    mesh(cyl(r * BORE, rod), mats.mineL, [0, 0, -rod / 2], 0, null, B);
+    mesh(new T.BoxGeometry(r * 3.4, r * 1.7, r * 1.7), mats.frame, null, 0, null, B);
+    return { A, B, bone: l[c], barrel, rod, now: 0 };
+  });
+// everything about a leg turns round x alone, so an angle in that plane is all it takes
+const pushRams = l => {
+  for (const q of l.rams) {
+    const a = q.bone.rotation.x,
+      s = Math.sin(a),
+      c = Math.cos(a),
+      y = q.bone.position.y + q.B.position.y * c - q.B.position.z * s - q.A.position.y,
+      z = q.bone.position.z + q.B.position.y * s + q.B.position.z * c - q.A.position.z,
+      turn = Math.atan2(y, -z);
+    q.now = Math.hypot(y, z);
+    q.A.rotation.x = turn;
+    q.B.rotation.x = turn + Math.PI - a;
+  }
+};
+// a bird's leg, in three: the thigh and the shin swing forward side by side, as one long bone in two halves, and the
+// piece between them swings back. `bend` has the length of both and which way they point at rest, and `sole` is how much
+// further the ankle is off the ground than on other legs
+const fold = (l, f, up) => {
+  const { long, short, rest, back, lean, sole } = l.bend,
+    d = Math.max(1, up - sole) / Math.cos(lean),
+    D = clamp(Math.hypot(f, d), long - short + 0.02, long + short - 0.02),
+    to = Math.atan2(f, d),
+    a = to + Math.acos(clamp((long * long + D * D - short * short) / (2 * long * D), -1, 1)) - rest,
+    b = to - Math.acos(clamp((short * short + D * D - long * long) / (2 * short * D), -1, 1)) - back;
+  l.h.rotation.x = a;
+  l.kn.rotation.x = b - a;
+  l.sh.rotation.x = a - b;
+  l.an.rotation.x = -a;
+};
 // two-bone leg solver; feet plant and push
 const legIK = (l, fwdz, up, knee, k = 1) => {
+  if (l.bend) return fold(l, fwdz, up);
   const f = fwdz,
     d = Math.max(1, up),
     L1 = 3.5 * k,
@@ -500,6 +616,7 @@ const legIK = (l, fwdz, up, knee, k = 1) => {
   l.h.rotation.x = th;
   l.kn.rotation.x = sh - th;
   l.an.rotation.x = -sh;
+  if (l.rams) pushRams(l);
 };
 const pose = (m, dt) => {
   // giants bring their own
@@ -523,14 +640,22 @@ const pose = (m, dt) => {
   const bob = Math.abs(Math.sin(m.ph)) * 0.35 * stp,
     crouch = m.air ? 0.5 : m.land || 0;
   m.land = Math.max(0, (m.land || 0) - dt * 4);
-  const hh = 7.15 * L - bob - crouch * 1.3;
+  // some stand with their knees bent, and their feet ahead of them
+  // and some can't fold their legs any shorter than this
+  const hh = Math.max(K.low || 0, 7.15 * L - (K.squat || 0) - bob - crouch * 1.3);
   m.hip.position.y = hh;
   for (const l of m.legs) {
     const q = m.ph + (l.s > 0 ? Math.PI : 0),
       z = Math.cos(q) * S1 * stp * 0.9,
       lift = Math.max(0, -Math.sin(q)) * 1.9 * stp;
     const dead = m.hp[l.key] <= 0;
-    legIK(l, m.air ? -0.6 : z, hh - 0.9 - (m.air ? -0.2 : lift * (dead ? 0.25 : 1)), K.knee, L);
+    legIK(
+      l,
+      (m.air ? -0.6 : z) + (K.fore || 0),
+      hh - 0.9 - (m.air ? -0.2 : lift * (dead ? 0.25 : 1)),
+      K.knee,
+      L,
+    );
     const dn = Math.sin(q) > 0;
     if (dn && !l.down && !m.air && stp > 0.3) foot(m, l);
     l.down = dn;
@@ -538,6 +663,12 @@ const pose = (m, dt) => {
   m.torso.rotation.y = wrap(m.ty - m.yaw);
   m.torso.rotation.z = Math.sin(m.ph) * 0.025 * stp;
   for (const k in m.arms) m.arms[k].e.rotation.x = m.pitch;
+  // barrels that turn: up to speed at once with every shot, and slowly to a stop
+  if (m.rotor) {
+    const q = m.rotor;
+    q.v = m.cd[q.sec] > 0 ? 1 : Math.max(0, q.v - dt * ROTOR.slow);
+    q.g.rotation.z += q.v * ROTOR.spin * dt;
+  }
   const wet = m.p.y < -0.6;
   // where shadows show where it stands, only for one in the air, to see where it will land
   m.disc.visible = !wet && m.alive && (!!m.air || !game.shaded);
