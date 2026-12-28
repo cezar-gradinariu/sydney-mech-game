@@ -330,6 +330,10 @@ const BANK = {
   "Three samples, then the lady herself. And keep yer feet out of the river.": [828.829, 3.335],
   "Got her. Now, those tanks: break them on the way out, or leave them for somebody with money. Yer choice, lad.": [832.384, 5.506],
   "She's safe. Cracking work, lad. First pint's on me.": [838.11, 2.511],
+  "Great White, this is Harbour Control. Weapons free. Give them what for, lad.": [840.841, 3.361],
+  "Great White is doon. I say again, Great White is doon.": [844.422, 2.635],
+  "Palm Cockatoo, this is Harbour Control. Weapons free. Give them what for, lad.": [847.277, 3.662],
+  "Palm Cockatoo is doon. I say again, Palm Cockatoo is doon.": [851.159, 3.061],
 };
 
 export { BANK };

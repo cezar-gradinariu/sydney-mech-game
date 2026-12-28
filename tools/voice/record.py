@@ -55,6 +55,8 @@ SAY = {
     "oot": "ˈ u ː t",
     "aboot": "ɐ b ˈ u ː t",
     "goanna": "ɡ o ʊ ˈ æ n ə",
+    "palm": "p ˈ ɑ ː m",
+    "cockatoo": "k ˈ ɔ k ə t ˌ u ː",
     "goannas": "ɡ o ʊ ˈ æ n ə z",
     "goanna's": "ɡ o ʊ ˈ æ n ə z",
     "cassowary": "k ˈ æ s ə w ˌ ɛ ɹ i",
