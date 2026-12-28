@@ -53,11 +53,11 @@ const key=new T.DirectionalLight(0xffffff,3);key.castShadow=true;key.shadow.mapS
 const amb=new T.HemisphereLight(0xffffff,0x99887a,.9),fill=new T.DirectionalLight(0xffffff,.8);fill.position.set(2,1,2);S.add(key,key.target,amb,fill);
 window.load=async f=>{if(cur)S.remove(cur);cur=(await new GLTFLoader().loadAsync('/f/'+f)).scene;S.add(cur);cur.updateMatrixWorld(true);
  const b=new T.Box3().setFromObject(cur);cur.position.set(-(b.min.x+b.max.x)/2,-b.max.y,0);
- cur.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;o.userData.std=m;o.userData.nor=/Teeth/.test(o.name)?nt:nm;
+ cur.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.transparent&&m.opacity<.6){o.userData.clear=true;o.visible=false;return;}o.userData.std=m;o.userData.nor=/Teeth/.test(o.name)?nt:nm;
   const t={vertexColors:!!o.geometry.attributes.color,side:T.DoubleSide};
   o.userData.alb=new T.MeshBasicMaterial({...t,color:m.color,map:m.map});
   o.userData.lit=new T.MeshLambertMaterial({side:T.DoubleSide,color:0xffffff,normalMap:m.normalMap,normalScale:m.normalScale});});};
-const use=k=>cur.traverse(o=>{if(o.isMesh)o.material=o.userData[k];});
+const use=k=>cur.traverse(o=>{if(o.isMesh&&!o.userData.clear)o.material=o.userData[k];});
 window.shot=(yaw,mode,zoom=1,lx=-.9,tilt=0,ty0,up=.02)=>{cur.rotation.z=tilt;const y=yaw*Math.PI/180,d=1.12/zoom,ty=ty0??(zoom>1?-.115:-.19);cam.position.set(Math.sin(y)*d,ty+up,Math.cos(y)*d+.03);cam.lookAt(0,ty,.03);
  key.position.set(lx,.8,1.2);key.target.position.set(0,-.15,0);
  if(mode=='plain'){use('std');S.background=new T.Color('#c9c4ba');amb.intensity=.9;fill.intensity=.8;key.intensity=3;r.toneMapping=0;r.setRenderTarget(null);r.render(S,cam);return;}

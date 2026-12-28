@@ -1,6 +1,6 @@
 # The prompt for the faces
 
-One prompt for all 17 people, for a tool that can build models in Blender. Sunny, Nan and Voss were made with it. Save the files in `tools/models/faces`.
+One prompt for all 17 people, for a tool that can build models in Blender. All of them were made with it. The files are in `tools/models/faces`.
 
 ````text
 Make 17 character busts for a graphic novel, one GLB file per person. They are all invented people: do not base any of them on a real person.
