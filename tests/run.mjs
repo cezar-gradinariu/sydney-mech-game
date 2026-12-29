@@ -9996,16 +9996,17 @@ const parts = {
 const args = process.argv.slice(2),
   changed = args.includes('--changed'),
   wanted = args.filter(a => a !== '--changed');
-// SHARE=2/3 runs the second third of them, so that several computers can split the work
+// SHARE=2/7 runs the second of seven shares, so that several computers can split the work
 const [share, shares] = (process.env.SHARE || '1/1').split('/').map(Number);
-if (!(share >= 1 && share <= shares)) throw new Error(`SHARE should look like 2/3, not ${process.env.SHARE}`);
+if (!(share >= 1 && share <= shares)) throw new Error(`SHARE should look like 2/7, not ${process.env.SHARE}`);
 const left = [];
 const queue = Object.entries(parts)
   .filter(([name]) => !wanted.length || wanted.includes(name))
-  .filter((_, i) => i % shares === share - 1)
-  .filter(([name]) => !changed || !same(name) || void left.push(name))
-  // it takes longer than any other, so it can't wait until the rest are done
-  .sort(([a], [b]) => (b === 'hunted') - (a === 'hunted'));
+  // the hunt plays two games at once and slows down everything beside it, so the last share is the hunt and nothing else
+  .filter(([name], i) =>
+    shares === 1 ? true : name === 'hunted' ? share === shares : i % (shares - 1) === share - 1,
+  )
+  .filter(([name]) => !changed || !same(name) || void left.push(name));
 if (left.length) console.log(`Not touched since they passed: ${left.join(', ')}\n`);
 const worker = async () => {
   for (let next; (next = queue.shift());) {
