@@ -3689,7 +3689,7 @@ const giant = (kind, place) => async () => {
         order = {
           crab: ['GUN', 'RACK', 'GL', 'L1', 'L2', 'L3'],
           fox: ['GUN', 'PL', 'EL', 'ER'],
-          diprotodon: ['WHEEL', 'SLING', 'L1', 'L2'],
+          diprotodon: ['WHEEL', 'GUN', 'L1', 'L2'],
           mole: ['WHEEL', 'RACK', 'L1', 'L2'],
           croc: ['WHEEL', 'TAIL', 'SLING', 'L1', 'L2'],
         }[kind];
@@ -3791,6 +3791,151 @@ const giant = (kind, place) => async () => {
     return res;
   }, kind);
   check(`${kind}: can be hunted down`, hunt[0] && !errors.length, errors[0] || `${hunt[1]} s`);
+};
+
+// the Diprotodon: a cannon from far off, claws up close on two legs, a drop on whoever is under it, and two holes in the
+// ground
+const digger = async () => {
+  const { page, errors } = await open({ url: `${url}#pit` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { S, me } = g,
+      out = {},
+      go = () => {
+        g.toHangar();
+        g.WANT.mission = 'diprotodon';
+        document.getElementById('go').click();
+        g.step(1 / 30);
+        for (const q of g.mechs) if (q !== me && !q.boss) g.hurt(q, 'CT', 1e6);
+        return S.boss.m;
+      };
+    let m = go(),
+      hurt = 0,
+      // metres you are off the ground
+      leap = 0;
+    // you, this far in front of it, for so many seconds or until something happens. `each` looks at every moment
+    const by = (r, s, each = () => {}) => {
+      hurt = 0;
+      let i = 0;
+      for (; i < s * 30; i++) {
+        if (r) {
+          me.p.x = m.p.x - Math.sin(m.yaw) * r;
+          me.p.z = m.p.z - Math.cos(m.yaw) * r;
+          me.p.y = Math.max(0, g.terrain(me.p.x, me.p.z)) + leap;
+          if (leap) me.air = true;
+        }
+        Object.assign(me.hp, me.max);
+        g.step(1 / 30);
+        hurt += Object.keys(me.hp).reduce((n, s) => n + me.max[s] - Math.max(0, me.hp[s]), 0);
+        if (each()) break;
+      }
+      return i / 30;
+    };
+    // it keeps up its speed on four legs, with a foot of each pair always on the ground
+    let most = 0,
+      loose = 0;
+    by(300, 14, () => {
+      most = Math.max(most, m.v);
+      if (!m.legs.some(l => l.down)) loose++;
+    });
+    out.shells = Math.round(hurt);
+    out.pace = [+most.toFixed(1), loose];
+    // up on two legs: taller, its belly open, and three slashes
+    const low = Math.max(...m.hs.map(h => h.w.y)) - m.p.y,
+      shut = m.belly.r;
+    let tall = 0,
+      cuts = 0;
+    m.cd.maul = 0;
+    out.up = by(27, 5, () => m.feat === 'cut');
+    out.maul = by(27, 5, () => {
+      tall = Math.max(tall, Math.max(...m.hs.map(h => h.w.y)) - m.p.y);
+      cuts = Math.max(cuts, m.cuts);
+      return m.feat === 'fall';
+    });
+    out.belly = [shut, m.belly.r];
+    out.tall = [Math.round(low), Math.round(tall)];
+    out.slash = Math.round(hurt);
+    out.cuts = cuts;
+    by(200, 1.5);
+    // underneath, it doesn't slash but drops, and a jump gets you out of the worst
+    const drop = up => {
+      m.cd.maul = 0;
+      m.hp.WHEEL = 0;
+      by(12, 4, () => m.feat === 'fall' && m.up < 0.1);
+      leap = up;
+      by(12, 0.2);
+      const n = Math.round(hurt);
+      leap = 0;
+      by(200, 1);
+      return n;
+    };
+    out.drop = [drop(0), drop(9)];
+    // hurt enough it digs itself in, twice and no more
+    out.dug = [];
+    for (const k of [0.45, 0.2, 0.05]) {
+      m = go();
+      if (k < 0.45) m.dug = 1 + (k < 0.2);
+      m.hp.CT = m.max.CT * k;
+      const at = by(150, 6, () => m.dig);
+      if (!m.dig) {
+        out.dug.push('stays');
+        continue;
+      }
+      const hull = m.hp.CT,
+        // under in this many seconds, up again in so many, how far from you, and with what armour
+        down = by(0, 4, () => m.dive >= 1),
+        away = by(0, 20, () => m.dig === 'out'),
+        d = Math.hypot(m.p.x - me.p.x, m.p.z - me.p.z);
+      by(0, 2);
+      out.dug.push([at, down, away, d, m.hp.CT === hull, !m.dig && m.hip.visible].map(q => +(+q).toFixed(1)));
+    }
+    // without one claw it stays up here, and without a hind leg it stays on four
+    m = go();
+    g.hurt(m, 'L1', 1e5);
+    m.hp.CT = m.max.CT * 0.4;
+    by(150, 3, () => m.dig);
+    out.stump = !!m.dig;
+    m.cd.maul = 0;
+    by(27, 2, () => m.feat);
+    out.oneClaw = !!m.feat;
+    m = go();
+    g.hurt(m, 'R2', 1e5);
+    by(27, 3, () => m.feat);
+    out.lame = !!m.feat;
+    return out;
+  });
+  check(
+    'the Diprotodon walks on four legs, slashes on two, and drops on whoever is under it',
+    r.shells > 40 &&
+      r.pace[0] > 11 &&
+      r.pace[0] < 14 &&
+      r.pace[1] === 0 &&
+      r.up > 0.8 &&
+      r.up < 1.6 &&
+      r.cuts === 3 &&
+      r.slash > 100 &&
+      r.belly[0] < 1 &&
+      r.belly[1] > 3 &&
+      r.tall[1] > r.tall[0] + 4 &&
+      r.drop[0] > 25 &&
+      r.drop[1] < r.drop[0] / 2 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  check(
+    'it digs itself in twice, comes up close by, and needs its legs for all of it',
+    r.dug
+      .slice(0, 2)
+      .every(
+        ([, down, away, d, same, up]) =>
+          down >= 1 && down <= 2 && away >= 7.9 && away <= 15.5 && d > 30 && d < 95 && same && up,
+      ) &&
+      r.dug[2] === 'stays' &&
+      !r.stump &&
+      r.oneClaw &&
+      !r.lame,
+    JSON.stringify(r),
+  );
 };
 
 // the two missions in the harbour, each won, lost, and gone without a trace afterwards
@@ -7798,29 +7943,6 @@ const mine = async () => {
     out.oven = +(cools(520, -420) / top).toFixed(2);
     out.pool = +(cools(-420, 800) / top).toFixed(2);
     out.deep = Math.round(g.terrain(520, -420));
-    // the digger throws rocks from far off, and its wheel is worse
-    go('diprotodon');
-    const { m } = S.boss,
-      // staying where you are, or moving along with it
-      by = (r, still) => {
-        for (const q of g.mechs) if (q !== me && q !== m) q.alive = false;
-        let sum = 0,
-          to = m.ty;
-        for (const s of ['GL', 'GR']) m.hp[s] = 0;
-        for (let i = 0; i < 30 * 14; i++) {
-          Object.assign(me.hp, me.max);
-          if (!still) to = m.ty;
-          if (!i || !still) me.p.set(m.p.x - Math.sin(to) * r, 0, m.p.z - Math.cos(to) * r);
-          me.p.y = g.terrain(me.p.x, me.p.z);
-          g.step(1 / 30);
-          sum += Object.keys(me.hp).reduce((n, s) => n + me.max[s] - me.hp[s], 0);
-        }
-        return Math.round(sum);
-      };
-    out.rocks = by(230, true);
-    out.wheel = by(28);
-    m.hp.WHEEL = 0;
-    out.blunt = by(28);
     return out;
   });
   check(
@@ -7840,11 +7962,6 @@ const mine = async () => {
       r.deep < 15 &&
       !errors.length,
     errors[0] || JSON.stringify(r),
-  );
-  check(
-    'the Diprotodon throws rocks from far off, and its wheel is worse',
-    r.rocks > 15 && r.wheel > r.rocks && r.blunt < r.wheel / 4,
-    JSON.stringify(r),
   );
 };
 
@@ -9482,7 +9599,7 @@ const modelled = async () => {
       .readdirSync(new URL('src/models/mechs/', root))
       .map(f => f.replace('.js', ''))
       // the giant is put together in giants.js
-      .filter(k => k !== 'crab'),
+      .filter(k => k !== 'crab' && k !== 'diprotodon'),
     { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(
     async ([kinds, SOLE]) => {
@@ -9793,6 +9910,7 @@ const parts = {
   crab: giant('crab', 'sydney'),
   fox: giant('fox', 'outback'),
   diprotodon: giant('diprotodon', 'pit'),
+  digger,
   mole: giant('mole', 'opal'),
   croc: giant('croc', 'jungle'),
   newMissions,

@@ -1,4 +1,4 @@
-// The shapes of the giants, and how they move: a walking fortress, a gunship, a digger, a tunneller and a crocodile. What they do is in bosses.js.
+// The shapes of the giants, and how they move: a walking fortress, a gunship, a digger that stands up, a tunneller and a crocodile. What they do is in bosses.js.
 import * as T from 'three';
 import { V, clamp, lerp, wrap, dice } from './core.js';
 import { game } from './state.js';
@@ -17,8 +17,10 @@ const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
   fur = FL('#5b4a55', 0.62, 0.45, 0.92, 0.36),
   chest = FL('#a8643c', 0.45, 0.35, 0.85, 0.3),
   skin = ink({ c: C('#4a3b48'), id: 0.55, lo: 0.4, hi: 0.9, ink: 0.3, two: 1, hot: 0.7 }),
-  hull = FL('#c08a35', 0.5, 0.35, 0.86, 0.34),
-  ore = FL('#7a4a38', 0.6, 0.4, 0.9, 0.36),
+  // rust, where it is still painted, where the weather gets at it, and where it is oldest
+  rust = FL('#a9552b', 0.55, 0.38, 0.88, 0.34),
+  worn = FL('#c4743c', 0.45, 0.34, 0.86, 0.32),
+  ore = FL('#6e3d2c', 0.62, 0.42, 0.9, 0.36),
   gold = FL('#b8934a', 0.45, 0.32, 0.84, 0.32),
   pale = FL('#9aa0a6', 0.5, 0.35, 0.86, 0.3),
   soil = ink({ c: C(TINT.ground), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 }),
@@ -95,6 +97,32 @@ const group = (par, x, y, z) => {
   g.position.set(x, y, z);
   par.add(g);
   return g;
+};
+
+// what you see of a giant while it digs: the ground, lifting
+const heap = m => {
+  m.mound = group(m.root, 0, 0, 0);
+  mesh(new T.SphereGeometry(13, 14, 5, 0, 6.283, 0, 1.2).scale(1, 0.36, 1.25), soil, null, 0, null, m.mound);
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7;
+    mesh(
+      new T.IcosahedronGeometry(1.4 + (i % 3) * 0.7, 0),
+      soil,
+      [Math.cos(a) * 9, 2.4, Math.sin(a) * 10],
+      i,
+      null,
+      m.mound,
+    );
+  }
+  m.mound.visible = false;
+};
+// the giant is under the ground, so what lifts has to be put back on top of it
+const shift = m => {
+  m.mound.visible = m.dive > 0.4;
+  if (m.mound.visible) {
+    m.mound.position.y = terrain(m.p.x, m.p.z) - m.p.y - 1.4 + Math.sin(game.time * 23) * 0.25;
+    m.mound.rotation.y += Math.sin(game.time * 17) * 0.02;
+  }
 };
 
 /* ---------- the Coconut Crab: a hull on six legs, with two claws in front and guns on its back. It comes as a 3D model ---------- */
@@ -318,166 +346,233 @@ const foxPose = (m, dt) => {
   m.disc.scale.set(17, 1, 8);
 };
 
-/* ---------- the Diprotodon: a digger that walks. A wheel of buckets on a long snout, two tall ears, and four great feet ---------- */
+/* ---------- the Diprotodon: a digger on four legs that stands up on two. It comes as a 3D model, with its moves ---------- */
+const X = V(1, 0, 0),
+  q1 = new T.Quaternion(),
+  q2 = new T.Quaternion(),
+  // a turn round x, on top of how a joint is held at rest
+  bend = (b, a) => b.n.quaternion.copy(b.q).multiply(q1.setFromAxisAngle(X, a)),
+  soft = u => u * u * (3 - 2 * u);
+// how two bones have to turn so that the end of the second is at y, z from the start of the first
+const reach = (A, B, y, z) => {
+  const la = Math.hypot(...A),
+    lb = Math.hypot(...B),
+    d = clamp(Math.hypot(y, z), Math.abs(la - lb) + 0.4, la + lb - 0.05),
+    to = Math.atan2(z, y),
+    a0 = Math.atan2(A[1], A[0]),
+    b0 = Math.atan2(B[1], B[0]),
+    // it folds the way it is bent at rest
+    s = Math.sign(wrap(a0 - b0)),
+    a = to + s * Math.acos(clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1)),
+    b = to - s * Math.acos(clamp((lb * lb + d * d - la * la) / (2 * lb * d), -1, 1)),
+    turn = wrap(a - a0);
+  return [turn, wrap(b - b0 - turn)];
+};
 const diprotodon = () => {
   const m = frame('diprotodon'),
-    B = m.hip,
-    U = m.torso,
+    { all, box, joints: J } = model('diprotodon'),
+    put = (g, c, at, to) => mesh(g, c, at, 0, null, to),
     f = mats.frame,
-    pk = mats.pink,
-    // a girder: two rods above, two below, and what holds them apart
-    girder = (par, a, b, w) => {
-      const n = Math.round(a.distanceTo(b) / 4),
-        rod = (p, q, r) => {
-          const o = mesh(cyl(r, 1), f, null, 0, null, par);
-          o.position.copy(p).lerp(q, 0.5);
-          o.scale.z = p.distanceTo(q);
-          // cylinders lie along z, and lookAt wants world places
-          o.quaternion.setFromUnitVectors(V(0, 0, 1), q.clone().sub(p).normalize());
-        },
-        at = (k, x, y) =>
-          a
-            .clone()
-            .lerp(b, k)
-            .add(V(x, y, 0));
-      for (const x of [-w, w]) for (const y of [-w, w]) rod(at(0, x, y), at(1, x, y), 0.32);
-      for (let i = 0; i < n; i++)
-        for (const x of [-w, w]) {
-          rod(at(i / n, x, -w), at((i + 1) / n, x, w), 0.18);
-          rod(at(i / n, x, w), at(i / n, -x, w), 0.18);
-        }
-    };
-  // what the feet carry
-  mesh(tg(15, 3.4, 19, 0.9, 0.9), f, [0, -3, 0], 0, null, B);
-  mesh(new T.CylinderGeometry(7.4, 8, 2, 24), ore, [0, -0.6, 0], 0, null, B);
-  // feet: a leg out and down to a plate as big as a room
-  for (const [key, s, z] of [
-    ['L1', -1, -8],
-    ['L2', -1, 8],
-    ['R1', 1, -8],
-    ['R2', 1, 8],
+    here = [0, 0, 0],
+    body = { plate: rust, drum: ore, dark: f },
+    // what the paints of a part stand for, where they aren't those of the body
+    look = {
+      back: { plate: worn, drum: ore },
+      belly: { plate: ore, drum: ore },
+      mark: { plate: mats.pink },
+      claw: { plate: tooth },
+      ram: { plate: f, drum: ore },
+      shin: { plate: worn, drum: ore, dark: f },
+      forearm: { plate: worn, drum: ore, dark: f },
+    },
+    bones = (m.bones = {});
+  for (const [n, [by, at, turn]] of Object.entries(J.tree)) {
+    const g = by ? (n === 'torso' ? m.torso : new T.Group()) : m.hip,
+      flip = /_R\d?(_|$)/.test(n),
+      name = n.replace(/_R(?=\d?(_|$))/, '_L');
+    if (by) bones[by].n.add(g);
+    g.position.set(...at);
+    g.quaternion.set(...turn);
+    bones[n] = { n: g, at: g.position.clone(), q: g.quaternion.clone() };
+    all(put, name, g, here, look[/^[a-z]+/.exec(n)[0]] ?? body, flip);
+    if (n.startsWith('tusk')) all(put, 'ivory', g, here, look.claw, flip);
+  }
+  for (const n of ['back', 'belly', 'mark']) all(put, n, m.torso, here, look[n]);
+  m.glow = all(put, 'glow', m.torso, here, look.belly)[0];
+  const g = n => bones[n].n;
+  Object.assign(m.at, {
+    WHEEL: g('head'),
+    GUN: g('cannon'),
+    L1: g('foreleg_L'),
+    R1: g('foreleg_R'),
+    L2: g('thigh_L'),
+    R2: g('thigh_R'),
+  });
+  // front and back, each with the other side's opposite. `a` and `b` are its two bones, `end` where it stands
+  const flat = n => [bones[n].at.y, bones[n].at.z],
+    sum = (p, q) => p.map((v, i) => v + q[i]);
+  for (const [key, S, s, front] of [
+    ['L1', 'L', -1, true],
+    ['R1', 'R', 1, true],
+    ['L2', 'L', -1, false],
+    ['R2', 'R', 1, false],
   ]) {
-    const l = group(B, s * 7.5, -3, z),
-      kn = group(l, s * 6.5, 0, 0);
-    mesh(tg(9, 3.2, 4, 0.9, 0.8), hull, [s * 3, 0.2, 0], 0, null, l);
-    mesh(new T.CylinderGeometry(1.7, 1.7, 8, 12), f, [0, -3, 0], 0, null, kn);
-    mesh(new T.CylinderGeometry(2.5, 2.5, 3.6, 12), hull, [0, 0, 0], 0, null, kn);
-    mesh(tg(8.6, 2.2, 10.6, 0.8, 0.85), hull, [0, -6.8, 0], 0, null, kn);
-    mesh(tg(8.8, 0.7, 10.8, 1, 1), pk, [0, -7.6, 0], 0, null, kn);
-    for (const q of [-4, 0, 4]) mesh(tg(9.2, 0.6, 1, 1, 1), f, [0, -8, q], 0, null, kn);
-    m.at[key] = l;
-    m.legs.push({ key, s, z, l, kn, down: true, ph: s * z > 0 ? Math.PI : 0 });
-    ball(m, key, l, s * 4, 0, 0, 2.8);
-    ball(m, key, kn, 0, -5.4, 0, 4.3);
+    const names = front ? ['foreleg', 'forearm', 'paw'] : ['thigh', 'knee', 'foot'],
+      [top, mid, foot] = names.map(n => bones[`${n}_${S}`]),
+      a = flat(`${names[1]}_${S}`),
+      b = front ? flat(`paw_${S}`) : sum(flat(`shin_${S}`), flat(`foot_${S}`));
+    m.legs.push({ key, s, S, front, top, mid, foot, a, b, end: sum(a, b), kn: foot.n, down: true });
+    m.legs.at(-1).ph = s > 0 === front ? 0.5 : 0;
+    ball(m, key, top.n, 0, -2.6, 0, 3);
+    ball(m, key, mid.n, 0, -3.8, front ? 0 : 1, 2.8);
+    ball(m, key, foot.n, 0, front ? 0 : -1.6, -1.6, 2.8);
   }
-  // guns on the corners of the frame
-  for (const [k, s] of [
-    ['GL', -1],
-    ['GR', 1],
-  ]) {
-    const q = (m.at[k] = group(B, s * 8, 0.6, 0));
-    mesh(new T.SphereGeometry(2.2, 12, 8), hull, null, 0, null, q);
-    const u = group(q, 0, 0.2, 0);
-    mesh(tg(2.8, 2.2, 2.6, 0.8, 0.8), hull, [0, 0.2, 0], 0, null, u);
-    for (const y of [-0.6, 0.6]) {
-      mesh(cyl(0.42, 6), f, [y, 0.2, -4], 0, null, u);
-      mesh(cyl(0.6, 0.9), pk, [y, 0.2, -6.8], 0, null, u);
-    }
-    q.userData.turn = u;
-    muzzle(m, k, u, 0, 0.2, -7.4);
-    ball(m, k, q, 0, 0, -0.6, 2.7);
-  }
-  // the house that turns, with a cab in front and motors behind
-  U.position.set(0, 1, 0);
-  mesh(tg(12, 7.5, 17, 0.86, 0.9), hull, [0, 3.8, 1.5], 0, null, U);
-  mesh(tg(12.4, 1, 17.4, 1, 1), pk, [0, 1, 1.5], 0, null, U);
-  mesh(tg(9, 3, 10, 0.8, 0.8), ore, [0, 9, 2.5], 0, null, U);
-  mesh(tg(4.4, 3.6, 4, 0.85, 0.8), hull, [3.6, 9.4, -6], 0, null, U);
-  mesh(tg(4.1, 1.5, 0.4, 0.95), mats.glass, [3.6, 9.8, -7.8], 0, null, U);
-  for (const s of [-1, 1])
-    for (let i = 0; i < 4; i++) mesh(tg(0.5, 4, 2), f, [s * 5.9, 3.6, -3.5 + i * 3.6], 0, null, U);
-  // the ears: two tall scoops for air
-  for (const s of [-1, 1]) {
-    const e = group(U, s * 3, 10, 4.5);
-    e.rotation.set(0.3, 0, -s * 0.24);
-    mesh(tg(3.4, 11, 1.6, 0.35, 0.6), hull, [0, 5.4, 0], 0, null, e);
-    mesh(tg(2.2, 8.4, 0.5, 0.35, 0.6), pk, [0, 5.2, -0.9], 0, null, e);
-  }
-  // motors, glowing: its weak spot
-  m.vent = group(U, 0, 4.4, 10.4);
-  mesh(tg(7.6, 4.4, 2, 0.9, 0.85), f, null, 0, null, m.vent);
-  for (const y of [-1.1, 0, 1.1]) mesh(tg(6, 0.6, 0.5), hot, [0, y, 1.1], 0, null, m.vent);
-  // the snout, and the wheel at the end of it
-  m.boom = group(U, 0, 6.4, -6);
-  const w = (m.at.WHEEL = group(m.boom, 0, 0, 0));
-  girder(w, V(0, 0, 0), V(0, -4.2, -20), 1.7);
-  mesh(tg(2, 0.5, 21), ore, [0, -1.4, -10], 0, null, w).rotation.x = -0.2;
-  const hub = group(w, 0, -4.8, -23.5);
-  mesh(tg(5.4, 3, 6, 0.8, 0.8), hull, [0, 0.4, 3.4], 0, null, hub);
-  m.wheel = group(hub, 0, 0, 0);
-  mesh(new T.CylinderGeometry(5.6, 5.6, 2.4, 28).rotateZ(Math.PI / 2), ore, null, 0, null, m.wheel);
-  mesh(new T.CylinderGeometry(2, 2, 4.4, 14).rotateZ(Math.PI / 2), f, null, 0, null, m.wheel);
-  mesh(new T.TorusGeometry(5.7, 0.5, 6, 28).rotateY(Math.PI / 2), pk, null, 0, null, m.wheel);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * 6.283,
-      b = group(m.wheel, 0, Math.cos(a) * 6.6, Math.sin(a) * 6.6);
-    b.rotation.x = a;
-    mesh(tg(3.2, 2.4, 2.4, 0.9, 0.7), f, null, 0, null, b);
-    for (const x of [-1, 0, 1]) mesh(new T.ConeGeometry(0.36, 1.5, 5), tooth, [x, 1.6, 0.9], 0, null, b);
-  }
-  ball(m, 'WHEEL', hub, 0, 0, 0, 6.6);
-  ball(m, 'WHEEL', w, 0, -2, -10, 2.4);
-  // the tail: a belt that used to load trains, and now throws what is on it
-  const t = (m.at.SLING = group(U, 0, 8, 11));
-  girder(t, V(0, 0, 0), V(0, 5, 15), 1.4);
-  mesh(tg(3, 0.6, 17), ore, [0, 3.2, 7.6], 0, null, t).rotation.x = -0.32;
-  mesh(tg(5, 4, 5, 0.8, 0.8), hull, [0, 5.4, 15.5], 0, null, t);
-  mesh(new T.CylinderGeometry(1.6, 1.6, 4.4, 14).rotateZ(Math.PI / 2), pk, [0, 7.4, 16], 0, null, t);
-  ball(m, 'SLING', t, 0, 5, 14.5, 3.4);
-  ball(m, 'SLING', t, 0, 2.6, 7, 2.2);
-  // cables from a mast to both ends
-  mesh(new T.CylinderGeometry(0.5, 0.8, 15, 8), f, [0, 16, -1], 0, null, U);
-  ball(m, 'CT', U, 0, 4, 0, 6.6);
-  ball(m, 'CT', U, 0, 4, 7, 5.6);
-  ball(m, 'CT', B, 0, -2.4, 0, 6);
-  ball(m, 'CT', m.vent, 0, 0, 1, 2.8, true);
+  // each ram reaches from one bone to the next. `rest` is the line between its ends when it stands still
+  m.rams = Object.keys(bones)
+    .filter(n => n.endsWith('_sleeve'))
+    .map(n => {
+      const [sleeve, mid, rod] = ['sleeve', 'mid', 'rod'].map(k => bones[n.replace('sleeve', k)]),
+        joint = Object.values(bones).find(b => b.n === rod.n.parent),
+        rest = rod.at.clone().applyQuaternion(joint.q).add(joint.at).sub(sleeve.at),
+        S = /_([LR])_/.exec(n)[1];
+      return { sleeve, mid, rod, joint, rest, key: sleeve.n.parent === m.torso && `${S}1` };
+    });
+  // the cannon looks along its own top barrel
+  m.gun = g('cannon');
+  muzzle(m, 'GUN', m.gun, -0.5, 1.4, box.cannon[0][2] - 0.4);
+  ball(m, 'GUN', m.gun, -0.6, 1.4, 1.4, 2.5);
+  ball(m, 'GUN', m.gun, -0.6, 1.4, -5, 1.9);
+  // its tusks, which tear at what is in front of them
+  m.wheel = group(g('head'), 0, -3.6, -9);
+  ball(m, 'WHEEL', g('head'), 0, 0, -5.5, 4);
+  ball(m, 'WHEEL', g('head'), 0, -3.8, -8.5, 3.2);
+  ball(m, 'CT', m.torso, 0, 3.4, -5, 6.6);
+  ball(m, 'CT', m.torso, 0, 3.4, -11.5, 6);
+  ball(m, 'CT', m.torso, 0, 2.6, 2, 5.4);
+  // its belly is the weak spot, and only shows when it stands up. Then it glows
+  ball(m, 'CT', m.torso, 0, -4, -8, 0.1, true);
+  m.belly = m.hs.at(-1);
   m.hs.unshift(
     m.hs.splice(
       m.hs.findIndex(q => q.sec === 'CT'),
       1,
     )[0],
   );
-  m.spin = 1;
-  m.disc.scale.set(18, 1, 20);
+  heap(m);
+  // `up`: how far it has stood up. `cut`: how far it is through a slash
+  Object.assign(m, { up: 0, dive: 0, step: 0 });
+  m.disc.scale.set(13, 1, 19);
   return m;
 };
+const MOVES = model('diprotodon').joints.moves;
+// one moment of a move, `u` from 0 to 1, for one joint
+const moment = (name, n, u, to) => {
+  const l = MOVES[name][n];
+  if (!l) return false;
+  const k = clamp(u, 0, 1) * (l.length - 1),
+    i = Math.min(k | 0, l.length - 2);
+  if (l[0].length === 3) to.fromArray(l[i]).lerp(spot.fromArray(l[i + 1]), k - i);
+  else to.fromArray(l[i]).slerp(q2.fromArray(l[i + 1]), k - i);
+  return true;
+};
 const diprotodonPose = (m, dt) => {
-  m.ph += ((m.v / 7) * dt + Math.abs(m.turning || 0) * dt) * 1.1;
-  const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1),
-    lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0);
-  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
-  m.hip.position.y = 11.4 - m.sink * 5.4 + Math.sin(m.ph * 2) * 0.35 * stp;
+  const K = m.boss,
+    b = m.bones,
+    ease = r => 1 - Math.exp(-dt * r),
+    under = m.dive > 0.95,
+    lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0),
+    { far, stance, lift, low } = K.gait,
+    spin = Math.abs(m.turning || 0);
+  if (m.down || m.dig) {
+    m.up = Math.max(0, m.up - dt / 0.5);
+    m.cut = null;
+  }
+  // a foot on the ground goes back exactly as fast as the giant goes forward, so it never slides
+  m.step = lerp(m.step, m.dig ? 0 : clamp(Math.abs(m.v) / 2 + spin * 1.2, 0, 1), ease(6));
+  m.ph += (((Math.abs(m.v) + spin * 9) * stance) / (2 * far)) * dt;
+  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, ease(3));
+  const up = soft(clamp(m.up * 4, 0, 1)),
+    dip = low * m.step + m.sink * 8.6 + Math.sin(m.ph * 12.566) * 0.35 * m.step,
+    digging = m.dig === 'in';
+  m.hip.position.y = 0.45 - dip;
+  m.hip.position.z = 0;
+  if (moment('RearUp', 'at', m.up, tall)) m.hip.position.add(tall.multiplyScalar(up));
+  // nose down on the way in, nose up on the way out
+  m.hip.rotation.x = lerp(m.hip.rotation.x, digging ? -0.55 : m.dig === 'out' ? 0.5 : 0, ease(5));
   m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.06, -0.14, 0.14), dt * 2);
+  bend(b.torso, Math.sin(m.ph * 12.566 + 1) * 0.02 * m.step + Math.sin(game.time * 1.4) * 0.008);
+  if (m.hp.WHEEL > 0) {
+    bend(b.head, Math.sin(m.ph * 12.566) * 0.05 * m.step + m.sink * 0.25);
+    // it watches you
+    m.nod = lerp(m.nod || 0, clamp(wrap(m.ty - m.yaw), -0.4, 0.4), ease(3));
+    b.head.n.quaternion.premultiply(q1.setFromAxisAngle(tall.set(0, 1, 0), m.nod));
+  }
   for (const l of m.legs) {
     if (m.hp[l.key] <= 0) continue;
-    const q = m.ph + l.ph;
-    // up, along, and down flat
-    l.kn.position.y = Math.max(0, -Math.sin(q)) * 3 * stp + m.sink * 5;
-    l.kn.position.z = Math.cos(q) * 2.6 * stp;
-    const dn = Math.sin(q) > 0;
-    if (dn && !l.down && stp > 0.3) {
+    const c = (((m.ph + l.ph) % 1) + 1) % 1,
+      on = c < stance,
+      u = on ? c / stance : (c - stance) / (1 - stance),
+      along = far * m.step * (on ? u * 2 - 1 : 1 - 2 * soft(u)),
+      high = on ? 0 : Math.sin(u * Math.PI),
+      // the claws throw the dirt out behind it
+      dig = digging && l.front ? Math.sin(game.time * 17 + l.s) : 0,
+      [p, q] = reach(
+        l.a,
+        l.b,
+        l.end[0] + dip + high * lift * m.step + Math.abs(dig) * 2,
+        l.end[1] + along + dig * 4,
+      );
+    bend(l.top, p);
+    bend(l.mid, q);
+    bend(l.foot, -p - q - high * 0.5 * m.step);
+    if (on && !l.down && m.step > 0.3 && !under && m.up < 0.2) {
       l.kn.getWorldPosition(spot);
-      for (let i = 0; i < 6; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 11, 2, 2.2, 1.2, 2);
+      for (let i = 0; i < 5; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 9, 2, 2, 1.1, 2);
       const d = spot.distanceTo(game.pos);
-      game.shake = Math.max(game.shake, 0.45 * clamp(1 - d / 140, 0, 1));
+      game.shake = Math.max(game.shake, 0.35 * clamp(1 - d / 140, 0, 1));
       snd.step(m, d * 0.45);
     }
-    l.down = dn;
+    l.down = on;
   }
-  m.torso.rotation.y = wrap(m.ty - m.yaw);
-  m.boom.rotation.x = Math.sin(game.time * 0.7) * 0.05 - m.sink * 0.06;
-  if (m.alive && m.hp.WHEEL > 0) m.wheel.rotation.x -= dt * 2.6 * m.spin;
+  // standing up, and the slashes, are the model's own moves
+  if (up)
+    for (const n in b) {
+      const S = /_([LR])\d?$/.exec(n)?.[1],
+        front = /^(fore|paw|claw)/.test(n),
+        key = S ? S + (front ? 1 : 2) : n === 'head' ? 'WHEEL' : null;
+      if (n === 'pelvis' || (key && m.hp[key] <= 0)) continue;
+      if (moment(m.cut != null ? 'Claw' : 'RearUp', n, m.cut ?? m.up, turned))
+        b[n].n.quaternion.slerp(turned, up);
+    }
+  if (m.hp.GUN > 0) {
+    // the cannon looks at you whatever the back under it does
+    tall.set(0, 0, 1).applyQuaternion(b.torso.n.quaternion);
+    m.gun.rotation.set(
+      m.pitch + Math.asin(clamp(tall.y, -1, 1)),
+      clamp(wrap(m.ty - m.yaw), -1.3, 1.3),
+      0,
+      'YXZ',
+    );
+  }
+  // the rams follow
+  for (const { sleeve, mid, rod, joint, rest, key } of m.rams) {
+    sleeve.n.visible = !(key && m.hp[key] <= 0);
+    tall.copy(rod.at).applyQuaternion(joint.n.quaternion).add(joint.n.position).sub(sleeve.at);
+    const longer = tall.length() - rest.length();
+    q1.setFromUnitVectors(spot.copy(rest).normalize(), tall.normalize());
+    sleeve.n.quaternion.copy(q1).multiply(sleeve.q);
+    rod.n.quaternion.copy(q2.copy(joint.n.quaternion).invert()).multiply(sleeve.n.quaternion);
+    mid.n.position.copy(mid.at);
+    mid.n.position.z -= longer / 2;
+  }
+  const open = m.up > 0.6 || m.down;
+  m.belly.r = open ? 3.8 : 0.1;
+  m.glow.material = open ? hot : ore;
+  m.hip.visible = !under;
+  shift(m);
 };
+const tall = V(0, 0, 0),
+  turned = new T.Quaternion();
 
 /* ---------- the Blind Mole: a tunneller on two tracks. A great drill for a nose, two claws, a gold back, and no eyes ---------- */
 const mole = () => {
@@ -613,21 +708,7 @@ const mole = () => {
       1,
     )[0],
   );
-  // what you see of it while it digs: the floor, lifting
-  m.mound = group(m.root, 0, 0, 0);
-  mesh(new T.SphereGeometry(13, 14, 5, 0, 6.283, 0, 1.2).scale(1, 0.36, 1.25), soil, null, 0, null, m.mound);
-  for (let i = 0; i < 9; i++) {
-    const a = i * 0.7;
-    mesh(
-      new T.IcosahedronGeometry(1.4 + (i % 3) * 0.7, 0),
-      soil,
-      [Math.cos(a) * 9, 2.4, Math.sin(a) * 10],
-      i,
-      null,
-      m.mound,
-    );
-  }
-  m.mound.visible = false;
+  heap(m);
   m.spin = 1;
   m.dive = 0;
   m.disc.scale.set(16, 1, 19);
@@ -666,13 +747,8 @@ const molePose = (m, dt) => {
   m.torso.rotation.y = wrap(m.ty - m.yaw);
   if (m.alive) m.fan.rotation.z += dt * 9;
   if (m.alive && m.hp.WHEEL > 0) m.wheel.rotation.z -= dt * (m.dig ? 11 : 4) * m.spin;
-  // it is under the ground, so what lifts has to be put back on top of it
   m.hip.visible = !under;
-  m.mound.visible = m.dive > 0.4;
-  if (m.mound.visible) {
-    m.mound.position.y = terrain(m.p.x, m.p.z) - m.p.y - 1.4 + Math.sin(game.time * 23) * 0.25;
-    m.mound.rotation.y += Math.sin(game.time * 17) * 0.02;
-  }
+  shift(m);
 };
 
 /* ---------- the Landlord: a very old crocodile. Hide, teeth and temper, with plates and a mortar somebody bolted on ---------- */

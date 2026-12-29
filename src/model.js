@@ -7,6 +7,7 @@ import cockatoo from './models/mechs/cockatoo.js';
 import cockatosaurus from './models/mechs/cockatosaurus.js';
 import crab from './models/mechs/crab.js';
 import dingo from './models/mechs/dingo.js';
+import diprotodon from './models/mechs/diprotodon.js';
 import frilled from './models/mechs/frilled.js';
 import funnelweb from './models/mechs/funnelweb.js';
 import gecko from './models/mechs/gecko.js';
@@ -39,6 +40,7 @@ const DATA = {
   cockatosaurus,
   crab,
   dingo,
+  diprotodon,
   frilled,
   funnelweb,
   gecko,

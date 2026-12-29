@@ -37,10 +37,10 @@ const CUTS = {
 };
 // giants are drawn from above, nose up, with their own names for their parts
 const PARTS = {
-  // its back lies over its legs
+  // the backs of these two lie over their legs
   crab: ['L1', 'L2', 'L3', 'R1', 'R2', 'R3', 'GL', 'GR', 'CT', 'GUN', 'RACK'],
   fox: ['CT', 'GUN', 'EL', 'ER', 'PL', 'PR'],
-  diprotodon: ['CT', 'WHEEL', 'SLING', 'GL', 'GR', 'L1', 'L2', 'R1', 'R2'],
+  diprotodon: ['L1', 'L2', 'R1', 'R2', 'CT', 'WHEEL', 'GUN'],
   croc: ['CT', 'WHEEL', 'TAIL', 'SLING', 'PL', 'PR', 'L1', 'L2', 'R1', 'R2'],
   mole: ['CT', 'WHEEL', 'RACK', 'GL', 'GR', 'L1', 'L2', 'R1', 'R2'],
 };

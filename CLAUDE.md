@@ -14,7 +14,7 @@ A three.js mech game set in Sydney Harbour and eleven wilder ones. Plain JavaScr
   - white to yellow, orange, red and then black: anything hot or burning, in that order as it cools
   - in the Opal caves only: glowing opal, in blue, milk, violet and fire-orange (`opal()` in `src/ink.js`). Never pink or green
   - in the far north and in Gondwana only: the tanks of the laboratories and the spores out of them, glowing blue and violet
-  - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc
+  - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc. The Diprotodon is the one machine that may be rusty
   - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
   - on the campaign's map and Factions page only: one flat colour for each faction (`.of-…` in `styles.css`)
 - The page itself stays paper, ink, pink and green.

@@ -63,6 +63,8 @@ const KIT = {
   }),
   CHEST = [1, 2, 3, 4, 5, 6, 7, 8],
   second = m => ({ second: true, ...m, torso: { lid: [], ...m.torso } });
+// every number from a to b
+const run = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const MODELS = {
   cockatoo: {},
   bilby: second({
@@ -157,6 +159,23 @@ const MODELS = {
   }),
   // the giant. It is one body with a turret, a box of missiles and two claws on it, each with a joint of its own
   crab: { second: true, six: 3.4, giant: true },
+  // the giant that walks on four legs and stands up on two. It keeps the joints of its file, and its moves
+  diprotodon: {
+    second: true,
+    beast: 3,
+    moves: { RearUp: 13, Claw: 25 },
+    // pieces of the hull with a colour of their own: the panels on its back, its shoulder plates, its belly and the
+    // middle of that. A tusk without what holds it
+    own: {
+      torso: {
+        back: run(1, 18),
+        glow: [21, 24, 27],
+        belly: run(19, 30),
+        mark: [...run(62, 65), ...run(72, 75)],
+      },
+      tusk_L: { ivory: [9] },
+    },
+  },
   cassowary: {
     rack: [1.51, 2.15, 0.9],
     torso: { prow: [2, 6, 7], lid: [3, 4] },
@@ -267,7 +286,9 @@ const convert = kind => {
       [get, size] = { 5126: ['readFloatLE', 4], 5125: ['readUInt32LE', 4], 5123: ['readUInt16LE', 2] }[
         a.componentType
       ];
-    return Array.from({ length: a.count * (a.type === 'VEC3' ? 3 : 1) }, (_, k) => bin[get](at + k * size));
+    return Array.from({ length: a.count * ({ VEC3: 3, VEC4: 4 }[a.type] ?? 1) }, (_, k) =>
+      bin[get](at + k * size),
+    );
   };
   // the loose pieces a mesh is made of: triangles that share corners
   const pieces = name => {
@@ -369,6 +390,7 @@ const convert = kind => {
         );
       }, q);
   };
+  if (M.beast) return beast(kind, M, { gltf, pieces, sort, read, parts });
   const from = o => q => sub(q, o),
     limb = M.L?.limb ?? 'arm',
     shoulder = node(`${limb}_L`).translation,
@@ -639,6 +661,49 @@ const first = ({ pieces, sort, add, from, node, game, joints }) => {
     elbowR: game(ELBOW.R),
     barrels: game(sub(node('barrels').translation, ELBOW.R)),
   });
+};
+
+// a giant that keeps every joint of its file, and the moves that came with it. Its left side does for both
+const beast = (kind, M, { gltf, pieces, sort, read, parts }) => {
+  const SIZE = M.beast,
+    game = ([x, y, z]) => [-x, y, -z].map(n => +(n * SIZE).toFixed(4)),
+    turned = ([x, y, z, w]) => [-x, y, -z, w].map(n => +n.toFixed(4)),
+    bones = gltf.nodes.filter(n => n.mesh === undefined && n.translation),
+    holds = n => gltf.nodes.find(q => q.children?.includes(gltf.nodes.indexOf(n))),
+    joints = { tree: {}, moves: {} },
+    own = (n, i, paint) =>
+      (paint !== 'dark' && Object.entries(M.own[n] ?? {}).find(([, l]) => l.includes(i))?.[0]) || n;
+  let sole = Infinity;
+  // each joint: what holds it, where, and how it is turned at rest. In that order, so the holder is always there
+  const add = n => {
+    const by = holds(n);
+    joints.tree[n.name] = [bones.includes(by) ? by.name : null, game(n.translation), turned(n.rotation)];
+    if (!/_R\d?(_|$)/.test(n.name) && gltf.nodes.some(q => q.name === `${n.name}_mesh`))
+      sort(n.name, ({ i, near, paint }) => own(n.name, near?.i ?? i, paint));
+    for (const i of n.children ?? []) if (bones.includes(gltf.nodes[i])) add(gltf.nodes[i]);
+  };
+  add(bones.find(n => !bones.includes(holds(n))));
+  // the feet: how far their soles are below the ankle
+  for (const q of pieces('foot_L')) sole = Math.min(sole, q.lo[1]);
+  joints.sole = +(-sole * SIZE).toFixed(3);
+  // some moments of each move, evenly apart. The rams follow the limbs, so they are left out
+  for (const [name, n] of Object.entries(M.moves)) {
+    const { channels, samplers } = gltf.animations.find(a => a.name === name),
+      move = (joints.moves[name] = {});
+    for (const { sampler, target } of channels) {
+      const at = gltf.nodes[target.node].name,
+        turns = target.path === 'rotation';
+      if (at.startsWith('ram_') || (!turns && at !== 'pelvis')) continue;
+      const l = read(samplers[sampler].output),
+        w = turns ? 4 : 3,
+        last = l.length / w - 1;
+      move[turns ? at : 'at'] = Array.from({ length: n }, (_, k) => {
+        const i = Math.round((k * last) / (n - 1)) * w;
+        return (turns ? turned : game)(l.slice(i, i + w));
+      });
+    }
+  }
+  write(kind, parts, joints, SIZE, game);
 };
 
 const write = (kind, parts, joints, SIZE, game) => {
