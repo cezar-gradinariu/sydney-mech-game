@@ -30,7 +30,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
-      - run: npx playwright install --with-deps chromium
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('package-lock.json') }}
+      # not --with-deps: what Chromium needs is on these computers already, and Ubuntu's servers can take eight minutes
+      - run: npx playwright install chromium
       - run: npm test
         env:
           SHARE: ${{ matrix.share }}
