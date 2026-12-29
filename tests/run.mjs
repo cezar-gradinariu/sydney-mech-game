@@ -10,6 +10,7 @@ import { build } from '../tools/build.mjs';
 import { serve } from '../tools/serve.mjs';
 import { noMouse } from '../tools/no-mouse.mjs';
 import { remember, same } from './passed.mjs';
+import { TOOK } from './took.mjs';
 
 const root = new URL('../', import.meta.url);
 const shots = new URL('tests/shots/', root);
@@ -9759,15 +9760,21 @@ const cockatoo = async () => {
 
 // games nobody would think of, by the bug hunter: always the same few here, each played twice to see that the same seed
 // gives the same game. `npm run hunt` plays others
-const hunted = async () => {
+// one odd game out of the hunt, played twice
+const odd = seed => async () => {
   opened.getStore().unsure = true;
   const tool = new URL('tools/hunt.mjs', root).pathname,
     said = await new Promise(done =>
-      execFile(process.execPath, [tool, '--seed', '21', '--runs', '5', '--twice', 'yes'], (e, out, err) =>
-        done([!e, out + err]),
+      execFile(
+        process.execPath,
+        [tool, '--seed', `${seed}`, '--runs', '1', '--twice', 'yes'],
+        (e, out, err) => done([!e, out + err]),
       ),
     );
-  check('five odd games go well, and come out the same twice', said[0], said[0] ? '' : said[1]);
+  check(`odd game ${seed} goes well, and comes out the same twice`, said[0], said[0] ? '' : said[1]);
+};
+const chances = async () => {
+  opened.getStore().unsure = true;
   // chance that a seed can't repeat is only for what is seen and heard
   const free = ['ambience', 'core', 'effects', 'physics', 'sound'].map(f => `${f}.js`),
     loose = fs
@@ -9944,7 +9951,6 @@ const parts = {
   fullGame,
   front,
   objectives,
-  // not beside jobsCity: on GitHub's computers the two hold each other up until one gives up waiting
   jobsJungle: jobs('jungle', true),
   woodblock,
   shadows,
@@ -9989,30 +9995,46 @@ const parts = {
   bare,
   single,
   phone,
-  hunted,
-  // new ones go here at the end. Further up they would move all that follow to another computer
   digger,
+  chances,
+  odd21: odd(21),
+  odd22: odd(22),
+  odd23: odd(23),
+  odd24: odd(24),
+  odd25: odd(25),
 };
 const args = process.argv.slice(2),
   changed = args.includes('--changed'),
   wanted = args.filter(a => a !== '--changed');
-// SHARE=2/7 runs the second of seven shares, so that several computers can split the work
+// SHARE=2/12 runs the second of twelve shares, so that several computers can split the work. The longest parts are dealt
+// out first, each to the share with the least to do so far
 const [share, shares] = (process.env.SHARE || '1/1').split('/').map(Number);
-if (!(share >= 1 && share <= shares)) throw new Error(`SHARE should look like 2/7, not ${process.env.SHARE}`);
+if (!(share >= 1 && share <= shares))
+  throw new Error(`SHARE should look like 2/12, not ${process.env.SHARE}`);
+const long = name => TOOK[name] ?? 60,
+  load = Array(shares).fill(0),
+  dealt = new Set();
+for (const name of Object.keys(parts).sort((a, b) => long(b) - long(a))) {
+  const i = load.indexOf(Math.min(...load));
+  load[i] += long(name);
+  if (i === share - 1) dealt.add(name);
+}
 const left = [];
 const queue = Object.entries(parts)
   .filter(([name]) => !wanted.length || wanted.includes(name))
-  // the hunt plays two games at once and slows down everything beside it, so the last share is the hunt and nothing else
-  .filter(([name], i) =>
-    shares === 1 ? true : name === 'hunted' ? share === shares : i % (shares - 1) === share - 1,
-  )
-  .filter(([name]) => !changed || !same(name) || void left.push(name));
+  .filter(([name]) => dealt.has(name))
+  .filter(([name]) => !changed || !same(name) || void left.push(name))
+  // the longest first, so that nothing long is left for the end
+  .sort(([a], [b]) => (shares > 1 ? long(b) - long(a) : 0));
 if (left.length) console.log(`Not touched since they passed: ${left.join(', ')}\n`);
 const worker = async () => {
   for (let next; (next = queue.shift());) {
-    const mine = { pages: [], seen: [], failed: false, unsure: false, done: false };
+    const mine = { pages: [], seen: [], failed: false, unsure: false, done: false },
+      from = Date.now();
     await opened.run(mine, () => next[1]().catch(e => check(`${next[0]} ran to the end`, false, e.message)));
     mine.done = true;
+    // for took.mjs
+    if (process.env.CI) console.log(`time  ${next[0]} ${Math.round((Date.now() - from) / 1000)}`);
     if (!process.env.CI && !mine.failed) {
       const seen = mine.unsure
         ? null

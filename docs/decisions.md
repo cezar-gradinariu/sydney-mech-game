@@ -397,3 +397,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-29: the Diprotodon digs to get away, and the Blind Mole to attack.** It digs only twice, repairs nothing down there, and comes up 40 to 80 metres from you, never under you. Otherwise the two would be the same fight, and a giant that hides again and again is a wait, not a fight. It needs both claws to dig, so there is a way to stop it.
 
 **2026-12-29: the Diprotodon's belly only counts once it stands up.** Then it glows, and shots there go past the plates. The moment it is most dangerous is the moment to shoot, or to run.
+
+**2026-12-29: twelve machines, and the tests are dealt out by how long they take.** They used to go round in turn, so a new test in the middle of the list moved all the others, and two heavy ones on one machine ran out of time. Now the longest are dealt first, each to the machine with the least to do, by the times in `tests/took.mjs`. The five random games are five tests, because together they took longer than anything else and slowed down whatever ran beside them.

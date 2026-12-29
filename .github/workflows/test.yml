@@ -13,14 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # a sixth of the tests each, side by side, and the seventh plays random games
+  # a twelfth of the tests each, side by side. tests/run.mjs shares them out by how long they take
   part:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        share: [1/7, 2/7, 3/7, 4/7, 5/7, 6/7, 7/7]
+        share: [1/12, 2/12, 3/12, 4/12, 5/12, 6/12, 7/12, 8/12, 9/12, 10/12, 11/12, 12/12]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
