@@ -356,6 +356,35 @@ const KIND = {
     def: { RA: 'flak', LA: 'cannon', LT: 'missile', CM: 'flare' },
     desc: 'Medium. Low, wide and very hard to stop. Walk up to them and make it their problem.',
   },
+  // built: what is part of the machine itself. It weighs nothing extra, and can't be taken out or sold. See MELEE
+  echidna2: {
+    name: 'Echidna',
+    t: 65,
+    sc: 1.08,
+    hp: 1.36,
+    spd: 23,
+    turn: 1.3,
+    w: 1.105,
+    leg: 0.889,
+    low: 4.2,
+    fore: 0.5,
+    mine: 1,
+    acc: 2.9,
+    tors: 5.2,
+    jv: 0.9,
+    burn: 1.5,
+    re: 0.24,
+    cool: 1.3,
+    base: 14.4,
+    need: 130,
+    room: { HD: 3, CT: 11, LT: 5, RT: 6, LA: 5, RA: 6, HP: 4, LL: 5, RL: 5 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 } },
+    built: { LA: 'claw' },
+    slots: ['RA', 'RT'],
+    def: { RA: 'cannon', RT: 'missile', CM: 'flare' },
+    desc: 'Medium. A brawler under a coat of spikes. It leaps at whoever is near and takes them apart with its claw, which never gets hot. It has only two mounts for guns.',
+  },
   // also: what an arm takes besides guns
   cockatoo: {
     name: 'Palm Cockatoo',
@@ -905,6 +934,57 @@ const WP = {
     zoom: 3,
     d: 'Rail cannon, 15 t. One enormous shot every four and a half seconds.',
   },
+  // part of the mech that has one, see `built` in KIND. dmg and cd: of an ordinary blow
+  claw: {
+    n: 'Claw',
+    s: 'Claw',
+    slots: 2,
+    t: 0,
+    built: 1,
+    ty: 'claw',
+    dmg: 22,
+    cd: 0.8,
+    heat: 0,
+    d: 'Claw, part of the mech. Leaps at anybody within 35 metres, then swipes, punches and uppercuts. Makes no heat.',
+  },
+};
+// fighting with a claw. reach: metres from the middle of the mech to the nearest part of somebody else. high: how far
+// up and down. arc: radians to each side. keep: seconds within which the next blow follows the last. run: how much
+// harder it hits at a full run. reel: seconds the guns of somebody who reels are silent. walls: what it does to
+// buildings. ease: how quickly one move turns into the next. view: how far the arm is moved during a blow when you look
+// from the cockpit, where the dashboard would hide it
+const MELEE = {
+  reach: 13,
+  high: 9,
+  arc: 0.8,
+  keep: 2.2,
+  run: 0.35,
+  reel: 0.9,
+  walls: 1.5,
+  ease: 30,
+  view: [-1, 2.4, -4],
+  // move: its name in the model. at: seconds until it lands. k: times the damage of the claw. goes: the sections it goes
+  // for. push: metres somebody as heavy is thrown back. rest: seconds longer until the next one
+  blows: [
+    { move: 'ClawSwipe', at: 0.18, k: 1, goes: ['LT', 'RT', 'LA', 'RA'] },
+    { move: 'PistonPunch', at: 0.18, k: 1.15, goes: ['CT', 'LT', 'RT'] },
+    { move: 'Uppercut', at: 0.24, k: 1.6, goes: ['CT'], push: 6, rest: 0.5 },
+  ],
+  // the leap, shoulder first. far: from how far. v: metres a second. every: seconds between two. turn: how fast its legs
+  // turn to them
+  leap: {
+    move: 'SpikeCharge',
+    at: 0.26,
+    k: 1.3,
+    goes: ['LT', 'RT', 'LA', 'RA'],
+    push: 4,
+    far: 35,
+    v: 55,
+    every: 4,
+    turn: 5,
+  },
+  // how near a pilot wants to be
+  near: 20,
 };
 // Rare guns, only from Sunny and only one at a time. of: the ordinary gun it is made from, which it looks, sounds and is
 // used like. rare: what it costs beside other guns of its weight. jam: how much sooner than usual it jams. Each is
@@ -3780,6 +3860,8 @@ const WALK = {
   climb: 0.9,
   steep: 0.3,
   tree: 0.9,
+  // how quickly one that was thrown back gets there
+  reel: 7,
 };
 const JET = { lift: 58, top: 21, kick: 9, fall: 34 };
 // heat lost a second on land and in the water, and what happens at the limit
@@ -3843,6 +3925,7 @@ const PILOT = {
     missile: 520,
     swarm: 520,
     hornet: 420,
+    claw: 40,
   },
   // share of the weapon's damage, and how much longer it takes to reload
   dmg: {
@@ -3855,6 +3938,7 @@ const PILOT = {
     missile: 0.62,
     swarm: 0.55,
     hornet: 0.5,
+    claw: 0.5,
   },
   reload: {
     mg: 1.6,
@@ -3866,6 +3950,7 @@ const PILOT = {
     missile: 1.5,
     swarm: 1.6,
     hornet: 2,
+    claw: 1.5,
   },
   // seconds before the first shot, plus up to `more` at random
   first: {
@@ -3878,6 +3963,7 @@ const PILOT = {
     missile: 4,
     swarm: 5,
     hornet: 6,
+    claw: 1,
     more: 1.5,
   },
   // snipers aim better: share of the usual error
@@ -4431,6 +4517,7 @@ const RNG = {
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
   hornet: [500, '500 m'],
+  claw: [35, '35 m'],
 };
 // a rare gun is used like the ordinary one
 for (const w in RARE) {
@@ -4562,6 +4649,7 @@ export {
   LIFE,
   LOCK,
   MASONRY,
+  MELEE,
   MOD,
   NIGHT,
   JOB,

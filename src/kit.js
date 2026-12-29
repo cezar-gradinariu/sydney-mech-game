@@ -2,6 +2,9 @@
 import { AIM, CREW, HEAT, LOCK, MOD, SIGHT, WP } from './balance.js';
 import { clamp } from './core.js';
 
+// where a mech has something to fight with: its mounts, and what is built in. In the order of the keys
+const mounts = K =>
+  K.built ? ['RA', 'LA', 'LT', 'RT'].filter(s => K.slots.includes(s) || K.built[s]) : K.slots;
 // how many of an extra still work: those in sections that haven't been lost
 const kit = (m, x) => {
   let n = 0;
@@ -30,4 +33,4 @@ const reach = m =>
   Math.max(1, ...m.K.slots.filter(s => !(m.hp[s] <= 0)).map(s => WP[m.sl[s]].zoom || 1)) +
   (kit(m, 'optics') ? MOD.optics.zoom : 0);
 
-export { heatFlow, kit, leafy, lockTime, reach, stray, trackTime };
+export { heatFlow, kit, leafy, lockTime, mounts, reach, stray, trackTime };

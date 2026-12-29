@@ -23,6 +23,7 @@ Yours come in three classes. No two should win the same way.
 - **Frilled Lizard** (55 t) is the all-rounder, and the one a new player starts with.
 - **Cockatosaurus** (60 t) does a bit of everything at once: missiles, six barrels and two light lasers. It stays cool and never hits very hard.
 - **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
+- **Echidna** (65 t) runs in, leaps and fights with its claw. It is the only one with a blow for a weapon, and has only two guns for everything out of reach.
 - **Palm Cockatoo** (65 t) shoots all the time, and jumps to where it can shoot from. As heavy as a Wombat, faster, and not nearly as tough.
 - **Pelican** (75 t) fires racks of missiles from behind a hill.
 - **Kangaroo** (75 t) jumps far for its weight with a big gun, and is thinner than the others of its class.

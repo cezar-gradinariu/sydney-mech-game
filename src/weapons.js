@@ -32,6 +32,7 @@ import { reveal } from './ewar.js';
 import { launches, release } from './hornets.js';
 import { startle } from './life.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
+import { swing } from './melee.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
 
 const aim_y = d => Math.atan2(-d.x, -d.z);
@@ -71,7 +72,7 @@ const heatUp = (m, h) => {
 const drill = (m, s) => Math.min(1, (m.skills?.[s] ?? 0) * CREW.skills[s].k);
 // pushed too hard, a gun with moving parts sticks for a while. `held`: seconds this shot took to load
 const jam = (m, sl, D, held) => {
-  if (D.ty === 'laser' || D.uses || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
+  if (D.ty === 'laser' || D.ty === 'claw' || D.uses || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
   const hot = clamp((m.heat - JAM.heat) / (HEAT.max - JAM.heat), 0, 1),
     hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
     risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns'));
@@ -98,6 +99,10 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   reveal(m);
   startle(m.p);
   heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat) * (1 - drill(m, 'cool')) * (m.proto?.heat ?? 1));
+  if (D.ty === 'claw') {
+    m.cd[sl] += swing(m, w, D.dmg * k);
+    return true;
+  }
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
   d.y += R1() * spread * 0.6;

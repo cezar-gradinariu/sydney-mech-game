@@ -3,6 +3,7 @@
 import { $ } from './core.js';
 import { ARMOUR, CM, ENGINE, EWAR, KIND, MOD, RNG, SEC, SIGHT, USUAL, WP } from './balance.js';
 import { S } from './state.js';
+import { mounts } from './kit.js';
 import { HG, SLOT, SOLD, cooling, lively, load, off, plate, quick, sight } from './hangar.js';
 import { fitted } from './squad.js';
 import { C } from './company.js';
@@ -38,10 +39,13 @@ const groups = () => {
 };
 /* ---------- the figures ---------- */
 const guns = (K, sl) => {
-  const l = K.slots.filter(s => WP[sl[s]]?.dmg).map(s => WP[sl[s]]),
-    ids = K.slots.filter(s => WP[sl[s]]?.dmg).map(s => sl[s]);
+  const has = s => K.built?.[s] ?? sl[s],
+    ids = mounts(K)
+      .map(has)
+      .filter(w => WP[w]?.dmg),
+    l = ids.map(w => WP[w]);
   return {
-    list: K.slots.map(s => [SLOT[s], WP[sl[s] ?? 'none'].n]),
+    list: mounts(K).map(s => [SLOT[s], WP[has(s) ?? 'none'].n]),
     hit: sum(l, w => w.dmg * (w.cnt || 1)),
     // what you can only do twice isn’t damage a second
     dps: sum(

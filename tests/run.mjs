@@ -544,7 +544,7 @@ const bayAndFights = async () => {
   check(
     'the arrows change mech, and bigger ones fill more of the same bay',
     sizes.map(s => s[0]).join() ===
-      'cockatosaurus,wombat,cockatoo,pelican,kangaroo,greatwhite,saltie,wren,bilby,lorikeet,stingray,gecko,quoll,possum,wallaby,brolga,funnelweb,frilled' &&
+      'cockatosaurus,wombat,echidna2,cockatoo,pelican,kangaroo,greatwhite,saltie,wren,bilby,lorikeet,stingray,gecko,quoll,possum,wallaby,brolga,funnelweb,frilled' &&
       tall('wren') < tall('bilby') - 10 &&
       tall('bilby') < tall('frilled') - 25 &&
       tall('frilled') < tall('saltie') - 25 &&
@@ -4298,7 +4298,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Frilled Lizard, 55 t,Funnel-Web, 50 t' &&
-      first.options === 18 + 18 + 19 &&
+      first.options === 19 + 19 + 19 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Frilled Lizard is ahead most in .*\. The Funnel-Web is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -9761,6 +9761,131 @@ const cockatoo = async () => {
   );
 };
 
+// the Echidna, which fights with a claw that is part of it
+const claws = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(SOLE => {
+    const g = __g,
+      out = {};
+    g.HG.kind = 'echidna2';
+    g.setMech();
+    g.paintHangar();
+    // nothing in the bay takes the claw off or puts a gun in its place
+    document.getElementById('strip').click();
+    out.bare = [g.unfit('echidna2'), g.me.sl.LA];
+    document.getElementById('std').click();
+    document.getElementById('go').click();
+    for (const m of g.mechs) if (m !== g.me) g.hurt(m, 'CT', 1e6);
+    g.S.next = 1e9;
+    g.S.cock = false;
+    const m = g.me,
+      foot = (0, eval)(SOLE),
+      step = n => {
+        for (let i = 0; i < n; i++) g.step(1 / 60);
+      },
+      // somebody who takes anything and does nothing, so many metres in front
+      dummy = (kind, d) => {
+        const f = g.send(kind, 300, 300);
+        f.still = true;
+        for (const s in f.hp) f.hp[s] = f.max[s] = 5000;
+        f.p.set(m.p.x - Math.sin(m.yaw) * d, f.p.y, m.p.z - Math.cos(m.yaw) * d);
+        g.aim.y = m.yaw;
+        g.aim.p = 0;
+        return f;
+      },
+      lost = f => Object.keys(f.hp).reduce((a, s) => a + f.max[s] - f.hp[s], 0);
+    step(60);
+    out.stand = m.legs.map(l => foot(m, l));
+    const rest = m.torso.quaternion.clone();
+    // too far away: it swings, goes nowhere and hits nobody
+    let f = dummy('goanna', 70);
+    const from = m.p.clone();
+    g.btn.laser = 1;
+    step(20);
+    g.btn.laser = 0;
+    out.far = [m.p.distanceTo(from), lost(f)];
+    g.hurt(f, 'CT', 1e6);
+    step(90);
+    // near enough to leap, and then one blow after another
+    f = dummy('goanna', 34);
+    const was = m.p.clone(),
+      moves = [];
+    g.btn.laser = 1;
+    for (let i = 0; i < 260; i++) {
+      step(1);
+      if (m.blow && moves.at(-1) !== m.blow.move) moves.push(m.blow.move);
+      if (i === 40) out.leap = m.p.distanceTo(was);
+    }
+    g.btn.laser = 0;
+    out.moves = moves;
+    out.hurt = lost(f);
+    out.heat = m.heat;
+    step(240);
+    // the body is back where it was, however often it swung
+    out.drift = m.torso.quaternion.angleTo(rest);
+    g.hurt(f, 'CT', 1e6);
+    // without the arm there is no claw
+    f = dummy('goanna', 12);
+    g.hurt(m, 'LA', 1e6);
+    g.btn.laser = 1;
+    step(120);
+    g.btn.laser = 0;
+    out.gone = [lost(f), !!m.blow];
+    g.draw();
+    return out;
+  }, SOLE);
+  check(
+    'the Echidna’s claw stays on in the bay',
+    r.bare[0] !== 'No weapons fitted' && r.bare[1] === 'claw',
+    r.bare.join(),
+  );
+  check(
+    'it stands on the ground',
+    r.stand.every(y => Math.abs(y) < 0.15),
+    r.stand.join(),
+  );
+  check('nobody near: it goes nowhere and hits nobody', r.far[0] < 1 && r.far[1] === 0, r.far.join());
+  check(
+    'it leaps at somebody near, then swipes, punches and uppercuts, and stays cool',
+    r.leap > 12 &&
+      r.moves.slice(0, 4).join() === 'SpikeCharge,ClawSwipe,PistonPunch,Uppercut' &&
+      r.hurt > 100 &&
+      r.heat < 1,
+    JSON.stringify([r.leap, r.moves, r.hurt, r.heat]),
+  );
+  check('its body comes back to where it was', r.drift < 0.05, `${r.drift}`);
+  check('a lost arm takes the claw with it', r.gone[0] === 0 && !r.gone[1], r.gone.join());
+  // one in the squad uses its claw too, and a giant feels it
+  const s = await page.evaluate(() => {
+    const g = __g,
+      { S } = g;
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.SQ.n = 1;
+    Object.assign(g.SQ.list[0], { k: 'echidna2', f: 'std' });
+    g.setMech();
+    g.paintHangar();
+    document.getElementById('go').click();
+    const all = {};
+    let hits = 0;
+    const m = g.mechs.find(x => x.ally);
+    // you stay with it, so that it needn't come back
+    for (let i = 0; i < 60 * 60 && S.mode === 'play'; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      Object.assign(m.hp, m.max);
+      const b = m.landed;
+      g.me.p.x = m.p.x + 40;
+      g.me.p.z = m.p.z;
+      g.step(1 / 30);
+      if (m.landed !== b) hits++;
+      if (m.blow) all[m.blow.move] = 1;
+    }
+    return { hits, all: Object.keys(all), kind: m.kind };
+  });
+  check('one in your squad fights with its claw', s.kind === 'echidna2' && s.hits > 5, JSON.stringify(s));
+  check('no errors in a fight with claws', !errors.length, errors.join(' | '));
+};
+
 // games nobody would think of, by the bug hunter: always the same few here, each played twice to see that the same seed
 // gives the same game. `npm run hunt` plays others
 // one odd game out of the hunt, played twice
@@ -9908,7 +10033,16 @@ const parts = {
     'brolga',
     'funnelweb',
   ]),
-  heavy: later(['cockatosaurus', 'wombat', 'cockatoo', 'pelican', 'kangaroo', 'greatwhite', 'saltie']),
+  heavy: later([
+    'cockatosaurus',
+    'wombat',
+    'echidna2',
+    'cockatoo',
+    'pelican',
+    'kangaroo',
+    'greatwhite',
+    'saltie',
+  ]),
   ambience,
   squad,
   orders,
@@ -9965,6 +10099,7 @@ const parts = {
   suburb,
   modelled,
   cockatoo,
+  claws,
   lots,
   compared,
   ewar,

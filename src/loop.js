@@ -36,7 +36,9 @@ import { counterStep } from './counter.js';
 import { struck } from './damage.js';
 import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
-import { leafy, lockTime, stray } from './kit.js';
+import { leafy, lockTime, mounts, stray } from './kit.js';
+import { blowStep } from './melee.js';
+import { inView } from './claw.js';
 import { cock, cockStep } from './cockpit.js';
 import { cur, drop, letGo, maxZoom } from './controls.js';
 import { bayStep } from './bay.js';
@@ -158,6 +160,7 @@ function step(dt) {
     } else if (!m.alive && m !== game.me && dice() < dt * reek(m, dt))
       emit(soot, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
     if (m.alive) {
+      if (m.blow) blowStep(m, dt);
       pose(m, dt);
       wear(m, dt);
     }
@@ -231,6 +234,7 @@ function step(dt) {
     if (o !== game.me.torso) o.visible = !inC;
   });
   game.me.disc.visible = game.me.disc.visible && !inC;
+  if (inC && game.me.claw) inView(game.me);
   if (inC) cockStep(dt);
   if (playing && !S.dead) {
     ewarStep(dt);
@@ -274,7 +278,7 @@ function step(dt) {
       trig.RT = trig.LT;
       let wait = false,
         shot = false;
-      for (const sl of game.me.K.slots) {
+      for (const sl of mounts(game.me.K)) {
         const w = game.me.sl[sl],
           D = WP[w];
         // a swarm has a key of its own

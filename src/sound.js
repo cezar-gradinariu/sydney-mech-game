@@ -88,6 +88,14 @@ const snd = {
     blast(700, 40, 1.5 * k, 1 * v);
     tone('sine', 80, 24, 0.9, 0.7 * v);
   },
+  // a claw through the air, and what it hits
+  swing: m => blast(260, 1500, 0.22, 0.5 * vol(m.p), 1.4, 'bandpass'),
+  pound: m => {
+    const v = vol(m.p);
+    tone('sine', 95, 30, 0.35, 0.9 * v);
+    tone('square', 330, 120, 0.1, 0.16 * v);
+    blast(2200, 120, 0.3, 0.8 * v);
+  },
   crunch: p => blast(1500, 120, 0.4, 0.5 * vol(p)),
   clang: m => {
     const v = m === game.me ? 0.4 : vol(m.p) * 0.5;
