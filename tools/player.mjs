@@ -133,7 +133,9 @@ export const player = () => {
           const ok = s => !m.sl[s] || m.heat + (g.WP[m.sl[s]].heat || 0) < (cool ? 92 : 70);
           K.KeyF = ok('RA');
           if (!claw) K.KeyE = !K.KeyF || m.cd.RA > 0 ? ok('LA') : ok('LA') && m.heat < 60;
-          K.KeyQ = ok('LT') && ok('RT') && m.heat < 60;
+          // one key fires both shoulders, so both have to be cooled
+          const both = ['LT', 'RT'].reduce((n, s) => n + (g.WP[m.sl[s]]?.heat || 0), 0);
+          K.KeyQ = m.heat + both < (cool ? 92 : 70) && m.heat < 60;
           out.on++;
         }
       }

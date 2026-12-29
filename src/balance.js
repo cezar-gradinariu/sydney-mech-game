@@ -361,7 +361,7 @@ const KIND = {
     name: 'Echidna',
     t: 65,
     sc: 1.08,
-    hp: 1.36,
+    hp: 1.2,
     spd: 23,
     turn: 1.3,
     w: 1.105,
@@ -375,7 +375,7 @@ const KIND = {
     burn: 1.5,
     re: 0.24,
     cool: 1.3,
-    base: 14.4,
+    base: 15.9,
     need: 130,
     room: { HD: 3, CT: 11, LT: 5, RT: 6, LA: 5, RA: 6, HP: 4, LL: 5, RL: 5 },
     eng: 'wallaby',
@@ -418,7 +418,7 @@ const KIND = {
     name: 'Pelican',
     t: 75,
     sc: 1.14,
-    hp: 1.2,
+    hp: 1.45,
     spd: 18,
     turn: 0.9,
     w: 0.899,
@@ -431,14 +431,14 @@ const KIND = {
     jv: 1,
     burn: 1.8,
     re: 0.24,
-    cool: 1.2,
-    base: 12.4,
+    cool: 1.4,
+    base: 10.8,
     need: 180,
     room: { HD: 4, CT: 12, LT: 7, RT: 7, LA: 5, RA: 5, HP: 4, LL: 5, RL: 5 },
     eng: 'brumby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
-    def: { RA: 'laser', LA: 'mg', LT: 'swarm', RT: 'swarm', CM: 'flare' },
+    def: { RA: 'cannon', LA: 'llaser', LT: 'swarm', RT: 'swarm', CM: 'flare' },
     desc: 'Heavy. Two shoulders full of missiles. Keep a hill between you and trouble.',
   },
   kangaroo: {
@@ -585,7 +585,7 @@ const KIND = {
     by: 'port',
     t: 70,
     sc: 1.12,
-    hp: 1.22,
+    hp: 1.4,
     spd: 19,
     turn: 0.95,
     w: 0.697,
@@ -598,14 +598,14 @@ const KIND = {
     jv: 1.45,
     burn: 3.2,
     re: 0.36,
-    cool: 1.15,
-    base: 19,
+    cool: 1.35,
+    base: 11.3,
     need: 180,
     room: { HD: 4, CT: 11, LT: 6, RT: 6, LA: 5, RA: 5, HP: 4, LL: 5, RL: 5 },
     eng: 'brumby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
-    def: { RA: 'mg', LA: 'laser', LT: 'missile', RT: 'missile', CM: 'flare' },
+    def: { RA: 'cannon', LA: 'laser', LT: 'missile', RT: 'missile', CM: 'flare' },
     desc: 'Heavy. The Port Trust’s own. It strikes further in one jump than anything near its weight, and is thin for its size when it lands.',
   },
   python: {
@@ -942,7 +942,7 @@ const WP = {
     t: 0,
     built: 1,
     ty: 'claw',
-    dmg: 22,
+    dmg: 17,
     cd: 0.8,
     heat: 0,
     d: 'Claw, part of the mech. Leaps at anybody within 35 metres, then swipes, punches and uppercuts. Makes no heat.',
@@ -959,7 +959,7 @@ const MELEE = {
   arc: 0.8,
   keep: 2.2,
   run: 0.35,
-  reel: 0.9,
+  reel: 0.6,
   walls: 1.5,
   ease: 30,
   view: [-1, 2.4, -4],
@@ -980,7 +980,7 @@ const MELEE = {
     push: 4,
     far: 35,
     v: 55,
-    every: 4,
+    every: 6,
     turn: 5,
   },
   // how near a pilot wants to be
@@ -3867,7 +3867,18 @@ const JET = { lift: 58, top: 21, kick: 9, fall: 34 };
 // heat lost a second on land and in the water, and what happens at the limit
 // hull: what your own chassis sheds before heat sinks. idle: share of an engine's heat it makes standing still.
 // An engine alone never takes you past `run`
-const HEAT = { cool: 7.5, wet: 10.5, max: 100, off: 10, after: 96, hull: 6, idle: 0.3, run: 92 };
+// bar: the heat at which the bar on the screen turns from yellow to orange, and to red
+const HEAT = {
+  cool: 7.5,
+  wet: 10.5,
+  max: 100,
+  off: 10,
+  after: 96,
+  hull: 6,
+  idle: 0.3,
+  run: 92,
+  bar: [50, 80],
+};
 // shut down by heat, you can't see. How fast the picture goes and comes back, in shares a second, how far it is
 // smeared, as a share of the screen's height, and how much of its light and dark is left
 const BLIND = { go: 3, back: 0.9, blur: 0.11, left: 0.3 };

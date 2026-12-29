@@ -9048,6 +9048,56 @@ const ewar = async () => {
   );
 };
 
+// with a mouse the row of buttons is only there while the game is paused. On a phone it stays. Pink is the enemy's, so your
+// weapon keys are green, and heat is yellow, orange or red
+const clearFight = async () => {
+  const look = page =>
+    page.evaluate(async () => {
+      const g = __g,
+        $ = i => document.getElementById(i),
+        there = i => $(i).getClientRects().length > 0,
+        P = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' })),
+        low = () => Math.round(innerHeight - $('gait').getBoundingClientRect().bottom),
+        rgb = e => getComputedStyle(e).backgroundColor;
+      $('go').click();
+      g.step(1 / 60);
+      const fight = [there('sys'), low()];
+      P();
+      const paused = [there('sys'), low()],
+        cut = $('gait').getBoundingClientRect().bottom > $('sys').getBoundingClientRect().top;
+      P();
+      const on = there('sys'),
+        heat = [10, 60, 90].map(h => {
+          g.game.me.heat = h;
+          g.step(1 / 60);
+          return rgb($('heat'));
+        }),
+        key = document.querySelector('.w b');
+      g.draw();
+      return { fight, paused, cut, on, heat, key: key && getComputedStyle(key).color };
+    });
+  const desk = await open({ url: `${url}#outback` }),
+    d = await look(desk.page);
+  await desk.page.screenshot({ path: new URL('clear-fight.png', shots).pathname });
+  await desk.page.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' })));
+  await desk.page.screenshot({ path: new URL('clear-paused.png', shots).pathname });
+  const phone = await open({
+      url: `${url}#outback`,
+      context: { viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true },
+    }),
+    p = await look(phone.page);
+  check(
+    'the row of buttons is there when you pause, and on a phone always',
+    !d.fight[0] && d.paused[0] && !d.on && !d.cut && d.fight[1] < d.paused[1] && p.fight[0] && p.on,
+    desk.errors[0] || phone.errors[0] || JSON.stringify([d, p]),
+  );
+  check(
+    'heat goes from yellow to orange to red, and your weapon keys are green',
+    d.heat.join() === 'rgb(219, 162, 28),rgb(210, 102, 26),rgb(163, 40, 26)' && d.key === 'rgb(76, 118, 87)',
+    JSON.stringify([d.heat, d.key]),
+  );
+};
+
 // everything is a woodblock print. Only the harbour can go back to wash ink, with K, a button or the start screen
 const woodblock = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
@@ -9819,6 +9869,7 @@ const claws = async () => {
     g.btn.laser = 0;
     out.moves = moves;
     out.hurt = lost(f);
+    out.blow = g.WP.claw.dmg;
     out.heat = m.heat;
     step(240);
     // the body is back where it was, however often it swung
@@ -9849,7 +9900,7 @@ const claws = async () => {
     'it leaps at somebody near, then swipes, punches and uppercuts, and stays cool',
     r.leap > 12 &&
       r.moves.slice(0, 4).join() === 'SpikeCharge,ClawSwipe,PistonPunch,Uppercut' &&
-      r.hurt > 100 &&
+      r.hurt > r.blow * 5 &&
       r.heat < 1,
     JSON.stringify([r.leap, r.moves, r.hurt, r.heat]),
   );
@@ -10093,6 +10144,7 @@ const parts = {
   front,
   objectives,
   jobsJungle: jobs('jungle', true),
+  clearFight,
   woodblock,
   shadows,
   skies,

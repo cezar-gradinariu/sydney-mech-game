@@ -6,6 +6,10 @@
   --grey: #6a6a6a;
   --pink: #cf4d76;
   --green: #4c7657;
+  /* heat only, on the bar in a fight */
+  --warm: #dba21c;
+  --hot: #d2661a;
+  --worst: #a3281a;
 }
 * {
   box-sizing: border-box;
@@ -47,7 +51,7 @@ button {
   background: none;
 }
 button:focus-visible {
-  outline: 3px solid var(--pink);
+  outline: 3px solid var(--green);
   outline-offset: 3px;
 }
 [hidden] {
@@ -155,8 +159,8 @@ h2 {
   color: var(--grey);
 }
 #mechs button[aria-pressed='true'] {
-  border-color: var(--pink);
-  color: var(--pink);
+  border-color: var(--green);
+  color: var(--green);
 }
 #stats {
   display: grid;
@@ -210,7 +214,7 @@ h2 {
   align-self: flex-start;
 }
 .go:hover {
-  background: var(--pink);
+  background: var(--green);
 }
 .go:disabled {
   background: #8a8a8a;
@@ -231,7 +235,7 @@ h2 {
   border-radius: 22px 14px 26px 16px;
 }
 #keys dt {
-  color: var(--pink);
+  color: var(--green);
 }
 #keys dd {
   margin: 0;
@@ -263,8 +267,8 @@ h2 {
   background: radial-gradient(circle at 11px 50%, #8a8a8a 7px, #0000 7.5px);
 }
 #rad2[aria-pressed='true'] i {
-  border-color: var(--pink);
-  background: radial-gradient(circle at 30px 50%, var(--pink) 7px, #0000 7.5px);
+  border-color: var(--green);
+  background: radial-gradient(circle at 30px 50%, var(--green) 7px, #0000 7.5px);
 }
 #cred {
   right: 16px;
@@ -307,8 +311,8 @@ h2 {
   box-shadow: inset 0 0 0 2.5px var(--ink);
 }
 .go.alt:hover {
-  color: var(--pink);
-  box-shadow: inset 0 0 0 2.5px var(--pink);
+  color: var(--green);
+  box-shadow: inset 0 0 0 2.5px var(--green);
 }
 #bay {
   position: fixed;
@@ -388,7 +392,7 @@ h2 {
   font-weight: 400;
   font-size: 23px;
   margin: 0;
-  color: var(--pink);
+  color: var(--green);
 }
 #info2 b {
   font-weight: 400;
@@ -406,10 +410,10 @@ h2 {
   line-height: 1.2;
 }
 #bay [aria-pressed='true'] {
-  border-color: var(--pink);
+  border-color: var(--green);
 }
 #tog [aria-pressed='true'] {
-  color: var(--pink);
+  color: var(--green);
 }
 /* parts, in the bin and on the cards */
 #bin {
@@ -915,7 +919,7 @@ h2 {
   background: var(--pink);
 }
 #cards .sel {
-  border-color: var(--pink);
+  border-color: var(--green);
 }
 #cards .yes {
   border-color: var(--green);
@@ -1063,7 +1067,7 @@ h2 {
 #xs {
   width: 110px;
   height: 44px;
-  accent-color: var(--pink);
+  accent-color: var(--green);
 }
 #leads {
   position: absolute;
@@ -1077,7 +1081,7 @@ h2 {
   stroke-width: 1.4;
 }
 #leads path.on {
-  stroke: var(--pink);
+  stroke: var(--green);
   stroke-width: 2.6;
 }
 #labels button {
@@ -1094,7 +1098,7 @@ h2 {
   border-radius: 8px;
 }
 #labels [aria-pressed='true'] {
-  background: var(--pink);
+  background: var(--green);
   color: var(--paper);
 }
 #labels button::before {
@@ -1563,8 +1567,15 @@ h2 {
   width: 150px;
   font-size: 16px;
 }
+/* yellow, orange, red, like anything that gets hot. From how hot: HEAT.bar in balance.js */
 #heat {
-  background: var(--pink);
+  background: var(--warm);
+}
+#heat.hot {
+  background: var(--hot);
+}
+#heat.worst {
+  background: var(--worst);
 }
 #fuel {
   background: var(--green);
@@ -1592,7 +1603,7 @@ h2 {
 }
 .w b {
   font-weight: 400;
-  color: var(--pink);
+  color: var(--green);
 }
 #tgt {
   left: 0;
@@ -1730,7 +1741,7 @@ h2 {
 }
 #radio b {
   font-weight: 400;
-  color: var(--pink);
+  color: var(--green);
 }
 #hurt {
   inset: 0;
@@ -1772,8 +1783,8 @@ h2 {
 #pad #bL {
   right: 108px;
   bottom: 62px;
-  border-color: var(--pink);
-  color: var(--pink);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 #pad #bM {
   right: 92px;
@@ -1878,7 +1889,7 @@ h2 {
   top: 50%;
   margin: 26px 0 0 44px;
   font-size: 20px;
-  color: var(--pink);
+  color: var(--green);
 }
 #bh > * {
   white-space: nowrap;
@@ -1891,7 +1902,16 @@ h2 {
   gap: 14px;
 }
 .mute[aria-pressed='true'] {
-  color: var(--pink);
+  color: var(--green);
+}
+/* with a mouse the row of buttons is only there while the game is paused: in a fight the keys do all of it */
+@media (hover: hover) and (pointer: fine) {
+  body.fight {
+    --over: 14px;
+  }
+  body.fight #sys {
+    display: none;
+  }
 }
 /* the middle buttons wrap rather than slide under the panels on either side */
 @media (hover: hover) and (pointer: fine) {
@@ -1916,8 +1936,8 @@ h2 {
 #pad #bF {
   right: 106px;
   bottom: 212px;
-  border-color: var(--pink);
-  color: var(--pink);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 #pad #bE,
 #pad #bD {
@@ -2045,8 +2065,8 @@ h2 {
 }
 @media (hover: hover) {
   #stage button:hover {
-    color: var(--pink);
-    border-color: var(--pink);
+    color: var(--green);
+    border-color: var(--green);
   }
 }
 @media (max-width: 480px) {
@@ -2392,8 +2412,8 @@ h2 {
   border-color: var(--green);
 }
 #tools :is(#strip, #thin):hover {
-  color: var(--pink);
-  border-color: var(--pink);
+  color: var(--green);
+  border-color: var(--green);
 }
 #tip.do {
   --g: var(--ink);
@@ -2429,8 +2449,8 @@ h2 {
   font-size: 17px;
 }
 #sqn button[aria-pressed='true'] {
-  border-color: var(--pink);
-  color: var(--pink);
+  border-color: var(--green);
+  color: var(--green);
 }
 .mate {
   display: grid;
@@ -2466,7 +2486,7 @@ h2 {
   padding: 0 6px;
 }
 .mate select:focus-visible {
-  outline: 3px solid var(--pink);
+  outline: 3px solid var(--green);
   outline-offset: 1px;
 }
 .mate small {
@@ -5000,10 +5020,10 @@ em.bad {
   font-style: normal;
 }
 .door:is(:hover, :focus-visible) .go {
-  background: var(--pink);
+  background: var(--green);
 }
 .door:focus-visible .sign {
-  outline: 3px solid var(--pink);
+  outline: 3px solid var(--green);
   outline-offset: 3px;
 }
 #row2 {
@@ -5268,7 +5288,7 @@ body:has(#start:not([hidden]):not([data-at='home'])) #cred {
   border-radius: 18px 12px 20px 10px;
 }
 .chip:hover {
-  border-color: var(--pink);
+  border-color: var(--green);
 }
 .chip .mi {
   flex: none;

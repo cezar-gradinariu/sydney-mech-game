@@ -49,6 +49,7 @@ const showKeys = v => {
 };
 const setPause = v => {
   game.paused = v;
+  document.body.classList.toggle('fight', !v);
   $('aims').classList.toggle('all', v);
   $('pause').textContent = v ? 'Resume' : 'Pause';
   // in a campaign the only quick way home costs you the mech

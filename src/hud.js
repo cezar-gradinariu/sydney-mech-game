@@ -4,7 +4,7 @@ import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
 import { blankMap, paintMap } from './minimap.js';
 import { mounts } from './kit.js';
-import { CM, FLARE, JAM, WP } from './balance.js';
+import { CM, FLARE, HEAT, JAM, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
 import { words } from './weather.js';
@@ -113,7 +113,10 @@ const hud = dt => {
       $('pp').setAttribute('transform', '');
     }
   } else $('ptr').style.display = 'none';
-  $('heat').style.transform = `scaleX(${Math.min(1, game.me.heat / 100)})`;
+  const { heat } = game.me,
+    [hot, worst] = HEAT.bar;
+  $('heat').style.transform = `scaleX(${Math.min(1, heat / 100)})`;
+  $('heat').className = heat >= worst ? 'worst' : heat >= hot ? 'hot' : '';
   $('fuel').style.transform = `scaleX(${game.me.fuel})`;
   if ((game.hudTime -= dt) < 0) {
     game.hudTime = 0.12;
