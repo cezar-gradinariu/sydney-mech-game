@@ -155,20 +155,20 @@ const batter = (m, hp) => {
   for (const l of m.legs)
     if (gone(l.key)) {
       // from each joint to the next
-      const chain = [l.h, l.kn, l.sh, l.an].filter(Boolean);
-      for (let i = 1; i < chain.length; i++) {
-        const to = chain[i].position,
-          o = mesh(
-            new T.CylinderGeometry(0.24, 0.3, to.length(), 6),
-            mats.frame,
-            null,
-            0,
-            null,
-            chain[i - 1],
-          );
-        o.position.copy(to).multiplyScalar(0.5);
-        o.quaternion.setFromUnitVectors(V(0, -1, 0), to.clone().normalize());
-      }
+      for (const chain of l.six?.map(q => [q.c, q.f.parent, q.sh]) ?? [[l.h, l.kn, l.sh, l.an]])
+        for (let i = 1; i < chain.length; i++) {
+          const to = chain[i].position,
+            o = mesh(
+              new T.CylinderGeometry(0.24, 0.3, to.length(), 6),
+              mats.frame,
+              null,
+              0,
+              null,
+              chain[i - 1],
+            );
+          o.position.copy(to).multiplyScalar(0.5);
+          o.quaternion.setFromUnitVectors(V(0, -1, 0), to.clone().normalize());
+        }
     }
   if (gone('HD')) m.headg.visible = false;
   // a lame leg gives way, and a dead machine sinks to its knees

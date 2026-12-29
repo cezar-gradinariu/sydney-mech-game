@@ -6,7 +6,9 @@ import { BOSS } from './balance.js';
 import { C, TINT, ink, scene } from './ink.js';
 import { mesh, surf } from './geometry.js';
 import { terrain } from './collision.js';
-import { FL, cyl, mats, tg } from './mechs.js';
+import { crawler } from './frames.js';
+import { FL, cyl, mats, stride, tg } from './mechs.js';
+import { model } from './model.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
 
@@ -29,7 +31,6 @@ const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
   hot = ink({ c: C('#ff8a2a'), id: 0.2, lo: 0.95, hi: 1, ink: 0, glow: 1, hot: 1 }),
   discG = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2),
   discM = ink({ c: C('#1c1c1c'), lo: 0.55, hi: 0.6, ink: 0.2, soft: 1 });
-const spike = (r, h) => new T.ConeGeometry(r, h, 5);
 
 // answers to the same names as a mech, so everything that works on one works on it. `at` holds each part's shape,
 // which is what comes off when it breaks
@@ -96,129 +97,78 @@ const group = (par, x, y, z) => {
   return g;
 };
 
-/* ---------- the Thorny Devil: a low, wide lizard on six legs, all spikes and guns ---------- */
-const HIP = 15,
-  LEGS = [
-    ['L1', -1, -10.5],
-    ['L2', -1, 0.5],
-    ['L3', -1, 11],
-    ['R1', 1, -10.5],
-    ['R2', 1, 0.5],
-    ['R3', 1, 11],
-  ];
-const devil = () => {
-  const m = frame('devil'),
+/* ---------- the Coconut Crab: a hull on six legs, with two claws in front and guns on its back. It comes as a 3D model ---------- */
+const STAND = model('crab').joints.stand;
+const crab = () => {
+  const m = frame('crab'),
     B = m.hip,
+    { all, joints: J } = model('crab'),
+    put = (g, c, at, to) => mesh(g, c, at, 0, null, to),
     f = mats.frame,
-    pk = mats.pink;
-  // hull: belly, back and flanks
-  mesh(tg(13, 4, 29, 1.1, 1.05), belly, [0, -2.6, 0], 0, null, B);
-  mesh(tg(16, 6.5, 31, 0.62, 0.8), hide, [0, 2.2, 0], 0, null, B);
-  mesh(tg(9.5, 2.4, 20, 0.7, 0.8), belly, [0, 6.2, 1], 0, null, B);
+    skin = { plate: hide, drum: belly, dark: f },
+    pale = { plate: belly, drum: hide, dark: f },
+    less = (a, b) => a.map((n, i) => n - b[i]),
+    here = [0, 0, 0];
+  all(put, 'hips', B, here, skin);
+  all(put, 'core', B, here, skin);
+  // the louvres at the back glow: its weak spot
+  m.vent = group(B, 0, 0, 0);
+  all(put, 'vent', m.vent, here, { dark: hot });
   for (const s of [-1, 1])
-    for (let i = 0; i < 4; i++) mesh(tg(0.5, 1.5, 5), f, [s * 7.9, 0.6, -10.5 + i * 7], 0, null, B);
-  // the head: a blunt wedge with two horns and a row of bridge windows
-  const h = group(B, 0, 0.6, -16.5);
-  mesh(tg(9, 5, 8, 0.7, 0.55, 0.8), hide, [0, 0, -2], 0, null, h);
-  mesh(tg(7.4, 1.6, 5.5, 0.9, 0.7), belly, [0, -2.7, -2.6], 0, null, h);
-  mesh(tg(5.6, 1, 0.8, 0.9, 0.8), mats.glass, [0, 1.5, -4.9], 0, null, h);
-  for (const s of [-1, 1]) {
-    mesh(spike(1.1, 5.4), pk, [s * 2.7, 4.2, -0.6], 0, null, h).rotation.set(-0.35, 0, -s * 0.35);
-    mesh(spike(0.6, 2.6), f, [s * 4.6, 0.5, -3], 0, null, h).rotation.set(0, 0, -s * 1.4);
-  }
-  // rows of thorns along the back and sides, each a little different
-  for (let i = 0; i < 9; i++)
-    for (const s of [-1, 1]) {
-      const z = -12 + i * 3.2;
-      mesh(spike(0.75, 2.8 + (i % 3) * 0.7), i % 2 ? f : pk, [s * 5.9, 5.4, z], 0, null, B).rotation.z =
-        -s * 0.6;
-      if (i % 2) mesh(spike(0.6, 2.4), f, [s * 8.1, 1.8, z], 0, null, B).rotation.z = -s * 1.3;
+    for (let i = 0; i < 3; i++) {
+      const key = `${s < 0 ? 'L' : 'R'}${i + 1}`,
+        l = group(B, 0, 0, 0),
+        q = crawler('crab', i, s, pale, hide, put, l);
+      m.at[key] = l;
+      // the first and the last step together with the middle one of the other side
+      m.legs.push({ key, s, q, kn: q.sh, down: true, ph: ((s > 0) + (i === 1)) * Math.PI });
+      ball(m, key, q.f, 0, q.a[0] / 2, q.a[1] / 2, 2.6);
+      ball(m, key, q.sh, 0, q.b[0] * 0.3, q.b[1] * 0.3, 2.5);
+      ball(m, key, q.sh, 0, q.b[0] * 0.8, q.b[1] * 0.8, 2.5);
     }
-  // the tail
-  for (let i = 0; i < 4; i++)
-    mesh(
-      tg(5.4 - i * 1.2, 3.6 - i * 0.7, 4.4, 0.8, 0.95),
-      i % 2 ? belly : hide,
-      [0, 0.4 - i * 0.5, 17 + i * 3.8],
-      0,
-      null,
-      B,
-    );
-  // the vents: two glowing slots high at the back, its weak spot
-  m.vent = group(B, 0, 4.6, 13.8);
-  mesh(tg(7.6, 3.6, 2.4, 0.85, 0.8), f, null, 0, null, m.vent);
-  for (const y of [-0.8, 0.5]) mesh(tg(6, 0.7, 0.5), hot, [0, y, 1.25], 0, null, m.vent);
-  // legs: a thigh up and out to the knee, a shin down to a clawed foot
-  for (const [key, s, z] of LEGS) {
-    const l = group(B, s * 7, -1.5, z),
-      th = group(l, 0, 0, 0),
-      kn = group(th, s * 7.5, 4.6, 0);
-    mesh(new T.SphereGeometry(2.1, 10, 8), f, null, 0, null, l);
-    const t = mesh(tg(9.6, 3.2, 3.4, 0.9, 0.8), hide, [s * 3.9, 2.4, 0], 0, null, th);
-    t.rotation.z = s * 0.55;
-    mesh(new T.CylinderGeometry(1.7, 1.7, 3.9, 10).rotateX(Math.PI / 2), f, null, 0, null, kn);
-    mesh(tg(3, 15, 3.2, 1.05, 1.05), belly, [s * 1.5, -8, 0], 0, null, kn).rotation.z = s * 0.12;
-    mesh(tg(3.4, 8, 1, 0.8, 0.8), hide, [s * 1.4, -5.6, -1.8], 0, null, kn).rotation.z = s * 0.12;
-    mesh(spike(0.8, 3), pk, [s * 1.6, 1.4, 0], 0, null, kn).rotation.z = -s * 0.9;
-    mesh(tg(4.6, 1.6, 5.4, 0.7, 0.7), f, [s * 2.4, -15.6, -0.4], 0, null, kn);
-    for (const q of [-1.3, 0, 1.3])
-      mesh(tg(1, 1, 2.4, 0.6, 0.4), hide, [s * 2.4 + q, -16, -3.6], 0, null, kn);
-    m.at[key] = l;
-    m.legs.push({
-      key,
-      s,
-      z,
-      l,
-      th,
-      kn,
-      down: true,
-      ph: ((s > 0 ? 1 : 0) + Math.round((z + 11) / 11)) * Math.PI,
-    });
-    ball(m, key, th, s * 5, 3.4, 0, 2.5);
-    ball(m, key, kn, s * 1.4, -5, 0, 2.4);
-    ball(m, key, kn, s * 2, -11.5, 0, 2.4);
-  }
-  // the rail gun, in a turret that turns with the torso
-  m.torso.position.set(0, 7.6, -5);
+  // the rail guns, in a turret that turns with the torso
+  m.torso.position.set(...J.guns);
   const g = (m.at.GUN = group(m.torso, 0, 0, 0));
-  mesh(new T.CylinderGeometry(3.6, 4.2, 1.6, 12), f, [0, 0.4, 0], 0, null, g);
-  mesh(tg(6.4, 3.8, 7.4, 0.72, 0.78), hide, [0, 2.7, 0.8], 0, null, g);
-  m.gun = group(g, 0, 3, -2.6);
-  for (const s of [-1, 1]) mesh(tg(0.9, 1.5, 17), f, [s * 1, 0, -8], 0, null, m.gun);
-  for (let i = 0; i < 6; i++) mesh(tg(1.3, 0.9, 0.8), pk, [0, 0, -2.2 - i * 2.5], 0, null, m.gun);
-  mesh(tg(4, 2.8, 4, 0.9, 0.9), belly, [0, 0, 0.6], 0, null, m.gun);
-  muzzle(m, 'GUN', m.gun, 0, 0, -17.5);
-  ball(m, 'GUN', g, 0, 3, 0, 3.6);
-  ball(m, 'GUN', m.gun, 0, 0, -8, 1.7);
-  // the missiles, in a box on the hips
-  const r = (m.at.RACK = group(B, 0, 8.4, 8));
-  mesh(tg(7.4, 4.4, 5.6, 0.92, 0.9), hide, [0, 1, 0], 0, null, r);
-  mesh(tg(6.8, 3.8, 0.4), f, [0, 1, -2.8], 0, null, r);
-  for (let i = 0; i < 15; i++)
-    mesh(cyl(0.48, 0.4), pk, [((i % 5) - 2) * 1.25, 1 + (((i / 5) | 0) - 1) * 1.15, -3.1], 0, null, r);
-  muzzle(m, 'RACK', r, 0, 1.4, -3.6);
-  ball(m, 'RACK', r, 0, 1, 0, 3.4);
-  // twin guns on each side
+  all(put, 'mount', group(g, ...less(J.mount, J.guns)), here, { plate: belly });
+  m.gun = group(g, 0, 0, 0);
+  all(put, 'guns', m.gun, here, { ...skin, plate: mats.pink });
+  muzzle(m, 'GUN', m.gun, 0, 0.1, -7.6);
+  ball(m, 'GUN', g, 0, 0.6, -0.6, 3.2);
+  ball(m, 'GUN', m.gun, 0, 0.1, -5, 1.5);
+  // the missiles, in a box on the other shoulder
+  const r = (m.at.RACK = group(B, ...J.rack));
+  all(put, 'rack', r, here, { plate: hide, drum: mats.pink, dark: f });
+  muzzle(m, 'RACK', r, 0, 0.7, -5.2);
+  ball(m, 'RACK', r, 0, 0.5, -0.8, 3.3);
+  // the claws, each with a gun in it
+  m.claws = [];
   for (const [k, s] of [
     ['GL', -1],
     ['GR', 1],
   ]) {
-    const q = (m.at[k] = group(B, s * 7.2, 4.6, -5.5));
-    mesh(new T.SphereGeometry(2.3, 12, 8), belly, null, 0, null, q);
-    const u = group(q, 0, 0.2, 0);
-    mesh(tg(2.8, 2.2, 2.6, 0.8, 0.8), hide, [0, 0.2, 0], 0, null, u);
-    for (const y of [-0.6, 0.6]) {
-      mesh(cyl(0.42, 6), f, [y, 0.2, -4], 0, null, u);
-      mesh(cyl(0.6, 0.9), pk, [y, 0.2, -6.8], 0, null, u);
-    }
+    const flip = s > 0,
+      side = ([x, y, z]) => [flip ? -x : x, y, z],
+      q = (m.at[k] = group(B, ...side(J.upper))),
+      u = group(q, 0, 0, 0),
+      c = group(u, ...side(less(J.claw, J.upper))),
+      [top, bottom] = ['top', 'bottom'].map(n => group(c, ...side(less(J[n], J.claw))));
+    all(put, 'upper', u, here, pale, flip);
+    all(put, 'claw', c, here, skin, flip);
+    for (const [n, to] of [
+      ['top', top],
+      ['bottom', bottom],
+    ])
+      all(put, n, to, here, { plate: mats.pink, drum: belly }, flip);
     q.userData.turn = u;
-    muzzle(m, k, u, 0, 0.2, -7.4);
-    ball(m, k, q, 0, 0, -0.6, 2.7);
+    muzzle(m, k, c, s * 0.85, -2.4, -8.8);
+    const tip = group(c, 0, -2.2, -11);
+    m.claws.push({ key: k, top, bottom, tip, shut: 0 });
+    ball(m, k, c, 0, -0.2, -3.4, 3.6);
+    ball(m, k, c, 0, -2, -10, 2.4);
   }
-  ball(m, 'CT', B, 0, 1.4, -7, 6.4);
-  ball(m, 'CT', B, 0, 1.4, 4, 6.4);
-  ball(m, 'CT', B, 0, 0.8, -18.5, 3.6);
-  ball(m, 'CT', m.vent, 0, 0, 1, 2.6, true);
+  ball(m, 'CT', B, 0, 8, -4.5, 6.6);
+  ball(m, 'CT', B, 0, 7.5, 5, 6.6);
+  ball(m, 'CT', B, 0, 3.6, 12.6, 2.6, true);
   // pilots aim at the first of these, so the middle of the hull goes there
   m.hs.unshift(
     m.hs.splice(
@@ -226,28 +176,28 @@ const devil = () => {
       1,
     )[0],
   );
-  m.disc.scale.set(13, 1, 21);
+  m.disc.scale.set(19, 1, 19);
   return m;
 };
-const devilPose = (m, dt) => {
+const crabPose = (m, dt) => {
   const live = m.legs.filter(l => m.hp[l.key] > 0),
     lean = live.reduce((a, l) => a + l.s, 0),
-    S1 = 5.5;
+    S1 = 5;
   m.ph += ((m.v / S1) * dt + Math.abs(m.turning || 0) * dt * 1.2) * 1.1;
   const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1);
   // down on its belly when it can't stand, up on its hind legs before it stamps
   m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
-  const rear = m.rear || 0;
-  m.hip.position.y = HIP - m.sink * 9.6 + Math.sin(m.ph * 2) * 0.3 * stp + rear * 2;
+  const rear = m.rear || 0,
+    low = m.sink * 6 - rear * 2 - Math.sin(m.ph * 2) * 0.25 * stp;
+  m.hip.position.y = STAND - low;
   m.hip.rotation.x = lerp(m.hip.rotation.x, rear * 0.3, 1 - Math.exp(-dt * 14));
   m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.05, -0.16, 0.16) * (m.down ? 1.3 : 1), dt * 2);
   for (const l of m.legs) {
     if (m.hp[l.key] <= 0) continue;
     const q = m.ph + l.ph,
       up = Math.max(0, -Math.sin(q)) * stp;
-    l.l.rotation.y = Math.cos(q) * 0.24 * stp * l.s + (l.z < -5 ? 0.24 : l.z > 5 ? -0.24 : 0) * l.s;
-    l.th.rotation.z = l.s * (up * 0.2 + m.sink * 0.3);
-    l.kn.rotation.z = l.s * (up * 0.14 + m.sink * 0.42);
+    // its front legs come off the ground with it
+    stride(l.q, Math.cos(q) * S1 * 0.8 * stp, up * 4 + (rear ? Math.min(low, 0) * 0.4 : low));
     const dn = Math.sin(q) > 0;
     if (dn && !l.down && stp > 0.3) {
       l.kn.getWorldPosition(spot);
@@ -258,6 +208,13 @@ const devilPose = (m, dt) => {
     }
     l.down = dn;
   }
+  // its claws open and shut slowly, and at once when they have somebody
+  m.claws.forEach((c, i) => {
+    c.shut = Math.max(0, c.shut - dt * 1.6);
+    const wide = c.shut > 0.4 ? 0 : 0.16 + Math.sin(game.time * 1.3 + i * 2) * 0.1;
+    c.top.rotation.x = lerp(c.top.rotation.x, wide, 1 - Math.exp(-dt * 16));
+    c.bottom.rotation.x = -c.top.rotation.x;
+  });
   m.torso.rotation.y = wrap(m.ty - m.yaw);
   m.gun.rotation.x = m.pitch;
 };
@@ -361,9 +318,9 @@ const foxPose = (m, dt) => {
   m.disc.scale.set(17, 1, 8);
 };
 
-/* ---------- the Bilby: a digger that walks. A wheel of buckets on a long snout, two tall ears, and four great feet ---------- */
-const bilby = () => {
-  const m = frame('bilby'),
+/* ---------- the Diprotodon: a digger that walks. A wheel of buckets on a long snout, two tall ears, and four great feet ---------- */
+const diprotodon = () => {
+  const m = frame('diprotodon'),
     B = m.hip,
     U = m.torso,
     f = mats.frame,
@@ -494,7 +451,7 @@ const bilby = () => {
   m.disc.scale.set(18, 1, 20);
   return m;
 };
-const bilbyPose = (m, dt) => {
+const diprotodonPose = (m, dt) => {
   m.ph += ((m.v / 7) * dt + Math.abs(m.turning || 0) * dt) * 1.1;
   const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1),
     lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0);
@@ -918,7 +875,7 @@ const crocPose = (m, dt) => {
         (t.rotation.y = Math.sin(game.time * (wet ? 2.6 : 1.3) - i * 0.6) * (wet ? 0.17 : 0.1) + swing * 0.3),
     );
 };
-const POSE = { devil: devilPose, fox: foxPose, bilby: bilbyPose, mole: molePose, croc: crocPose };
+const POSE = { crab: crabPose, fox: foxPose, diprotodon: diprotodonPose, mole: molePose, croc: crocPose };
 const poseGiant = (m, dt) => {
   m.root.position.copy(m.p);
   m.root.rotation.y = m.yaw;
@@ -932,6 +889,6 @@ const poseGiant = (m, dt) => {
   for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
 };
 const spot = V(0, 0, 0);
-const GIANT = { devil, fox, bilby, mole, croc };
+const GIANT = { crab, fox, diprotodon, mole, croc };
 
 export { GIANT, hot, poseGiant };

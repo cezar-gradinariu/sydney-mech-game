@@ -10,32 +10,33 @@ A slow, heavy walking machine around Sydney Harbour, drawn as a woodblock print,
 
 Yours come in three classes. No two should win the same way.
 
-- **Quokka** (20 t) has two small guns and is gone before they answer.
-- **Wagtail** (30 t) survives by moving. It loses any straight trade of fire.
+- **Fairy Wren** (20 t) has two small guns and is gone before they answer.
+- **Bilby** (30 t) survives by moving. It loses any straight trade of fire.
 - **Lorikeet** (35 t) fires three light lasers and is in the air again before anyone else could be.
 - **Stingray** (35 t) glides over them with two spinning guns. Its wing is easy to hit.
-- **Quoll** (40 t) bites from close by with four small mounts, then slips away.
-- **Bandicoot** (40 t) wins by not being seen. It hides, or it jams, never both at once. In an open fight it is the weakest of all, and from behind the most dangerous for its weight.
+- **Gecko** (35 t) is small all over and carries one proper gun. It hits harder than the other light ones, and less often.
+- **Quoll** (40 t) bites from close by with three light lasers and missiles, then slips away.
+- **Possum** (40 t) wins by not being seen. It hides, or it jams, never both at once. In an open fight it is the weakest of all, and from behind the most dangerous for its weight.
 - **Wallaby** (45 t) never stays where it was. It hops more often than anything else, and hits from wherever it lands.
 - **Brolga** (48 t) stands tall, sees far and snipes. It loses a brawl.
-- **Currawong** (55 t) is the all-rounder, and the one a new player starts with.
+- **Funnel-Web** (50 t) walks on six legs, so it is low, steady and quick to turn. It jumps worse than the others, and its wide legs are easy to hit.
+- **Frilled Lizard** (55 t) is the all-rounder, and the one a new player starts with.
 - **Cockatosaurus** (60 t) does a bit of everything at once: missiles, six barrels and two light lasers. It stays cool and never hits very hard.
 - **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
 - **Palm Cockatoo** (65 t) shoots all the time, and jumps to where it can shoot from. As heavy as a Wombat, faster, and not nearly as tough.
 - **Pelican** (75 t) fires racks of missiles from behind a hill.
 - **Kangaroo** (75 t) jumps far for its weight with a big gun, and is thinner than the others of its class.
-- **Bunyip** (90 t) wins by standing in the right place. It can't get out of trouble quickly.
 - **Great White** (95 t) closes in faster than anything near its weight, and has only three mounts to do it with.
-- **Saltie** (100 t) carries the most of everything and is the slowest.
+- **Saltie** (100 t) carries the most of everything and is the slowest. It wins by standing in the right place, and can't get out of trouble quickly.
 
 Four more belong to factions, and are sold only to a friend:
 
 - **Thylacine** (50 t) is as quick as a light mech and as thin. It bites and is gone.
-- **Yabby** (60 t) gets close and stays there, all claws.
-- **Albatross** (70 t) jumps further than anything near its weight, and is thin when it lands.
-- **Perentie** (85 t) runs cool and takes its time.
+- **Tasmanian Devil** (60 t) gets close and stays there, all claws.
+- **Red-bellied Black** (70 t) jumps further than anything near its weight, and is thin when it lands.
+- **Diamond Python** (85 t) runs cool and takes its time.
 
-Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Echidna walks straight at you, and the Cassowary is the one to fear. The Frogmouth hides, and helps the others to hurt you: find it first.
+Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Koala walks straight at you, and the Cassowary is the one to fear. The Redback hides, and helps the others to hurt you: find it first.
 
 ## The squad
 
@@ -57,7 +58,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Steal the plans:** the one mission where not firing is the best way. Every guard must be possible to walk round, being seen must leave a chance to finish, and the squad never spoils it.
 - **Retreat:** get to the flag. You can't win by fighting, only by leaving.
 - **Through the wire:** over the mines, under the guns, three targets, and out. The guns must be hard to reach and easy to break, and every shell gives a warning you can act on.
-- **Giants:** the Thorny Devil walks, the Flying Fox flies, and the Bilby comes right up to you. Take them apart: shooting at the hull from the start must be the slow way.
+- **Giants:** the Coconut Crab walks, the Flying Fox flies, and the Diprotodon comes right up to you. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
@@ -67,7 +68,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - Hiding is never perfect. An enemy close enough always sees you, and whoever you shoot at knows where you are.
 - A jammer takes at most half of the enemy's aim. Beyond that, a fight stops being dangerous.
 - The drone is for everybody: what it sees, the whole team sees. It is easy to shoot down, and while they shoot at it they don't shoot at you.
-- On your side only the Bandicoot carries any of it, or every heavy mech would. On theirs, only the Frogmouth.
+- On your side only the Possum carries any of it, or every heavy mech would. On theirs, only the Redback.
 - Whatever they do to you has an answer you can find: their jammer rests between spells and shows on your map while it runs, their drone can be shot down, and you are told when either starts.
 - A drone swarm is a weapon, so any mech with room for it may carry one. It does as much damage as a good volley, to somebody you can't hit yourself, and is gone after two uses.
 

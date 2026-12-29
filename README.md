@@ -69,6 +69,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The squad side by side after a fight, and its pictures                   | `src/report.js`, `src/pictures.js`                                                                   |
 | Contracts, spying and prototypes: Sunny, Wren and Priya                  | `DEAL`, `SPY` and `LAB` in `src/balance.js`, `src/deals.js`                                          |
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
+| Saved games from before a mech was renamed or taken out | `src/saves.js` |
 | The campaign's map: the coast, places, whose land it is | `ATLAS` in `src/balance.js`, `src/atlas.js` |
 | The five factions: standing, prices, ambushes, what they sell | `FACTION` in `src/balance.js`, `FACTIONS` in `src/tide.js`, `src/factions.js` |
 | Headquarters and what is built on the airship, and how long jobs take | `HOME` in `src/balance.js`, `ROOMS` in `src/tide.js`, `src/home.js` |
@@ -92,7 +93,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
-| Shapes of the later mechs                                         | `src/chassis.js`                                                                                     |
+| What each mech is painted with, and its guns                                      | `src/chassis.js`                                                                                     |
 | Mechs that come as 3D models | `tools/models/mechs/*.glb`, made into `src/models/mechs/*.js` by `node tools/model.mjs`, read by `src/model.js` and put together by `src/frames.js` |
 | Houses | `tools/models/houses`, made into `src/models/houses/*.js` by `node tools/house.mjs`, read by `src/homes.js` and put in their places by `src/city.js`. Where they stand outside Sydney is `VILLAGE` in `src/balance.js` |
 | Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |
@@ -153,7 +154,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all seventeen mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
+An autopilot plays all eighteen mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm test -- --changed` leaves out whatever your changes can't have touched since it last passed. Run everything once before you finish.
 
@@ -170,7 +171,7 @@ Chance is the same every time, so a test that fails will usually fail again. `SE
 `npm run balance` plays whole games with a clumsy autopilot and says how often it wins. A person plays better, so only compare one run with another. For example, both giants' numbers were set with lines like this:
 
 ```
-npm run balance -- --mission devil --squad 0,2,4 --place sydney
+npm run balance -- --mission crab --squad 0,2,4 --place sydney
 ```
 
 `--level hard` plays at another difficulty. All the options are at the top of `tools/balance.mjs`. `--set` tries out a number without changing the file.

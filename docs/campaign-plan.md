@@ -49,7 +49,7 @@ The Port Trust has lost a small boat on the reef, and is oddly keen to have it b
 | 7 | Coral coast, night | Stealth | **Room service.** The crates were ordered from Voss's hotel. Somebody is already in there, copying the same letters: **Wren**, who leaves with you |
 | 8 | Far north | Rescue | **The last one out.** The letters pay for a laboratory. One engineer won't leave without her samples: **Priya**. You meet the Understorey, who are moving in |
 | 9, if you like | Red centre | Convoy raid | **Nine days of fuel.** Voss's next raid comes thin |
-| 10 | Red centre | Big game | **What Nan built.** The Thorny Devil. Priya knows where the vents are. Nan says she didn't draw it alone, and leaves it there |
+| 10 | Red centre | Big game | **What Nan built.** The Coconut Crab. Priya knows where the vents are. Nan says she didn't draw it alone, and leaves it there |
 | 11 | Tall timber, fog | Hold the line | **The road through the trees.** An easy job that asks for Sunny by name, and the Tran twins. If Sunny is gone, it asks for Priya |
 | 12 | High country | Search and rescue | **The one before you.** Joss, Sparrow, and the truth |
 
@@ -84,7 +84,7 @@ The sea that came up is in the wells now, and coast towns drink salt. The Water 
 | --- | --- | --- | --- | --- |
 | 19 | Nullarbor | Train raid | **The 4.15 to nowhere.** An armoured train with nothing on it but pipe. The timetable is signed L. Kelleher. Nan goes quiet | |
 | 20 | Opal caves | Big game | **Not for opal.** The Blind Mole has drained the wells of Coober Pedy. Len comes on the radio and offers you a place on the right half | |
-| 21 | Pilbara | Big game | **The day shift.** The Bilby. Its wreck goes to Red Range, or to the Ironmongers. The other can be won back for a lot of money | Red Range, Ironmongers |
+| 21 | Pilbara | Big game | **The day shift.** The Diprotodon. Its wreck goes to Red Range, or to the Ironmongers. The other can be won back for a lot of money | Red Range, Ironmongers |
 | 22 | Far north | Search and rescue | **Moss.** Priya knows the way back in. The Understorey grow a moss that takes salt out of water. Say what nobody knows about it, or keep that quiet | Understorey |
 | 23 | High country | Escape | **Somebody else's dam.** The Stragglers have been stealing water, and are surrounded. Get them out, or hand over whoever planned it | Stragglers |
 | 24, if you like | Far north | Big game | **Evict the Landlord.** The old crocodile lives in the only clean intake. Without him the moss grows faster, and 26 is shorter | |
@@ -127,7 +127,7 @@ Lose the last mission, and you can go back and try again. What became of Hallora
 
 - **Places:** eleven of the twelve. Broken ground stays out, as decided. Sydney has six missions, and nowhere else has more than four.
 - **Sorts of mission:** thirteen. The same sort never comes twice running among those you must do, but for the giants of act 4, whose order is yours.
-- **Giants:** the Thorny Devil, the Flying Fox, the Mole, the Bilby, and the Landlord if you like.
+- **Giants:** the Coconut Crab, the Flying Fox, the Mole, the Diprotodon, and the Landlord if you like.
 - **An end in the middle.** Act 3 closes one story properly, so anybody who stops there has had a whole one.
 - **Something new in every act:** Sunny's counter in act 1, Wren and the laboratory in act 2, the rivals' last word in act 3, chairs in act 4, and the factions' pilots beside you in act 5.
 

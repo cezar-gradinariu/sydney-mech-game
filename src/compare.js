@@ -123,7 +123,7 @@ const ROWS = [
   ['Weight left for parts and armour', 1, 'room', v => `${nf(v, 1)} t`, 'room for parts'],
   ['Slots for parts', 1, 'slots', v => nf(v)],
   ['Gun mounts', 1, 'mounts', v => nf(v), 'gun mounts'],
-  ['Size, against a Currawong', -1, 'size', v => `${nf(v)}%`, 'being hard to hit'],
+  ['Size, against a Frilled Lizard', -1, 'size', v => `${nf(v)}%`, 'being hard to hit'],
   ['Seen from, standing still', -1, 'seen', v => `${nf(v)} m`, 'hiding'],
   ['Moving'],
   ['Top speed', 1, 'speed', v => `${nf(v)} km/h`, 'speed'],
@@ -131,7 +131,7 @@ const ROWS = [
   ['Legs turn', 1, 'turn', v => `${nf(v)}° a second`, 'turning'],
   ['Body turns', 1, 'torso', v => `${nf(v)}° a second`],
   ['Jets burn for', 1, 'jump', v => `${nf(v, 1)} s`],
-  ['Jets lift, against a Currawong', 1, 'lift', v => `${nf(v)}%`, 'jumping'],
+  ['Jets lift, against a Frilled Lizard', 1, 'lift', v => `${nf(v)}%`, 'jumping'],
   ['Lasting'],
   ['Armour', 1, 'armour', v => nf(v), 'armour'],
   ['Armour on the core', 1, 'core', v => nf(v)],
@@ -229,7 +229,7 @@ const compare = v => {
       .map(([w]) => w)
       .filter(w => w !== pick.a)
       .sort((p, q) => Math.abs(tonnes(p) - tonnes(pick.a)) - Math.abs(tonnes(q) - tonnes(pick.a)))[0] ??
-    'std:currawong';
+    'std:frilled';
   paint();
   $('cmp').showModal();
   $('cmp').scrollTop = 0;

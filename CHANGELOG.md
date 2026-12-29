@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Every mech is made from a 3D model now.** The Quoll, Brolga, Pelican, Saltie, Magpie, Goanna and Kookaburra were redrawn. The Saltie grew to 100 t. The mechs that had no model are gone, and new ones take their places: Fairy Wren (20 t), Bilby (30 t), Possum (40 t), Frilled Lizard (55 t), and on the raiders' side the Koala and the Redback. The factions sell the Tasmanian Devil, the Red-bellied Black and the Diamond Python
+- **Two more light and medium mechs.** The Gecko (35 t) is small and carries one proper gun. The Funnel-Web (50 t) walks on six legs, turns on the spot and jumps badly
+- **The Coconut Crab** replaces the Thorny Devil. It is about 45 metres wide, with a turret, a missile box and two claws. The claws grab whatever stands in front of it, until you shoot them off
+- The giant digger called the Bilby is now the Diprotodon, and the engine called Possum 90 is now the Numbat 90, because mechs have those names
+- Saved campaigns go on. Every mech in them turns into the one that took its place, with its damage and its pilot, and a Bunyip into a Saltie
 - **New houses everywhere.** There are 42 of them, in five families: glass houses by the harbour, terraces in The Rocks, weathered cottages, outback stations with windmills that turn, and high Queenslanders. Sydney has more than 400 houses on the water, side by side, most with a jetty and some with a boat shed
 - **Sydney is green.** Its suburbs have lawns instead of bare ground, and twenty thousand trees and hedges stand in the gardens and along the streets. The Botanic Garden runs from the steps of the Opera House round Farm Cove to Mrs Macquaries Point, and nobody has a house there. The far shore is seen through a greener haze
 - **The Rocks and Circular Quay look like themselves.** Terraces with iron lace, dormers and chimneys stand wall to wall round every block, with a shop on the corner. Two rows of towers line the quay beside the Opera House, and the city behind it is denser. Under the southern end of the bridge is a green hill with benches

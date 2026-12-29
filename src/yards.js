@@ -107,7 +107,7 @@ const cradle = (x, z, ry, size = 1) => {
 const KINDS = [
   'goanna',
   'cassowary',
-  'echidna',
+  'koala',
   'dingo',
   'magpie',
   'kookaburra',

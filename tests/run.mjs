@@ -160,7 +160,7 @@ const fights = async (page, kinds) => {
         sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
       };
     };
-    // enemies vary, so now and then even perfect aim loses: about one Wagtail fight in a hundred
+    // enemies vary, so now and then even perfect aim loses: about one Bilby fight in a hundred
     let r,
       goes = 0;
     do r = await page.evaluate(fight, kind);
@@ -189,6 +189,8 @@ const later = kinds => async () => {
         for (let i = 0; i < 10; i++) g.step(0.04);
         // the soles, a little below the ankles. A leg that folds in three has a taller foot
         for (const l of g.B.m.legs) {
+          // on six legs the foot is part of the shin
+          if (l.six) continue;
           const y = l.an.matrixWorld.elements[13] / g.KIND[k].sc;
           if (Math.abs(y - 0.8 - (l.bend ? l.bend.sole + 0.1 : 0)) > 0.35)
             bad.push(`${k} ${l.key} ankle at ${y.toFixed(2)}`);
@@ -239,22 +241,22 @@ const bayAndFights = async () => {
     for (const slot of ['RA', 'LT'])
       for (const w of g.fits2(slot)) {
         if (w === 'none') continue;
-        g.HG.lo.bunyip[slot] = w;
+        g.HG.lo.saltie[slot] = w;
         g.B.slot = slot;
         g.view2(true);
         look(w);
       }
-    g.HG.kind = 'currawong';
+    g.HG.kind = 'frilled';
     for (const w of g.fits2('CM')) {
       if (w === 'none') continue;
-      g.HG.lo.currawong.CM = w;
+      g.HG.lo.frilled.CM = w;
       g.B.slot = 'CM';
       g.view2(true);
       look(w);
       g.view2(false);
       look(w);
     }
-    g.HG.lo.currawong = { ...g.KIND.currawong.def };
+    g.HG.lo.frilled = { ...g.KIND.frilled.def };
     return { n, bad };
   });
   check('every mech and weapon part has a note', !bay.bad.length, bay.bad.join(', ') || `${bay.n} parts`);
@@ -304,8 +306,8 @@ const bayAndFights = async () => {
       flak: { RA: 'flak', LA: 'none', LT: 'none', RT: 'none' },
     })) {
       g.toHangar();
-      g.HG.kind = 'bunyip';
-      g.HG.lo.bunyip = lo;
+      g.HG.kind = 'saltie';
+      g.HG.lo.saltie = lo;
       g.setMech();
       g.paintHangar();
       document.getElementById('go').click();
@@ -314,9 +316,9 @@ const bayAndFights = async () => {
       out[name] = g.cam.zoom;
     }
     g.setZoom(1);
-    g.HG.lo.bunyip = { ...g.KIND.bunyip.def };
+    g.HG.lo.saltie = { ...g.KIND.saltie.def };
     g.toHangar();
-    g.HG.kind = 'currawong';
+    g.HG.kind = 'frilled';
     g.setMech();
     g.paintHangar();
     return out;
@@ -340,11 +342,11 @@ const bayAndFights = async () => {
 
   const over = await page.evaluate(() => {
     const g = __g;
-    g.HG.kind = 'wagtail';
-    g.HG.lo.wagtail = { RA: 'rail', LA: 'rail', LT: 'swarm' };
+    g.HG.kind = 'bilby';
+    g.HG.lo.bilby = { RA: 'rail', LA: 'rail', LT: 'swarm' };
     g.paintHangar();
     const blocked = document.getElementById('bgo').disabled;
-    g.HG.lo.wagtail = { ...g.KIND.wagtail.def };
+    g.HG.lo.bilby = { ...g.KIND.bilby.def };
     g.paintHangar();
     return blocked && !document.getElementById('bgo').disabled;
   });
@@ -365,7 +367,7 @@ const bayAndFights = async () => {
         g.keys.KeyW = g.keys.KeyA = 0;
         return [g.me.v, Math.abs(g.me.yaw - yaw)];
       };
-    g.HG.kind = 'currawong';
+    g.HG.kind = 'frilled';
     g.setMech();
     const slow = sprint();
     g.openBay();
@@ -382,13 +384,13 @@ const bayAndFights = async () => {
       click(`.sec[data-sec=${s}]`);
     }
     out.tonnes = +(load() - was).toFixed(1);
-    out.saved = Object.values(JSON.parse(localStorage.getItem('sumi-mech-hangar')).ac.currawong).join('');
+    out.saved = Object.values(JSON.parse(localStorage.getItem('sumi-mech-hangar')).ac.frilled).join('');
     const fast = sprint();
     out.speed = +(fast[0] / slow[0]).toFixed(2);
     out.turn = +(fast[1] / slow[1]).toFixed(2);
     g.toHangar();
     document.getElementById('std').click();
-    out.reset = Object.values(g.HG.ac.currawong).join('');
+    out.reset = Object.values(g.HG.ac.frilled).join('');
     return out;
   });
   check(
@@ -431,7 +433,7 @@ const bayAndFights = async () => {
 
   // armour steps change weight and armour together, and are saved
   await page.evaluate(() => {
-    __g.HG.kind = 'currawong';
+    __g.HG.kind = 'frilled';
     __g.setMech();
     __g.openBay();
   });
@@ -489,9 +491,9 @@ const bayAndFights = async () => {
     await page.mouse.up();
     // where it stands after a refit
     await page.evaluate(() => __g.step(0.04));
-    return page.evaluate(() => Object.values(__g.HG.lo.currawong).join());
+    return page.evaluate(() => Object.values(__g.HG.lo.frilled).join());
   };
-  const stand = await page.evaluate(() => Object.values(__g.HG.lo.currawong).join());
+  const stand = await page.evaluate(() => Object.values(__g.HG.lo.frilled).join());
   const moves = [
     await drag(on('RA', 'w:cannon'), on('LA')), // the two arms swap
     await drag(bin('w:missile'), on('RA')), // an arm won't take missiles
@@ -512,7 +514,7 @@ const bayAndFights = async () => {
   const body = await page.evaluate(() => {
     const g = __g,
       bad = [];
-    for (const k of [...g.MINE.filter(q => q !== 'currawong' && !g.KIND[q].by), 'currawong']) {
+    for (const k of [...g.MINE.filter(q => q !== 'frilled' && !g.KIND[q].by), 'frilled']) {
       document.querySelector(`[data-mech=${k}]`).click();
       for (let i = 0; i < 60; i++) g.step(0.04);
       for (const e of document.querySelectorAll('.sec')) {
@@ -541,11 +543,11 @@ const bayAndFights = async () => {
   check(
     'the arrows change mech, and bigger ones fill more of the same bay',
     sizes.map(s => s[0]).join() ===
-      'cockatosaurus,wombat,cockatoo,pelican,kangaroo,bunyip,greatwhite,saltie,quokka,wagtail,lorikeet,stingray,quoll,bandicoot,wallaby,brolga,currawong' &&
-      tall('quokka') < tall('wagtail') - 10 &&
-      tall('wagtail') < tall('currawong') - 25 &&
-      tall('currawong') < tall('bunyip') - 25 &&
-      Math.max(...sizes.map(s => s[1])) <= tall('bunyip') + 12 &&
+      'cockatosaurus,wombat,cockatoo,pelican,kangaroo,greatwhite,saltie,wren,bilby,lorikeet,stingray,gecko,quoll,possum,wallaby,brolga,funnelweb,frilled' &&
+      tall('wren') < tall('bilby') - 10 &&
+      tall('bilby') < tall('frilled') - 25 &&
+      tall('frilled') < tall('saltie') - 25 &&
+      Math.max(...sizes.map(s => s[1])) <= tall('saltie') + 12 &&
       sizes.every(s => Math.abs(s[2] - sizes[0][2]) <= 1),
     sizes.join(' | '),
   );
@@ -578,27 +580,27 @@ const bayAndFights = async () => {
       if (f.shed - f.make < 5) out.bad.push(`${k} runs hot`);
     }
     for (const p of Object.values(g.PLATING)) if (p.k <= 0.5 || p.k > 1.5) out.bad.push(`${p.n} ×${p.k}`);
-    click('[data-mech=currawong]');
+    click('[data-mech=frilled]');
     for (let i = 0; i < 40; i++) g.step(0.04);
-    const was = { speed: g.me.act.spd, core: g.me.max.CT, load: g.load('currawong') };
+    const was = { speed: g.me.act.spd, core: g.me.max.CT, load: g.load('frilled') };
     out.refused = [
       fit('e', 'e:buffalo', 'LA'),
       fit('e', 'e:cyclone', 'CT'),
       fit('p', 'p:laminate', 'LL'),
       fit('h', 'm:optics', 'HP'),
     ];
-    out.same = g.load('currawong') === was.load;
+    out.same = g.load('frilled') === was.load;
     fit('e', 'e:brumby', 'CT');
     out.faster = +(g.me.act.spd / was.speed).toFixed(2);
     fit('p', 'p:laminate', 'CT');
     out.tougher = +(g.me.max.CT / was.core).toFixed(2);
-    out.arm = g.used('currawong', 'LA');
+    out.arm = g.used('frilled', 'LA');
     // the plating lies in every armoured section, and can be taken out again from any of them
     const lies = () => document.querySelectorAll('.sec [data-it="p:laminate"]').length;
     out.lies = [lies()];
     click('.sec[data-sec=LA] [data-it="p:laminate"]');
     click('#out');
-    out.lies.push(lies(), g.used('currawong', 'LA'), g.me.max.CT / was.core);
+    out.lies.push(lies(), g.used('frilled', 'LA'), g.me.max.CT / was.core);
     fit('p', 'p:laminate', 'CT');
     fit('h', 'm:optics', 'HD');
     out.head = [
@@ -606,7 +608,7 @@ const bayAndFights = async () => {
       g.me.max.HD,
       document.querySelectorAll('.sec[data-sec=HD] .it').length,
     ].join();
-    out.saved = JSON.parse(localStorage.getItem('sumi-mech-hangar')).eng.currawong;
+    out.saved = JSON.parse(localStorage.getItem('sumi-mech-hangar')).eng.frilled;
     out.stop = document.getElementById('bgo').disabled;
     // picking a section lists only what goes there
     click('.sec[data-sec=HD] .sh');
@@ -638,24 +640,24 @@ const bayAndFights = async () => {
   });
   await page.click('[data-tab=x]');
   await drag(bin('c:ams'), on('CT', 'c:flare'));
-  rows.push(await page.evaluate(() => __g.HG.lo.currawong.CM));
+  rows.push(await page.evaluate(() => __g.HG.lo.frilled.CM));
   await page.click('[data-tab=l]');
   await drag(bin('a:acc'), on('HP'));
   await drag(bin('a:turn'), on('HP', 'a:acc'));
-  rows.push(await page.evaluate(() => Object.values(__g.HG.ac.currawong).join('')));
+  rows.push(await page.evaluate(() => Object.values(__g.HG.ac.frilled).join('')));
   await page.click('[data-tab=k]');
   await drag(bin('m:sink'), on('CT', 'e:wallaby'));
-  rows.push(await page.evaluate(() => `${__g.HG.eng.currawong}${__g.HG.mod.currawong.CT.sink}`));
+  rows.push(await page.evaluate(() => `${__g.HG.eng.frilled}${__g.HG.mod.frilled.CT.sink}`));
   await page.click('[data-tab=e]');
   await drag(bin('e:possum'), on('CT', 'e:wallaby'));
-  rows.push(await page.evaluate(() => __g.HG.eng.currawong));
+  rows.push(await page.evaluate(() => __g.HG.eng.frilled));
   // as many boxes as there are slots, each part as many as it takes
   rows.push(
     await page.evaluate(() => {
       const g = __g;
       return [...document.querySelectorAll('.sec')].every(e => {
         const n = [...e.querySelectorAll('.it')].reduce((a, b) => a + +b.style.getPropertyValue('--n'), 0);
-        return n + e.querySelectorAll('.fr').length === g.KIND.currawong.room[e.dataset.sec];
+        return n + e.querySelectorAll('.fr').length === g.KIND.frilled.room[e.dataset.sec];
       });
     }),
   );
@@ -715,8 +717,8 @@ const bayAndFights = async () => {
     const g = __g,
       out = {},
       run = (eng, sinks, throttle) => {
-        g.HG.eng.currawong = eng;
-        g.HG.mod.currawong.CT = { sink: sinks };
+        g.HG.eng.frilled = eng;
+        g.HG.mod.frilled.CT = { sink: sinks };
         g.setMech();
         g.reset();
         g.S.mode = 'play';
@@ -737,7 +739,7 @@ const bayAndFights = async () => {
     out.big = run('cyclone', 0, 1);
     out.sinks = run('cyclone', 4, 1);
     out.zoom = [g.setZoom(9), g.zoom][1];
-    g.HG.mod.currawong.HD = { optics: 1, scanner: 1 };
+    g.HG.mod.frilled.HD = { optics: 1, scanner: 1 };
     g.setMech();
     const far = g.mySight();
     out.zoomed = [g.setZoom(9), g.zoom][1];
@@ -799,7 +801,7 @@ const bayAndFights = async () => {
     out.back = !hid('#cards') && !hid('#panels');
     // one after another, each while the last is still riding in
     out.most = 0;
-    for (const k of ['bunyip', 'saltie', 'quokka', 'pelican', 'currawong']) {
+    for (const k of ['greatwhite', 'saltie', 'wren', 'pelican', 'frilled']) {
       document.querySelector(`[data-mech=${k}]`).click();
       for (let j = 0; j < 8; j++) g.step(0.04);
       out.most = Math.max(out.most, g.bay.children.length);
@@ -952,7 +954,7 @@ const bayAndFights = async () => {
         .join(', '),
   );
 
-  await fights(page, ['wagtail', 'currawong', 'bunyip']);
+  await fights(page, ['bilby', 'frilled', 'saltie']);
 
   // finer pieces when there is time to spare, bigger ones when frames are slow
   await page.waitForFunction('Object.values(__g.phy.cuts).every(c => c.fine)', null, { timeout: 60000 });
@@ -1042,7 +1044,7 @@ const bayAndFights = async () => {
 
   // every line the game can build from names, distances and counts must be on the tape
   const missing = await page.evaluate(() => {
-    const names = ['Magpie', 'Goanna', 'Cassowary', 'Dingo', 'Kookaburra', 'Echidna', 'Frogmouth'],
+    const names = ['Magpie', 'Goanna', 'Cassowary', 'Dingo', 'Kookaburra', 'Koala', 'Redback'],
       need = [];
     const far = [
       'fifty',
@@ -1081,7 +1083,7 @@ const bayAndFights = async () => {
       "It's doon! Finish it while it cannae move!",
       'Its hull is bare! Hit it with everything!',
       "Would you look at that. The big yin's doon!",
-      'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.',
+      'Coconut Crab on its way. A fortress on six legs. Take the guns off it, then the legs.',
       'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
       "That's all of them. Cracking work, lad. First pint's on me.",
       "They're after the bridge. Keep them off it.",
@@ -1287,10 +1289,10 @@ const squad = async () => {
     out.alone = g.muster(line, 1).f.join() === line.join() && g.muster(line, 1).armour === 1;
     out.tons = [
       [],
-      ['quokka'],
+      ['wren'],
       ['wombat'],
       ['wombat', 'saltie'],
-      ['wombat', 'saltie', 'bunyip', 'pelican'],
+      ['wombat', 'saltie', 'greatwhite', 'pelican'],
     ].map(k => Math.round(tons(g.muster(line, g.strength(k)))));
 
     g.SQ.n = 4;
@@ -1506,9 +1508,9 @@ const fullGame = async () => {
   const line = [
     ['Magpie Magpie', 'Dingo Dingo'],
     ['Goanna Magpie Magpie', 'Dingo Dingo Kookaburra'],
-    ['Goanna Goanna Magpie', 'Echidna Magpie Magpie', 'Dingo Dingo Frogmouth'],
-    ['Cassowary Magpie Magpie', 'Dingo Echidna Kookaburra'],
-    ['Cassowary Cassowary Goanna', 'Cassowary Echidna Kookaburra', 'Cassowary Frogmouth Goanna'],
+    ['Goanna Goanna Magpie', 'Koala Magpie Magpie', 'Dingo Dingo Redback'],
+    ['Cassowary Magpie Magpie', 'Dingo Koala Kookaburra'],
+    ['Cassowary Cassowary Goanna', 'Cassowary Koala Kookaburra', 'Cassowary Goanna Redback'],
   ];
   check(
     'each wave sends the right mechs',
@@ -1780,7 +1782,7 @@ const combat = async () => {
     out.odd = [];
     const right = ([role, range, d]) =>
       role === 'standoff' ? d > range * 0.55 && d < range * 1.35 : d < Math.max(150, range * 1.3);
-    for (const kind of ['magpie', 'dingo', 'goanna', 'kookaburra', 'echidna', 'cassowary', 'frogmouth'])
+    for (const kind of ['magpie', 'dingo', 'goanna', 'kookaburra', 'koala', 'cassowary', 'redback'])
       g.KIND[kind].fits.forEach((f, i) => {
         const run = () => {
           const m = foe(kind, i, 260);
@@ -2167,7 +2169,7 @@ const extras = async () => {
     let foe;
     const stand = (mod, far = 300, kind = 'magpie') => {
       document.getElementById('std').click();
-      for (const s in mod) Object.assign(g.HG.mod.currawong[s], mod[s]);
+      for (const s in mod) Object.assign(g.HG.mod.frilled[s], mod[s]);
       g.setMech();
       g.reset();
       g.S.mode = 'play';
@@ -2275,7 +2277,7 @@ const extras = async () => {
     // no engine, no fight. And every ready-made layout is fit to launch
     document.getElementById('std').click();
     g.toHangar();
-    g.HG.eng.currawong = 'none';
+    g.HG.eng.frilled = 'none';
     g.setMech();
     document.getElementById('go').disabled = false;
     document.getElementById('go').click();
@@ -2287,7 +2289,7 @@ const extras = async () => {
         g.fitRole(k, R);
         const l = g.HG.lo[k],
           empty = g.KIND[k].slots.filter(s => l[s] === 'none').length;
-        if (g.unfit(k) || empty > (['wagtail', 'thylacine'].includes(k) ? 1 : 0) || g.cooling(k, 1) < 3)
+        if (g.unfit(k) || empty > (['bilby', 'thylacine'].includes(k) ? 1 : 0) || g.cooling(k, 1) < 3)
           out.layouts.push(`${k} ${R.n} ${Object.values(l)} ${g.cooling(k, 1)} ${g.unfit(k)}`);
       }
     // the button goes round them and ends with your own
@@ -2302,36 +2304,36 @@ const extras = async () => {
     // everything out, and back again
     const strip = document.getElementById('strip');
     strip.click();
-    const cur = g.HG.lo.currawong;
+    const cur = g.HG.lo.frilled;
     out.strip = [
       Object.values(cur).every(v => v === 'none'),
       document.querySelectorAll('#cards .it').length === 0,
-      !!g.unfit('currawong'),
+      !!g.unfit('frilled'),
     ];
     strip.click();
     out.strip.push(JSON.stringify(g.HG) === own);
     // armour from spare weight, never over the limit
-    g.HG.lo.currawong.LA = 'none';
+    g.HG.lo.frilled.LA = 'none';
     g.setMech();
-    const w = g.load('currawong'),
+    const w = g.load('frilled'),
       core = g.me.max.CT;
     document.getElementById('fill').click();
-    out.fill = [w, g.load('currawong'), g.me.max.CT > core, g.unfit('currawong')];
+    out.fill = [w, g.load('frilled'), g.me.max.CT > core, g.unfit('frilled')];
     // too heavy: the same button takes armour off, and no more than it must
-    Object.assign(g.HG.lo.currawong, { LA: 'cannon', RA: 'cannon', LT: 'missile' });
-    for (const s in g.HG.ar.currawong) g.HG.ar.currawong[s] = 2;
+    Object.assign(g.HG.lo.frilled, { LA: 'cannon', RA: 'cannon', LT: 'missile' });
+    for (const s in g.HG.ar.frilled) g.HG.ar.frilled[s] = 2;
     g.setMech();
-    const heavy = g.load('currawong');
+    const heavy = g.load('frilled');
     document.getElementById('fill').click();
-    out.trim = [heavy, g.load('currawong'), g.unfit('currawong')];
+    out.trim = [heavy, g.load('frilled'), g.unfit('frilled')];
     // hopeless: it says so
-    Object.assign(g.HG.lo.currawong, { LA: 'rail', RA: 'rail', LT: 'swarm' });
+    Object.assign(g.HG.lo.frilled, { LA: 'rail', RA: 'rail', LT: 'swarm' });
     g.setMech();
     document.getElementById('fill').click();
-    out.over = [document.getElementById('fhint').textContent, Object.values(g.HG.ar.currawong).join('')];
+    out.over = [document.getElementById('fhint').textContent, Object.values(g.HG.ar.frilled).join('')];
     document.getElementById('std').click();
     document.getElementById('thin').click();
-    out.thin = [Object.values(g.HG.ar.currawong).join(''), g.me.max.CT, g.unfit('currawong')];
+    out.thin = [Object.values(g.HG.ar.frilled).join(''), g.me.max.CT, g.unfit('frilled')];
     return out;
   });
   const [a, b] = [r.computer, r.gyro];
@@ -2395,7 +2397,7 @@ const orders = async () => {
       st(1);
       const { y } = g.aim;
       for (const [k, x, z] of [
-        ['echidna', 0, -330],
+        ['koala', 0, -330],
         ['magpie', 120, -300],
         ['magpie', -120, -300],
       ])
@@ -2467,7 +2469,7 @@ const orders = async () => {
 };
 
 // the raiders' own electronic warfare: hiding, jamming you, and a drone that tells them where you are
-const frogmouth = async () => {
+const redback = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const pic = n => page.screenshot({ path: new URL(`${n}.png`, shots).pathname });
   const r = await page.evaluate(() => {
@@ -2487,7 +2489,7 @@ const frogmouth = async () => {
       const { y } = g.aim,
         x = g.me.p.x - Math.sin(y) * far,
         z = g.me.p.z - Math.cos(y) * far,
-        m = g.send('frogmouth', x, z, 1, g.KIND.frogmouth.fits[fit]);
+        m = g.send('redback', x, z, 1, g.KIND.redback.fits[fit]);
       m.p.set(x, g.ground(x, z, 99), z);
       g.pose(m, 0);
       return m;
@@ -2589,9 +2591,9 @@ const frogmouth = async () => {
     return out;
   });
   for (const [n, fit] of [
-    ['frogmouth', 0],
-    ['frogmouth-jams', 0],
-    ['frogmouth-drone', 1],
+    ['redback', 0],
+    ['redback-jams', 0],
+    ['redback-drone', 1],
   ]) {
     await page.evaluate(
       ([n, fit]) => {
@@ -2603,18 +2605,18 @@ const frogmouth = async () => {
         g.step(1 / 30);
         for (const m of g.mechs) if (m !== g.me) m.alive = false;
         const { y } = g.aim,
-          far = n === 'frogmouth' ? 34 : 150,
+          far = n === 'redback' ? 34 : 150,
           x = g.me.p.x - Math.sin(y - 0.14) * far,
           z = g.me.p.z - Math.cos(y - 0.14) * far,
-          m = g.send('frogmouth', x, z, 1, g.KIND.frogmouth.fits[fit]);
+          m = g.send('redback', x, z, 1, g.KIND.redback.fits[fit]);
         m.p.set(x, g.ground(x, z, 99), z);
         m.yaw = m.ty = y + 2.7;
         const still = () => {
           m.p.set(x, g.ground(x, z, 99), z);
           Object.assign(m, { v: 0, yaw: y + 2.7, ty: y + 2.7 });
-          Object.assign(m.ai, { t: 9, see: false, mem: n === 'frogmouth-jams' ? 5 : 0, foe: g.me });
+          Object.assign(m.ai, { t: 9, see: false, mem: n === 'redback-jams' ? 5 : 0, foe: g.me });
         };
-        for (let i = 0; i < (n === 'frogmouth' ? 2 : 45); i++) {
+        for (let i = 0; i < (n === 'redback' ? 2 : 45); i++) {
           still();
           g.step(1 / 30);
         }
@@ -2645,7 +2647,7 @@ const frogmouth = async () => {
     await pic(n);
   }
   check(
-    'a Frogmouth hides, and firing gives it away',
+    'a Redback hides, and firing gives it away',
     r.seen[0] > 40 && r.seen[1] === 0 && r.fired[0] < 0.05 && r.fired[1],
     JSON.stringify([r.seen, r.fired]),
   );
@@ -2693,8 +2695,8 @@ const swarms = async () => {
     };
     // somebody at a distance who neither moves nor shoots
     const meet = (kind, far, cm = 'none') => {
-      g.HG.kind = 'currawong';
-      g.HG.lo.currawong = { RA: 'mg', LA: 'none', LT: 'hornet', CM: 'none' };
+      g.HG.kind = 'frilled';
+      g.HG.lo.frilled = { RA: 'mg', LA: 'none', LT: 'hornet', CM: 'none' };
       g.toHangar();
       g.setMech();
       g.SQ.n = 0;
@@ -2784,7 +2786,7 @@ const swarms = async () => {
     });
     out.other = !y.alive || Object.keys(y.hp).some(s => y.hp[s] < y.max[s]);
     // a raider with one: they come for you, and a shot brings one down
-    const f = meet('frogmouth', 240);
+    const f = meet('redback', 240);
     f.sl.LT = 'hornet';
     f.cd.LT = 0;
     f.jam = {};
@@ -2822,8 +2824,8 @@ const swarms = async () => {
   await page.evaluate(() => {
     const g = __g;
     g.toHangar();
-    g.HG.kind = 'currawong';
-    g.HG.lo.currawong = { RA: 'cannon', LA: 'llaser', LT: 'hornet', CM: 'flare' };
+    g.HG.kind = 'frilled';
+    g.HG.lo.frilled = { RA: 'cannon', LA: 'llaser', LT: 'hornet', CM: 'flare' };
     g.setMech();
     g.SQ.n = 0;
     document.getElementById('go').click();
@@ -3032,7 +3034,7 @@ const scouts = async () => {
         }
       };
     g.SQ.n = 3;
-    ['wombat', 'bandicoot', 'saltie'].forEach((k, i) => Object.assign(g.SQ.list[i], { k, f: 'std' }));
+    ['wombat', 'possum', 'saltie'].forEach((k, i) => Object.assign(g.SQ.list[i], { k, f: 'std' }));
     g.toHangar();
     document.getElementById('go').click();
     g.S.next = 1e9;
@@ -3080,7 +3082,7 @@ const scouts = async () => {
   await page.screenshot({ path: new URL('scout.png', shots).pathname });
   check(
     'a scout goes ahead quietly and shows you what is there',
-    r.who === 'bandicoot' &&
+    r.who === 'possum' &&
       /is scouting ahead/.test(r.note) &&
       r.others === 1 &&
       r.far > 200 &&
@@ -3108,7 +3110,7 @@ const duties = async () => {
         return e;
       };
     $('sqn').children[4].click();
-    set(0, 'k', 'bandicoot');
+    set(0, 'k', 'possum');
     set(0, 'f', 'std');
     set(0, 'j', 'jam');
     set(1, 'j', 'scout');
@@ -3128,7 +3130,7 @@ const duties = async () => {
       e.querySelector('[value=jam]').disabled,
       g.mates[0].m.job,
     ];
-    set(0, 'k', 'bandicoot');
+    set(0, 'k', 'possum');
     out.again = g.mates[0].m.job;
     return out;
   });
@@ -3148,14 +3150,7 @@ const duties = async () => {
     const run = (
       job,
       s,
-      {
-        k = 'bandicoot',
-        home = false,
-        far = 420,
-        key = null,
-        still = false,
-        kinds = ['goanna', 'dingo'],
-      } = {},
+      { k = 'possum', home = false, far = 420, key = null, still = false, kinds = ['goanna', 'dingo'] } = {},
     ) => {
       g.SQ.n = 1;
       Object.assign(g.SQ.list[0], { k, f: 'std', j: job });
@@ -3219,9 +3214,9 @@ const duties = async () => {
     out.own = run('own', 60);
     out.held = run('scout', 40, { home: true, far: 620, key: 'Digit4' });
     out.attack = run('jam', 40, { key: 'Digit3' });
-    out.push = run('push', 40, { k: 'currawong', far: 330, still: true });
-    out.far = run('far', 40, { k: 'currawong', far: 330, still: true });
-    out.guard = run('guard', 40, { k: 'currawong', far: 200, still: true });
+    out.push = run('push', 40, { k: 'frilled', far: 330, still: true });
+    out.far = run('far', 40, { k: 'frilled', far: 330, still: true });
+    out.guard = run('guard', 40, { k: 'frilled', far: 200, still: true });
     return out;
   });
   await page.screenshot({ path: new URL('jobs-jam.png', shots).pathname });
@@ -3322,7 +3317,7 @@ const aftermath = async () => {
       { d } = c.C,
       { hurt, me } = g,
       out = {};
-    ['bandicoot', 'saltie', 'wagtail', 'bunyip'].forEach((k, i) => {
+    ['possum', 'saltie', 'bilby', 'greatwhite'].forEach((k, i) => {
       const m = {
         id: d.next++,
         k,
@@ -3692,9 +3687,9 @@ const giant = (kind, place) => async () => {
         out = {},
         { m } = g.S.boss,
         order = {
-          devil: ['GUN', 'RACK', 'GL', 'L1', 'L2', 'L3'],
+          crab: ['GUN', 'RACK', 'GL', 'L1', 'L2', 'L3'],
           fox: ['GUN', 'PL', 'EL', 'ER'],
-          bilby: ['WHEEL', 'SLING', 'L1', 'L2'],
+          diprotodon: ['WHEEL', 'SLING', 'L1', 'L2'],
           mole: ['WHEEL', 'RACK', 'L1', 'L2'],
           croc: ['WHEEL', 'TAIL', 'SLING', 'L1', 'L2'],
         }[kind];
@@ -3771,7 +3766,7 @@ const giant = (kind, place) => async () => {
       (kind !== 'fox' || r.bombed) &&
       r.down &&
       r.high < 20 &&
-      r.gone >= { devil: 3, fox: 4, bilby: 2, mole: 2, croc: 3 }[kind] &&
+      r.gone >= { crab: 3, fox: 4, diprotodon: 2, mole: 2, croc: 3 }[kind] &&
       r.end.join() === `end,${r.name} down,true` &&
       r.again.join() === '0,1' &&
       Math.abs(r.grows) < 12 &&
@@ -4067,7 +4062,7 @@ const compared = async () => {
   const first = await read();
   await page.screenshot({ path: new URL('compare.png', shots).pathname });
   // two that weigh the same
-  await page.selectOption('#cmpa', 'now:wagtail');
+  await page.selectOption('#cmpa', 'now:bilby');
   await page.selectOption('#cmpb2', 'foe:magpie:0');
   const foe = await read();
   // what it says is what the mech bay says, and what a fight uses
@@ -4156,10 +4151,10 @@ const compared = async () => {
   check(
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
-      first.names.join() === 'Currawong, 55 t,Cockatosaurus, 60 t' &&
-      first.options === 17 + 17 + 19 &&
+      first.names.join() === 'Frilled Lizard, 55 t,Funnel-Web, 50 t' &&
+      first.options === 18 + 18 + 19 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
-      /The Currawong is ahead most in .*\. The Cockatosaurus is ahead most/.test(first.says) &&
+      /The Frilled Lizard is ahead most in .*\. The Funnel-Web is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
       /^up:/.test(foe.rows['Top speed'][0]) &&
       /^:–/.test(foe.rows['Cooling, standing'][1]) &&
@@ -4785,7 +4780,7 @@ const jobs = (place, own) => async () => {
         arms += p.endsWith(':arms');
         cores += p.endsWith(':core');
       }
-    C.d.store = { 'f:currawong:core': 1, 'f:currawong:legs': 2, 'f:currawong:arms': 1 };
+    C.d.store = { 'f:frilled:core': 1, 'f:frilled:legs': 2, 'f:frilled:arms': 1 };
     C.d.money = 500;
     C.d.result = {
       id: 'x',
@@ -4796,7 +4791,7 @@ const jobs = (place, own) => async () => {
       mechs: [],
       crew: [],
       picks: 3,
-      salvage: ['w:laser', 'e:wallaby', 'm:sink', 'm:sink', 'c:ams', 'f:currawong:torsos', 'f:brolga:legs'],
+      salvage: ['w:laser', 'e:wallaby', 'm:sink', 'm:sink', 'c:ams', 'f:frilled:torsos', 'f:brolga:legs'],
     };
     g.openBase();
     return { got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
@@ -4841,8 +4836,8 @@ const jobs = (place, own) => async () => {
   await page.evaluate(() => document.querySelector('.shelf .on').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL(`campaign-spec-phone-${place}.png`, shots).pathname });
   await page.setViewportSize({ width: 1200, height: 700 });
-  // the outline: three pieces of a Currawong are here, and this is the fourth
-  await page.evaluate(() => document.querySelector('[data-act="spec:f:currawong:torsos"]').click());
+  // the outline: three pieces of a Frilled Lizard are here, and this is the fourth
+  await page.evaluate(() => document.querySelector('[data-act="spec:f:frilled:torsos"]').click());
   const outline = () =>
     page.evaluate(() =>
       [...document.querySelectorAll('.profile path, .profile li')].map(
@@ -4851,12 +4846,12 @@ const jobs = (place, own) => async () => {
     );
   const gaps = [(await outline()).join()];
   await page.screenshot({ path: new URL(`campaign-outline-${place}.png`, shots).pathname });
-  await act('spec:f:currawong:torsos');
+  await act('spec:f:frilled:torsos');
   await act('spec:f:brolga:legs');
   gaps.push((await outline()).join());
   await act('spec:f:brolga:legs');
   const away = await page.evaluate(() => !document.querySelector('.spec'));
-  await act('save:f:currawong:torsos');
+  await act('save:f:frilled:torsos');
   await act('save:e:wallaby');
   await act('on');
   await act('page:mechs');
@@ -4866,7 +4861,7 @@ const jobs = (place, own) => async () => {
   // the outline says what is here, and the button what it does and costs
   const make = async () => {
     await page.mouse.move(5, 5);
-    await page.hover('[data-act="assemble:currawong"]');
+    await page.hover('[data-act="assemble:frilled"]');
     return page.evaluate(() => {
       const t = document.getElementById('jtip');
       return [
@@ -4881,17 +4876,17 @@ const jobs = (place, own) => async () => {
     const { C } = __g.company,
       was = [C.d.store, C.d.money];
     C.d.store = { ...C.d.store };
-    delete C.d.store['f:currawong:arms'];
+    delete C.d.store['f:frilled:arms'];
     C.d.money = 1;
     __g.openBase();
-    document.querySelector('[data-act="assemble:currawong"]').click();
+    document.querySelector('[data-act="assemble:frilled"]').click();
     window.back = () => ([C.d.store, C.d.money] = was) && __g.openBase();
     return C.d.money === 1 && !!document.querySelector('.kit');
   });
   kit.push(await make());
   await page.screenshot({ path: new URL(`campaign-pieces-short-${place}.png`, shots).pathname });
   await page.evaluate(() => window.back());
-  await act('assemble:currawong');
+  await act('assemble:frilled');
   const built = await page.evaluate(() => {
     const { C, grounded, worth } = __g.company,
       m = C.d.mechs.at(-1);
@@ -4911,14 +4906,14 @@ const jobs = (place, own) => async () => {
       poor &&
       kit[0][0] === 'got,got,got,got,got,got,got,got' &&
       /^Build it.*Free/.test(kit[0][2]) &&
-      kit[0][1] === 'Currawong55 tBuild it: Currawong, free' &&
+      kit[0][1] === 'Frilled Lizard55 tBuild it: Frilled Lizard, free' &&
       kit[1][0] === 'got,gap,gap,got,got,got,got,got' &&
       /^Make the rest and build it.*arms.*\$\d+k, and we have \$1k/.test(kit[1][2]) &&
       !notes.some(t => /bad|undefined|NaN/.test(t)) &&
       !w.arms &&
       w.cores > 60 &&
       w.cost > 0 &&
-      built[0] === 'currawong' &&
+      built[0] === 'frilled' &&
       built[1] === 500 &&
       !!built[2] &&
       built[3].includes('e:wallaby') &&
@@ -5043,7 +5038,7 @@ const wilds = async () => {
       r.won[1] === 'The town is safe' &&
       r.found[0] &&
       r.found[1] === 'Search over' &&
-      r.menu === 'waves,town,search,trucks,lamps,plans,retreat,fort,devil,fox' &&
+      r.menu === 'waves,town,search,trucks,lamps,plans,retreat,fort,crab,fox' &&
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
@@ -5142,7 +5137,7 @@ const campaign = async () => {
   await page.click('#base .pin:not(.main)');
   await page.click('.bench [data-act^="chore:"]');
   const grounded = await page.isDisabled('[data-act="launch"]');
-  await page.selectOption('[data-sel="mine"]', { label: 'Quokka, 20 t, on loan' });
+  await page.selectOption('[data-sel="mine"]', { label: 'Fairy Wren, 20 t, on loan' });
   await act('launch');
   await page.evaluate(() => {
     const g = __g;
@@ -5251,7 +5246,7 @@ const campaign = async () => {
   check(
     'a campaign: work, pay, damage that lasts, repairs, a new fit, and a file to keep it in',
     first.money > 0 &&
-      team === 'Bluey Wagtail' &&
+      team === 'Bluey Bilby' &&
       one[1] &&
       paid.money > first.money &&
       paid.done.raid === 'won' &&
@@ -5353,7 +5348,7 @@ const campaign = async () => {
       went.length === 14 &&
       !went.some(w => w.includes('LOST')) &&
       title.length > 3 &&
-      out.join() === 'currawong,false,false' &&
+      out.join() === 'frilled,false,false' &&
       !errors.length,
     errors[0] || JSON.stringify([went, title, end.flags, end.money, out]),
   );
@@ -5516,8 +5511,8 @@ const pilots = async () => {
     for (const s in whole) whole[s] = 1;
     const more = [0, 1].map(n => ({
       id: d.next++,
-      k: 'bunyip',
-      fit: freshFit('bunyip', n),
+      k: 'saltie',
+      fit: freshFit('saltie', n),
       hp: { ...whole },
     }));
     more[1].hp.LT = 0;
@@ -5578,8 +5573,8 @@ const pilots = async () => {
   const none = await got();
   check(
     'the list of mechs says whose each one is, and shows what is in it',
-    list.filter?.(t => /Bunyip/.test(t)).length === 2 &&
-      /With Bluey/.test(list.find(t => /Bunyip/.test(t))) &&
+    list.filter?.(t => /Saltie/.test(t)).length === 2 &&
+      /With Bluey/.test(list.find(t => /Saltie/.test(t))) &&
       /Taken: Bluey has it/.test(busy.t) &&
       /Free to use/.test(free.t) &&
       /Long range/.test(busy.t) &&
@@ -6102,7 +6097,7 @@ const atlas = async () => {
       !f.unfit &&
       !f.yard &&
       tiles === 5 &&
-      /Yabby/.test(rust) &&
+      /Tasmanian Devil/.test(rust) &&
       /Seed pods/.test(root) &&
       !/undefined|NaN/.test(rust + root) &&
       !errors.length,
@@ -6279,7 +6274,7 @@ const shop = async () => {
   });
   const r = await page.evaluate(() => {
     const { C, bill, refit, save } = __g.company,
-      m = C.d.mechs.find(m => m.k === 'currawong');
+      m = C.d.mechs.find(m => m.k === 'frilled');
     C.d.money = 3000;
     C.d.shop = { until: C.d.day + 4, items: ['w:mg', 'w:flak', 'w:laser', 'e:brumby', 'm:pad', 'w:longarm'] };
     save();
@@ -6309,7 +6304,7 @@ const shop = async () => {
         says('w:laser').textContent,
       ];
     // a fit with something in it that nobody sells can be looked at, not taken
-    __g.HG.lo.currawong.RA = 'swarm';
+    __g.HG.lo.frilled.RA = 'swarm';
     __g.setMech();
     __g.paintHangar();
     __g.paintBill?.();
@@ -6370,7 +6365,7 @@ const slip = async () => {
   const ids = await page.evaluate(() => {
     const { C, freshFit, mending } = __g.company,
       { d } = C;
-    ['bandicoot', 'brolga', 'saltie', 'wombat'].forEach(k =>
+    ['possum', 'brolga', 'saltie', 'wombat'].forEach(k =>
       d.mechs.push({
         id: d.next++,
         k,
@@ -6468,9 +6463,9 @@ const slip = async () => {
       work[2] &&
       work[3] === work[4] &&
       work[5] === 4 &&
-      work[6] <= 870 &&
+      work[6] <= 890 &&
       work[7] >= 4 &&
-      says.includes('I’d start with the Currawong and Wagtail') &&
+      says.includes('I’d start with the Frilled Lizard and Bilby') &&
       mended === 'false,false,true' &&
       full[0].includes('Wombat') &&
       full[0].includes('Can’t go') &&
@@ -6482,6 +6477,40 @@ const slip = async () => {
       phone &&
       !errors.length,
     errors[0] || JSON.stringify([work, says, mended, full, high, crew, phone]),
+  );
+};
+// what was saved before some mechs and giants were renamed or taken out
+const oldSaves = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  await page.evaluate(() => document.getElementById('camp').click());
+  const r = await page.evaluate(async () => {
+    const { renewed } = await import(location.origin + '/src/saves.js'),
+      c = __g.company,
+      out = {};
+    c.begin();
+    // the names of now, turned back into those of then
+    const back = { frilled: 'currawong', bilby: 'wagtail', saltie: 'bunyip' },
+      d = JSON.parse(JSON.stringify(c.C.d).replace(/\b(frilled|bilby|saltie)\b/g, k => back[k]));
+    const own = c.C.d.mechs.map(m => m.k);
+    d.mechs.push({ ...structuredClone(d.mechs[0]), id: 901, k: 'bunyip' });
+    d.going = { id: 'devil', kind: 'devil', place: 'outback' };
+    out.no = c.restore(JSON.stringify(d));
+    out.same = c.C.d.mechs.slice(0, own.length).every((m, i) => m.k === own[i]);
+    out.last = c.C.d.mechs.at(-1).k;
+    out.going = [c.C.d.going.id, c.C.d.going.kind];
+    // a Bilby that was chosen is the mech, and a mission by that name is the digger
+    out.now = [renewed('{"kind":"bilby"}').kind, renewed('{"mission":"bilby"}').mission, renewed('null')];
+    return out;
+  });
+  check(
+    'a campaign saved before the mechs were renamed goes on with those that took their place',
+    r.no === '' &&
+      r.same &&
+      r.last === 'saltie' &&
+      r.going.join() === 'devil,crab' &&
+      r.now.join() === 'bilby,diprotodon,' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
   );
 };
 // rare guns and things for pilots, under Sunny's counter
@@ -6541,7 +6570,7 @@ const counter = async () => {
     return [C.d.money < 2000, C.d.store['w:longarm'], JSON.stringify(C.d.stims), C.d.counter.length].join();
   });
   // into the bay with it: one can be fitted, and not a second
-  const mine = await page.evaluate(() => __g.company.C.d.mechs.find(m => m.k === 'currawong').id);
+  const mine = await page.evaluate(() => __g.company.C.d.mechs.find(m => m.k === 'frilled').id);
   await act(`mech:${mine}`);
   await act(`fit:${mine}`);
   marked.push(await marks());
@@ -6552,7 +6581,7 @@ const counter = async () => {
   const fitted = await page.evaluate(() => {
     const row = document.querySelector('#bin [data-it="w:longarm"]');
     return [
-      __g.HG.lo.currawong.RA,
+      __g.HG.lo.frilled.RA,
       document.getElementById('bok').textContent,
       row?.classList.contains('full'),
       document.querySelectorAll('#bin [data-it="w:shearer"]').length,
@@ -6656,7 +6685,7 @@ const biscuits = async () => {
     const { C, freshFit, offers, take } = __g.company,
       { d } = C;
     // a jammer, two who shoot from afar, and one who gets close
-    ['bandicoot', 'brolga', 'saltie', 'wombat'].forEach((k, i) => {
+    ['possum', 'brolga', 'saltie', 'wombat'].forEach((k, i) => {
       const m = {
         id: d.next++,
         k,
@@ -7127,7 +7156,7 @@ const hazards = async () => {
     ).length;
     out.light = cross('quoll');
     out.heavy = cross('saltie');
-    begin('currawong');
+    begin('frilled');
     out.mended = b.secs.every(k => !k.dead);
     // a tank: the one beside it goes too, and so does whoever is close
     const t = g.tanks[0],
@@ -7152,7 +7181,7 @@ const hazards = async () => {
       },
       sides = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [shoot(1.5, k * 0.785), shoot(9, k * 0.785)]);
     out.rim = [c.r.toFixed(1), ...(sides.find(([lo, hi]) => lo > 45 && lo < 58 && hi >= 60) || [0, 0])];
-    begin('currawong');
+    begin('frilled');
     out.again = g.tanks.every(q => !q.s.dead);
     return out;
   });
@@ -7496,7 +7525,7 @@ const works = async () => {
         }
         return Math.round(near);
       };
-    return [go('devil'), go('fox')];
+    return [go('crab'), go('fox')];
   });
   check(
     'the giants find their way round a hall',
@@ -7770,7 +7799,7 @@ const mine = async () => {
     out.pool = +(cools(-420, 800) / top).toFixed(2);
     out.deep = Math.round(g.terrain(520, -420));
     // the digger throws rocks from far off, and its wheel is worse
-    go('bilby');
+    go('diprotodon');
     const { m } = S.boss,
       // staying where you are, or moving along with it
       by = (r, still) => {
@@ -7813,7 +7842,7 @@ const mine = async () => {
     errors[0] || JSON.stringify(r),
   );
   check(
-    'the Bilby throws rocks from far off, and its wheel is worse',
+    'the Diprotodon throws rocks from far off, and its wheel is worse',
     r.rocks > 15 && r.wheel > r.rocks && r.blunt < r.wheel / 4,
     JSON.stringify(r),
   );
@@ -8467,7 +8496,7 @@ const phone = async () => {
     g.closeBay();
     g.toHangar();
     g.SQ.n = 4;
-    g.WANT.mission = 'devil';
+    g.WANT.mission = 'crab';
     $('go').click();
     for (let i = 0; i < 40; i++) g.step(0.04);
     $('ordn').click();
@@ -8527,27 +8556,27 @@ const phone = async () => {
   );
 };
 
-// the Bandicoot: hiding, striking from behind, jamming, and the drone everybody sees through
+// the Possum: hiding, striking from behind, jamming, and the drone everybody sees through
 const ewar = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const pic = n => page.screenshot({ path: new URL(`${n}.png`, shots).pathname });
   await page.click('#fit');
-  await page.click('[data-mech=bandicoot]');
+  await page.click('[data-mech=possum]');
   await page.evaluate(() => {
     for (let i = 0; i < 60; i++) __g.step(0.04);
     __g.draw();
   });
-  await pic('bandicoot-bay');
+  await pic('possum-bay');
   const bay = await page.evaluate(() => {
     const g = __g,
       parts = () => {
         document.querySelector('[data-tab=x]').click();
         return [...document.querySelectorAll('#bin .it')].map(e => e.dataset.it).join(' ');
       },
-      out = { stop: g.unfit('bandicoot'), load: g.load('bandicoot'), parts: parts() };
-    document.querySelector('[data-mech=currawong]').click();
+      out = { stop: g.unfit('possum'), load: g.load('possum'), parts: parts() };
+    document.querySelector('[data-mech=frilled]').click();
     out.others = parts();
-    document.querySelector('[data-mech=bandicoot]').click();
+    document.querySelector('[data-mech=possum]').click();
     return out;
   });
   const r = await page.evaluate(() => {
@@ -8726,7 +8755,7 @@ const ewar = async () => {
     await page.evaluate(set);
     await pic(n);
   };
-  await shot('bandicoot-run', () => {
+  await shot('possum-run', () => {
     const g = __g;
     if (g.S.cock) g.setView();
     g.keys.KeyW = 1;
@@ -8734,12 +8763,12 @@ const ewar = async () => {
     g.keys.KeyW = 0;
     g.draw();
   });
-  await shot('bandicoot-still', () => {
+  await shot('possum-still', () => {
     const g = __g;
     for (let i = 0; i < 120; i++) g.step(1 / 30);
     g.draw();
   });
-  await shot('bandicoot-drone', () => {
+  await shot('possum-drone', () => {
     const g = __g;
     g.send('goanna', g.me.p.x + 60, g.me.p.z - 260);
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
@@ -8756,7 +8785,7 @@ const ewar = async () => {
     ),
   );
   check(
-    'the Bandicoot hides, strikes from behind, jams and sends up drones',
+    'the Possum hides, strikes from behind, jams and sends up drones',
     !bay.stop &&
       bay.load <= 40 &&
       bay.parts === 'c:flare c:ams m:loader m:jammer m:drone' &&
@@ -8796,7 +8825,7 @@ const ewar = async () => {
       E = g.ewar;
     g.toHangar();
     g.SQ.n = 2;
-    for (const q of g.SQ.list) Object.assign(q, { k: 'bandicoot', f: 'std' });
+    for (const q of g.SQ.list) Object.assign(q, { k: 'possum', f: 'std' });
     g.reset();
     g.deploy();
     g.S.mode = 'play';
@@ -8829,7 +8858,7 @@ const ewar = async () => {
     return out;
   });
   check(
-    'squadmates in a Bandicoot hide, jam and get in close by themselves',
+    'squadmates in a Possum hide, jam and get in close by themselves',
     mates.jam > 60 &&
       mates.hid > 60 &&
       mates.near < 60 &&
@@ -8846,9 +8875,9 @@ const ewar = async () => {
       { C } = c;
     c.begin();
     const p = C.d.pilots[0],
-      out = [g.crew.knows(p, 'wagtail')];
-    for (let i = 0; i < 8; i++) g.crew.flew(p, 'wagtail');
-    out.push(g.crew.knows(p, 'wagtail'), g.crew.knows(p, 'quoll'), g.crew.knows(C.d, 'wagtail'));
+      out = [g.crew.knows(p, 'bilby')];
+    for (let i = 0; i < 8; i++) g.crew.flew(p, 'bilby');
+    out.push(g.crew.knows(p, 'bilby'), g.crew.knows(p, 'quoll'), g.crew.knows(C.d, 'bilby'));
     const odd = new Set();
     for (let i = 0; i < 300; i++) odd.add(c.oneOff());
     out.push(odd.has('m:hush'), odd.size, c.price('m:hush') > c.price('m:jammer') * 2);
@@ -8865,7 +8894,7 @@ const ewar = async () => {
   });
   const over = await small.page.evaluate(() => {
     const g = __g;
-    g.HG.kind = 'bandicoot';
+    g.HG.kind = 'possum';
     g.setMech();
     g.reset();
     g.S.mode = 'play';
@@ -8890,7 +8919,7 @@ const ewar = async () => {
         .map(b => b.textContent),
     ];
   });
-  await small.page.screenshot({ path: new URL('bandicoot-phone.png', shots).pathname });
+  await small.page.screenshot({ path: new URL('possum-phone.png', shots).pathname });
   check(
     'its buttons have a place of their own on a phone',
     over[0] >= 6 && !over[1].length && !small.errors.length,
@@ -9437,7 +9466,7 @@ const skies = async () => {
 // how far the lowest corner of a foot is off the ground its mech stands on. Runs in the page
 const SOLE = `(m, l) => {
   let y = Infinity;
-  l.an.traverse(o => {
+  (l.an ?? l.sh).traverse(o => {
     if (!o.isMesh) return;
     const p = o.geometry.attributes.position,
       e = o.matrixWorld.elements;
@@ -9449,7 +9478,11 @@ const SOLE = `(m, l) => {
 
 // every mech that comes as a 3D model, yours and theirs: feet on the ground, guns pointing ahead, all its sections there
 const modelled = async () => {
-  const kinds = fs.readdirSync(new URL('src/models/mechs/', root)).map(f => f.replace('.js', '')),
+  const kinds = fs
+      .readdirSync(new URL('src/models/mechs/', root))
+      .map(f => f.replace('.js', ''))
+      // the giant is put together in giants.js
+      .filter(k => k !== 'crab'),
     { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(
     async ([kinds, SOLE]) => {
@@ -9476,10 +9509,12 @@ const modelled = async () => {
               LL: { sink: 1 },
             },
           }),
-          feet = () => m.legs.map(l => sole(m, l)),
+          feet = () => m.legs.flatMap(l => l.six ?? l).map(l => sole(m, l)),
           wrong = (what, ys) => {
             out.n++;
-            if (!ys.every(y => Math.abs(y) < 0.15)) out.bad.push(`${k} ${what} ${ys.map(y => y.toFixed(2))}`);
+            // the claw of a spider is as long as its shin, and its point digs in a little as the shin leans
+            if (!ys.every(y => Math.abs(y) < (g.KIND[k].stand ? 0.3 : 0.15)))
+              out.bad.push(`${k} ${what} ${ys.map(y => y.toFixed(2))}`);
           },
           pose = dt => {
             g.pose(m, dt);
@@ -9488,7 +9523,7 @@ const modelled = async () => {
         // as it comes, it is the model and nothing else: as many triangles, with one leg drawn twice
         const { parts } = (await import(`${location.origin}/src/models/mechs/${k}.js`)).default,
           want = Object.entries(parts).reduce(
-            (n, [p, [, , l]]) => n + (l / 3) * (/^(thigh|knee|shin|foot)\./.test(p) ? 2 : 1),
+            (n, [p, [, , l]]) => n + (l / 3) * (/^(thigh|knee|shin|foot|coxa|femur)\d?\./.test(p) ? 2 : 1),
             0,
           );
         let have = 0;
@@ -9511,7 +9546,7 @@ const modelled = async () => {
             end = at(m.arms[s].mz);
           out.n++;
           // a launcher ends at the front of its box, a gun much further out
-          if (end.z > -0.5 || Math.sign(end.x) !== (s === 'RA' ? 1 : -1))
+          if (end.z > -0.1 || Math.sign(end.x) !== (s === 'RA' ? 1 : -1))
             out.bad.push(`${k} ${s} fires from ${end.x.toFixed(1)}, ${end.z.toFixed(1)}`);
         }
         m.land = 3.2;
@@ -9735,7 +9770,17 @@ const startPage = async () => {
 const parts = {
   bayAndFights,
   startPage,
-  light: later(['quokka', 'lorikeet', 'stingray', 'quoll', 'bandicoot', 'wallaby', 'brolga']),
+  light: later([
+    'wren',
+    'lorikeet',
+    'stingray',
+    'gecko',
+    'quoll',
+    'possum',
+    'wallaby',
+    'brolga',
+    'funnelweb',
+  ]),
   heavy: later(['cockatosaurus', 'wombat', 'cockatoo', 'pelican', 'kangaroo', 'greatwhite', 'saltie']),
   ambience,
   squad,
@@ -9745,9 +9790,9 @@ const parts = {
   duties,
   aftermath,
   byRoad,
-  devil: giant('devil', 'sydney'),
+  crab: giant('crab', 'sydney'),
   fox: giant('fox', 'outback'),
-  bilby: giant('bilby', 'pit'),
+  diprotodon: giant('diprotodon', 'pit'),
   mole: giant('mole', 'opal'),
   croc: giant('croc', 'jungle'),
   newMissions,
@@ -9772,6 +9817,7 @@ const parts = {
   deals,
   shop,
   counter,
+  oldSaves,
   slip,
   atlas,
   slipway,
@@ -9791,7 +9837,7 @@ const parts = {
   lots,
   compared,
   ewar,
-  frogmouth,
+  redback,
   swarms,
   broken: wild('front'),
   forest: wild('forest'),

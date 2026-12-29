@@ -2,6 +2,7 @@
 // into one shape for each part of the map, so that dozens of them cost little to draw. Where they stand is in yards.js.
 import * as T from 'three';
 import { rnd } from './core.js';
+import { YARDS } from './balance.js';
 import { C, RUST, ink, scene } from './ink.js';
 import { free, mats, mk } from './mechs.js';
 import './weapon-models.js';
@@ -10,6 +11,30 @@ import { hulks } from './yards.js';
 const OLD = ['#8a4a2e', '#75503c', '#7f7466', '#5f6d6b', '#94693c'].map(C),
   DARK = C('#2c2622'),
   BLOCK = 700;
+// the corners of a shape, three for each triangle, without the triangles too small to matter on a wreck. Corners in one
+// little box of space become the first of them. The models have thousands of narrow edges, and there are dozens of wrecks
+const coarse = new Map();
+const plain = (g, size) => {
+  const key = `${g.uuid} ${size}`,
+    // a giant wreck shows more
+    grain = YARDS.grain / size;
+  if (coarse.has(key)) return coarse.get(key);
+  const p = g.attributes.position,
+    n = g.index?.count ?? p.count,
+    boxes = new Map(),
+    out = [],
+    first = i => {
+      const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v / grain)).join();
+      if (!boxes.has(k)) boxes.set(k, i);
+      return boxes.get(k);
+    };
+  for (let i = 0; i < n; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(j => first(g.index ? g.index.getX(i + j) : i + j));
+    if (a !== b && b !== c && c !== a) for (const q of [a, b, c]) out.push(p.getX(q), p.getY(q), p.getZ(q));
+  }
+  coarse.set(key, out);
+  return out;
+};
 const blocks = new Map();
 const bake = h => {
   const m = mk(h.k);
@@ -28,7 +53,7 @@ const bake = h => {
     };
   root.position.set(0, 0, 0);
   root.rotation.set(0, 0, 0);
-  m.hip.position.y = 7.6 * (m.K.leg || 1);
+  m.hip.position.y = 7.6 * m.K.leg;
   root.updateMatrixWorld(true);
   let from = root;
   const to = new T.Matrix4();
@@ -58,8 +83,7 @@ const bake = h => {
   const walk = o => {
     if (!o.visible) return;
     if (o.isMesh) {
-      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry,
-        p = g.attributes.position;
+      const p = plain(o.geometry, h.size);
       at.multiplyMatrices(to, o.matrixWorld);
       // bare primer here, old paint there, and glass long gone
       const own =
@@ -71,12 +95,11 @@ const bake = h => {
               : o.material.uniforms.uCol.value,
         rust = o.material === mats.frame ? 0.25 : 0.35 + rnd() * 0.6;
       col.copy(own).lerp(rnd() < 0.3 ? RUST : coat, rust);
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i).applyMatrix4(at);
+      for (let i = 0; i < p.length; i += 3) {
+        v.fromArray(p, i).applyMatrix4(at);
         B.p.push(v.x, v.y, v.z);
         B.c.push(col.r, col.g, col.b);
       }
-      if (g !== o.geometry) g.dispose();
     }
     o.children.forEach(walk);
   };
@@ -93,4 +116,5 @@ if (hulks.length) {
     scene.add(new T.Mesh(g, mat));
   }
   blocks.clear();
+  coarse.clear();
 }

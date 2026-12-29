@@ -1,29 +1,67 @@
 // Mechs that come as 3D models: their parts, as shapes to build them from. tools/model.mjs makes the data.
 import * as T from 'three';
+import bilby from './models/mechs/bilby.js';
+import brolga from './models/mechs/brolga.js';
 import cassowary from './models/mechs/cassowary.js';
 import cockatoo from './models/mechs/cockatoo.js';
 import cockatosaurus from './models/mechs/cockatosaurus.js';
+import crab from './models/mechs/crab.js';
 import dingo from './models/mechs/dingo.js';
+import frilled from './models/mechs/frilled.js';
+import funnelweb from './models/mechs/funnelweb.js';
+import gecko from './models/mechs/gecko.js';
+import goanna from './models/mechs/goanna.js';
 import greatwhite from './models/mechs/greatwhite.js';
 import kangaroo from './models/mechs/kangaroo.js';
+import koala from './models/mechs/koala.js';
+import kookaburra from './models/mechs/kookaburra.js';
 import lorikeet from './models/mechs/lorikeet.js';
+import magpie from './models/mechs/magpie.js';
+import pelican from './models/mechs/pelican.js';
+import possum from './models/mechs/possum.js';
+import python from './models/mechs/python.js';
+import quoll from './models/mechs/quoll.js';
+import redback from './models/mechs/redback.js';
+import redbelly from './models/mechs/redbelly.js';
+import saltie from './models/mechs/saltie.js';
 import stingray from './models/mechs/stingray.js';
+import tassie from './models/mechs/tassie.js';
 import thylacine from './models/mechs/thylacine.js';
 import wallaby from './models/mechs/wallaby.js';
 import wombat from './models/mechs/wombat.js';
+import wren from './models/mechs/wren.js';
 
 const DATA = {
+  bilby,
+  brolga,
   cassowary,
   cockatoo,
   cockatosaurus,
+  crab,
   dingo,
+  frilled,
+  funnelweb,
+  gecko,
+  goanna,
   greatwhite,
   kangaroo,
+  koala,
+  kookaburra,
   lorikeet,
+  magpie,
+  pelican,
+  possum,
+  python,
+  quoll,
+  redback,
+  redbelly,
+  saltie,
   stingray,
+  tassie,
   thylacine,
   wallaby,
   wombat,
+  wren,
 };
 const model = kind => {
   const D = DATA[kind],

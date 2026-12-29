@@ -85,7 +85,7 @@ const company = async () => {
   g.setMech();
   Object.assign(g.SQ, {
     n: 4,
-    list: ['currawong', 'cockatoo', 'kangaroo', 'lorikeet'].map(k => ({ k, f: 0, j: 'own' })),
+    list: ['frilled', 'cockatoo', 'kangaroo', 'lorikeet'].map(k => ({ k, f: 0, j: 'own' })),
   });
   document.getElementById('go').click();
   g.S.cock = false;

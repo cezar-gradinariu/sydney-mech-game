@@ -1,0 +1,28 @@
+AUSTRALIAN MECHS - SECOND SQUAD (19 GLB files)
+1 unit = 1 metre. Every mech faces +Z and stands on y = 0.
+
+BIPEDS (16) - same part names as the first squad
+pelvis > torso > arm_L, arm_R (and head, where it has one)
+pelvis > thigh_L > knee_L > shin_L > foot_L   (and _R)
+Bend legs with rotation.x. Turn torso and head with rotation.y.
+
+Extra moving parts
+barrels_L / barrels_R   spin with rotation.z
+grip_L                  hand
+Diamond Python          jaw_top, jaw_bottom (claw), drill_L (spin)
+Bilby                   mast_L, mast_R
+Frilled Lizard          frill_1 to frill_14 (one node per rib, for folding)
+Brolga                  mast (turns)
+Pelican                 bin (cargo hopper, opens with rotation.x)
+Koala                   pod_L (rocket pod)
+
+HEXAPODS (3) - Funnel-Web, Redback, Coconut Crab
+Six legs: L1 L2 L3 R1 R2 R3 (1 = front)
+pelvis > coxa_L1 > femur_L1 > shin_L1 > foot_L1
+coxa swings with rotation.y; femur, shin and foot bend with rotation.x.
+Funnel-Web      fang_L/R > fangtip_L/R
+Redback         head (EW pod), chin_L/R (chin guns)
+Coconut Crab    clawarm_L/R > claw_L/R > clawtop_/clawbot_; arm_L > guns_L (turret)
+
+Meshes end in _mesh and pencil lines in _ink. Hide the _ink nodes for a clean model.
+No walk animations are baked in; the parts are separate so your game can move them.

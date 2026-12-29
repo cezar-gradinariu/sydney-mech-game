@@ -267,6 +267,30 @@ const grind = (m, dt) => {
     }
   }
 };
+// its claws take hold of whoever is in front of them
+const pinch = m => {
+  const Q = m.boss.pinch;
+  if (m.down || m.stamp != null) return;
+  for (const c of m.claws) {
+    if (m.hp[c.key] <= 0 || m.cd[c.key + 'x'] > game.time) continue;
+    c.tip.getWorldPosition(tmp);
+    const o = mechs.find(
+      o =>
+        ours(o) && o.alive && Math.hypot(o.p.x - tmp.x, o.p.z - tmp.z) < Q.reach && o.p.y < tmp.y + Q.reach,
+    );
+    if (!o) continue;
+    m.cd[c.key + 'x'] = game.time + Q.every;
+    c.shut = 1;
+    for (let i = 0; i < 10; i++)
+      emit(sparks, tmp.x + R1() * 2, tmp.y + R1() * 2, tmp.z + R1() * 2, 16, 9, 0.16, 0.4, 0, 12);
+    for (const s of Q.at) hurt(o, s, Q.dmg * m.fierce);
+    o.v *= 0.2;
+    snd.boom(m.p, 0.6);
+    if (o !== game.me) continue;
+    game.shake = Math.max(game.shake, 0.6);
+    note('It has you in its claw. Get out');
+  }
+};
 // rocks, thrown so that they all come down round one place
 const sling = (m, T1, d) => {
   const Q = m.boss.sling;
@@ -498,6 +522,7 @@ const walk = (m, dt) => {
     m.pitch = lerp(m.pitch, clamp(Math.atan2(T1.hs[0].w.y - o.y, d), -0.3, 0.5), 1 - Math.exp(-dt * 3));
   }
   if (K.wheel) grind(m, dt);
+  if (K.pinch) pinch(m);
   if (!T1.alive || !game.me.alive) return;
   if (G.GUN) railGun(m, T1, d, Math.abs(wrap(want - m.ty)) < 0.1, dt);
   if (!A.see) return;
@@ -677,7 +702,7 @@ const flyFox = (m, dt) => {
     });
   }
 };
-const THINK = { croc: walk, devil: walk, bilby: walk, mole: walk, fox: flyFox };
+const THINK = { croc: walk, crab: walk, diprotodon: walk, mole: walk, fox: flyFox };
 const thinkGiant = (m, dt) => {
   const A = m.ai;
   m.heat = 0;
@@ -701,11 +726,11 @@ const thinkGiant = (m, dt) => {
 /* ---------- the mission ---------- */
 // what is written over it as it comes, and what Harbour Control says
 const COMES = {
-  devil: 'Thorny Devil on its way. A fortress on six legs. Take the guns off it, then the legs.',
+  crab: 'Coconut Crab on its way. A fortress on six legs. Take the guns off it, then the legs.',
   fox: 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
   croc: "The Landlord's in the river, lad, and the rent is due. Get him on dry land.",
   mole: "Something's coming through the wall, lad. The Blind Mole. Watch the floor.",
-  bilby: 'The Bilby is walking. Break its wheel, lad, and keep away from it till you have.',
+  diprotodon: 'The Diprotodon is walking. Break its wheel, lad, and keep away from it till you have.',
 };
 const startBoss = kind => {
   const m = GIANT[kind](),

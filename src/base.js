@@ -319,7 +319,7 @@ const workPage = () => {
   }</p></div>
   <div class="stock">${chart(all, on)}
   <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}
-  <p class="meta">${side.length ? `The big ones are the story, the others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Quokka on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
+  <p class="meta">${side.length ? `The big ones are the story, the others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Fairy Wren on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
 };
 // somebody of the company, and what they say
 const speak = (who, text) => {

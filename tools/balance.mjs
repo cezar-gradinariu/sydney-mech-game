@@ -2,7 +2,7 @@
 // in src/balance.js: `npm run balance`. A person plays better than the autopilot, so only compare one run with another.
 //
 //   --games 12          games for each line
-//   --mechs quokka,saltie     which of your mechs, all of them if left out
+//   --mechs wren,saltie     which of your mechs, all of them if left out
 //   --squad 0,2,4       squad sizes, just you if left out
 //   --place outback     sydney, forest, outback, mountains, front, reef, yards, plain, pit, opal, jungle or gondwana
 //   --mission waves     or any other name from src/missions.js

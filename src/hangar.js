@@ -34,8 +34,9 @@ import { C } from './company.js';
 import { ewarRows } from './ewar.js';
 import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
+import { stored } from './saves.js';
 
-/* ---------- hangar: seventeen machines, lightest first, each with its own mounts and weight limit ---------- */
+/* ---------- hangar: eighteen machines, lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   // the factions' own mechs are only for a campaign that has earned one
   SOLD = MINE.filter(k => !KIND[k].by),
@@ -61,7 +62,7 @@ const FIT = {
 for (const w in WP) if (WP[w].of) for (const l of [FIT.arm, FIT.sh]) if (l.includes(WP[w].of)) l.push(w);
 // lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps.
 // leg: which leg has the speed actuator when there's only one. eng, pl, mod: engine, plating, and extras by section
-const HG = { kind: 'currawong', lo: {}, ar: {}, ac: {}, leg: {}, eng: {}, pl: {}, mod: {} };
+const HG = { kind: 'frilled', lo: {}, ar: {}, ac: {}, leg: {}, eng: {}, pl: {}, mod: {} };
 const even = () => Object.fromEntries(SEC.map(s => [s, 0]));
 const standard = k => {
   HG.lo[k] = { ...KIND[k].def };
@@ -119,7 +120,7 @@ const load = k =>
     .reduce((a, t) => a + t, 0)
     .toFixed(1);
 try {
-  const d = JSON.parse(localStorage.getItem('sumi-mech-hangar') || 'null');
+  const d = stored('sumi-mech-hangar');
   if (d) {
     if (SOLD.includes(d.kind)) HG.kind = d.kind;
     for (const k of MINE) {
@@ -150,7 +151,7 @@ try {
       // a fit saved before countermeasures existed may have no weight to spare for them
       if (d.lo?.[k] && !d.lo[k].CM && load(k) > KIND[k].t) HG.lo[k].CM = 'none';
     }
-  } else if (localStorage.getItem('sumi-mech-gun') === 'flak') HG.lo.currawong.RA = 'flak';
+  } else if (localStorage.getItem('sumi-mech-gun') === 'flak') HG.lo.frilled.RA = 'flak';
 } catch {}
 const spare = k => KIND[k].t - load(k),
   quick = k => 1 + 0.15 * clamp(spare(k) / (KIND[k].t * 0.5), 0, 1);

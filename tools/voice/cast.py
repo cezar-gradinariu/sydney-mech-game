@@ -51,7 +51,6 @@ CAST = {
 }
 
 record.SAY.update({
-    "currawong's": "k ˈ ʌ ɹ ə w ˌ ɔ ŋ z",
     "joss's": "d ʒ ˈ ɔ s ɪ z",
     "tallwood's": "t ˈ ɔ ː l w ʊ d z",
     "shan't": "ʃ ˈ ɑ ː n t",
