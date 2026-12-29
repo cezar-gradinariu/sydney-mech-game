@@ -2,6 +2,12 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-29: the Echidna pays for its claw with armour.** With a claw that did nothing, the autopilot won as often in it as in a Wombat, so the claw came free on top of a whole mech. Weaker blows alone changed little. It has less armour than a Wombat now, its leap comes every six seconds, and whoever reels is back sooner. The autopilot wins a little over half of its games in it, on normal and on hard.
+
+**2026-12-29: the Pelican and the Red-bellied Black carry an autocannon.** With hot lasers and a machine gun that fades past 40 metres, they had nothing to fire while their missiles loaded and their heat went down. The arms of both models are made for a cannon too, so they look right with one.
+
+**2026-12-29: the row of buttons is hidden in a fight.** The mouse aims, so nobody could press them without pausing first anyway. On a phone there are no keys, so there they stay.
+
 **2026-12-26: the world is in full colour.** This replaces the rule that colour is only an accent. Black, grey and white looked flat, and explosions had nothing to stand out against. Outlines, paper grain and bare highlights stay, so it still reads as painted.
 
 **2026-12-26: craters are only for show.** They sit on the ground instead of cutting into it, and mechs walk over them. Changing the ground would mean rebuilding the collision grid and the physics after every missile.
