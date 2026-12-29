@@ -17,7 +17,7 @@ A three.js mech game set in Sydney Harbour and eleven wilder ones. Plain JavaScr
   - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc. The Diprotodon is the one machine that may be rusty
   - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
   - on the campaign's map and Factions page only: one flat colour for each faction (`.of-…` in `styles.css`)
-- The page itself stays paper, ink, pink and green.
+- The page itself stays paper, ink, pink and green. What is chosen or pointed at, and the keys of your own weapons, are green. Pink on a page is a warning or the enemy. Only the heat bar has colours of its own: yellow, orange, red.
 - A mech drawn by section, on a card or in a fight, has its own profile, the one on its tile, never a general figure. `src/shapes.js` cuts the drawings in `index.html` into sections, and a new mech needs a line in its `CUTS`, and a new giant one in `PARTS`.
 - What is destroyed stays until the fight is over. Debris that has come to rest goes into a `bed()` or through `bake()` in `src/litter.js`, so it costs next to nothing. Only smoke and fire may die down.
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
