@@ -34,7 +34,7 @@ export const player = () => {
       d.pilots.forEach((p, i) =>
         Object.assign(p, {
           in: i < squad,
-          mech: i < squad ? add(['wagtail', 'quoll', 'brolga', 'currawong'][i]) : null,
+          mech: i < squad ? add(['bilby', 'quoll', 'brolga', 'frilled'][i]) : null,
         }),
       );
       const [id, act] = mission.slice(2).split('.');

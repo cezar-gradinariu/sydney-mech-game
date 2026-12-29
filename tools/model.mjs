@@ -15,6 +15,8 @@ const DIR = new URL('models/mechs/', import.meta.url),
   // shapes with this many triangles are turned on a lathe: drums, barrels, rams and thrusters
   ROUND = new Set([92, 108, 124, 156, 188, 248, 312, 392, 624]);
 
+// and on the second squad these too: tubes, belts and the drums that feed them
+const RINGS = new Set([...ROUND, 84, 108, 112, 116, 132, 140, 172]);
 // but on the Palm Cockatoo these are plates
 const PLAIN = new Set([92, 124, 248, 624]);
 
@@ -23,9 +25,138 @@ const PLAIN = new Set([92, 124, 248, 624]);
    arms, for each side: strut: the first piece of the upper arm, before it is the shoulder. fore: the first one below the
    elbow. house: those of them that stay when another gun goes on. top: a gun on the shoulder. mark: pieces in a colour
    of their own. lamp, rack: on the left
-   flank, where a laser and missiles go. aim: two pieces on the line the gun points along, the second at its muzzle. tubes: where missiles leave */
+   flank, where a laser and missiles go. aim: two pieces on the line the gun points along, the second at its muzzle. tubes: where missiles leave
+
+   The second squad was built from one kit, so an arm comes in four kinds, told apart by its first piece above the elbow and
+   the first below it. face: a flat piece across the line the arm points along, for launchers without a barrel. more: parts
+   with a joint of their own in the file, and what they belong to here. six: it walks on six legs */
+const KIT = {
+    a: { strut: 5, fore: 13 },
+    b: { strut: 4, fore: 12 },
+    c: { strut: 6, fore: 14 },
+    d: { strut: 3, fore: 11 },
+  },
+  // an arm that holds a gun on the end of its forearm, one with a hand, and one that is all launcher
+  gun = (k, aim, more) => {
+    const f = KIT[k].fore;
+    return {
+      ...KIT[k],
+      house: [f, f + 1, f + 2, f + 3],
+      mark: [k === 'a' || k === 'b' ? 2 : 1],
+      aim,
+      ...more,
+    };
+  },
+  hand = (k, aim, more) => ({
+    ...KIT[k],
+    hand: KIT[k].fore + 2,
+    mark: [k === 'a' || k === 'b' ? 2 : 1],
+    aim,
+    ...more,
+  }),
+  launcher = (k, face, more) => ({
+    ...KIT[k],
+    house: [],
+    mark: [k === 'a' || k === 'b' ? 2 : 1],
+    face,
+    ...more,
+  }),
+  CHEST = [1, 2, 3, 4, 5, 6, 7, 8],
+  second = m => ({ second: true, ...m, torso: { lid: [], ...m.torso } });
 const MODELS = {
   cockatoo: {},
+  bilby: second({
+    torso: { prow: [1, 2, 3] },
+    more: { mast_L: 'mast', mast_R: 'mast' },
+    L: gun('c', [18, 23]),
+    R: gun('c', [18, 23]),
+  }),
+  brolga: second({
+    torso: { prow: CHEST },
+    more: { mast: 'mast' },
+    L: launcher('a', 32, { muzzle: 28, tubes: 15 }),
+    R: gun('a', [17, 22]),
+  }),
+  frilled: second({
+    torso: { prow: CHEST },
+    more: Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`frill_${i + 1}`, 'mast'])),
+    L: gun('b', [16, 19]),
+    R: gun('b', [16, 20]),
+  }),
+  gecko: second({ torso: { prow: CHEST }, L: hand('a', [20, 21]), R: gun('a', [17, 22]) }),
+  goanna: second({ torso: { prow: CHEST }, L: launcher('a', 37, { tubes: 15 }), R: gun('a', [17, 21]) }),
+  koala: second({
+    rack: [2.32, 3.57, -0.6],
+    torso: { prow: CHEST },
+    more: { pod_L: 'flankL' },
+    L: hand('a', [20, 21]),
+    R: gun('a', [17, 22]),
+  }),
+  kookaburra: second({ torso: { prow: CHEST }, L: launcher('a', 24, { muzzle: 14 }), R: gun('a', [17, 22]) }),
+  magpie: second({
+    torso: { prow: CHEST },
+    L: launcher('d', 32, { tubes: 16 }),
+    R: gun('d', [13, 17], { house: [11, 12] }),
+  }),
+  pelican: second({
+    torso: { prow: [11, 12, 13, 14, 15, 16, 17, 18] },
+    more: { bin: 'prow' },
+    L: hand('a', [20, 21]),
+    R: gun('a', [17, 22]),
+  }),
+  possum: second({ torso: { prow: CHEST }, L: hand('d', [16, 19]), R: gun('d', [15, 20]) }),
+  python: second({
+    torso: { prow: [1] },
+    L: hand('a', [18, 19], { spin: 'drill_L' }),
+    // a cannon in the jaws of a claw
+    R: {
+      ...KIT.a,
+      house: [13, 14, 15],
+      mark: [2],
+      aim: [16, 17],
+      muzzle: 18,
+      more: ['jaw_top', 'jaw_bottom'],
+    },
+  }),
+  quoll: second({
+    torso: { prow: CHEST },
+    // with tubes on the back of its hand
+    L: { ...KIT.d, hand: 27, mark: [1], face: 38, tubes: 31 },
+    R: { ...KIT.d, fore: 15, house: [15, 16, 17, 18], mark: [1], aim: [19, 24] },
+  }),
+  redbelly: second({
+    torso: { prow: [3, 5, 9, 10, 17, 18, 19], lid: [4, 6, 7, 8, 11, 12] },
+    L: gun('c', [18, 23]),
+    R: gun('c', [18, 22]),
+  }),
+  saltie: second({
+    torso: { prow: [11, 12, 13, 14, 15, 16, 17, 18] },
+    L: hand('a', [18, 21]),
+    R: gun('a', [17, 22]),
+  }),
+  tassie: second({
+    torso: { prow: [2, 16, 17, 18, 19, 20, 21, 22], lid: [3, 4, 12, 13, 14, 15] },
+    L: hand('a', [16, 18], { muzzle: 19 }),
+    R: gun('a', [17, 21]),
+  }),
+  wren: second({ torso: { prow: CHEST }, L: launcher('b', 23, { muzzle: 13 }), R: gun('b', [16, 21]) }),
+  // guns on trunnions
+  funnelweb: second({
+    six: 1.25,
+    torso: { prow: [1, 2, 3, 16, 17, 28, 29, 30, 31, 32, 33, 34, 35, 36], lid: [4, 5, 6, 18, 19, 27] },
+    more: { fang_L: 'hips', fang_R: 'hips', fangtip_L: 'hips', fangtip_R: 'hips' },
+    L: { fore: 1, house: [1, 2, 3], mark: [], aim: [7, 9] },
+    R: { fore: 1, house: [], mark: [], tubes: 7 },
+  }),
+  redback: second({
+    six: 1.25,
+    torso: { prow: [1, 2, 3, 20, 21, 22, 23, 24, 25, 27, 29], lid: [4, 5, 6, 31, 32, 33, 34] },
+    more: { head: 'mast', chin_L: 'hips', chin_R: 'hips' },
+    L: { fore: 1, house: [], mark: [], tubes: 3 },
+    R: { fore: 1, house: [1, 5, 7], mark: [] },
+  }),
+  // the giant. It is one body with a turret, a box of missiles and two claws on it, each with a joint of its own
+  crab: { second: true, six: 3.4, giant: true },
   cassowary: {
     rack: [1.51, 2.15, 0.9],
     torso: { prow: [2, 6, 7], lid: [3, 4] },
@@ -99,6 +230,15 @@ const sub = (a, b) => a.map((n, i) => n - b[i]),
   unit = a => a.map(n => n / Math.hypot(...a)),
   cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   dot = (a, b) => a.reduce((s, n, i) => s + n * b[i], 0);
+// which way a flat piece faces: across its first triangle that has any size
+const across = l => {
+  let n = [0, 0, 0];
+  for (let i = 0; i < l.length; i += 3) {
+    const q = cross(sub(l[i + 1], l[i]), sub(l[i + 2], l[i]));
+    if (Math.hypot(...q) > Math.hypot(...n)) n = q;
+  }
+  return n[2] < 0 ? n.map(a => -a) : n;
+};
 // the shortest turn that takes one direction to straight ahead
 const ahead = d => {
   const u = unit(d),
@@ -110,6 +250,9 @@ const ahead = d => {
       cross(v, cross(v, q)).map(n => n / (1 + c)),
     );
 };
+
+// how far up the crab's turret points in its model
+const RAISED = 0.43;
 
 const convert = kind => {
   const file = fs.readFileSync(new URL(`${kind}.glb`, DIR)),
@@ -128,7 +271,8 @@ const convert = kind => {
   };
   // the loose pieces a mesh is made of: triangles that share corners
   const pieces = name => {
-    const out = [],
+    const round = M.second ? RINGS : ROUND,
+      out = [],
       specks = [];
     for (const p of gltf.meshes[node(`${name}_mesh`).mesh].primitives) {
       const P = read(p.attributes.POSITION),
@@ -163,7 +307,7 @@ const convert = kind => {
           armour = gltf.materials[p.material].name === 'armor';
         const paint = !armour
           ? 'dark'
-          : ROUND.has(l.length / 3) && (kind !== 'cockatoo' || !PLAIN.has(l.length / 3))
+          : round.has(l.length / 3) && (kind !== 'cockatoo' || !PLAIN.has(l.length / 3))
             ? 'drum'
             : 'plate';
         const speck = armour && Math.max(...sub(hi, lo)) < BOLT;
@@ -200,17 +344,42 @@ const convert = kind => {
       if (n) add(n, c.paint, c.l.map(move));
     }
   };
+  // where a corner of one joint is, measured from another that holds it
+  const place = (name, upto) => {
+    let n = node(name);
+    const chain = [];
+    while (n && n.name !== upto) {
+      chain.push(n);
+      const i = gltf.nodes.indexOf(n);
+      n = gltf.nodes.find(q => q.children?.includes(i));
+    }
+    return q =>
+      chain.reduce((p, { translation: t = [0, 0, 0], rotation: [x, y, z, w] = [0, 0, 0, 1] }) => {
+        const v = [x, y, z],
+          u = cross(v, p).map(a => 2 * a);
+        return plus(
+          plus(
+            plus(
+              p,
+              u.map(a => a * w),
+            ),
+            cross(v, u),
+          ),
+          t,
+        );
+      }, q);
+  };
   const from = o => q => sub(q, o),
     limb = M.L?.limb ?? 'arm',
     shoulder = node(`${limb}_L`).translation,
-    SIZE = kind === 'cockatoo' ? 1.35 : TALL / (node('torso').translation[1] + shoulder[1]),
+    SIZE = M.six ?? (kind === 'cockatoo' ? 1.35 : TALL / (node('torso').translation[1] + shoulder[1])),
     // it looks along +z and the game along -z, so everything turns half a turn
     game = ([x, y, z]) => [-x, y, -z].map(n => +(n * SIZE).toFixed(4)),
     joints = {};
 
   // the hips stand turned, in the middle of a step. Here they face forward
-  const hip = node('thigh_L').translation,
-    turn = Math.atan2(hip[2], hip[0]),
+  const hip = M.six ? [0, node('coxa_L2').translation[1], 0] : node('thigh_L').translation,
+    turn = M.six ? 0 : Math.atan2(hip[2], hip[0]),
     [c, s] = [Math.cos(turn), Math.sin(turn)];
   sort('pelvis', 'hips', ([x, y, z]) => [x * c + z * s, y - hip[1], z * c - x * s]);
   Object.assign(joints, {
@@ -222,30 +391,74 @@ const convert = kind => {
     ...(M.rack && { rack: game(M.rack) }),
   });
 
-  // one leg stands ahead and one behind. The one whose thigh and shin are nearest to parallel is used for both
-  const slope = v => Math.atan2(v[2], -v[1]),
-    bent = S => Math.abs(slope(node(`knee_${S}`).translation) - slope(node(`foot_${S}`).translation)),
-    S = kind === 'cockatoo' || bent('L') <= bent('R') ? 'L' : 'R',
-    side = ([x, y, z]) => (S === 'L' ? [x, y, z] : [-x, y, z]),
-    // half of the angle is in the turn, and all of it once doubled
-    lean = 2 * node('thigh_L').rotation[2];
-  let sole = Infinity;
-  for (const n of ['thigh', 'knee', 'shin', 'foot'])
-    for (const q of pieces(`${n}_${S}`)) {
-      const l = q.l.map(side);
-      // a mirror turns every triangle inside out
-      if (S === 'R') for (let i = 0; i < l.length; i += 3) [l[i + 1], l[i + 2]] = [l[i + 2], l[i + 1]];
-      add(n, q.paint, l);
-      if (n === 'foot')
-        for (const [x, y] of l) sole = Math.min(sole, x * Math.sin(lean) + y * Math.cos(lean));
-    }
-  for (const n of ['knee', 'shin', 'foot']) joints[n] = game(side(node(`${n}_${S}`).translation));
-  joints.lean = +lean.toFixed(3);
-  // how much further its ankle is off the ground than the game's own, which is 0.9
-  joints.sole = +(-sole * SIZE - 0.9).toFixed(3);
+  if (M.six) {
+    // three legs, each a pair with its mirror. What is below the knee moves as one
+    joints.stand = +(hip[1] * SIZE).toFixed(3);
+    const turned = ([x, y, z, w]) => [-x, y, -z, w].map(n => +n.toFixed(4));
+    joints.legs = [1, 2, 3].map(i => {
+      const at = n => node(`${n}_L${i}`);
+      for (const n of ['coxa', 'femur', 'shin']) sort(`${n}_L${i}`, `${n}${i}`);
+      sort(`foot_L${i}`, `shin${i}`, place(`foot_L${i}`, `shin_L${i}`));
+      const end = pieces(`foot_L${i}`).flatMap(q => q.l.map(place(`foot_L${i}`, `coxa_L${i}`)));
+      return {
+        coxa: game(sub(at('coxa').translation, hip)),
+        femur: game(at('femur').translation),
+        turn: turned(at('femur').rotation),
+        shin: game(at('shin').translation),
+        // the middle of its foot, from the coxa
+        foot: game([0, 1, 2].map(a => end.reduce((m, q) => m + q[a], 0) / end.length)),
+      };
+    });
+  } else {
+    // one leg stands ahead and one behind. The one whose thigh and shin are nearest to parallel is used for both
+    const slope = v => Math.atan2(v[2], -v[1]),
+      bent = S => Math.abs(slope(node(`knee_${S}`).translation) - slope(node(`foot_${S}`).translation)),
+      S = kind === 'cockatoo' || bent('L') <= bent('R') ? 'L' : 'R',
+      side = ([x, y, z]) => (S === 'L' ? [x, y, z] : [-x, y, z]),
+      // half of the angle is in the turn, and all of it once doubled
+      lean = 2 * node('thigh_L').rotation[2];
+    let sole = Infinity;
+    for (const n of ['thigh', 'knee', 'shin', 'foot'])
+      for (const q of pieces(`${n}_${S}`)) {
+        const l = q.l.map(side);
+        // a mirror turns every triangle inside out
+        if (S === 'R') for (let i = 0; i < l.length; i += 3) [l[i + 1], l[i + 2]] = [l[i + 2], l[i + 1]];
+        add(n, q.paint, l);
+        if (n === 'foot')
+          for (const [x, y] of l) sole = Math.min(sole, x * Math.sin(lean) + y * Math.cos(lean));
+      }
+    for (const n of ['knee', 'shin', 'foot']) joints[n] = game(side(node(`${n}_${S}`).translation));
+    joints.lean = +lean.toFixed(3);
+    // how much further its ankle is off the ground than the game's own, which is 0.9
+    joints.sole = +(-sole * SIZE - 0.9).toFixed(3);
+  }
 
   if (kind === 'cockatoo') first({ pieces, sort, add, from, node, game, joints });
-  else {
+  else if (M.giant) {
+    // where each part turns, from the middle of the hips. Everything points ahead at rest
+    const at = n => place(n)([0, 0, 0]);
+    // louvres that look backwards are its vents
+    sort(
+      'torso',
+      ({ paint, mid: [, , z] }) => (paint === 'dark' && z < -2 ? 'vent' : 'core'),
+      from([0, hip[1] - at('torso')[1], 0]),
+    );
+    for (const [n, name] of [
+      ['arm_R', 'rack'],
+      ['arm_L', 'mount'],
+      ['guns_L', 'guns'],
+      ['clawarm_L', 'upper'],
+      ['claw_L', 'claw'],
+      ['clawtop_L', 'top'],
+      ['clawbot_L', 'bottom'],
+    ]) {
+      const o = at(n);
+      // the turret's barrels stand up at rest. Here they lie level, and the game aims them
+      const level = name === 'guns' ? ahead([0, Math.sin(RAISED), Math.cos(RAISED)]) : q => q;
+      sort(n, name, q => level(sub(place(n)(q), o)));
+      joints[name] = game(sub(o, hip));
+    }
+  } else {
     const { prow, lid, mast = [] } = M.torso;
     // everything that is not armour goes with what is around it
     const chest = q => {
@@ -269,8 +482,13 @@ const convert = kind => {
       return paint === 'dark' && z > 0.2 && y > 0.8 ? 'eye' : 'core';
     };
     sort('torso', chest);
+    for (const [n, to] of Object.entries(M.more ?? {})) {
+      const base = to === 'hips' ? 'pelvis' : 'torso',
+        put = place(n, base);
+      sort(n, to, q => (to === 'hips' ? sub(put(q), hip) : put(q)));
+    }
     for (const n of gltf.nodes.map(q => q.name)) {
-      if (!/^(head|crest|vane_[LR]\d)$/.test(n)) continue;
+      if (M.more?.[n] || !/^(head|crest|vane_[LR]\d)$/.test(n)) continue;
       const at = node(n).translation;
       sort(
         n,
@@ -284,15 +502,28 @@ const convert = kind => {
         all = pieces(`${limb}_${L}`),
         by = i => all.find(q => q.i === i),
         // these belong to the other side of the torso, and were joined to the wrong limb
-        lost = q => kind === 'kangaroo' && L === 'L' && q.mid[0] < -4,
+        lost = q =>
+          (kind === 'kangaroo' && L === 'L' && q.mid[0] < -4) || (M.second && Math.abs(q.mid[0]) > 4),
+        // what is dark goes with the armour around it
+        by2 = q =>
+          all
+            .filter(c => c.paint !== 'dark' && !c.speck)
+            .map(c => [
+              Math.hypot(...q.mid.map((n, a) => Math.max(c.lo[a] - n, 0, n - c.hi[a]))) +
+                Math.hypot(...sub(q.mid, c.mid)) / 100,
+              c,
+            ])
+            .sort((a, b) => a[0] - b[0])[0][1],
         low = q =>
-          q.paint === 'dark'
-            ? A.until
-              ? false
-              : A.strut
-                ? q.mid[1] < (A.top ? -1.2 : -0.9) - (kind === 'cassowary' ? 0.4 : 0)
-                : Math.abs(q.mid[0]) > 1.6
-            : q.i >= A.fore && q.i < (A.until ?? 1e9),
+          M.second && q.paint === 'dark'
+            ? by2(q).i >= A.fore
+            : q.paint === 'dark'
+              ? A.until
+                ? false
+                : A.strut
+                  ? q.mid[1] < (A.top ? -1.2 : -0.9) - (kind === 'cassowary' ? 0.4 : 0)
+                  : Math.abs(q.mid[0]) > 1.6
+              : q.i >= A.fore && q.i < (A.until ?? 1e9),
         hinge = A.strut ? all.find(q => q.i > A.strut && q.l.length === 468) : null,
         pod = by(A.fore),
         // where it turns up and down: the pin of the elbow, or the middle of the gun
@@ -300,12 +531,16 @@ const convert = kind => {
           ? [pod.mid[0], hinge.mid[1], hinge.mid[2]]
           : [pod.mid[0], limb === 'wing' ? by(3).mid[1] : 0, limb === 'wing' ? by(3).mid[2] : 0],
         // in the file the forearms hang any way they like. Here they point where the mech looks
-        level = A.aim ? ahead(sub(by(A.aim[1]).mid, by(A.aim[0]).mid)) : q => q,
+        level = A.aim
+          ? ahead(sub(by(A.aim[1]).mid, by(A.aim[0]).mid))
+          : A.face
+            ? ahead(across(by(A.face).l))
+            : q => q,
         put = q => level(sub(q, elbow));
       sort(
         all.filter(lost),
-        ({ i }) => (i === 22 ? 'jetsR' : 'flankR'),
-        q => plus(q, shoulder),
+        ({ i }) => (kind === 'quoll' ? 'flankL' : i === 22 ? 'jetsR' : 'flankR'),
+        q => plus(q, L === 'L' ? shoulder : [-shoulder[0], shoulder[1], shoulder[2]]),
       );
       let far = null;
       for (const q of all.filter(q => !lost(q))) {
@@ -333,8 +568,15 @@ const convert = kind => {
       joints[`elbow${L}`] = game(elbow);
       if (far !== null) joints[`front${L}`] = +(-far * SIZE).toFixed(4);
       // barrels that turn have a joint of their own
-      const turns = limb === 'wing' ? `barrels_${L}` : 'barrels';
-      if (node(turns) && (limb === 'wing' || L === 'R')) {
+      const own = M.second || limb === 'wing',
+        turns = own ? `barrels_${L}` : 'barrels';
+      for (const n of A.more ?? []) sort(n, `gun${L}`, q => put(place(n, `arm_${L}`)(q)));
+      if (node(`grip_${L}`)) sort(`grip_${L}`, `fore${L}`, q => put(place(`grip_${L}`, `arm_${L}`)(q)));
+      if (A.spin) {
+        sort(A.spin, `spin${L}`);
+        joints[`spin${L}`] = game(put(node(A.spin).translation));
+      }
+      if (node(turns) && (own || L === 'R')) {
         const at = put(node(turns).translation);
         sort(turns, `turn${L}`);
         joints[`turn${L}`] = game(at);
@@ -353,10 +595,12 @@ const convert = kind => {
   }
   write(kind, parts, joints, SIZE, game);
 
+  const w = ((-joints.arm[0] - 0.5) / 3.35).toFixed(3);
+  if (M.six) return console.log(`${kind}: w ${w}, stands at ${joints.stand}`);
   const long = Math.hypot(...plus(joints.knee, joints.foot)),
     short = Math.hypot(...joints.shin);
   console.log(
-    `${kind}: size ${SIZE.toFixed(3)}, w ${((-joints.arm[0] - 0.5) / 3.35).toFixed(3)}, shoulders ${joints.arm[1]}, hips stand at ${(hip[1] * SIZE).toFixed(2)}, leg ${long.toFixed(2)} + ${short.toFixed(2)}, lean ${joints.lean}, sole ${joints.sole}, leg ${S}`,
+    `${kind}: size ${SIZE.toFixed(3)}, w: ${w}, leg: ${((hip[1] * SIZE) / 6.74).toFixed(3)}, low: ${(long - short + 1 + joints.sole).toFixed(1)}, shoulders ${joints.arm[1]}, long ${long.toFixed(2)} + ${short.toFixed(2)}, lean ${joints.lean}, sole ${joints.sole}`,
   );
 };
 

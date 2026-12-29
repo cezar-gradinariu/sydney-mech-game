@@ -63,7 +63,7 @@ const S = {
     cock: true,
   },
   G1 = { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 };
-game.me = mk('currawong');
+game.me = mk('frilled');
 game.pos = game.me.p;
 const mechs = [],
   aim = { y: 0, p: 0 };

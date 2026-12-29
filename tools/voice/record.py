@@ -28,15 +28,17 @@ TAKES = 9  # tries per line; the clearest one is kept
 # How to say words the model doesn't know, or that he says his own way
 SAY = {
     "thylacine": "θ ˈ a ɪ l ə s ˌ a ɪ n",
-    "yabby": "j ˈ æ b i",
-    "albatross": "ˈ æ l b ə t ɹ ˌ ɔ s",
-    "perentie": "p ɚ ɹ ˈ ɛ n t i",
-    "wagtail": "w ˈ æ ɡ t e ɪ l",
-    "bunyip": "b ˈ ʌ n j ɪ p",
-    "quokka": "k w ˈ ɔ k ə",
     "quoll": "k w ˈ ɔ l",
-    "bandicoot": "b ˈ æ n d ɪ k ˌ u ː t",
     "brolga": "b ɹ ˈ ɔ l ɡ ə",
+    "bilby": "b ˈ ɪ l b i",
+    "gecko": "ɡ ˈ ɛ k o ʊ",
+    "possum": "p ˈ ɔ s ə m",
+    "tasmanian": "t æ z m ˈ e ɪ n i ə n",
+    "koala": "k o ʊ ˈ ɑ ː l ə",
+    "koala's": "k o ʊ ˈ ɑ ː l ə z",
+    "redback": "ɹ ˈ ɛ d b æ k",
+    "redback's": "ɹ ˈ ɛ d b æ k s",
+    "diprotodon": "d a ɪ p ɹ ˈ o ʊ t ə d ˌ ɔ n",
     "wombat": "w ˈ ɔ m b æ t",
     "pelican": "p ˈ ɛ l ɪ k ə n",
     "saltie": "s ˈ ɔ l t i",
@@ -64,22 +66,19 @@ SAY = {
     "cassowary": "k ˈ æ s ə w ˌ ɛ ɹ i",
     "cassowary's": "k ˈ æ s ə w ˌ ɛ ɹ i z",
     "cassowaries": "k ˈ æ s ə w ˌ ɛ ɹ i z",
-    "currawong": "k ˈ ʌ ɹ ə w ˌ ɔ ŋ",
     "magpie's": "m ˈ æ ɡ p a ɪ z",
     "dingo": "d ˈ ɪ ŋ ɡ o ʊ",
     "dingo's": "d ˈ ɪ ŋ ɡ o ʊ z",
     "dingoes": "d ˈ ɪ ŋ ɡ o ʊ z",
     "kookaburra": "k ˈ ʊ k ə b ˌ ʌ ɹ ə",
     "kookaburra's": "k ˈ ʊ k ə b ˌ ʌ ɹ ə z",
-    "echidna": "ɪ k ˈ ɪ d n ə",
-    "echidna's": "ɪ k ˈ ɪ d n ə z",
 }
 
 # Everyday spellings, so the listener can be compared with the script
 SAME = {"heid": "head", "yer": "your", "yersel": "yourself", "cannae": "cannot", "oot": "out", "aboot": "about", "metres": "meters", "harbour": "harbor", "quay": "key"}
 NUMBERS = {"50": "fifty", "100": "one hundred", "150": "one hundred and fifty", "200": "two hundred", "250": "two hundred and fifty", "300": "three hundred", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five"}
 # Names and Scots words the listener never spells the same way twice
-IGNORE = {"doon", "yins", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "currawong", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "echidna", "echidnas", "wagtail", "bunyip", "quokka", "quoll", "bandicoot", "brolga", "wombat", "pelican", "saltie", "lad", "and", "a"}
+IGNORE = {"doon", "yins", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "koala", "koalas", "redback", "redbacks", "bilby", "gecko", "possum", "diprotodon", "quoll", "brolga", "wombat", "pelican", "saltie", "lad", "and", "a"}
 
 RADIO = "highpass=f=210,tremolo=f=36:d=0.18,equalizer=f=1900:t=q:w=1:g=5,lowpass=f=3800,acompressor=threshold=-26dB:ratio=6:attack=3:release=90:makeup=5,volume=5dB,asoftclip=type=tanh:threshold=.62:oversample=4,lowpass=f=4300,loudnorm=I=-15:TP=-1.5"
 

@@ -34,6 +34,7 @@ import { cripple } from './damage.js';
 import { morePicks, smuggle, tinker, tougher, wages } from './deals.js';
 import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
 import { at, builders, trip, worth as built } from './home.js';
+import { renewed, stored } from './saves.js';
 import {
   catchUp,
   comeDown,
@@ -94,7 +95,7 @@ const recall = () => {
 };
 const load = () => {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const d = stored(KEY);
     if (d && !wrong(d)) {
       C.d = d;
       unpair();
@@ -108,7 +109,7 @@ const load = () => {
 const restore = text => {
   let d = null;
   try {
-    d = JSON.parse(text);
+    d = renewed(text);
   } catch {}
   const no = wrong(d);
   if (no) return no;
@@ -143,7 +144,7 @@ const parts = m =>
 // s: things for pilots, which are never on a mech or in the store
 const LISTS = { w: WP, c: CM, e: ENGINE, m: MOD, s: STIM },
   rare = p => 'wm'.includes(p[0]) && !!LISTS[p[0]][p.slice(2)].of;
-// a piece of a mech, as `f:currawong:legs`
+// a piece of a mech, as `f:frilled:legs`
 const piece = p => {
   const [, k, q] = p.split(':'),
     F = FRAME.parts[q];

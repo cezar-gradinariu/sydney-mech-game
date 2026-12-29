@@ -942,7 +942,7 @@ const BODY = {
   LL: [0.5, 0.673, 1],
 };
 const TALL = 3.28,
-  // metres the workshop has room for: the Bunyip and a little more
+  // metres the workshop has room for: the Saltie and a little more
   HALL = 19.6;
 // how big the figure is on this screen: the width of a card, and the height of the whole thing.
 // `share` is how much of the tallest mech this one is. Half the height gets cards four fifths the size, because

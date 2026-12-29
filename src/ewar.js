@@ -365,7 +365,7 @@ const ewarStep = dt => {
   if (me.lost && !was && !(game.time < (me.told ?? 0))) {
     me.told = game.time + 20;
     note('They are jamming you');
-    say('ctl', "They're jamming us, lad. Find that Frogmouth.", 2, 'jam', 40, 8);
+    say('ctl', "They're jamming us, lad. Find that Redback.", 2, 'jam', 40, 8);
   }
   droneStep(dt);
 };

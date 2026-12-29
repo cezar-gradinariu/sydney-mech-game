@@ -44,8 +44,53 @@ const limb =
       },
     };
   };
+// one leg of a machine with six, as `stride` in mechs.js moves it. The model has those on the left. `f` is in a group that
+// points the way the thigh does at rest
+const crawler = (kind, i, s, skin, knee, put, hip) => {
+  const { all, joints } = model(kind),
+    J = joints.legs[i],
+    flip = s > 0,
+    side = ([x, y, z]) => [flip ? -x : x, y, z],
+    [c, rest, f, sh] = Array.from({ length: 4 }, () => new T.Group()),
+    [x, y, z, w] = J.turn;
+  hip.add(c);
+  c.add(rest);
+  rest.add(f);
+  f.add(sh);
+  c.position.set(...side(J.coxa));
+  rest.position.set(...side(J.femur));
+  rest.quaternion.set(x, flip ? -y : y, flip ? -z : z, w);
+  sh.position.set(...side(J.shin));
+  all(put, `coxa${i + 1}`, c, [0, 0, 0], { ...skin, plate: knee }, flip);
+  all(put, `femur${i + 1}`, f, [0, 0, 0], skin, flip);
+  all(put, `shin${i + 1}`, sh, [0, 0, 0], { ...skin, plate: knee }, flip);
+  const foot = side(J.foot),
+    back = rest.quaternion.clone().invert(),
+    // from the hip to the foot, as the thigh sees it
+    end = V(...foot)
+      .sub(rest.position)
+      .applyQuaternion(back);
+  return {
+    c,
+    f,
+    sh,
+    foot,
+    back,
+    at: rest.position,
+    a: [J.shin[1], J.shin[2]],
+    b: [end.y - J.shin[1], end.z - J.shin[2]],
+  };
+};
+// the three on one side
+const trio = (kind, skin, knee) => (put, hip, s) => {
+  const h = new T.Group();
+  hip.add(h);
+  const six = [0, 1, 2].map(i => crawler(kind, i, s, skin, knee, put, h));
+  // the middle one stands for all three where only one is asked for
+  return { h, six, sh: six[1].sh };
+};
 /* a, b, mark, mast: paints, as names in `mats`: the main one, the second, and those of its markings and of what stands on
-   its back. own: the weapons each arm of the model shows, and `tubes` those it launches from its left arm. Any other gun is
+   its back. own: the weapons each arm of the model shows, and `tubes` those it launches from the arm with tubes on it. Any other gun is
    bolted on in their place. back: height and depth of the
    countermeasures, if they don't fit behind the cockpit */
 const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
@@ -65,10 +110,19 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
     // both elbows, from the shoulder as mechs.js places it
     has2 = s => has(`fore${LR(s)}`).length > 0,
     front = s => joints[`front${LR(s)}`] ?? joints[`front${LR(-s)}`],
-    does = (s, w) => own[LR(s)].includes(w) || (s < 0 && tubes.includes(w)),
+    tubed = (s, w) => joints[`tubes${LR(s)}`] && tubes.includes(w),
+    // an enemy with an arm to spare still has the gun on it
+    does = (s, w) => own[LR(s)].includes(w) || tubed(s, w) || (foe && w === 'none'),
+    // where a laser goes that the model has no place for: low on the front of the flank
+    lamp = joints.lamp ?? [
+      (box.flankL[0][0] + box.flankL[1][0]) / 2,
+      box.flankL[0][1] * 0.6 + box.flankL[1][1] * 0.4,
+      box.flankL[0][2],
+    ],
+    // and missiles, behind a hatch near its top
+    rack = joints.rack ?? [lamp[0], box.flankL[0][1] * 0.25 + box.flankL[1][1] * 0.75, lamp[2] + 0.8],
     pad = s => has(`pad${LR(s)}`)[0];
   return {
-    whole: true,
     a,
     b,
     waist: joints.torso,
@@ -90,8 +144,6 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
       }
     },
     pad: s => part(`pad${LR(s)}.${pad(s)}`, [s * 0.35, 0.55, -joints.arm[2]]),
-    leg: 1,
-    arm: 1,
     back: back ?? [Math.max(box.core[1][1], high[1]) + 0.45, Math.min(box.core[1][2] - 0.6, 2.3)],
     pod: [Math.max(box.flankL[1][1], box.flankR[1][1]) + 0.6, 0.5, 0.75],
     hips: (put, hip, m) => {
@@ -136,17 +188,19 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
     gun: (put, g, w, sec, m) => {
       const s = sec === 'RA' ? 1 : -1,
         S = LR(s),
-        [x, y] = joints[`muzzle${S}`];
+        [x, y] = joints[`muzzle${S}`] ?? joints[`tubes${S}`];
       if (does(s, w)) {
         all(put, `gun${S}`, g, [0, 0, 0], skin2);
-        if (joints[`turn${S}`]) {
-          const q = new T.Group();
-          q.position.set(...joints[`turn${S}`]);
-          g.add(q);
-          all(put, `turn${S}`, q, [0, 0, 0], skin);
-          m.rotors.push({ g: q, sec, v: 0 });
-        }
-        return s < 0 && tubes.includes(w) ? joints.tubesL : joints[`muzzle${S}`];
+        // barrels, and the drill beside them
+        for (const n of ['turn', 'spin'])
+          if (joints[`${n}${S}`]) {
+            const q = new T.Group();
+            q.position.set(...joints[`${n}${S}`]);
+            g.add(q);
+            all(put, `${n}${S}`, q, [0, 0, 0], skin);
+            m.rotors.push({ g: q, sec, v: 0 });
+          }
+        return (!tubed(s, w) && joints[`muzzle${S}`]) || joints[`tubes${S}`];
       }
       // an empty arm ends where the model's does without its gun
       if (w === 'none') return [0, 0, front(s)];
@@ -156,24 +210,27 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
         return [g.position.x, g.position.y, z + rackOn(g, w, mats[a], mats[b])];
       return null;
     },
-    // what goes on a shoulder. The model has places for lasers in its flanks, and some have launchers up there. `to` is
-    // for what only the bay shows
+    // what goes on a shoulder. The model has places for lasers and missiles in its flanks, and some have launchers up
+    // there. `to` is for what only the bay shows
     chest: (put, to, w, s, g) => {
-      const launch = joints.rack && /missile|swarm/.test(w),
-        lamp = joints.lamp && /laser/.test(w);
-      if (!launch && !lamp) return null;
-      const [x, y, z] = launch ? joints.rack : joints.lamp;
-      g.scale.setScalar(1);
+      const launch = /missile|swarm/.test(w);
+      if (!launch && !/laser/.test(w)) return null;
+      const [x, y, z] = launch ? rack : lamp;
       g.position.set(-s * x, y, z);
-      if (lamp && to) {
+      if (launch) {
+        if (to && !joints.rack) rackOn(to, w, mats[a], mats[b], true);
+        return [0, 0, -0.4];
+      }
+      g.scale.setScalar(1);
+      if (to) {
         const r = w === 'laser' ? 0.3 : 0.2;
         put(cyl(r + 0.08, 0.3), foe ? 'foeL' : 'mineL', [0, 0, 0], to);
         put(cyl(r, 0.12), 'glass', [0, 0, -0.16], to);
       }
       return [0, 0, -0.4];
     },
-    limb: limb(kind, skin, b, M),
+    limb: (joints.legs ? trio : limb)(kind, skin, b, M),
   };
 };
 
-export { frame, limb };
+export { crawler, frame, limb };

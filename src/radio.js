@@ -12,7 +12,7 @@ try {
 } catch {}
 const WHO = {
   ctl: { n: 'Harbour Control', voice: 'rounded', rate: 1.12, pitch: 1 },
-  cpu: { n: 'Currawong', voice: 'glassy', rate: 1.18, pitch: 1.35 },
+  cpu: { n: 'Frilled Lizard', voice: 'glassy', rate: 1.18, pitch: 1.35 },
 };
 (async () => {
   try {

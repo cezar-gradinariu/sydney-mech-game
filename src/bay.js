@@ -86,33 +86,8 @@ const FACT = {
   gyro: ['Gyro', 'Keeps the machine upright and swings the torso.'],
   hips: ['Hips', 'The turret ring lets you aim one way and walk another.'],
   jets: ['Jump jets', 'Hold Space to climb. They recharge on the ground.'],
-  tail: ['Balancing tail', 'Counterweight for hard turns at speed.'],
-  fins: ['Fins', 'Shed heat, and look fast.'],
-  stacks: ['Exhaust stacks', 'Extra cooling. The Bunyip loses heat a third faster than the others.'],
   aerial: ['Radio aerial', 'Harbour Control’s line to you.'],
-  stripes: ['Stripes', 'Painted on by hand. No two are the same, and nobody has said why.'],
-  claws: ['Claws', 'For taking other mechs to pieces. The guns do that now, and the claws still twitch.'],
-  feelers: ['Feelers', 'They bend before the rest of it does.'],
-  eyes: ['Eyes', 'Lamps on stalks. They light up the shed very nicely.'],
-  wings: ['Wings', 'It doesn’t fly. It comes down slower than you’d think, and further off.'],
-  radiators: ['Radiators', 'Red Range built it for the outback, and it shows.'],
-  dorsal: ['Dorsal fin', 'Radar in front, radio behind. For most people it is the first they see of you.'],
-  prow: ['Prow', 'Sloped plate with a notched edge, for going through things. It doesn’t open.'],
-  chin: ['Chin armour', 'Catches what comes up from below. The notches lock with the ones above.'],
-  gills: ['Louvres', 'They let the heat out and keep the splinters from coming in.'],
   dish: ['Dish and spotlight', 'One finds them, the other lets them know.'],
-  ears: ['Ears', 'Aerials in disguise. They don’t hear a thing.'],
-  snout: ['Nose', 'Always first round the corner.'],
-  bars: ['Bars', 'They break up its outline. The paint does the rest.'],
-  whips: ['Whip aerials', 'For listening, and for talking over everybody else.'],
-  spots: ['Spots', 'Hand painted, by someone with time to spare.'],
-  bill: ['Bill', 'All show. Nothing in it but wind.'],
-  crest: ['Brow', 'Keeps the sun and the splinters off the glass.'],
-  blade: ['Dozer blade', 'For looking unstoppable. The doors of the bay know all about it.'],
-  rump: ['Rump armour', 'Solid plate. The real animal squashes its enemies with this.'],
-  scutes: ['Back scales', 'Rows of steel plates, because a smooth crocodile frightens nobody.'],
-  jaw: ['Jaws', 'They don’t open. Nobody has ever come close enough to check.'],
-  grille: ['Jaw armour', 'Slab plating, a grille and two tusks. Mostly for effect.'],
 };
 const NOTE = {
   Barrel: 'Guides the shell. Longer means straighter.',
@@ -177,11 +152,10 @@ const EX = (o, x, y, z) => {
     return o;
   };
 const dress = m => {
-  const k = m.kind,
-    T1 = m.torso,
+  const T1 = m.torso,
     M = T1.children.filter(o => o.isMesh),
     aer = m.aerial,
-    [shell, nose, glass, roof, ...xs] = M.filter(o => o !== aer);
+    [shell, nose, glass, roof] = M.filter(o => o !== aer);
   for (const o of m.hip.children)
     if (o.isMesh) {
       TAG(o, 'hips');
@@ -211,36 +185,6 @@ const dress = m => {
   EX(m.headg, 0, 6.6, -3.4);
   TAG(m.backg, 'core');
   EX(m.backg, 0, 2, 5);
-  if (k === 'wagtail') {
-    xs.slice(0, 3).forEach((o, i) => {
-      TAG(o, 'tail');
-      EX(o, (i - 1) * 1.1, 0, 4.2);
-    });
-    TAG(xs[3], 'core');
-    EX(xs[3], 0, 0.4, -5.8);
-    xs.slice(4, 6).forEach((o, i) => {
-      TAG(o, 'fins');
-      EX(o, i ? 1.3 : -1.3, 5.2, 1);
-    });
-  }
-  if (k === 'bunyip') {
-    TAG(xs[0], 'core');
-    EX(xs[0], 0, 6.4, 2);
-    TAG(xs[1], 'grille');
-    EX(xs[1], 0, -0.6, -4.6);
-    xs.slice(2, 7).forEach((o, i) => {
-      TAG(o, 'grille');
-      EX(o, (i - 2) * 0.35, -0.2, -5.8);
-    });
-    for (const i of [7, 9]) {
-      TAG(xs[i], 'stacks');
-      EX(xs[i], 0, 6.6, 4.6);
-    }
-    for (const i of [8, 10]) {
-      TAG(xs[i], 'grille');
-      EX(xs[i], i === 8 ? -0.8 : 0.8, 0, -6.4);
-    }
-  }
   for (const s of [-1, 1]) {
     const g = m.side[s];
     EX(g, s * 3.2, 0, 0);

@@ -110,7 +110,7 @@ const RIVALS = {
     },
   },
   minh: {
-    k: 'echidna',
+    k: 'koala',
     armour: 1.1,
     skill: 0.9,
     breaks: 0.35,
@@ -224,7 +224,10 @@ const MISSIONS = [
         'fergus',
         'We were a tug and salvage office once. Now we’ve one leaking ship, four pilots, and a bank that rings on Mondays.',
       ],
-      ['dot', 'And two mechs. The Currawong’s yours. She pulls left when she’s nervous. Be nice to her.'],
+      [
+        'dot',
+        'And two mechs. The Frilled Lizard’s yours. She pulls left when she’s nervous. Be nice to her.',
+      ],
       [
         'fergus',
         'There’s a raid on its way in. No markings, no demands. Third one on this coast since winter.',
@@ -491,8 +494,8 @@ const MISSIONS = [
     with: {
       waves: [
         [{ f: ['magpie', 'dingo', 'dingo'] }],
-        [{ f: ['echidna', 'dingo', 'magpie'] }],
-        [{ f: ['echidna', 'dingo'] }],
+        [{ f: ['koala', 'dingo', 'magpie'] }],
+        [{ f: ['koala', 'dingo'] }],
       ],
     },
     rivals: [
@@ -529,11 +532,12 @@ const MISSIONS = [
     ],
   },
   {
+    // it was another animal once, and saved campaigns still know it by that name
     id: 'devil',
     act: 2,
     n: 'What Nan built',
     place: 'outback',
-    kind: 'devil',
+    kind: 'crab',
     pay: 560,
     days: 5,
     after: ['depot'],
@@ -963,11 +967,11 @@ const JOBS = [
       2: [
         ['goanna', 'dingo'],
         ['kookaburra', 'dingo', 'magpie'],
-        ['echidna', 'goanna'],
+        ['koala', 'goanna'],
       ],
       3: [
         ['goanna', 'goanna'],
-        ['echidna', 'kookaburra', 'dingo'],
+        ['koala', 'kookaburra', 'dingo'],
         ['cassowary', 'goanna', 'dingo'],
       ],
     },
@@ -986,7 +990,7 @@ const JOBS = [
       'Five trucks, not paid for since March. The owner would like them back, and isn’t fussy about how many pieces.',
     with: {
       2: { escort: ['dingo', 'magpie'], more: ['goanna', 'dingo'] },
-      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['echidna', 'dingo'] },
+      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['koala', 'dingo'] },
     },
   },
   {
@@ -1002,7 +1006,7 @@ const JOBS = [
     with: {
       1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
       2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
-      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['echidna', 'goanna', 'dingo'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['koala', 'goanna', 'dingo'] }]] },
     },
   },
   {
@@ -1027,7 +1031,7 @@ const JOBS = [
       3: {
         groups: [
           ['goanna', 'magpie'],
-          ['echidna', 'dingo'],
+          ['koala', 'dingo'],
           ['cassowary', 'dingo'],
         ],
       },
@@ -1050,14 +1054,14 @@ const JOBS = [
           ['dingo', 'magpie'],
           ['goanna', 'magpie'],
           ['kookaburra', 'dingo'],
-          ['echidna', 'magpie'],
+          ['koala', 'magpie'],
         ],
       },
       3: {
         groups: [
           ['goanna', 'dingo'],
           ['kookaburra', 'dingo'],
-          ['echidna', 'magpie'],
+          ['koala', 'magpie'],
           ['cassowary', 'dingo'],
         ],
       },
@@ -1079,7 +1083,7 @@ const JOBS = [
       ],
       3: [
         ['kookaburra', 'kookaburra'],
-        ['kookaburra', 'kookaburra', 'echidna'],
+        ['kookaburra', 'kookaburra', 'koala'],
       ],
     },
   },
@@ -1116,13 +1120,13 @@ const JOBS = [
       'Every radio for ten miles plays the same crackle. Most people have asked for it to stop. One man has asked who it’s by.',
     waves: {
       2: [
-        ['frogmouth', 'dingo'],
-        ['frogmouth', 'goanna', 'magpie'],
+        ['redback', 'dingo'],
+        ['redback', 'goanna', 'magpie'],
       ],
       3: [
-        ['frogmouth', 'goanna', 'dingo'],
-        ['frogmouth', 'kookaburra', 'dingo'],
-        ['frogmouth', 'cassowary'],
+        ['redback', 'goanna', 'dingo'],
+        ['redback', 'kookaburra', 'dingo'],
+        ['redback', 'cassowary'],
       ],
     },
   },
@@ -1136,11 +1140,11 @@ const JOBS = [
     brief:
       'A beekeeper says they aren’t his. They took the washing, the weathercock and a corner off the pub. He’d still like to know how it’s done.',
     waves: {
-      2: [['frogmouth'], ['frogmouth', 'dingo', 'magpie']],
+      2: [['redback'], ['redback', 'dingo', 'magpie']],
       3: [
-        ['frogmouth', 'dingo'],
-        ['frogmouth', 'frogmouth'],
-        ['frogmouth', 'echidna', 'dingo'],
+        ['redback', 'dingo'],
+        ['redback', 'redback'],
+        ['redback', 'koala', 'dingo'],
       ],
     },
   },
@@ -1156,8 +1160,8 @@ const JOBS = [
     brief:
       'Something with four propellers hangs over the town every evening and looks in at the windows. The town has started to dress for it.',
     with: {
-      2: { waves: [[{ f: ['frogmouth', 'magpie'] }], [{ f: ['frogmouth', 'goanna', 'dingo'] }]] },
-      3: { waves: [[{ f: ['frogmouth', 'dingo', 'dingo'] }], [{ f: ['frogmouth', 'echidna', 'dingo'] }]] },
+      2: { waves: [[{ f: ['redback', 'magpie'] }], [{ f: ['redback', 'goanna', 'dingo'] }]] },
+      3: { waves: [[{ f: ['redback', 'dingo', 'dingo'] }], [{ f: ['redback', 'koala', 'dingo'] }]] },
     },
   },
   {
@@ -1190,11 +1194,7 @@ const JOBS = [
         ],
       },
       3: {
-        waves: [
-          [{ f: ['goanna', 'dingo'] }],
-          [{ f: ['echidna', 'dingo'] }],
-          [{ f: ['cassowary', 'goanna'] }],
-        ],
+        waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['koala', 'dingo'] }], [{ f: ['cassowary', 'goanna'] }]],
       },
     },
   },
@@ -1210,7 +1210,7 @@ const JOBS = [
       'Raiders have moved into an old fort and had their post sent on. The owner has a piece of paper. You are the envelope.',
     with: {
       2: { guard: [['dingo'], ['goanna', 'kookaburra']], turrets: 3 },
-      3: { guard: [['dingo', 'magpie'], ['goanna', 'kookaburra'], ['echidna']], turrets: 4 },
+      3: { guard: [['dingo', 'magpie'], ['goanna', 'kookaburra'], ['koala']], turrets: 4 },
     },
   },
   {
@@ -1256,7 +1256,7 @@ const JOBS = [
       3: {
         guards: [['goanna'], ['dingo'], ['kookaburra']],
         rounds: [['dingo', 'magpie'], ['dingo']],
-        more: [['goanna', 'dingo'], ['echidna', 'dingo'], ['goanna']],
+        more: [['goanna', 'dingo'], ['koala', 'dingo'], ['goanna']],
       },
     },
   },
@@ -1280,7 +1280,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo', 'magpie'],
-        ['echidna', 'goanna'],
+        ['koala', 'goanna'],
         ['cassowary', 'dingo'],
       ],
     },
@@ -1449,7 +1449,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo'],
-        ['echidna', 'goanna'],
+        ['koala', 'goanna'],
       ],
     },
   },
@@ -1463,8 +1463,8 @@ const JOBS = [
       'They fell out over a will. Each has said he will only fight alone. Get to the end of the family and there is a farm in it for somebody.',
     waves: {
       1: [['dingo'], ['dingo'], ['goanna']],
-      2: [['goanna'], ['goanna'], ['echidna']],
-      3: [['goanna', 'magpie'], ['echidna'], ['cassowary']],
+      2: [['goanna'], ['goanna'], ['koala']],
+      3: [['goanna', 'magpie'], ['koala'], ['cassowary']],
     },
   },
   {
@@ -1506,7 +1506,7 @@ const JOBS = [
         groups: [
           ['kookaburra', 'magpie'],
           ['goanna', 'dingo'],
-          ['echidna', 'goanna'],
+          ['koala', 'goanna'],
         ],
       },
     },
@@ -1527,7 +1527,7 @@ const JOBS = [
         groups: [
           ['goanna', 'magpie'],
           ['dingo', 'dingo'],
-          ['echidna', 'dingo'],
+          ['koala', 'dingo'],
         ],
         ahead: ['goanna'],
       },
@@ -1567,11 +1567,11 @@ const JOBS = [
       1: [['goanna'], ['goanna', 'magpie']],
       2: [
         ['goanna', 'goanna'],
-        ['echidna', 'magpie'],
+        ['koala', 'magpie'],
       ],
       3: [
         ['goanna', 'goanna'],
-        ['echidna', 'goanna', 'magpie'],
+        ['koala', 'goanna', 'magpie'],
       ],
     },
   },
@@ -1594,7 +1594,7 @@ const JOBS = [
       3: [
         ['goanna', 'dingo'],
         ['kookaburra', 'dingo'],
-        ['echidna', 'goanna'],
+        ['koala', 'goanna'],
       ],
     },
   },
@@ -1632,7 +1632,7 @@ const JOBS = [
           ['goanna', 'magpie'],
           ['dingo', 'dingo', 'magpie'],
           ['kookaburra', 'dingo'],
-          ['echidna', 'dingo'],
+          ['koala', 'dingo'],
         ],
       },
     },
@@ -1669,19 +1669,19 @@ const JOBS = [
       'They took the old fort for a fortnight, two years ago. There is a bill. There is also a wall, and some people on it.',
     with: {
       2: { guard: [['magpie', 'dingo'], ['goanna']], turrets: 4 },
-      3: { guard: [['goanna', 'kookaburra'], ['echidna'], ['dingo', 'magpie']], turrets: 5 },
+      3: { guard: [['goanna', 'kookaburra'], ['koala'], ['dingo', 'magpie']], turrets: 5 },
     },
   },
   {
     id: 'thorn',
     by: 'mine',
     from: 3,
-    kind: 'devil',
-    n: 'A thorny matter',
+    kind: 'crab',
+    n: 'A matter of claws',
     pay: 420,
     days: 3,
     brief:
-      'Six legs, four guns, and it’s asleep in somebody’s barley. He only wants the barley. You can keep what’s left of the legs.',
+      'Six legs, two claws, and it’s asleep in somebody’s barley. He only wants the barley. You can keep what’s left of the legs.',
     with: {
       3: {},
     },
@@ -1767,10 +1767,10 @@ const JOBS = [
       ],
       2: [
         ['goanna', 'dingo'],
-        ['echidna', 'dingo'],
+        ['koala', 'dingo'],
       ],
       3: [
-        ['echidna', 'goanna'],
+        ['koala', 'goanna'],
         ['cassowary', 'goanna', 'dingo'],
       ],
     },
@@ -1804,7 +1804,7 @@ const JOBS = [
     with: {
       1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
       2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
-      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['echidna', 'goanna', 'dingo'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['koala', 'goanna', 'dingo'] }]] },
     },
   },
   {
@@ -1827,7 +1827,7 @@ const JOBS = [
       ],
       3: [
         ['kookaburra', 'goanna', 'dingo'],
-        ['echidna', 'kookaburra'],
+        ['koala', 'kookaburra'],
       ],
     },
   },
@@ -1878,7 +1878,7 @@ const JOBS = [
         ],
         more: [
           ['goanna', 'dingo', 'magpie'],
-          ['echidna', 'kookaburra', 'dingo'],
+          ['koala', 'kookaburra', 'dingo'],
         ],
       },
     },
@@ -1924,7 +1924,7 @@ const JOBS = [
         groups: [
           ['goanna', 'dingo'],
           ['kookaburra', 'goanna'],
-          ['echidna', 'goanna', 'dingo'],
+          ['koala', 'goanna', 'dingo'],
         ],
       },
     },
@@ -1943,7 +1943,7 @@ const JOBS = [
     with: {
       1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
       2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
-      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['echidna', 'goanna', 'dingo'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['koala', 'goanna', 'dingo'] }]] },
     },
   },
   {
@@ -1964,7 +1964,7 @@ const JOBS = [
     by: 'mine',
     from: 3,
     in: ['pit'],
-    kind: 'bilby',
+    kind: 'diprotodon',
     n: 'It walked off the job',
     pay: 440,
     days: 3,
@@ -1985,7 +1985,7 @@ const JOBS = [
       'Five trucks have been talked into driving themselves to somebody else. The company would like that conversation ended.',
     with: {
       2: { escort: ['dingo', 'magpie'], more: ['goanna', 'dingo'] },
-      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['echidna', 'dingo'] },
+      3: { escort: ['goanna', 'dingo', 'magpie'], more: ['koala', 'dingo'] },
     },
   },
   {
@@ -2008,7 +2008,7 @@ const JOBS = [
       ],
       3: [
         ['kookaburra', 'goanna', 'dingo'],
-        ['echidna', 'kookaburra'],
+        ['koala', 'kookaburra'],
       ],
     },
   },
@@ -2033,7 +2033,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo', 'magpie'],
-        ['echidna', 'kookaburra', 'dingo'],
+        ['koala', 'kookaburra', 'dingo'],
       ],
     },
   },
@@ -2057,7 +2057,7 @@ const JOBS = [
       ],
       3: [
         ['kookaburra', 'goanna', 'dingo'],
-        ['echidna', 'kookaburra'],
+        ['koala', 'kookaburra'],
       ],
     },
   },
@@ -2107,7 +2107,7 @@ const JOBS = [
         groups: [
           ['goanna', 'dingo'],
           ['kookaburra', 'goanna'],
-          ['echidna', 'goanna', 'dingo'],
+          ['koala', 'goanna', 'dingo'],
         ],
       },
     },
@@ -2148,7 +2148,7 @@ const JOBS = [
       ],
       3: [
         ['kookaburra', 'goanna', 'dingo'],
-        ['echidna', 'kookaburra'],
+        ['koala', 'kookaburra'],
       ],
     },
   },
@@ -2172,7 +2172,7 @@ const JOBS = [
       ],
       3: [
         ['kookaburra', 'goanna', 'dingo'],
-        ['echidna', 'kookaburra'],
+        ['koala', 'kookaburra'],
       ],
     },
   },
@@ -2194,7 +2194,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo'],
-        ['echidna', 'dingo', 'magpie'],
+        ['koala', 'dingo', 'magpie'],
       ],
     },
   },
@@ -2215,7 +2215,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo'],
-        ['echidna', 'dingo', 'magpie'],
+        ['koala', 'dingo', 'magpie'],
       ],
     },
   },
@@ -2236,7 +2236,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo'],
-        ['echidna', 'dingo', 'magpie'],
+        ['koala', 'dingo', 'magpie'],
       ],
     },
   },
@@ -2257,7 +2257,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo'],
-        ['echidna', 'dingo', 'magpie'],
+        ['koala', 'dingo', 'magpie'],
       ],
     },
   },
@@ -2278,7 +2278,7 @@ const JOBS = [
       ],
       3: [
         ['goanna', 'dingo'],
-        ['echidna', 'dingo', 'magpie'],
+        ['koala', 'dingo', 'magpie'],
       ],
     },
   },
@@ -2691,7 +2691,7 @@ const FACTIONS = {
       n: 'Boyd Marsh',
       job: 'Red Range security',
       look: { hair: 'slick', beard: 'moustache', brow: 'heavy' },
-      k: 'echidna',
+      k: 'koala',
       armour: 1,
       skill: 0.9,
       breaks: 0.35,
@@ -2771,7 +2771,7 @@ const FACTIONS = {
       n: 'Number Eleven',
       job: 'Understorey',
       look: { hair: 'hood', mark: 'moss', brow: 'light' },
-      k: 'currawong',
+      k: 'frilled',
       armour: 0.95,
       skill: 0.85,
       breaks: 0.35,
@@ -2901,7 +2901,7 @@ const STORY = {
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing
   crew: CREW,
   recruits: RECRUITS,
-  mechs: [{ k: 'currawong' }, { k: 'wagtail' }, { k: 'quokka', loan: 1 }],
+  mechs: [{ k: 'frilled' }, { k: 'bilby' }, { k: 'wren', loan: 1 }],
 };
 
 export { STORY };

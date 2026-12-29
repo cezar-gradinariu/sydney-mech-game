@@ -10,6 +10,7 @@ import { TINTS } from './ink.js';
 import { ground, spot, untangle } from './atlas.js';
 import { icon } from './icons.js';
 import { C, act } from './company.js';
+import { stored } from './saves.js';
 import { STORY } from './tide.js';
 
 const view = k => `assets/views/${k}.webp`;
@@ -205,7 +206,7 @@ const choices = () => {
   pick.place = MAP.id;
   $('poster').src = view('poster');
   try {
-    const d = JSON.parse(localStorage.getItem('sumi-mech-brief') || '{}');
+    const d = stored('sumi-mech-brief') ?? {};
     for (const k in SKY) if (SKY[k].of()[d[k]]) WANT[k] = d[k];
     if (MISSIONS[d.mission]) WANT.mission = d.mission;
   } catch {}

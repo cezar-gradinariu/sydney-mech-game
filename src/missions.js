@@ -352,10 +352,10 @@ const MISSIONS = {
     clear: () => clearFort(),
     won: () => ['Fortress taken', `Fortress is ours. ${PINT}`],
   },
-  devil: giant(
-    'devil',
-    'Hunt the Thorny Devil',
-    'A fortress on six legs is coming for you. Its hull shrugs off most shots until you have broken its guns and legs away.',
+  crab: giant(
+    'crab',
+    'Hunt the Coconut Crab',
+    'A fortress on six legs is coming for you. Its hull shrugs off most shots until you have broken its guns, claws and legs away. Keep out of reach of the claws.',
   ),
   fox: giant(
     'fox',
@@ -398,10 +398,10 @@ const MISSIONS = {
     ),
     place: 'opal',
   },
-  bilby: {
+  diprotodon: {
     ...giant(
-      'bilby',
-      'Stop the Bilby',
+      'diprotodon',
+      'Stop the Diprotodon',
       'The biggest digger in the mine has got up and walked. Its wheel eats mechs, and its tail throws rocks a long way. Stay out of reach and break the wheel. Then the feet.',
     ),
     place: 'pit',

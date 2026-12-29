@@ -14,12 +14,13 @@ import { say } from './radio.js';
 import { explain } from './picker.js';
 import { unseen } from './assists.js';
 import { jams, paintOrders, scouting, setOrder } from './orders.js';
+import { stored } from './saves.js';
 
 // how many come along, and what each of the four pilots drives: mech, layout, and their job, `j`, a name in JOB. A layout is a number in ROLE, `std`
 // for the standard fit, or `own` for the one you made in the bay
 const SQ = { n: 0, list: SQUAD.ideas[0].mates.map(([k, f]) => ({ k, f })) };
 try {
-  const d = JSON.parse(localStorage.getItem('sumi-mech-squad') || 'null');
+  const d = stored('sumi-mech-squad');
   if (d) {
     if (Number.isInteger(d.n)) SQ.n = clamp(d.n, 0, SQUAD.most);
     SQ.list.forEach((q, i) => {

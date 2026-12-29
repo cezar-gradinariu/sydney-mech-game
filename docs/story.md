@@ -65,7 +65,7 @@ The company flies in **the Shearwater**, an old survey airship with a lot of pat
 
 5. **Red centre.** Raid a depot. The unmarked machines carry Surety parts.
 6. **Tall timber.** The Tran twins ambush you.
-7. **Red centre.** The Thorny Devil walks on a mining town. Nan recognises it: she designed it, to build sea walls. Afterwards Priya turns up in the rain, with a suitcase full of drawings.
+7. **Red centre.** The Coconut Crab walks on a mining town. Nan recognises it: she designed it, to build sea walls. Afterwards Priya turns up in the rain, with a suitcase full of drawings.
 8. **High country.** Search for the missing pilot. You find Sparrow, and the truth: the pilot changed sides.
 
 Between them, if you like: **Red centre.** Stop five fuel trucks, and Voss's next raid comes thin.

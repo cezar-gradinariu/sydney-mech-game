@@ -377,3 +377,15 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-28: a town can have three houses.** An outback station is one homestead with its quarters and woolshed, not a village. The mission to guard a town counts only houses within 240 metres of its middle, and shares the same strength out among them, so a small town isn't lost sooner.
 
 **2026-12-28: two sets of colours that came with the houses aren't used.** The last of the cottages and the fifth of the Queenslanders print as pink, and pink is the enemy's.
+
+**2026-12-29: no mech is built in code any more.** All 29 come from 3D models, shown as they are. The seven that had both lost the coded version, and the eleven without a model were replaced by new animals near their weight and with their job, so the waves, the factions and the campaign kept their shape. Only the Bunyip has no heir: the Saltie took its place at the top.
+
+**2026-12-29: old saves are translated when they are read.** `src/saves.js` renames mechs and missions in the text of a save before anything else sees it. The story's mission is still called `devil` inside, because saves remember which ones are done.
+
+**2026-12-29: lasers and missiles on a shoulder sit inside the flank.** The models have no place for them and nothing may be added to a model, so shots leave through its plates. The bay's exploded view still shows what is fitted. Machine guns and drone racks stay outside.
+
+**2026-12-29: a mech with six legs moves three at a time,** the first and last of one side with the middle one of the other. It still has two leg sections in a fight, one for each side, so that every rule about legs holds.
+
+**2026-12-29: the crab's turret is level.** The model holds its guns up at 25 degrees, which would aim over everybody's head.
+
+**2026-12-29: the wrecks in the Rust yards leave out edges shorter than 40 centimetres.** The new models have twice the triangles of the old mechs. In a fight that costs nothing, because they are drawn in fewer pieces: twelve enemies take 1.8 milliseconds a picture, where they took 2.3. But the yards hold dozens of wrecks, and went from 1.5 to 2.5. Without the smallest edges they take 1.3, and nobody can see the difference. The page is packed into 25 MB, and was 19.
