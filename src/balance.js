@@ -22,7 +22,7 @@ const KIND = {
     jv: 1.45,
     burn: 2.8,
     re: 0.42,
-    base: 3.1,
+    base: 2.8,
     need: 60,
     room: { HD: 3, CT: 6, LT: 3, RT: 3, LA: 4, RA: 4, HP: 3, LL: 3, RL: 3 },
     eng: 'cicada',
