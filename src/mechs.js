@@ -9,6 +9,7 @@ import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
 import { counterOn, gunOn, rackOn } from './weapon-models.js';
+import { clawPose } from './claw.js';
 
 /* ---------- building a mech: original machines, named for the locals ---------- */
 const FL = (c, id, lo = 0.5, hi = 0.92, i = 0.34) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1, mech: 1 });
@@ -97,7 +98,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     cd: { RA: 0, LA: 0, LT: 0, RT: 0, fl: 0, ams: 0 },
     cm: (K.mine ? lo.CM : lo.cm || K.cm) || 'none',
     // what is in each mount. `fit` is how an enemy wants to use it
-    sl: Object.fromEntries(['RA', 'LA', 'LT', 'RT'].map(k => [k, lo[k] || 'none'])),
+    sl: Object.fromEntries(['RA', 'LA', 'LT', 'RT'].map(k => [k, K.built?.[k] ?? (lo[k] || 'none')])),
     fit: K.mine ? null : lo,
     // your actuators are added in hangar.js
     act: K.mine ? null : PILOT.nimble,
@@ -454,6 +455,7 @@ const pose = (m, dt) => {
   m.torso.rotation.y = wrap(m.ty - m.yaw);
   m.torso.rotation.z = Math.sin(m.ph) * 0.025 * stp;
   for (const k in m.arms) m.arms[k].e.rotation.x = m.pitch;
+  if (m.claw) clawPose(m, dt);
   // barrels that turn: up to speed at once with every shot, and slowly to a stop
   for (const q of m.rotors) {
     q.v = m.cd[q.sec] > 0 ? 1 : Math.max(0, q.v - dt * ROTOR.slow);

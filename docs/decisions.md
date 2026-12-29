@@ -401,3 +401,11 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-29: sixteen machines, and the tests are dealt out by how long they take.** They used to go round in turn, so a new test in the middle of the list moved all the others, and two heavy ones on one machine ran out of time. Now the longest are dealt first, each to the machine with the least to do, by the times in `tests/took.mjs`. The five random games are five tests, because together they took longer than anything else and slowed down whatever ran beside them. Each machine runs one test at a time: two at once took 113 minutes of work in all, one after the other 67. The four longest are cut in two, because one machine can be nearly twice as slow as the next, and a chunk that is one long test has nothing to give away. GitHub lends twenty machines at a time, so don’t go much higher.
 
 **2026-12-29: GitHub's computers don't install system packages for the browser.** They come with Chrome and what it needs. Ubuntu's servers once took eight minutes to hand out fonts no test asks for, longer than the tests themselves.
+
+**2026-12-29: the Echidna is called `echidna2` in the code.** Old saves hold mechs with the name `echidna`, and `src/saves.js` turns every one of them into a Koala. A new mech with that name would be turned into one too.
+
+**2026-12-29: the Echidna’s claw is part of the mech.** It weighs nothing, takes two slots, and can’t be taken off, sold or put on another mech, because the arm in the model is the claw. The mech pays for it with a mount fewer than its neighbours. No heat and no jams are its reward for going close.
+
+**2026-12-29: the claw’s blows go for all of the torso and the arms, and only the uppercut always for the core.** When the punch and the leap went for the core too, the autopilot won every game on hard. That, and slower and weaker blows, brought it down to about three in four, where a Wombat wins two in five. The autopilot never hesitates to go close, so a person should find it harder.
+
+**2026-12-29: from the cockpit the claw is drawn further forward and higher than it is.** Where it really is, the dashboard hides it, and the blow would only be a sound.

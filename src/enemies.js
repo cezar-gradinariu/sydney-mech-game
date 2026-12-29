@@ -2,7 +2,7 @@
 import { byDoor } from './gondwana.js';
 import { R1, clamp, wrap, dice, ri } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, EWAR, FORT, GUARD, HORNET, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, FORT, GUARD, HORNET, MELEE, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
@@ -192,6 +192,8 @@ const think = (m, dt) => {
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
     }
+    // one with a claw runs right at them, and doesn't circle
+    if (A.see && m.K.built) [A.gx, A.gz] = [A.kx, A.kz];
     if (m.ally && (told.near || hushed(m) || !(A.mem > 0) || apart > told.leash)) {
       // back to your side, or to where they were told to stay
       [A.gx, A.gz] = spot;
@@ -287,7 +289,9 @@ const think = (m, dt) => {
   const near = m.p.distanceTo(T.p) < SCOUT.fight;
   if (shy(m) && !near) return;
   if (!(A.sore > 0) && (hushed(m) || (scouting(m) && !near))) return;
-  if ((A.see || up) && Math.abs(te) < 0.14 && m.heat < PILOT.hot) {
+  // a claw needs no careful aim
+  const claw = m.K.built && A.see && !up && gap < PILOT.range.claw && Math.abs(te) < MELEE.arc;
+  if ((claw || ((A.see || up) && Math.abs(te) < 0.14)) && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       // somebody's jammer, if they are near enough to it
       lost = jammed(m),
@@ -303,6 +307,8 @@ const think = (m, dt) => {
       const w = m.sl[sl],
         D = WP[w],
         homing = D.ty === 'missile';
+      // guns do need it
+      if (D.ty !== 'claw' && Math.abs(te) >= 0.14) continue;
       if (w === 'none' || gap > PILOT.range[w] || (up && (homing || D.uses)) || !can(m, w, sl)) continue;
       const a = e.clone();
       if (D.v) {

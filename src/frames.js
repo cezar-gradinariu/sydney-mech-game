@@ -121,7 +121,9 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
     ],
     // and missiles, behind a hatch near its top
     rack = joints.rack ?? [lamp[0], box.flankL[0][1] * 0.25 + box.flankL[1][1] * 0.75, lamp[2] + 0.8],
-    pad = s => has(`pad${LR(s)}`)[0];
+    pad = s => has(`pad${LR(s)}`)[0],
+    // an arm that is a claw, with every joint of the model's own
+    clawed = s => joints.claw && s < 0;
   return {
     a,
     b,
@@ -175,9 +177,11 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
       all(put, `pad${LR(s)}`, g, at, rest(skin, pad(s)));
       all(put, `mark${LR(s)}`, g, at, one(mark));
       all(put, `top${LR(s)}`, g, at, skin2);
-      all(put, `arm${LR(s)}`, g, at, skin2);
+      if (!clawed(s)) all(put, `arm${LR(s)}`, g, at, skin2);
     },
     fore: (put, e, s, w) => {
+      // a claw aims from the shoulder
+      if (clawed(s)) return void e.position.set(...at);
       const [x, y, z] = joints[`elbow${LR(s)}`];
       e.position.set(x, y, z + joints.arm[2]);
       // an arm that is all launcher gets the other forearm when it has to carry a gun
@@ -187,8 +191,33 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
     // says where shots leave
     gun: (put, g, w, sec, m) => {
       const s = sec === 'RA' ? 1 : -1,
-        S = LR(s),
-        [x, y] = joints[`muzzle${S}`] ?? joints[`tubes${S}`];
+        S = LR(s);
+      if (clawed(s)) {
+        const bones = {},
+          hand = V(0, 0, -1.2);
+        for (const [n, [by, p, turn]] of Object.entries(joints.claw.bones)) {
+          const q = new T.Group();
+          q.position.set(...p);
+          q.quaternion.set(...turn);
+          (by ? bones[by].n : g).add(q);
+          all(put, n, q, [0, 0, 0], n.startsWith('finger') ? one(mark) : n.startsWith('arm') ? skin2 : skin);
+          bones[n] = {
+            n: q,
+            by,
+            pos: q.position.clone(),
+            rest: q.quaternion.clone(),
+            q: q.quaternion.clone(),
+          };
+        }
+        for (let n = 'grip_L'; n; n = bones[n].by) hand.applyQuaternion(bones[n].rest).add(bones[n].pos);
+        m.claw = {
+          bones,
+          body: new T.Quaternion(),
+          guard: new T.Quaternion(...joints.claw.wait),
+        };
+        return hand.toArray();
+      }
+      const [x, y] = joints[`muzzle${S}`] ?? joints[`tubes${S}`];
       if (does(s, w)) {
         all(put, `gun${S}`, g, [0, 0, 0], skin2);
         // barrels, and the drill beside them

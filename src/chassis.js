@@ -28,6 +28,14 @@ const CHASSIS = {
     own: { R: ['cannon', 'flak'], L: ['cannon', 'laser', 'llaser'] },
     back: [5.15, 1.9],
   }),
+  // spikes all over its back and shoulders, in the lightest paint. Its left arm is a claw, see melee.js
+  echidna2: frame('echidna2', {
+    a: 'mineD',
+    b: 'mineG',
+    mark: 'mineL',
+    mast: 'mineL',
+    own: { R: ['cannon', 'mg', 'flak'], L: [] },
+  }),
   // a palm cockatoo, built from its model by itself. The crest is its aerials. Everything here says which
   // part goes where, and it stands on legs of its own, in three pieces like a bird's
   cockatoo: {

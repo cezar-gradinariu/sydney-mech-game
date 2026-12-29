@@ -347,6 +347,8 @@ const BANK = {
   "Funnel-Web, this is Harbour Control. Weapons free. Give them what for, lad.": [891.887, 4.206],
   "Funnel-Web is doon. I say again, Funnel-Web is doon.": [896.313, 3.114],
   "It's gone to ground! It'll come up close by. Get yer breath back, lad.": [899.647, 3.231],
+  "Echidna, this is Harbour Control. Weapons free. Give them what for, lad.": [903.097, 3.362],
+  "Echidna is doon. I say again, Echidna is doon.": [906.679, 2.275],
 };
 
 export { BANK };

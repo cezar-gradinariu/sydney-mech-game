@@ -18,6 +18,7 @@ const CUTS = {
   frilled: 'ThhaaaAAAcgggGGG',
   cockatosaurus: 'ThhhhhhhhhaaaAAAcgggGGG',
   wombat: 'ThhaaaAAAcgggGGG',
+  echidna2: 'ThSsSsSsaaaaaAAAAAAAAAAcgggGGG',
   cockatoo: 'ThhhhaAaaAAAcgG',
   pelican: 'ThaaaAAAcgggGGG',
   kangaroo: 'ThaaAAcgggGGG',

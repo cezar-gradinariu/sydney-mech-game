@@ -16,7 +16,7 @@ import {
   USUAL,
   WP,
 } from './balance.js';
-import { heatFlow, stray } from './kit.js';
+import { heatFlow, mounts, stray } from './kit.js';
 import { moveHouse } from './workshop.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
@@ -36,7 +36,7 @@ import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 import { stored } from './saves.js';
 
-/* ---------- hangar: eighteen machines, lightest first, each with its own mounts and weight limit ---------- */
+/* ---------- hangar: nineteen machines, lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   // the factions' own mechs are only for a campaign that has earned one
   SOLD = MINE.filter(k => !KIND[k].by),
@@ -83,7 +83,7 @@ const bare = k => {
 for (const k of MINE) {
   standard(k);
 }
-const inMount = (k, sl) => (sl === 'CM' ? CM : WP)[HG.lo[k][sl] || 'none'],
+const inMount = (k, sl) => (sl === 'CM' ? CM : WP)[KIND[k].built?.[sl] ?? (HG.lo[k][sl] || 'none')],
   // plates before what they're made of counts, the armour they give, and their tonnes
   plates = (k, s) => ARMOUR[s] * KIND[k].hp * (1 + HG.ar[k][s] * PLATE.step),
   plate = (k, s) => plates(k, s) * PLATING[HG.pl[k]].k,
@@ -95,7 +95,7 @@ const inMount = (k, sl) => (sl === 'CM' ? CM : WP)[HG.lo[k][sl] || 'none'],
 // slots taken in a section
 const used = (k, s) =>
   (SEC.includes(s) ? PLATING[HG.pl[k]].slots : 0) +
-  (KIND[k].slots.includes(s) ? WP[HG.lo[k][s]].slots || 0 : 0) +
+  (mounts(KIND[k]).includes(s) ? inMount(k, s).slots || 0 : 0) +
   Object.entries(HG.mod[k][s]).reduce((a, [x, n]) => a + n * MOD[x].slots, 0) +
   (s === 'CT' ? ENGINE[HG.eng[k]].slots + ({ none: 0, both: 2 }[HG.lo[k].CM] ?? 1) : 0) +
   (s === 'HP' ? HG.ac[k].acc + HG.ac[k].turn : 0) +
@@ -170,7 +170,7 @@ const unfit = k => {
     over = +(w - KIND[k].t).toFixed(1),
     full = crammed(k);
   if (HG.eng[k] === 'none') return 'No engine. It can’t fight without one';
-  if (KIND[k].slots.every(s => HG.lo[k][s] === 'none')) return 'No weapons fitted';
+  if (!KIND[k].built && KIND[k].slots.every(s => HG.lo[k][s] === 'none')) return 'No weapons fitted';
   if (over > 0) return `${w} of ${KIND[k].t} t. Take ${over} t off to launch`;
   return full ? `Too much in the ${AREA[full].toLowerCase()}` : '';
 };
@@ -194,7 +194,7 @@ const setMech = () => {
   game.me.bonus = quick(k);
   game.me.act = lively(k);
   WHO.cpu.n = game.me.K.name;
-  const on = game.me.K.slots.filter(s => game.me.sl[s] !== 'none');
+  const on = mounts(game.me.K).filter(s => game.me.sl[s] !== 'none');
   $('right').innerHTML = on
     .map(
       s =>
@@ -226,7 +226,9 @@ const paintHangar = () => {
     K = KIND[k],
     w = load(k),
     over = +(w - K.t).toFixed(1),
-    names = [...K.slots, 'CM'].filter(s => inMount(k, s).t).map(s => inMount(k, s).n.toLowerCase()),
+    names = [...mounts(K), 'CM']
+      .filter(s => inMount(k, s).t || K.built?.[s])
+      .map(s => inMount(k, s).n.toLowerCase()),
     armour = SEC.reduce((a, s) => a + plate(k, s), 0),
     act = lively(k),
     top = K.spd * quick(k) * act.spd,

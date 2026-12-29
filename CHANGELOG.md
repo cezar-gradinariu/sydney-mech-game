@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A new mech that fights with its claw: the Echidna** (65 t). It is fast, thickly armoured and covered in spikes. The right mouse button or E uses the claw, which makes no heat and never jams. Within 35 metres it leaps at its enemy, then swipes, punches and uppercuts for as long as the blows land. The faster it runs, the harder it hits, and a leap or an uppercut throws the other mech back and silences its guns for a moment. The claw is part of the mech, so there are only two mounts for guns, on the right arm and the right shoulder. Your squad can use one too
 - **Every mech is made from a 3D model now.** The Quoll, Brolga, Pelican, Saltie, Magpie, Goanna and Kookaburra were redrawn. The Saltie grew to 100 t. The mechs that had no model are gone, and new ones take their places: Fairy Wren (20 t), Bilby (30 t), Possum (40 t), Frilled Lizard (55 t), and on the raiders' side the Koala and the Redback. The factions sell the Tasmanian Devil, the Red-bellied Black and the Diamond Python
 - **Two more light and medium mechs.** The Gecko (35 t) is small and carries one proper gun. The Funnel-Web (50 t) walks on six legs, turns on the spot and jumps badly
 - **The Coconut Crab** replaces the Thorny Devil. It is about 45 metres wide, with a turret, a missile box and two claws. The claws grab whatever stands in front of it, until you shoot them off

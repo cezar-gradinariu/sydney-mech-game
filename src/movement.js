@@ -17,6 +17,7 @@ import { kill } from './demolition.js';
 import { fell, treesNear } from './trees.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
+import { charge } from './melee.js';
 
 /* ---------- walking, wading, jumping ---------- */
 const AS_BUILT = { spd: 1, acc: 1, turn: 1 };
@@ -77,12 +78,22 @@ const move = (m, th, turn, jump, dt) => {
     th * top * (th < 0 ? WALK.back : 1),
     1 - Math.exp(-dt * (m.air ? 0.6 : (K.acc || USUAL.acc) * act.acc)),
   );
+  if (m.rush > 0) charge(m, dt);
   const dy = -turn * K.turn * act.turn * (m.air ? 0.6 : 1) * (lame ? WALK.limp : 1) * dt;
   m.yaw += dy;
   const ox = m.p.x,
     oz = m.p.z;
   m.p.x -= Math.sin(m.yaw) * m.v * dt;
   m.p.z -= Math.cos(m.yaw) * m.v * dt;
+  if (m.shove) {
+    // somebody hit it hard
+    const k = 1 - Math.exp(-dt * WALK.reel);
+    m.p.x += m.shove.x * k;
+    m.p.z += m.shove.z * k;
+    m.shove.x *= 1 - k;
+    m.shove.z *= 1 - k;
+    if (Math.hypot(m.shove.x, m.shove.z) < 0.1) m.shove = null;
+  }
   let hit = false;
   const r = 3.4 * sc,
     ht = 13 * sc;

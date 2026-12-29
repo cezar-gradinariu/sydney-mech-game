@@ -3,6 +3,7 @@ import { $, V, clamp, tmp, wrap } from './core.js';
 import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
 import { blankMap, paintMap } from './minimap.js';
+import { mounts } from './kit.js';
 import { CM, FLARE, JAM, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
@@ -152,7 +153,7 @@ const hud = dt => {
           ? '#f5f5f4'
           : '#181818',
     );
-    for (const sl of game.me.K.slots) {
+    for (const sl of mounts(game.me.K)) {
       const w = game.me.sl[sl];
       if (w === 'none') continue;
       const e = $('w-' + sl),

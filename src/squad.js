@@ -1,6 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
 import { $, cap, clamp, tmp, dice } from './core.js';
-import { CREW, EWAR, JOB, KIND, ROLE, SEC, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, JOB, KIND, MELEE, ROLE, SEC, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
 import { cam, scene } from './ink.js';
 import { boxG } from './geometry.js';
@@ -51,6 +51,8 @@ const fitted = ({ k, f, fit }, use) => {
 const manner = (sl, K) => {
   // one that hides gets as close as it can
   if (K?.camo) return { range: EWAR.ambush.near, role: 'brawl' };
+  // and one with a claw has to be close to use it
+  if (K?.built) return { range: MELEE.near, role: 'brawl' };
   let t = 0,
     u = 0;
   for (const s of ['RA', 'LA', 'LT', 'RT']) {
@@ -77,7 +79,9 @@ const about = q =>
     job: jobOf(q.j, k),
     jammer: jammer(k),
     speed: speed(k),
-    arms: KIND[k].slots.map(s => HG.lo[k][s]).filter(w => w !== 'none'),
+    arms: [...KIND[k].slots.map(s => HG.lo[k][s]), ...Object.values(KIND[k].built ?? {})].filter(
+      w => w !== 'none',
+    ),
   }));
 
 /* ---------- on the field ---------- */

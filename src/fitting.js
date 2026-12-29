@@ -4,7 +4,7 @@ import { $, clamp } from './core.js';
 import { S } from './state.js';
 import { ACTUATOR, AMS, CM, ENGINE, FLARE, KIND, MOD, PLATE, PLATING, RNG, SEC, WP } from './balance.js';
 import { icon } from './icons.js';
-import { leafy, lockTime, reach, trackTime } from './kit.js';
+import { leafy, lockTime, mounts, reach, trackTime } from './kit.js';
 import { cam } from './ink.js';
 import { shop } from './sound.js';
 import {
@@ -67,7 +67,8 @@ const MOTOR = {
 };
 const all = (o, p) =>
   Object.keys(o)
-    .filter(x => x !== 'none')
+    // what is built in isn't a part
+    .filter(x => x !== 'none' && !o[x].built)
     .map(x => p + x);
 // the groups, each with its own colour (in styles.css) and drawer: a letter, a name, what's in it, and the part
 // whose drawing stands for them all
@@ -81,6 +82,7 @@ const BIN = [
   ['x', 'Support', ['c:flare', 'c:ams', 'm:loader', 'm:jammer', 'm:hush', 'm:drone'], 'c:flare'],
 ];
 const GROUP = Object.fromEntries(BIN.flatMap(([l, , its]) => its.map(it => [it, l])));
+GROUP['w:claw'] = 'w';
 const TABLE = { w: WP, c: CM, e: ENGINE, p: PLATING, m: MOD };
 const id = it => it.slice(2),
   what = it => TABLE[it[0]][id(it)],
@@ -127,6 +129,8 @@ const wrong = (it, to) => {
   if (it === 'a:spd') return !/L$/.test(to) ? 'Speed actuators go in the legs.' : '';
   if (it[0] === 'a') return to !== 'HP' ? `${nameOf(it)}s go in the hips.` : '';
   if (!SLOT[to]) return 'Weapons go on the arms and torsos.';
+  if (KIND[k].built?.[to])
+    return `The ${WP[KIND[k].built[to]].n.toLowerCase()} is all its ${low(to)} can carry. It is part of the mech.`;
   if (!KIND[k].slots.includes(to)) return `The ${KIND[k].name} has no mount on its ${low(to)}.`;
   if (!fits2(to).includes(id(it)))
     return to[1] === 'A' ? `${nameOf(it)} can only go on a torso.` : `${nameOf(it)} can only go on an arm.`;
@@ -583,6 +587,7 @@ const within = s => {
     out = [];
   if (SEC.includes(s) && HG.pl[k] !== 'none') out.push('p:' + HG.pl[k]);
   if (s === 'CT' && HG.eng[k] !== 'none') out.push('e:' + HG.eng[k]);
+  if (KIND[k].built?.[s]) out.push('w:' + KIND[k].built[s]);
   if (KIND[k].slots.includes(s) && HG.lo[k][s] !== 'none') out.push('w:' + HG.lo[k][s]);
   if (s === 'CT') for (const c of ['flare', 'ams']) if (has(c)) out.push('c:' + c);
   if (s === 'HP') for (const a of ['acc', 'turn']) for (let i = 0; i < HG.ac[k][a]; i++) out.push('a:' + a);
@@ -650,6 +655,8 @@ const topSpeed = eng => {
 const chip = (it, s, cost) => {
   const n = size(it),
     v = gives(it, s);
+  if (what2(it)?.built)
+    return `<div class="it fixed g-w" style="--n:${n}" title="${what(it).d}"><span class="bd">${icon(it)}<span>${nameOf(it)}</span><em>${v[0].replace(/ (\S{4,})$/, '<s> $1</s>')}</em><small>${v.map(q => `<q>${q}</q>`).join(' ')}</small></span></div>`;
   return `<button class="it g-${GROUP[it]}${cost ? ' buy' : ''}${rare(it) ? ' rare' : ''}" style="--n:${n}" data-it="${it}" data-from="${it[0] === 'p' ? 'CT' : s}" aria-label="${nameOf(it)}${rare(it) ? ', rare' : ''}, ${low(s)}, ${slots(n)}, ${v.join(', ')}${cost > 0 ? `, to buy for $${cost}k` : cost ? ', not for sale now' : ''}. Pick up"><span class="bd">${icon(it)}<span>${SHORT[it] || nameOf(it)}</span><em>${v[0].replace(/ (\S{4,})$/, '<s> $1</s>')}</em><small>${v.map(q => `<q>${q}</q>`).join(' ')}</small></span>${cost > 0 ? `<b class="cost">$<s>${cost}k</s></b>` : cost ? '<b class="cost none">✕</b>' : ''}</button>`;
 };
 const card = (s, fresh) => {
@@ -875,14 +882,9 @@ const totals = () => {
     Armour: [Math.round(SEC.reduce((a, s) => a + plate(k, s), 0)), ''],
     'Damage/sec': [
       Math.round(
-        KIND[k].slots.reduce(
-          (a, q) =>
-            a +
-            (WP[HG.lo[k][q]].uses || HG.lo[k][q] === 'none'
-              ? 0
-              : parseFloat(gives('w:' + HG.lo[k][q], q)[0])),
-          0,
-        ),
+        mounts(KIND[k])
+          .map(q => [KIND[k].built?.[q] ?? HG.lo[k][q], q])
+          .reduce((a, [w, q]) => a + (WP[w].uses || w === 'none' ? 0 : parseFloat(gives('w:' + w, q)[0])), 0),
       ),
       '',
     ],

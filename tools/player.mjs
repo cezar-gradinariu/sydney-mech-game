@@ -68,7 +68,9 @@ export const player = () => {
       },
       arms = m.K.slots.map(s => m.sl[s]).filter(w => w !== 'none'),
       tons = arms.reduce((a, w) => a + g.WP[w].t, 0),
-      want = tons / arms.reduce((a, w) => a + g.WP[w].t / likes[w], 0),
+      claw = m.K.built?.LA === 'claw',
+      // a brawler goes right up to them
+      want = claw ? 14 : tons / arms.reduce((a, w) => a + g.WP[w].t / likes[w], 0),
       dt = 1 / 30,
       out = { limp: 0, shut: 0, on: 0, seen: 0, far: 0, n: 0 };
     let ox = 0,
@@ -125,11 +127,12 @@ export const player = () => {
         if (foe.track > 0) out.seen++;
         out.far += d;
         out.n++;
+        if (claw) K.KeyE = d < 36 && Math.abs(wrap(y - g.aim.y)) < 0.5;
         if (on) {
           // never the shot that would shut it down
           const ok = s => !m.sl[s] || m.heat + (g.WP[m.sl[s]].heat || 0) < (cool ? 92 : 70);
           K.KeyF = ok('RA');
-          K.KeyE = !K.KeyF || m.cd.RA > 0 ? ok('LA') : ok('LA') && m.heat < 60;
+          if (!claw) K.KeyE = !K.KeyF || m.cd.RA > 0 ? ok('LA') : ok('LA') && m.heat < 60;
           K.KeyQ = ok('LT') && ok('RT') && m.heat < 60;
           out.on++;
         }
