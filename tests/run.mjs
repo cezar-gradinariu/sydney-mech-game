@@ -9910,7 +9910,6 @@ const parts = {
   crab: giant('crab', 'sydney'),
   fox: giant('fox', 'outback'),
   diprotodon: giant('diprotodon', 'pit'),
-  digger,
   mole: giant('mole', 'opal'),
   croc: giant('croc', 'jungle'),
   newMissions,
@@ -9923,7 +9922,7 @@ const parts = {
   jobsPlain: jobs('plain'),
   jobsPit: jobs('pit', true),
   jobsOpal: jobs('opal', true),
-  jobsJungle: jobs('jungle', true),
+  newYear,
   jobsGrove: jobs('gondwana', true),
   jobsFront,
   bridge: harbour('bridge'),
@@ -9945,7 +9944,8 @@ const parts = {
   fullGame,
   front,
   objectives,
-  newYear,
+  // not beside jobsCity: on GitHub's computers the two hold each other up until one gives up waiting
+  jobsJungle: jobs('jungle', true),
   woodblock,
   shadows,
   skies,
@@ -9990,6 +9990,8 @@ const parts = {
   single,
   phone,
   hunted,
+  // new ones go here at the end. Further up they would move all that follow to another computer
+  digger,
 };
 const args = process.argv.slice(2),
   changed = args.includes('--changed'),
@@ -10001,7 +10003,9 @@ const left = [];
 const queue = Object.entries(parts)
   .filter(([name]) => !wanted.length || wanted.includes(name))
   .filter((_, i) => i % shares === share - 1)
-  .filter(([name]) => !changed || !same(name) || void left.push(name));
+  .filter(([name]) => !changed || !same(name) || void left.push(name))
+  // it takes longer than any other, so it can't wait until the rest are done
+  .sort(([a], [b]) => (b === 'hunted') - (a === 'hunted'));
 if (left.length) console.log(`Not touched since they passed: ${left.join(', ')}\n`);
 const worker = async () => {
   for (let next; (next = queue.shift());) {
