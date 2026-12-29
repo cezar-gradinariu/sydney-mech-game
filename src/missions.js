@@ -402,7 +402,7 @@ const MISSIONS = {
     ...giant(
       'diprotodon',
       'Stop the Diprotodon',
-      'The biggest digger in the mine has got up and walked. Its wheel eats mechs, and its tail throws rocks a long way. Stay out of reach and break the wheel. Then the feet.',
+      'The biggest digger in the mine has walked off on all fours. Up close it stands on two and brings its claws down, but then its belly is open. Hurt it, and it digs itself in and comes up near you. It needs both claws for that.',
     ),
     place: 'pit',
   },

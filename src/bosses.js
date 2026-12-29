@@ -61,7 +61,7 @@ const collapse = m => {
   if (m.down) return;
   m.down = true;
   m.v = 0;
-  m.charge = m.stamp = null;
+  m.charge = m.stamp = m.feat = null;
   game.shake = Math.max(game.shake, 0.9);
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * 6.283,
@@ -83,7 +83,13 @@ const breakPart = (m, sec) => {
   tear(m, sec);
   if (sec === 'GUN') m.charge = null;
   mend(K.mend);
-  note(`${K.parts[sec].n} destroyed. Field repairs done`);
+  // the first claw it loses is the end of its digging
+  const claws = K.burrow?.at && m.legs.filter(l => l.front && m.hp[l.key] > 0).length;
+  note(
+    claws === 1 && m.legs.some(l => l.front && l.key === sec) && (m.dug || 0) < K.burrow.at.length
+      ? `${K.parts[sec].n} destroyed. It can’t dig any more`
+      : `${K.parts[sec].n} destroyed. Field repairs done`,
+  );
   if (m.legs.length) {
     const live = m.legs.filter(l => m.hp[l.key] > 0),
       left = live.filter(l => l.s < 0).length;
@@ -111,7 +117,7 @@ const hitGiant = (m, sec, d, by, head) => {
   if (sec !== 'CT') return breakPart(m, sec);
   m.alive = false;
   m.die = 0;
-  m.charge = m.stamp = null;
+  m.charge = m.stamp = m.feat = null;
   boom(m.hs[0].w, 3);
   snd.boom(m.p, 1.6);
   game.shake = Math.max(game.shake, 0.8);
@@ -152,7 +158,8 @@ const fireGun = (m, sl, at, tgt) => {
     astray ? at.clone().add({ x: R1() * 40, y: 0, z: R1() * 40 }) : at,
     astray ? null : tgt,
     G.k * m.fierce,
-    G.miss + (sl === 'RACK' ? 0 : Math.abs(tgt.v) * PILOT.miss.speed),
+    G.miss * (G.blind && m.hp.WHEEL <= 0 ? G.blind : 1) +
+      (sl === 'RACK' ? 0 : Math.abs(tgt.v) * PILOT.miss.speed),
     sl,
   );
   // giants have cooling to spare, and keep their own time
@@ -205,6 +212,23 @@ const railGun = (m, T1, d, bears, dt) => {
 };
 
 /* ---------- the walking fortress ---------- */
+// something very heavy comes down at x, z. Whoever is near `from` feels it in the legs, unless they jumped
+const slam = (m, x, z, from, Q) => {
+  boom(tmp.set(x, terrain(x, z) + 1, z).clone(), 2.2);
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * 6.283,
+      q = emit(smoke, x + Math.cos(a) * 6, m.p.y + 1, z + Math.sin(a) * 6, 0, 3, 2, 1.5, 2.6);
+    q.vx = Math.cos(a) * 44;
+    q.vz = Math.sin(a) * 44;
+  }
+  for (const o of mechs) {
+    const d = Math.hypot(o.p.x - from.x, o.p.z - from.z);
+    if (!ours(o) || !o.alive || o.air || d > Q.far) continue;
+    for (const s of ['LL', 'RL']) hurt(o, s, Q.dmg * m.fierce * (1 - (d / Q.far) * 0.6));
+    o.v *= 0.2;
+  }
+  game.shake = Math.max(game.shake, clamp(1.3 - m.p.distanceTo(game.pos) / 120, 0, 1));
+};
 const stamp = (m, dt) => {
   const Q = m.boss.stomp;
   if (m.stamp == null) return;
@@ -218,25 +242,12 @@ const stamp = (m, dt) => {
   const by = Q.part ? -20 : 13,
     x = m.p.x - Math.sin(m.yaw) * by,
     z = m.p.z - Math.cos(m.yaw) * by;
-  boom(tmp.set(x, terrain(x, z) + 1, z).clone(), 2.2);
-  for (let i = 0; i < 34; i++) {
-    const a = (i / 34) * 6.283,
-      q = emit(smoke, x + Math.cos(a) * 6, m.p.y + 1, z + Math.sin(a) * 6, 0, 3, 2, 1.5, 2.6);
-    q.vx = Math.cos(a) * 44;
-    q.vz = Math.sin(a) * 44;
-  }
-  for (const o of mechs) {
-    const d = Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z);
-    if (!ours(o) || !o.alive || o.air || d > Q.far) continue;
-    for (const s of ['LL', 'RL']) hurt(o, s, Q.dmg * m.fierce * (1 - (d / Q.far) * 0.6));
-    o.v *= 0.2;
-  }
-  game.shake = Math.max(game.shake, clamp(1.3 - m.p.distanceTo(game.pos) / 120, 0, 1));
+  slam(m, x, z, m.p, Q);
 };
-// the wheel of the digger: buckets with teeth, always turning
+// what tears at whoever is in front of it: a drill, jaws, or tusks
 const grind = (m, dt) => {
   const Q = m.boss.wheel;
-  if (m.hp.WHEEL <= 0) return;
+  if (m.hp.WHEEL <= 0 || m.feat) return;
   const w = m.wheel.getWorldPosition(V(0, 0, 0));
   m.spin = m.down ? 0.25 : 1;
   if (m.cd.chew > 0) return;
@@ -263,8 +274,87 @@ const grind = (m, dt) => {
     game.shake = Math.max(game.shake, 0.5);
     if (!(m.cd.told > game.time)) {
       m.cd.told = game.time + 9;
-      note(Q.say ?? m.boss.jaws ?? `You’re under the ${m.kind === 'mole' ? 'drill' : 'wheel'}. Get out`);
+      note(Q.say ?? m.boss.jaws ?? 'You’re under the drill. Get out');
     }
+  }
+};
+// is it time to dig? One digs when it has been up long enough, the other when its hull is worn down
+const digs = m => {
+  const Q = m.boss.burrow,
+    claws = m.legs.filter(l => l.kn && (l.front ?? true) && m.hp[l.key] > 0).length;
+  if (claws < Q.claws || !game.me.alive) return false;
+  return Q.at ? m.hp.CT < m.max.CT * (Q.at[m.dug || 0] ?? 0) : m.cd.up <= 0;
+};
+// it stands up on its hind legs, slashes with one claw after the other, and drops on whoever is under it
+const maul = (m, d, rel, T1, dt) => {
+  const Q = m.boss.maul,
+    claws = m.legs.filter(l => l.front && m.hp[l.key] > 0),
+    stands = m.legs.every(l => l.front || m.hp[l.key] > 0) && claws.length;
+  if (!m.feat) {
+    m.up = Math.max(0, m.up - dt / Q.fall);
+    if (!stands || m.cd.maul > 0 || d > Q.near || Math.abs(rel) > 0.7 || !T1.alive) return;
+    m.feat = 'up';
+    m.cuts = 0;
+    snd.horn();
+    if (T1 === game.me) note('It’s standing up. Shoot its belly, or get out of reach');
+  }
+  const under = d < Q.slam.ahead + 3;
+  if (m.feat === 'up') {
+    m.up = Math.min(1, m.up + dt / Q.up);
+    if (!stands || (m.up >= 1 && under)) m.feat = 'fall';
+    else if (m.up >= 1) {
+      m.feat = 'cut';
+      m.t1 = 0;
+    }
+  } else if (m.feat === 'cut') {
+    // the move has both slashes in it, the left one first
+    const l = claws[m.cuts % claws.length],
+      was = m.t1;
+    if (!stands) m.feat = 'fall';
+    else {
+      m.t1 += dt / Q.cut;
+      m.cut = (l.s < 0 ? 0 : 0.5) + Math.min(1, m.t1) * 0.48;
+      if (was < 0.55 && m.t1 >= 0.55) slash(m, l, Q);
+      if (m.t1 >= 1) {
+        m.t1 = 0;
+        m.cuts++;
+        if (m.cuts >= Q.cuts || under || d > Q.reach + 4 || Math.abs(rel) > 1.3 || digs(m)) m.feat = 'fall';
+      }
+    }
+  }
+  if (m.feat !== 'fall') return;
+  m.cut = null;
+  m.up = Math.max(0, m.up - dt / Q.fall);
+  if (m.up > 0) return;
+  m.feat = null;
+  m.cd.maul = Q.every;
+  const x = m.p.x - Math.sin(m.yaw) * Q.slam.ahead,
+    z = m.p.z - Math.cos(m.yaw) * Q.slam.ahead;
+  slam(m, x, z, { x, z }, Q.slam);
+};
+const slash = (m, l, Q) => {
+  const w = l.kn.getWorldPosition(V(0, 0, 0));
+  snd.boom(w, 0.5);
+  for (const s of [...near(w.x, w.z)])
+    if (!s.dead && Math.hypot(s.x - w.x, s.z - w.z) < Math.hypot(s.w, s.d) + 8)
+      hitSolid(s, m.boss.ram * 2, { x: s.x - m.p.x, y: 0, z: s.z - m.p.z });
+  for (const o of mechs) {
+    const x = o.p.x - m.p.x,
+      z = o.p.z - m.p.z;
+    if (
+      !ours(o) ||
+      !o.alive ||
+      Math.hypot(x, z) > Q.reach ||
+      Math.abs(wrap(Math.atan2(-x, -z) - m.yaw)) > Q.arc
+    )
+      continue;
+    // across the chest, from the side the claw comes from
+    for (const s of l.s < 0 ? ['RA', 'RT', 'CT'] : ['LA', 'LT', 'CT']) hurt(o, s, (Q.dmg * m.fierce) / 3);
+    o.v *= 0.3;
+    const h = o.hs[0].w;
+    for (let i = 0; i < 16; i++)
+      emit(sparks, h.x + R1() * 2, h.y + R1() * 2, h.z + R1() * 2, 18, 9, 0.18, 0.45, 0, 12);
+    if (o === game.me) game.shake = Math.max(game.shake, 0.8);
   }
 };
 // its claws take hold of whoever is in front of them
@@ -341,7 +431,23 @@ const skirt = (m, want, d, dt) => {
   }
   return want + Q.side * 1.75;
 };
-// under the ground: down, along as a moving mound, a warning, and up through the floor under your feet
+// somewhere open around you for it to come up, and the nearest of those to where it is
+const berth = (m, T1, [least, most]) => {
+  const l = [];
+  for (let i = 0; i < 16; i++) {
+    const a = dice() * 6.283,
+      r = least + dice() * (most - least),
+      x = T1.p.x + Math.sin(a) * r,
+      z = T1.p.z + Math.cos(a) * r,
+      h = terrain(x, z);
+    if (h < -1 || walled(x, z) || Math.abs(h - terrain(T1.p.x, T1.p.z)) > 22) continue;
+    if (near(x, z).some(s => !s.dead && Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + 12)) continue;
+    l.push([x, z, Math.hypot(x - m.p.x, z - m.p.z)]);
+  }
+  return l.sort((a, b) => a[2] - b[2])[0];
+};
+// under the ground: down, along as a moving mound, a warning, and up through the floor, under your feet or, for one
+// that only wants to get away, somewhere near
 const burrow = (m, dt) => {
   const Q = m.boss.burrow,
     T1 = m.ai.foe,
@@ -349,7 +455,7 @@ const burrow = (m, dt) => {
     dz = T1.p.z - m.p.z,
     d = Math.hypot(dx, dz),
     top = () => terrain(m.p.x, m.p.z),
-    claws = m.legs.filter(l => l.kn && m.hp[l.key] > 0).length;
+    claws = m.legs.filter(l => l.kn && (l.front ?? true) && m.hp[l.key] > 0).length;
   if (m.down) {
     m.dig = null;
     m.dive = 0;
@@ -357,14 +463,23 @@ const burrow = (m, dt) => {
   }
   if (!m.dig) {
     m.dive = 0;
-    m.cd.up ??= Q.up[0];
-    if (m.cd.up > 0 || claws < Q.claws || !game.me.alive) return false;
+    if (Q.up) m.cd.up ??= Q.up[0];
+    if (m.feat || !digs(m)) return false;
     m.dig = 'in';
     m.t0 = 0;
+    if (Q.at) {
+      m.dug = (m.dug || 0) + 1;
+      m.until = Q.down[0] + dice() * (Q.down[1] - Q.down[0]) - Q.warn;
+      m.goal = null;
+    }
     m.vent = [m.p.x, m.p.z];
     snd.boom(m.p, 1);
-    if (T1 === game.me || d < 200) note('It’s going under. Keep moving');
-    if (!m.said) say('ctl', "It's gone under! Keep moving, lad. It comes up where you are!", 3, 'under', 60);
+    if (T1 === game.me || d < 200)
+      note(Q.at ? 'It’s digging in. Watch the mound' : 'It’s going under. Keep moving');
+    if (Q.at)
+      say('ctl', "It's gone to ground! It'll come up close by. Get yer breath back, lad.", 3, 'away', 20);
+    else if (!m.said)
+      say('ctl', "It's gone under! Keep moving, lad. It comes up where you are!", 3, 'under', 60);
     m.said = true;
   }
   m.t0 += dt;
@@ -377,7 +492,7 @@ const burrow = (m, dt) => {
     }
   };
   if (m.dig === 'in') {
-    m.dive = Math.min(1, m.t0 / 1.4);
+    m.dive = Math.min(1, m.t0 / (Q.in ?? 1.4));
     if (dice() < dt * 40) dust(2, 9, 7);
     if (m.dive >= 1) {
       m.dig = 'along';
@@ -385,12 +500,18 @@ const burrow = (m, dt) => {
     }
   } else if (m.dig === 'along') {
     // towards where you will be, as fast as it can dig. Rock doesn't stop it, but it needs room to come up
-    const room = !walled(m.p.x, m.p.z) && top() > -1;
+    if (Q.at) {
+      const far = m.goal && Math.hypot(m.goal[0] - T1.p.x, m.goal[1] - T1.p.z);
+      if (!far || far < Q.off[0] - 4 || far > Q.off[1] + 10) m.goal = berth(m, T1, Q.off) ?? m.goal;
+    }
+    const room = !walled(m.p.x, m.p.z) && top() > -1,
+      late = Q.at ? m.t0 > m.until : m.t0 > Q.down;
     if (room) m.vent = [m.p.x, m.p.z];
     // under a lake or a wall for too long, it goes back to where it last could
-    const back = !room && m.t0 > Q.down && m.vent,
-      X = back ? back[0] - m.p.x : dx,
-      Z = back ? back[1] - m.p.z : dz,
+    const back = !room && late && m.vent,
+      to = back || m.goal,
+      X = to ? to[0] - m.p.x : dx,
+      Z = to ? to[1] - m.p.z : dz,
       far = Math.hypot(X, Z),
       go = Math.min(far, m.K.spd * Q.fast * dt * (0.5 + 0.25 * claws));
     if (far > (back ? 0 : 1)) {
@@ -400,13 +521,17 @@ const burrow = (m, dt) => {
     }
     if (dice() < dt * 24) dust(1, 6, 5);
     game.shake = Math.max(game.shake, 0.22 * clamp(1.2 - d / 150, 0, 1));
-    if ((room || (back && far < 1)) && (d < 7 || m.t0 > Q.down)) {
+    // the one that gets away takes its time, and doesn't come up on top of you unless it has to
+    const ready = Q.at ? late && (d > Q.off[0] - 8 || m.t0 > Q.most - Q.warn) : late || d < 7;
+    if ((room || (back && far < 1)) && ready) {
       m.dig = 'warn';
       m.t0 = 0;
       snd.boom(m.p, 0.6);
-      if (Math.hypot(m.p.x - game.pos.x, m.p.z - game.pos.z) < Q.far * 1.6) note('It’s under you. Get away');
+      if (Math.hypot(m.p.x - game.pos.x, m.p.z - game.pos.z) < Q.far * 1.6)
+        note(d < Q.far ? 'It’s under you. Get away' : 'It’s coming up close by');
     }
   } else if (m.dig === 'warn') {
+    if (Q.at) m.yaw = m.ty = Math.atan2(-dx, -dz);
     if (dice() < dt * 60) dust(2, 4 + 14 * dice(), 10);
     game.shake = Math.max(game.shake, 0.5 * clamp(1.2 - d / 120, 0, 1));
     if (m.t0 > Q.warn) {
@@ -429,7 +554,7 @@ const burrow = (m, dt) => {
     m.dive = Math.max(0, 1 - m.t0 / 0.5);
     if (m.t0 > 0.9) {
       m.dig = null;
-      m.cd.up = Q.up[0] + dice() * (Q.up[1] - Q.up[0]);
+      if (Q.up) m.cd.up = Q.up[0] + dice() * (Q.up[1] - Q.up[0]);
     }
   }
   m.p.y = top() - m.dive * Q.deep;
@@ -478,18 +603,19 @@ const walk = (m, dt) => {
   m.bonus = (legs / m.legs.length) * (armed || K.swim ? 1 : 1.5);
   if (K.swim && m.p.y < -3) m.bonus *= K.swim;
   if (K.lunge && !m.down) rush(m, d, rel, T1, dt);
+  if (K.maul && !m.down) maul(m, d, wrap(want - m.yaw), T1, dt);
   if (!m.down) {
     const keep = armed && A.see ? K.range : 0,
       go =
         m.lunge != null
           ? +(m.lunge > K.lunge.warn)
-          : m.stamp != null || d < keep || d < (K.close ?? 20)
+          : m.stamp != null || m.feat || d < keep || d < (K.close ?? 20)
             ? 0
             : 1;
     const r = move(
       m,
       Math.abs(rel) < 0.9 ? go : go * 0.3,
-      clamp(-rel * 2, -1, 1) * (legs / m.legs.length),
+      clamp(-rel * 2, -1, 1) * (legs / m.legs.length) * (m.feat ? 0.5 : 1),
       false,
       dt,
     );
@@ -515,6 +641,7 @@ const walk = (m, dt) => {
     if (K.stomp) stamp(m, dt);
   }
   const G = K.guns,
+    bears = Math.abs(wrap(want - m.ty)),
     set = G.GUN && m.charge != null && m.charge > G.GUN.charge - G.GUN.set;
   if (!set) {
     m.ty += clamp(wrap(want - m.ty), -K.torso * dt, K.torso * dt);
@@ -524,9 +651,11 @@ const walk = (m, dt) => {
   if (K.wheel) grind(m, dt);
   if (K.pinch) pinch(m);
   if (!T1.alive || !game.me.alive) return;
-  if (G.GUN) railGun(m, T1, d, Math.abs(wrap(want - m.ty)) < 0.1, dt);
+  if (G.GUN?.charge) railGun(m, T1, d, bears < 0.1, dt);
   if (!A.see) return;
   if (K.sling) sling(m, T1, d);
+  if (G.GUN && !G.GUN.charge && !m.feat && bears < 0.2 && d < G.GUN.far)
+    fireGun(m, 'GUN', lead(T1, d, WP[G.GUN.w].v), T1);
   if (G.RACK && d < G.RACK.far && d > 45 && fireGun(m, 'RACK', T1.hs[0].w, T1)) warned(T1);
   // the side guns only reach their own side, and stop for breath
   for (const [k, s] of [
@@ -730,7 +859,7 @@ const COMES = {
   fox: 'Flying Fox overhead. A gunship. Shoot its engines out and bring it doon.',
   croc: "The Landlord's in the river, lad, and the rent is due. Get him on dry land.",
   mole: "Something's coming through the wall, lad. The Blind Mole. Watch the floor.",
-  diprotodon: 'The Diprotodon is walking. Break its wheel, lad, and keep away from it till you have.',
+  diprotodon: 'The Diprotodon is loose, lad. When it stands up, shoot it in the belly. And mind the claws.',
 };
 const startBoss = kind => {
   const m = GIANT[kind](),

@@ -3006,46 +3006,80 @@ const BOSS = {
     ],
     mend: 0.12,
   },
-  // the digger in the Pilbara. It wants to be next to you
+  // the digger in the Pilbara, on four legs. It comes straight at you, stands up, and brings its claws down
   diprotodon: {
     name: 'Diprotodon',
     t: 900,
     sc: 2.5,
-    spd: 9.5,
-    turn: 0.34,
-    acc: 0.8,
-    torso: 0.5,
+    spd: 12.5,
+    turn: 0.5,
+    acc: 1.4,
+    torso: 0.8,
     plate: 0.22,
     mass: 0.6,
     each: 1.2,
     fierce: 0.42,
-    open: 4,
+    // it has fewer parts than the others, so each is tougher and three are enough
+    open: 3,
     stand: 3,
-    weak: 'Motor hit',
+    weak: 'Belly hit',
     range: 0,
-    // it stops this near, with you under its wheel
-    close: 27,
+    close: 22,
     parts: {
-      CT: { n: 'Hull', hp: 950 },
-      WHEEL: { n: 'Wheel', hp: 520 },
-      SLING: { n: 'Rock slinger', hp: 300 },
-      GL: { n: 'Left guns', hp: 230 },
-      GR: { n: 'Right guns', hp: 230 },
-      L1: { n: 'Foot', hp: 290, leg: -1 },
-      L2: { n: 'Foot', hp: 290, leg: -1 },
-      R1: { n: 'Foot', hp: 290, leg: 1 },
-      R2: { n: 'Foot', hp: 290, leg: 1 },
+      CT: { n: 'Hull', hp: 880 },
+      WHEEL: { n: 'Tusks', hp: 360 },
+      GUN: { n: 'Cannon', hp: 290 },
+      L1: { n: 'Left claw', hp: 360, leg: -1 },
+      L2: { n: 'Hind leg', hp: 330, leg: -1 },
+      R1: { n: 'Right claw', hp: 360, leg: 1 },
+      R2: { n: 'Hind leg', hp: 330, leg: 1 },
     },
-    guns: {
-      GL: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
-      GR: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
+    // blind: how much worse it aims without its head
+    guns: { GUN: { w: 'cannon', k: 1.3, every: 3, far: 480, miss: 0.012, blind: 4 } },
+    // steps: metres a foot goes forward and back from where it stands, the share of the time it is down, how high it is
+    // lifted, and how much lower the giant walks than it stands
+    gait: { far: 5, stance: 0.56, lift: 3.4, low: 1.6 },
+    // on its tusks: how near, damage a second, and damage a second to walls. bite: seconds they hold you, and seconds
+    // until they can again
+    wheel: {
+      reach: 11,
+      dmg: 16,
+      chew: 600,
+      bite: [1, 5],
+      say: 'Its tusks have you. Get out',
     },
-    // what it does in a second to anybody within `reach` metres of the wheel, and to walls
-    wheel: { reach: 14, dmg: 34, chew: 900 },
-    // rocks, a few at a time: how far, how many, seconds in the air, metres they miss by, and between throws
-    sling: { far: 480, near: 55, n: 6, fly: 3.2, stray: 13, every: 8 },
-    bomb: { dmg: 13, far: 12 },
-    ram: 160,
+    // on two legs. near: how close you are when it stands up. up, cut, fall: seconds to stand up, for one slash, and to
+    // come down. cuts: slashes before it does. reach and arc: how far its claws get, and radians to each side. dmg: of a
+    // slash, all told. slam: where it lands in front of it, how far that reaches, and the damage to each leg. every:
+    // seconds until it can do it again
+    maul: {
+      near: 31,
+      up: 1,
+      cut: 0.6,
+      fall: 0.5,
+      cuts: 3,
+      reach: 33,
+      arc: 0.75,
+      dmg: 40,
+      slam: { ahead: 13, far: 27, dmg: 20 },
+      every: 8,
+    },
+    // it digs when its hull is down to each of `at`, and only with both claws. in: seconds until it is under. down:
+    // seconds until it is up again, and never more than `most`. off: how far from you that is. The rest is like the Blind Mole's
+    burrow: {
+      at: [0.5, 0.25],
+      in: 1.4,
+      down: [8, 13],
+      most: 15,
+      off: [42, 74],
+      fast: 2.2,
+      warn: 1.5,
+      far: 26,
+      dmg: 21,
+      deep: 42,
+      claws: 2,
+    },
+    ram: 200,
     with: [
       ['magpie', 'dingo'],
       ['dingo', 'magpie'],

@@ -389,3 +389,11 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-29: the crab's turret is level.** The model holds its guns up at 25 degrees, which would aim over everybody's head.
 
 **2026-12-29: the wrecks in the Rust yards leave out edges shorter than 40 centimetres.** The new models have twice the triangles of the old mechs. In a fight that costs nothing, because they are drawn in fewer pieces: twelve enemies take 1.8 milliseconds a picture, where they took 2.3. But the yards hold dozens of wrecks, and went from 1.5 to 2.5. Without the smallest edges they take 1.3, and nobody can see the difference. The page is packed into 25 MB, and was 19.
+
+**2026-12-29: the Diprotodon is rusty.** Rust was kept for the mech bay and the Rust yards. The owner of the game asked for a rusty Diprotodon, and it only walks in the Pilbara, so nobody can take it for scrap. Its pink shoulder plates still say whose side it is on.
+
+**2026-12-29: the Diprotodon keeps the poses of its model, and not the timing.** Its file came with moves for a machine that walks 0.7 metres a second. Standing up and the slashes are taken from there and played about twice as fast. The walk is worked out in `reach()` in `src/giants.js` instead, so its feet stay where they are put at 12 metres a second.
+
+**2026-12-29: the Diprotodon digs to get away, and the Blind Mole to attack.** It digs only twice, repairs nothing down there, and comes up 40 to 80 metres from you, never under you. Otherwise the two would be the same fight, and a giant that hides again and again is a wait, not a fight. It needs both claws to dig, so there is a way to stop it.
+
+**2026-12-29: the Diprotodon's belly only counts once it stands up.** Then it glows, and shots there go past the plates. The moment it is most dangerous is the moment to shoot, or to run.
