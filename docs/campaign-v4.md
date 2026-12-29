@@ -586,9 +586,26 @@ It can be played from start to end after every step.
 5. **Act 4** and the table.
 6. **Money and difficulty** by playing, then the comic, then the voices.
 
+## Replacing The Long Tide
+
+Paper Water replaces The Long Tide. **This starts when the building starts.** Until then nothing changes, and The Long Tide is looked after as before.
+
+From the day the building starts:
+
+1. **The Long Tide's story is frozen.** Only bugs that stop somebody playing are fixed. It gets no new missions, talk, voices or balancing.
+2. **Paper Water has a story file and an id of its own,** on its own branch. `main` keeps The Long Tide playable.
+3. **What both use goes to `main` as usual:** mechs, places, kinds of mission, shops, repairs. The branch takes it in often.
+4. **They change places once,** when Paper Water can be played from start to end. The old story and its tests go in the same change.
+
+To watch for:
+
+- **Campaigns already begun can't go on.** Both stories use one place to save, and the new one would write over the old one without asking. Offer to save the old campaign to a file first.
+- **Sunny's tin is in the game already,** with the pilots' stimulants in it. The claims need room beside them.
+- **The flag `signed` is taken:** it means that Sunny's contract has been used. Signing with Voss needs another name.
+- **The 66 odd jobs** can probably stay, but each has to be read for things that only happened in the old story.
+
 ## Still to decide
 
-- **What happens to The Long Tide.** It uses the same people for another story. This one could replace it, or stand beside it as a second campaign. Replacing it is simpler. Campaigns people have already begun would then have to be allowed to finish, or start again.
 - **Whether three quarrels are too neat.** They are easy to remember, and easy to see through.
 - **What it is called.** _Paper Water_ is a working title.
 
@@ -598,6 +615,7 @@ On 29 December 2026. This is a design only: no part of it is in the game.
 
 **Decided so far**
 
+- Paper Water replaces The Long Tide, from the day the building starts. See [Replacing The Long Tide](#replacing-the-long-tide).
 - This document is the one to build from, not _The Salt Ledger_, which went through four versions and a patch.
 - Three things came over from _The Salt Ledger_: Lot 44, the attack on the weir at Menindee, and the fight with Nan.
 - Left out on purpose: chairs won by points, claims sold at 40%, running costs for every mission, and a tin that cancels debt. In the script that came with the patch, keeping five claims of fourteen already loses the dock. Here, the claims you keep are what brings people to the table.
@@ -610,6 +628,6 @@ On 29 December 2026. This is a design only: no part of it is in the game.
 
 **Next**
 
-1. Answer what is [still to decide](#still-to-decide), above all whether this replaces The Long Tide.
+1. Say when the building starts. That freezes The Long Tide.
 2. Build the first step of [the order](#the-order-to-build-it-in): the tin, the debt and act 1.
 3. Build mission 8 and let three people play it who haven't been told.

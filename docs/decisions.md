@@ -2,6 +2,8 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-29: a new campaign will replace The Long Tide, not stand beside it.** Paper Water, in `docs/campaign-v4.md`, uses the same people for another story, and two campaigns would mean testing and balancing every shared rule twice. The Long Tide's story is frozen once the building starts, not before.
+
 **2026-12-26: the world is in full colour.** This replaces the rule that colour is only an accent. Black, grey and white looked flat, and explosions had nothing to stand out against. Outlines, paper grain and bare highlights stay, so it still reads as painted.
 
 **2026-12-26: craters are only for show.** They sit on the ground instead of cutting into it, and mechs walk over them. Changing the ground would mean rebuilding the collision grid and the physics after every missile.
