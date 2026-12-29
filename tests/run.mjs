@@ -4815,260 +4815,263 @@ const jobsFront = async () => {
     errors[0] || JSON.stringify(r),
   );
 };
-// own: only the odd jobs that are played nowhere else
-const jobs = (place, own) => async () => {
-  const { page, errors } = await open({ url: `${url}#${place}` });
-  const act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
-  await fresh(page);
-  const r = await page.evaluate(
-    ([place, own]) => {
-      const g = __g,
-        { C, act, board, chores, take, debrief } = g.company,
-        { STORY } = g,
-        bad = [],
-        ran = [],
-        all = Object.keys(__g.PLACE),
-        done = a => Object.fromEntries(STORY.missions.filter(m => m.act < a).map(m => [m.id, 'won']));
-      // two jobs with one id are taken for each other
-      for (const k of ['id', 'n'])
-        if (new Set(STORY.jobs.map(j => j[k])).size < STORY.jobs.length) bad.push(`two jobs with one ${k}`);
-      for (const a of [1, 2, 3]) {
-        C.d.done = { ...done(a), ...(a === 3 && { strike: 'won' }) };
-        if (act() !== a) bad.push(`act ${a}`);
-        for (const j of STORY.jobs) {
-          const at = j.here ? all : (j.in ?? (j.wild ? all.slice(1) : all));
-          if (a < (j.from ?? 1) || !at.includes(place) || (own && !j.in?.includes(place))) continue;
-          C.d.money = 500;
-          // the last job may have left somebody's mech without its guns, and then nobody could go
-          for (const m of C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
-          C.d.board = {
-            day: C.d.day,
-            jobs: [{ id: j.id, place, weather: 'clear', time: j.time ?? 'night' }],
-          };
-          g.openBase();
-          // in full, it says what sort of mission it is and what there is to do
-          document.querySelector(`[data-act="job:${j.id}"]`).click();
-          const said =
-            document.querySelector('.bench .sort b')?.textContent &&
-            document.querySelector('.bench .task')?.textContent
-              ? document.querySelector('.bench').textContent
-              : 'undefined';
-          if (/undefined|NaN/.test(said)) bad.push(`${j.id}: ${said}`);
-          take(chores(place)[0]);
-          C.d.teach = false;
-          g.openBase();
-          if (document.querySelector('[data-act=launch]').disabled) {
-            bad.push(`${j.id} ${a}: cannot go`);
-            continue;
+// own: only the odd jobs that are played nowhere else. acts: where the campaign has got to. The last act has more
+// jobs than the other two together, so a place with a lot of them is played in two halves
+const jobs =
+  (place, own, acts = [1, 2, 3]) =>
+  async () => {
+    const { page, errors } = await open({ url: `${url}#${place}` });
+    const act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
+    await fresh(page);
+    const r = await page.evaluate(
+      ([place, own, acts]) => {
+        const g = __g,
+          { C, act, board, chores, take, debrief } = g.company,
+          { STORY } = g,
+          bad = [],
+          ran = [],
+          all = Object.keys(__g.PLACE),
+          done = a => Object.fromEntries(STORY.missions.filter(m => m.act < a).map(m => [m.id, 'won']));
+        // two jobs with one id are taken for each other
+        for (const k of ['id', 'n'])
+          if (new Set(STORY.jobs.map(j => j[k])).size < STORY.jobs.length) bad.push(`two jobs with one ${k}`);
+        for (const a of acts) {
+          C.d.done = { ...done(a), ...(a === 3 && { strike: 'won' }) };
+          if (act() !== a) bad.push(`act ${a}`);
+          for (const j of STORY.jobs) {
+            const at = j.here ? all : (j.in ?? (j.wild ? all.slice(1) : all));
+            if (a < (j.from ?? 1) || !at.includes(place) || (own && !j.in?.includes(place))) continue;
+            C.d.money = 500;
+            // the last job may have left somebody's mech without its guns, and then nobody could go
+            for (const m of C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
+            C.d.board = {
+              day: C.d.day,
+              jobs: [{ id: j.id, place, weather: 'clear', time: j.time ?? 'night' }],
+            };
+            g.openBase();
+            // in full, it says what sort of mission it is and what there is to do
+            document.querySelector(`[data-act="job:${j.id}"]`).click();
+            const said =
+              document.querySelector('.bench .sort b')?.textContent &&
+              document.querySelector('.bench .task')?.textContent
+                ? document.querySelector('.bench').textContent
+                : 'undefined';
+            if (/undefined|NaN/.test(said)) bad.push(`${j.id}: ${said}`);
+            take(chores(place)[0]);
+            C.d.teach = false;
+            g.openBase();
+            if (document.querySelector('[data-act=launch]').disabled) {
+              bad.push(`${j.id} ${a}: cannot go`);
+              continue;
+            }
+            document.querySelector('[data-act=launch]').click();
+            const kinds = new Set();
+            for (let i = 0; i < 30 * 26 && g.S.mode === 'play'; i++) {
+              Object.assign(g.me.hp, g.me.max);
+              const p = j.kind === 'search' && i === 60 && g.mission().goal();
+              if (p) g.me.p.set(p[0], g.terrain(...p), p[1]);
+              g.step(1 / 30);
+              for (const m of g.mechs) if (m !== g.me && !m.ally && !m.still) kinds.add(m.kind);
+            }
+            if (!kinds.size) bad.push(`${j.id} ${a}: nobody came`);
+            ran.push(j.id + a);
+            debrief('left');
+            C.d.result = null;
+            g.toHangar();
           }
-          document.querySelector('[data-act=launch]').click();
-          const kinds = new Set();
-          for (let i = 0; i < 30 * 26 && g.S.mode === 'play'; i++) {
-            Object.assign(g.me.hp, g.me.max);
-            const p = j.kind === 'search' && i === 60 && g.mission().goal();
-            if (p) g.me.p.set(p[0], g.terrain(...p), p[1]);
-            g.step(1 / 30);
-            for (const m of g.mechs) if (m !== g.me && !m.ally && !m.still) kinds.add(m.kind);
-          }
-          if (!kinds.size) bad.push(`${j.id} ${a}: nobody came`);
-          ran.push(j.id + a);
-          debrief('left');
-          C.d.result = null;
-          g.toHangar();
         }
-      }
-      // the board: other jobs every day, and the same while the day lasts
-      C.d.done = done(2);
-      C.d.standing = {};
-      const seen = new Set();
-      let last = '',
-        again = 0;
-      // on from today: the jobs above took their days too
-      for (let d = 0; d < 30; d++) {
-        C.d.day++;
-        const l = board().map(b => b.id);
-        if (
-          l.join() !==
-            board()
-              .map(b => b.id)
-              .join() ||
-          new Set(l).size !== l.length ||
-          l.length !== 4 ||
-          // all of them on the map
-          board().some(b => !__g.ATLAS.at[b.place])
-        )
-          bad.push('board');
-        if (l.some(i => last.includes(i))) again++;
-        last = l;
-        l.forEach(i => seen.add(i));
-      }
-      return { bad, ran, again, seen: seen.size };
-    },
-    [place, own],
-  );
-  // out of the wrecks: something of everything, and a mech from its pieces
-  const w = await page.evaluate(() => {
-    const g = __g,
-      { C, assemble, grounded, kits, pickings, worth } = g.company,
-      got = new Set(),
-      wreck = head => ({
-        kind: 'goanna',
-        sl: { RA: 'laser' },
-        cm: 'both',
-        head,
-        hp: { LT: 1, RT: 1, LA: 0, RA: 0, LL: 1, RL: 0 },
-      });
-    let arms = 0,
-      cores = 0;
-    for (let i = 0; i < 60; i++)
-      for (const p of pickings([wreck(true), wreck(true)])) {
-        got.add(p[0]);
-        arms += p.endsWith(':arms');
-        cores += p.endsWith(':core');
-      }
-    C.d.store = { 'f:frilled:core': 1, 'f:frilled:legs': 2, 'f:frilled:arms': 1 };
-    C.d.money = 500;
-    C.d.result = {
-      id: 'x',
-      n: 'A test',
-      won: true,
-      how: 'won',
-      lines: [],
-      mechs: [],
-      crew: [],
-      picks: 3,
-      salvage: ['w:laser', 'e:wallaby', 'm:sink', 'm:sink', 'c:ams', 'f:frilled:torsos', 'f:brolga:legs'],
-    };
-    g.openBase();
-    return { got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
-  });
-  await page.screenshot({ path: new URL(`campaign-salvage-${place}.png`, shots).pathname });
-  // a price on everything, and all about a part when you touch it
-  const priced = await page.evaluate(() =>
-    [...document.querySelectorAll('.shelf li')].every(l => /\$\d+k/.test(l.textContent)),
-  );
-  const notes = [];
-  for (const p of ['w:laser', 'e:wallaby', 'm:sink', 'c:ams', 'f:brolga:legs']) {
-    await act(`spec:${p}`);
-    notes.push(
-      await page.evaluate(() => {
-        const b = document.querySelector('.spec'),
-          r = b?.getBoundingClientRect();
-        return b && r.left >= 0 && r.right <= innerWidth && /You have\d/.test(b.textContent)
-          ? b.textContent
-          : 'bad';
-      }),
+        // the board: other jobs every day, and the same while the day lasts
+        C.d.done = done(2);
+        C.d.standing = {};
+        const seen = new Set();
+        let last = '',
+          again = 0;
+        // on from today: the jobs above took their days too
+        for (let d = 0; d < 30; d++) {
+          C.d.day++;
+          const l = board().map(b => b.id);
+          if (
+            l.join() !==
+              board()
+                .map(b => b.id)
+                .join() ||
+            new Set(l).size !== l.length ||
+            l.length !== 4 ||
+            // all of them on the map
+            board().some(b => !__g.ATLAS.at[b.place])
+          )
+            bad.push('board');
+          if (l.some(i => last.includes(i))) again++;
+          last = l;
+          l.forEach(i => seen.add(i));
+        }
+        return { bad, ran, again, seen: seen.size };
+      },
+      [place, own, acts],
     );
-    if (p === 'w:laser')
-      await page.screenshot({ path: new URL(`campaign-spec-${place}.png`, shots).pathname });
-  }
-  // on a phone it stays on the page. It moves a moment after the size changes
-  await page.setViewportSize({ width: 390, height: 844 });
-  notes.push(
-    await page
-      .waitForFunction(
-        () => {
-          const r = document.querySelector('.spec').getBoundingClientRect();
-          return innerWidth === 390 && r.left >= 0 && r.right <= innerWidth;
-        },
-        null,
-        { timeout: 60000 },
-      )
-      .then(
-        () => 'phone',
-        () => 'bad',
-      ),
-  );
-  await page.evaluate(() => document.querySelector('.shelf .on').scrollIntoView({ block: 'center' }));
-  await page.screenshot({ path: new URL(`campaign-spec-phone-${place}.png`, shots).pathname });
-  await page.setViewportSize({ width: 1200, height: 700 });
-  // the outline: three pieces of a Frilled Lizard are here, and this is the fourth
-  await page.evaluate(() => document.querySelector('[data-act="spec:f:frilled:torsos"]').click());
-  const outline = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('.profile path, .profile li')].map(
-        e => e.className.baseVal ?? e.className,
-      ),
-    );
-  const gaps = [(await outline()).join()];
-  await page.screenshot({ path: new URL(`campaign-outline-${place}.png`, shots).pathname });
-  await act('spec:f:frilled:torsos');
-  await act('spec:f:brolga:legs');
-  gaps.push((await outline()).join());
-  await act('spec:f:brolga:legs');
-  const away = await page.evaluate(() => !document.querySelector('.spec'));
-  await act('save:f:frilled:torsos');
-  await act('save:e:wallaby');
-  await act('on');
-  await act('page:mechs');
-  await act('stall:kits');
-  await page.evaluate(() => document.querySelector('.kit').scrollIntoView({ block: 'center' }));
-  await page.screenshot({ path: new URL(`campaign-pieces-${place}.png`, shots).pathname });
-  // the outline says what is here, and the button what it does and costs
-  const make = async () => {
-    await page.mouse.move(5, 5);
-    await page.hover('[data-act="assemble:frilled"]');
-    return page.evaluate(() => {
-      const t = document.getElementById('jtip');
-      return [
-        [...document.querySelectorAll('.kit > svg path')].map(e => e.className.baseVal).join(),
-        document.querySelector('.kit').textContent + document.querySelector('.kit .make').ariaLabel,
-        t.hidden ? '' : t.textContent.replace(/\s+/g, ' '),
-      ];
+    // out of the wrecks: something of everything, and a mech from its pieces
+    const w = await page.evaluate(() => {
+      const g = __g,
+        { C, assemble, grounded, kits, pickings, worth } = g.company,
+        got = new Set(),
+        wreck = head => ({
+          kind: 'goanna',
+          sl: { RA: 'laser' },
+          cm: 'both',
+          head,
+          hp: { LT: 1, RT: 1, LA: 0, RA: 0, LL: 1, RL: 0 },
+        });
+      let arms = 0,
+        cores = 0;
+      for (let i = 0; i < 60; i++)
+        for (const p of pickings([wreck(true), wreck(true)])) {
+          got.add(p[0]);
+          arms += p.endsWith(':arms');
+          cores += p.endsWith(':core');
+        }
+      C.d.store = { 'f:frilled:core': 1, 'f:frilled:legs': 2, 'f:frilled:arms': 1 };
+      C.d.money = 500;
+      C.d.result = {
+        id: 'x',
+        n: 'A test',
+        won: true,
+        how: 'won',
+        lines: [],
+        mechs: [],
+        crew: [],
+        picks: 3,
+        salvage: ['w:laser', 'e:wallaby', 'm:sink', 'm:sink', 'c:ams', 'f:frilled:torsos', 'f:brolga:legs'],
+      };
+      g.openBase();
+      return { got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
     });
+    await page.screenshot({ path: new URL(`campaign-salvage-${place}.png`, shots).pathname });
+    // a price on everything, and all about a part when you touch it
+    const priced = await page.evaluate(() =>
+      [...document.querySelectorAll('.shelf li')].every(l => /\$\d+k/.test(l.textContent)),
+    );
+    const notes = [];
+    for (const p of ['w:laser', 'e:wallaby', 'm:sink', 'c:ams', 'f:brolga:legs']) {
+      await act(`spec:${p}`);
+      notes.push(
+        await page.evaluate(() => {
+          const b = document.querySelector('.spec'),
+            r = b?.getBoundingClientRect();
+          return b && r.left >= 0 && r.right <= innerWidth && /You have\d/.test(b.textContent)
+            ? b.textContent
+            : 'bad';
+        }),
+      );
+      if (p === 'w:laser')
+        await page.screenshot({ path: new URL(`campaign-spec-${place}.png`, shots).pathname });
+    }
+    // on a phone it stays on the page. It moves a moment after the size changes
+    await page.setViewportSize({ width: 390, height: 844 });
+    notes.push(
+      await page
+        .waitForFunction(
+          () => {
+            const r = document.querySelector('.spec').getBoundingClientRect();
+            return innerWidth === 390 && r.left >= 0 && r.right <= innerWidth;
+          },
+          null,
+          { timeout: 60000 },
+        )
+        .then(
+          () => 'phone',
+          () => 'bad',
+        ),
+    );
+    await page.evaluate(() => document.querySelector('.shelf .on').scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: new URL(`campaign-spec-phone-${place}.png`, shots).pathname });
+    await page.setViewportSize({ width: 1200, height: 700 });
+    // the outline: three pieces of a Frilled Lizard are here, and this is the fourth
+    await page.evaluate(() => document.querySelector('[data-act="spec:f:frilled:torsos"]').click());
+    const outline = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.profile path, .profile li')].map(
+          e => e.className.baseVal ?? e.className,
+        ),
+      );
+    const gaps = [(await outline()).join()];
+    await page.screenshot({ path: new URL(`campaign-outline-${place}.png`, shots).pathname });
+    await act('spec:f:frilled:torsos');
+    await act('spec:f:brolga:legs');
+    gaps.push((await outline()).join());
+    await act('spec:f:brolga:legs');
+    const away = await page.evaluate(() => !document.querySelector('.spec'));
+    await act('save:f:frilled:torsos');
+    await act('save:e:wallaby');
+    await act('on');
+    await act('page:mechs');
+    await act('stall:kits');
+    await page.evaluate(() => document.querySelector('.kit').scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: new URL(`campaign-pieces-${place}.png`, shots).pathname });
+    // the outline says what is here, and the button what it does and costs
+    const make = async () => {
+      await page.mouse.move(5, 5);
+      await page.hover('[data-act="assemble:frilled"]');
+      return page.evaluate(() => {
+        const t = document.getElementById('jtip');
+        return [
+          [...document.querySelectorAll('.kit > svg path')].map(e => e.className.baseVal).join(),
+          document.querySelector('.kit').textContent + document.querySelector('.kit .make').ariaLabel,
+          t.hidden ? '' : t.textContent.replace(/\s+/g, ' '),
+        ];
+      });
+    };
+    const kit = [await make()];
+    const poor = await page.evaluate(() => {
+      const { C } = __g.company,
+        was = [C.d.store, C.d.money];
+      C.d.store = { ...C.d.store };
+      delete C.d.store['f:frilled:arms'];
+      C.d.money = 1;
+      __g.openBase();
+      document.querySelector('[data-act="assemble:frilled"]').click();
+      window.back = () => ([C.d.store, C.d.money] = was) && __g.openBase();
+      return C.d.money === 1 && !!document.querySelector('.kit');
+    });
+    kit.push(await make());
+    await page.screenshot({ path: new URL(`campaign-pieces-short-${place}.png`, shots).pathname });
+    await page.evaluate(() => window.back());
+    await act('assemble:frilled');
+    const built = await page.evaluate(() => {
+      const { C, grounded, worth } = __g.company,
+        m = C.d.mechs.at(-1);
+      return [m.k, C.d.money, grounded(m), JSON.stringify(C.d.store), worth(m), worth(C.d.mechs[0])];
+    });
+    check(
+      `odd jobs in ${place}${acts.length < 3 ? `, act ${acts.join(' and ')},` : ''} all begin, take turns, and wrecks give up every sort of part`,
+      !r.bad.length &&
+        r.again === 0 &&
+        // the whole of what there is in the second act, within a month
+        r.seen >= 28 &&
+        w.got === 'cefmw' &&
+        priced &&
+        gaps[0] === 'got,got,got,got,got,new,new,got,got,new,got,got' &&
+        gaps[1] === 'gap,gap,gap,new,new,gap,gap,gap,gap,gap,gap,new' &&
+        away &&
+        poor &&
+        kit[0][0] === 'got,got,got,got,got,got,got,got' &&
+        /^Build it.*Free/.test(kit[0][2]) &&
+        kit[0][1] === 'Frilled Lizard55 tBuild it: Frilled Lizard, free' &&
+        kit[1][0] === 'got,gap,gap,got,got,got,got,got' &&
+        /^Make the rest and build it.*arms.*\$\d+k, and we have \$1k/.test(kit[1][2]) &&
+        !notes.some(t => /bad|undefined|NaN/.test(t)) &&
+        !w.arms &&
+        w.cores > 60 &&
+        w.cost > 0 &&
+        built[0] === 'frilled' &&
+        built[1] === 500 &&
+        !!built[2] &&
+        built[3].includes('e:wallaby') &&
+        !built[3].includes('core') &&
+        built[4] < built[5] &&
+        !errors.length,
+      errors[0] || JSON.stringify([r, w, built, priced, away, gaps, notes, poor, kit]),
+    );
   };
-  const kit = [await make()];
-  const poor = await page.evaluate(() => {
-    const { C } = __g.company,
-      was = [C.d.store, C.d.money];
-    C.d.store = { ...C.d.store };
-    delete C.d.store['f:frilled:arms'];
-    C.d.money = 1;
-    __g.openBase();
-    document.querySelector('[data-act="assemble:frilled"]').click();
-    window.back = () => ([C.d.store, C.d.money] = was) && __g.openBase();
-    return C.d.money === 1 && !!document.querySelector('.kit');
-  });
-  kit.push(await make());
-  await page.screenshot({ path: new URL(`campaign-pieces-short-${place}.png`, shots).pathname });
-  await page.evaluate(() => window.back());
-  await act('assemble:frilled');
-  const built = await page.evaluate(() => {
-    const { C, grounded, worth } = __g.company,
-      m = C.d.mechs.at(-1);
-    return [m.k, C.d.money, grounded(m), JSON.stringify(C.d.store), worth(m), worth(C.d.mechs[0])];
-  });
-  check(
-    `odd jobs in ${place} all begin, take turns, and wrecks give up every sort of part`,
-    !r.bad.length &&
-      r.again === 0 &&
-      // the whole of what there is in the second act, within a month
-      r.seen >= 28 &&
-      w.got === 'cefmw' &&
-      priced &&
-      gaps[0] === 'got,got,got,got,got,new,new,got,got,new,got,got' &&
-      gaps[1] === 'gap,gap,gap,new,new,gap,gap,gap,gap,gap,gap,new' &&
-      away &&
-      poor &&
-      kit[0][0] === 'got,got,got,got,got,got,got,got' &&
-      /^Build it.*Free/.test(kit[0][2]) &&
-      kit[0][1] === 'Frilled Lizard55 tBuild it: Frilled Lizard, free' &&
-      kit[1][0] === 'got,gap,gap,got,got,got,got,got' &&
-      /^Make the rest and build it.*arms.*\$\d+k, and we have \$1k/.test(kit[1][2]) &&
-      !notes.some(t => /bad|undefined|NaN/.test(t)) &&
-      !w.arms &&
-      w.cores > 60 &&
-      w.cost > 0 &&
-      built[0] === 'frilled' &&
-      built[1] === 500 &&
-      !!built[2] &&
-      built[3].includes('e:wallaby') &&
-      !built[3].includes('core') &&
-      built[4] < built[5] &&
-      !errors.length,
-    errors[0] || JSON.stringify([r, w, built, priced, away, gaps, notes, poor, kit]),
-  );
-};
 // a fresh campaign, with no questions asked
 const fresh = page =>
   page.evaluate(() => {
@@ -9922,11 +9925,15 @@ const parts = {
   newMissions,
   lesson,
   levels,
-  jobsCity: jobs('sydney'),
-  jobsBush: jobs('outback'),
+  jobsCity: jobs('sydney', false, [1, 2]),
+  jobsCity3: jobs('sydney', false, [3]),
+  jobsBush: jobs('outback', false, [1, 2]),
+  jobsBush3: jobs('outback', false, [3]),
   // the three long ones go to different machines on GitHub
-  jobsReef: jobs('reef'),
-  jobsPlain: jobs('plain'),
+  jobsReef: jobs('reef', false, [1, 2]),
+  jobsReef3: jobs('reef', false, [3]),
+  jobsPlain: jobs('plain', false, [1, 2]),
+  jobsPlain3: jobs('plain', false, [3]),
   jobsPit: jobs('pit', true),
   jobsOpal: jobs('opal', true),
   newYear,
@@ -10006,11 +10013,11 @@ const parts = {
 const args = process.argv.slice(2),
   changed = args.includes('--changed'),
   wanted = args.filter(a => a !== '--changed');
-// SHARE=2/12 runs the second of twelve shares, so that several computers can split the work. The longest parts are dealt
+// SHARE=2/16 runs the second of sixteen shares, so that several computers can split the work. The longest parts are dealt
 // out first, each to the share with the least to do so far
 const [share, shares] = (process.env.SHARE || '1/1').split('/').map(Number);
 if (!(share >= 1 && share <= shares))
-  throw new Error(`SHARE should look like 2/12, not ${process.env.SHARE}`);
+  throw new Error(`SHARE should look like 2/16, not ${process.env.SHARE}`);
 const long = name => TOOK[name] ?? 60,
   load = Array(shares).fill(0),
   dealt = new Set();
