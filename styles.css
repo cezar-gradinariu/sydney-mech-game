@@ -1605,6 +1605,29 @@ h2 {
   font-size: 14px;
   color: var(--grey);
 }
+/* in the cockpit the dashboard says how you are doing, so the page doesn't */
+#dials {
+  display: none;
+  font-size: 13px;
+  line-height: 1;
+  color: #e8dcc0;
+  pointer-events: none;
+}
+#dials span {
+  position: fixed;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+.dials #dials {
+  display: block;
+}
+/* on a touch screen the buttons lie over the dashboard, so the panel stays */
+@media (hover: hover) and (pointer: fine) {
+  .dials :is(#left, #gait p) {
+    display: none;
+  }
+}
 #right {
   right: 16px;
   bottom: 14px;
@@ -3500,6 +3523,33 @@ h2 {
 }
 .stalls [aria-pressed='true'] small {
   color: inherit;
+}
+/* what you do there over its shelves: buy, sell or build */
+.trade {
+  gap: 0 26px;
+}
+.trade h3 {
+  margin: 0;
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.2;
+}
+/* buying is dark, selling only an outline, so one is never taken for the other */
+#base :is(.buy, .sell) {
+  flex: none;
+  min-height: 30px;
+  padding: 1px 10px;
+  text-decoration: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px 8px 12px 7px;
+}
+#base .buy {
+  color: var(--paper);
+  background: var(--ink);
+}
+#base .slip .stock > .meta b {
+  font-weight: 400;
+  color: var(--ink);
 }
 /* the crew: a face for each, and one of them in full with every skill on a line */
 .slip.crew {

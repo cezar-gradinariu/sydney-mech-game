@@ -21,6 +21,19 @@ import { frame, shape } from './shapes.js';
 /* ---------- damage ---------- */
 // the outlines with the state of the armour: yours, and whoever is in your sights
 const dolls = { me: $('doll'), foe: $('td'), boss: $('bossi') };
+// the colour of a section with this share of its armour left, or nothing for one that is gone
+const shade = (k, mine) =>
+  k <= 0
+    ? null
+    : k < 0.3
+      ? '#cf4d76'
+      : k < 0.6
+        ? '#eba9bf'
+        : k < 0.95
+          ? '#cfd8d0'
+          : mine
+            ? '#7fa088'
+            : '#a9a9a9';
 const paintDoll = (d, m) => {
   // guns on walls and hills have a drawing of their own
   const kind = m.K.fixed && !m.still ? 'turret' : m.kind;
@@ -37,18 +50,7 @@ const paintDoll = (d, m) => {
     // only your side's heads have armour of their own
     const s = e.dataset.s === 'HD' && !ours(m) ? 'CT' : e.dataset.s,
       k = m.hp[s] / m.max[s];
-    e.style.fill =
-      k <= 0
-        ? '#181818'
-        : k < 0.3
-          ? '#cf4d76'
-          : k < 0.6
-            ? '#eba9bf'
-            : k < 0.95
-              ? '#cfd8d0'
-              : m === game.me
-                ? '#7fa088'
-                : '#a9a9a9';
+    e.style.fill = shade(k, m === game.me) ?? '#181818';
     e.style.opacity = k <= 0 ? 0.3 : 1;
   });
 };
@@ -309,4 +311,4 @@ const waterBlast = (p, dmg, owner) => {
   }
 };
 
-export { bits, cripple, dolls, hurt, inHead, paintDoll, skulls, slain, struck, vsMech, waterBlast };
+export { bits, cripple, dolls, hurt, inHead, paintDoll, shade, skulls, slain, struck, vsMech, waterBlast };

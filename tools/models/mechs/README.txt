@@ -26,3 +26,8 @@ Coconut Crab    clawarm_L/R > claw_L/R > clawtop_/clawbot_; arm_L > guns_L (turr
 
 Meshes end in _mesh and pencil lines in _ink. Hide the _ink nodes for a clean model.
 No walk animations are baked in; the parts are separate so your game can move them.
+
+SALTIE (saltie.glb) - came later, and replaced the first one
+Its left arm is a claw with fingers (finger_L1 to finger_L4, thumb_L) and its right one a gun (barrel_R).
+link_1 to link_20 are a belt of ammunition from the hip to the gun. calf and waist rams have a sleeve, a mid and a rod.
+19 moves are baked in. saltie-moves.js shows how they were meant to be used. The game doesn't load it.

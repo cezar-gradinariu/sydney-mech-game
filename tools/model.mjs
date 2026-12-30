@@ -132,9 +132,21 @@ const MODELS = {
     R: gun('c', [18, 22]),
   }),
   saltie: second({
-    torso: { prow: [11, 12, 13, 14, 15, 16, 17, 18] },
-    L: hand('a', [18, 21]),
-    R: gun('a', [17, 22]),
+    jaw: -0.1,
+    lamp: [1.67, 2.78, 0.7],
+    rack: [1.73, 3.55, -0.3],
+    torso: { prow: run(154, 163), mast: run(150, 153), core: run(89, 111), jets: [...run(65, 86)] },
+    more: Object.fromEntries(
+      ['L', 'R'].flatMap(S => ['sleeve', 'mid', 'rod'].map(n => [`waist_${S}_${n}`, 'core'])),
+    ),
+    rams: ['calf1', 'calf2'],
+    claw: {
+      moves: { TwistStrike: 14, Breach: 14, BraceFire: 13, Leap: 5, Land: 8 },
+      house: [...run(0, 7), 13, 14, 15],
+      barrel: 'barrel_R',
+      muzzle: 3.79,
+      sink: true,
+    },
   }),
   tassie: second({
     torso: { prow: [2, 16, 17, 18, 19, 20, 21, 22], lid: [3, 4, 12, 13, 14, 15] },
@@ -163,7 +175,13 @@ const MODELS = {
     rack: [2.45, 3.66, 0.32],
     torso: { prow: run(0, 12), core: run(68, 148) },
     more: { pod_R: 'flankR' },
-    claw: { SpikeCharge: 13, ClawSwipe: 12, PistonPunch: 11, Uppercut: 13 },
+    claw: {
+      moves: { SpikeCharge: 13, ClawSwipe: 12, PistonPunch: 11, Uppercut: 13 },
+      // 5 and up are its belt
+      house: run(0, 4),
+      barrel: 'barrels_R',
+      muzzle: 3.1,
+    },
   }),
   // the giant. It is one body with a turret, a box of missiles and two claws on it, each with a joint of its own
   crab: { second: true, six: 3.4, giant: true },
@@ -457,6 +475,20 @@ const convert = kind => {
         if (n === 'foot')
           for (const [x, y] of l) sole = Math.min(sole, x * Math.sin(lean) + y * Math.cos(lean));
       }
+    // rams behind the ankle: the sleeve goes with the shin, the rod with the foot
+    for (const n of M.rams ?? [])
+      for (const [p, to] of [
+        ['sleeve', 'shin'],
+        ['mid', 'shin'],
+        ['rod', 'foot'],
+      ]) {
+        const put = place(`${n}_${S}_${p}`, `${to}_${S}`);
+        for (const q of pieces(`${n}_${S}_${p}`)) {
+          const l = q.l.map(put).map(side);
+          if (S === 'R') for (let i = 0; i < l.length; i += 3) [l[i + 1], l[i + 2]] = [l[i + 2], l[i + 1]];
+          add(to, q.paint, l);
+        }
+      }
     for (const n of ['knee', 'shin', 'foot']) joints[n] = game(side(node(`${n}_${S}`).translation));
     joints.lean = +lean.toFixed(3);
     // how much further its ankle is off the ground than the game's own, which is 0.9
@@ -489,7 +521,7 @@ const convert = kind => {
       joints[name] = game(sub(o, hip));
     }
   } else {
-    const { prow, lid, mast = [], core = [] } = M.torso;
+    const { prow, lid, mast = [], core = [], jets = [] } = M.torso;
     // everything that is not armour goes with what is around it
     const chest = q => {
       const {
@@ -502,6 +534,7 @@ const convert = kind => {
       } = q.near ?? q;
       const L = x < 0 ? 'R' : 'L',
         wide = Math.abs(x) > (kind === 'stingray' ? 1.1 : 0.98);
+      if (jets.includes(i)) return `jets${L}`;
       if (paint !== 'dark') {
         if (prow.includes(i)) return 'prow';
         if (lid.includes(i)) return 'lid';
@@ -515,9 +548,10 @@ const convert = kind => {
     };
     sort('torso', chest);
     for (const [n, to] of Object.entries(M.more ?? {})) {
-      const base = to === 'hips' ? 'pelvis' : 'torso',
-        put = place(n, base);
-      sort(n, to, q => (to === 'hips' ? sub(put(q), hip) : put(q)));
+      // what the hips hold can still go with the torso, as the ends of its rams do
+      const put = place(n, to === 'hips' ? 'pelvis' : 'torso'),
+        off = to === 'hips' ? hip : /_rod$/.test(n) ? node('torso').translation : [0, 0, 0];
+      sort(n, to, q => sub(put(q), off));
     }
     for (const n of gltf.nodes.map(q => q.name)) {
       if (M.more?.[n] || !/^(head|crest|vane_[LR]\d)$/.test(n)) continue;
@@ -529,7 +563,11 @@ const convert = kind => {
         q => plus(q, at),
       );
     }
-    if (M.claw) brawler(M.claw, { gltf, read, pieces, sort, node, place, game, joints, SIZE });
+    if (M.claw)
+      brawler(M.claw, {
+        ...{ gltf, read, pieces, sort, node, place, game, joints, SIZE, hip },
+        turn: ([x, y, z]) => [x * c + z * s, y - hip[1], z * c - x * s],
+      });
     else
       for (const L of ['L', 'R']) {
         const A = M[L],
@@ -679,7 +717,10 @@ const first = ({ pieces, sort, add, from, node, game, joints }) => {
 };
 
 // one arm that is a gun, and one that is a claw. Its shoulder plates turn with the arm
-const brawler = (moves, { gltf, read, pieces, sort, node, place, game, joints, SIZE }) => {
+const brawler = (
+  { moves, house, barrel, muzzle, sink },
+  { gltf, read, pieces, sort, node, place, game, joints, SIZE, hip, turn },
+) => {
   const turned = ([x, y, z, w]) => [-x, y, -z, w].map(n => +n.toFixed(4)),
     // the spikes are in a colour of their own
     guard =
@@ -694,16 +735,19 @@ const brawler = (moves, { gltf, read, pieces, sort, node, place, game, joints, S
       d * w - a * x - b * y - c * z,
     ],
     back = ([x, y, z, w]) => [-x, -y, -z, w];
-  for (const L of ['L', 'R']) sort(`pauldron_${L}`, guard(L));
+  // measured from the shoulder, round which they turn
+  for (const L of ['L', 'R']) {
+    const off = sub(node(`pauldron_${L}`).translation, node(`arm_${L}`).translation);
+    sort(`pauldron_${L}`, guard(L), q => plus(q, off));
+  }
   // the gun: its forearm points where its barrels do
   sort('arm_R', 'armR');
   const elbow = node('forearm_R').translation,
-    bore = place('barrels_R', 'arm_R'),
+    bore = place(barrel, 'arm_R'),
     level = ahead(sub(bore([0, 0, 1]), bore([0, 0, 0]))),
     put = n => q => level(sub(place(n, 'arm_R')(q), elbow));
-  // 5 and up are its belt
-  sort('forearm_R', ({ i, near }) => ((near?.i ?? i) < 5 ? 'foreR' : 'gunR'), put('forearm_R'));
-  sort('barrels_R', 'gunR', put('barrels_R'));
+  sort('forearm_R', ({ i, near }) => (house.includes(near?.i ?? i) ? 'foreR' : 'gunR'), put('forearm_R'));
+  sort(barrel, 'gunR', put(barrel));
   joints.elbowR = game(elbow);
   joints.frontR = game([
     0,
@@ -714,11 +758,32 @@ const brawler = (moves, { gltf, read, pieces, sort, node, place, game, joints, S
         .flatMap(q => q.l.map(p => put('forearm_R')(p)[2])),
     ),
   ])[2];
-  joints.muzzleR = game(put('barrels_R')([0, 0, 3.1]));
+  joints.muzzleR = game(put(barrel)([0, 0, muzzle]));
+  // a belt of ammunition from the hip to the gun, one link after another. See belt.js
+  const feed = node('pelvis').extras?.feed;
+  if (feed) {
+    const list = Array.from({ length: feed.links }, (_, i) => `link_${i + 1}`),
+      far = l => l.map(n => +(n * SIZE).toFixed(3));
+    // they are all alike
+    sort(list[0], 'link');
+    joints.belt = {
+      from: game(turn(feed.start)),
+      out: game(turn(plus(feed.out, [0, hip[1], 0]))),
+      to: game(put('forearm_R')(feed.end)),
+      back: game(sub(put('forearm_R')(plus(feed.end, feed.back)), put('forearm_R')(feed.end))),
+      long: far([feed.length])[0],
+      links: feed.links,
+    };
+  }
   // the claw: each joint with what holds it, where, and how it is turned while it waits
-  const bones = ['arm_L', 'forearm_L', 'piston_L', 'grip_L'].concat(
-      [1, 2, 3, 4].flatMap(i => [`finger_L${i}`, `finger_L${i}_tip`]),
-    ),
+  const below = n => [
+      n.name,
+      ...(n.children ?? [])
+        .map(i => gltf.nodes[i])
+        .filter(q => q.mesh === undefined)
+        .flatMap(below),
+    ],
+    bones = below(node('arm_L')),
     holds = n => gltf.nodes.find(q => q.children?.includes(gltf.nodes.indexOf(node(n)))).name,
     // one joint through a whole move
     track = (move, n, path) => {
@@ -727,7 +792,13 @@ const brawler = (moves, { gltf, read, pieces, sort, node, place, game, joints, S
         w = path === 'rotation' ? 4 : 3;
       if (!c) return null;
       const l = read(samplers[c.sampler].output);
-      return Array.from({ length: l.length / w }, (_, i) => l.slice(i * w, i * w + w));
+      // what stands still has only its first and last moment
+      const all = Math.max(...samplers.map(q => gltf.accessors[q.output].count)),
+        own = l.length / w;
+      return Array.from({ length: all }, (_, k) => {
+        const i = Math.round((k * (own - 1)) / (all - 1));
+        return l.slice(i * w, i * w + w);
+      });
     },
     few = (l, n) => Array.from({ length: n }, (_, k) => l[Math.round((k * (l.length - 1)) / (n - 1))]);
   joints.claw = { bones: {}, moves: {}, wait: turned(track('Idle', 'pauldron_L', 'rotation')[0]) };
@@ -757,7 +828,12 @@ const brawler = (moves, { gltf, read, pieces, sort, node, place, game, joints, S
       // the pistons shoot out, and turn with nothing
       if (l) move[b] = few(l, n).map(turned);
     }
-    move.out = few(track(name, 'piston_L', 'translation'), n).map(game);
+    if (node('piston_L')) move.out = few(track(name, 'piston_L', 'translation'), n).map(game);
+    // how far the hips go down with it
+    if (sink) {
+      const y = track('Idle', 'pelvis', 'translation')[0][1];
+      move.sink = few(track(name, 'pelvis', 'translation'), n).map(q => +((q[1] - y) * SIZE).toFixed(3));
+    }
   }
 };
 

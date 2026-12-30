@@ -503,9 +503,9 @@ const KIND = {
     hp: 2.3,
     spd: 12.5,
     turn: 0.62,
-    w: 1.049,
-    leg: 0.821,
-    low: 3.2,
+    w: 0.746,
+    leg: 0.897,
+    low: 3.9,
     fore: 0.5,
     mine: 1,
     acc: 0.95,
@@ -514,14 +514,15 @@ const KIND = {
     burn: 1.3,
     re: 0.16,
     cool: 1.5,
-    base: 13.5,
+    base: 19.5,
     need: 240,
     room: { HD: 4, CT: 14, LT: 7, RT: 7, LA: 8, RA: 8, HP: 5, LL: 6, RL: 6 },
     eng: 'buffalo',
     mod: { CT: { sink: 4 } },
-    slots: ['RA', 'LA', 'LT', 'RT'],
-    def: { RA: 'rail', LA: 'cannon', LT: 'swarm', RT: 'laser', CM: 'flare' },
-    desc: 'Heavy. The biggest thing on two legs, and the slowest. It only has to catch you once.',
+    built: { LA: 'maul' },
+    slots: ['RA', 'LT', 'RT'],
+    def: { RA: 'rail', LT: 'swarm', RT: 'laser', CM: 'flare' },
+    desc: 'Heavy. The biggest thing on two legs, and the slowest. One arm is a gun and the other a claw that throws people back. It only has to catch you once.',
   },
   // the four that belong to factions, and are only sold to somebody they trust. Different, not better
   thylacine: {
@@ -1068,12 +1069,26 @@ const WP = {
     heat: 0,
     d: 'Claw, part of the mech. Leaps at anybody within 35 metres, then swipes, punches and uppercuts. Makes no heat.',
   },
+  // the Saltie's
+  maul: {
+    n: 'Big claw',
+    s: 'Big claw',
+    slots: 2,
+    t: 0,
+    built: 1,
+    ty: 'claw',
+    dmg: 26,
+    cd: 1.15,
+    heat: 0,
+    d: 'Big claw, part of the mech. Lunges at anybody within 24 metres, then swings and shoves. Slow, hits very hard and makes no heat.',
+  },
 };
 // fighting with a claw. reach: metres from the middle of the mech to the nearest part of somebody else. high: how far
 // up and down. arc: radians to each side. keep: seconds within which the next blow follows the last. run: how much
 // harder it hits at a full run. reel: seconds the guns of somebody who reels are silent. walls: what it does to
 // buildings. ease: how quickly one move turns into the next. view: how far the arm is moved during a blow when you look
 // from the cockpit, where the dashboard would hide it
+// The blows are under the name of the claw that has them
 const MELEE = {
   reach: 13,
   high: 9,
@@ -1086,23 +1101,54 @@ const MELEE = {
   view: [-1, 2.4, -4],
   // move: its name in the model. at: seconds until it lands. k: times the damage of the claw. goes: the sections it goes
   // for. push: metres somebody as heavy is thrown back. rest: seconds longer until the next one
-  blows: [
-    { move: 'ClawSwipe', at: 0.18, k: 1, goes: ['LT', 'RT', 'LA', 'RA'] },
-    { move: 'PistonPunch', at: 0.18, k: 1.15, goes: ['CT', 'LT', 'RT'] },
-    { move: 'Uppercut', at: 0.24, k: 1.6, goes: ['CT'], push: 6, rest: 0.5 },
-  ],
-  // the leap, shoulder first. far: from how far. v: metres a second. every: seconds between two. turn: how fast its legs
-  // turn to them
-  leap: {
-    move: 'SpikeCharge',
-    at: 0.26,
-    k: 1.3,
-    goes: ['LT', 'RT', 'LA', 'RA'],
-    push: 4,
-    far: 35,
-    v: 55,
-    every: 6,
-    turn: 5,
+  claw: {
+    blows: [
+      { move: 'ClawSwipe', at: 0.18, k: 1, goes: ['LT', 'RT', 'LA', 'RA'] },
+      { move: 'PistonPunch', at: 0.18, k: 1.15, goes: ['CT', 'LT', 'RT'] },
+      { move: 'Uppercut', at: 0.24, k: 1.6, goes: ['CT'], push: 6, rest: 0.5 },
+    ],
+    // the leap, shoulder first. far: from how far. v: metres a second. every: seconds between two. turn: how fast its legs
+    // turn to them
+    leap: {
+      move: 'SpikeCharge',
+      at: 0.26,
+      k: 1.3,
+      goes: ['LT', 'RT', 'LA', 'RA'],
+      push: 4,
+      far: 35,
+      v: 55,
+      every: 6,
+      turn: 5,
+    },
+  },
+  // two swings with the whole body behind them, and a shove that lifts whoever is in the way
+  maul: {
+    blows: [
+      { move: 'TwistStrike', at: 0.34, k: 1, goes: ['LT', 'RT', 'LA', 'RA'] },
+      { move: 'TwistStrike', at: 0.34, k: 1.1, goes: ['LT', 'RT', 'LA', 'RA'] },
+      { move: 'Breach', at: 0.36, k: 1.5, goes: ['CT'], push: 5, rest: 0.6 },
+    ],
+    // it comes up out of a crouch, as its namesake does out of a river
+    leap: {
+      move: 'Breach',
+      at: 0.36,
+      k: 1.4,
+      goes: ['CT', 'LT', 'RT'],
+      push: 5,
+      far: 24,
+      v: 38,
+      every: 8,
+      turn: 3,
+    },
+  },
+  // how a mech whose claw came with other moves of the whole body carries itself. brace: when it fires the gun on its
+  // other arm standing still. from: where in the move the shot is. slow: only with less speed. slide:
+  // seconds for which the shot may push it back. cd: only guns this slow to load. sink: how much of the crouch. air, land: when it
+  // jumps and comes down
+  body: {
+    brace: { move: 'BraceFire', from: 0.4, slow: 1.5, slide: 0.8, cd: 1, sink: 0.5 },
+    air: 'Leap',
+    land: 'Land',
   },
   // how near a pilot wants to be
   near: 20,
@@ -2096,7 +2142,7 @@ const YARDS = {
   ],
   giants: [
     [-640, 60, 'cassowary', 3.6, ['LA', 'HD', 'RT']],
-    [-640, 340, 'saltie', 3.4, ['RA', 'LA']],
+    [-640, 340, 'saltie', 3.4, ['RA']],
     [-960, -480, 'pelican', 3.6, ['HD', 'RA']],
     [-960, -640, 'goanna', 3.8, ['top']],
   ],
@@ -3651,7 +3697,7 @@ const SQUAD = {
         ['brolga', 'std'],
         ['pelican', 'std'],
         ['frilled', 0],
-        ['saltie', 0],
+        ['greatwhite', 0],
       ],
     },
   ],
@@ -4301,6 +4347,7 @@ const PILOT = {
     swarm: 520,
     hornet: 420,
     claw: 40,
+    maul: 29,
   },
   // share of the weapon's damage, and how much longer it takes to reload
   dmg: {
@@ -4314,6 +4361,7 @@ const PILOT = {
     swarm: 0.55,
     hornet: 0.5,
     claw: 0.5,
+    maul: 0.5,
   },
   reload: {
     mg: 1.6,
@@ -4326,6 +4374,7 @@ const PILOT = {
     swarm: 1.6,
     hornet: 2,
     claw: 1.5,
+    maul: 1.5,
   },
   // seconds before the first shot, plus up to `more` at random
   first: {
@@ -4339,6 +4388,7 @@ const PILOT = {
     swarm: 5,
     hornet: 6,
     claw: 1,
+    maul: 1,
     more: 1.5,
   },
   // snipers aim better: share of the usual error
@@ -4674,7 +4724,8 @@ const SHADOW = {
 /* ---------- the cockpit ---------- */
 // light, heavy: the size of a mech up to which its canopy is thin, and from which it is thick. range: metres to the
 // rim of the scope, and blips: how many of each side it shows. hot, hurt: the heat, and the share of armour on the core
-// or cockpit, that light the lamps. cracks: the shares at which the glass cracks. drops: of rain on it. dim: how much
+// or cockpit, that light the lamps. name: how far below the middle of its board a dial has its name. zoom: from here on the
+// dashboard is out of sight, and the page shows your armour and heat again. cracks: the shares at which the glass cracks. drops: of rain on it. dim: how much
 // darker the instruments are at night
 const COCKPIT = {
   light: 0.85,
@@ -4686,6 +4737,8 @@ const COCKPIT = {
   cracks: [0.7, 0.45, 0.22],
   drops: 60,
   dim: 0.45,
+  name: -0.036,
+  zoom: 1.02,
 };
 /* ---------- the view from outside ---------- */
 // over: metres it keeps above the ground
@@ -5016,6 +5069,7 @@ const RNG = {
   swarm: [750, '40–750 m'],
   hornet: [500, '500 m'],
   claw: [35, '35 m'],
+  maul: [24, '24 m'],
 };
 // a rare gun is used like the ordinary one
 for (const w in RARE) {

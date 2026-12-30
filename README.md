@@ -104,7 +104,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
 | What each mech is painted with, and its guns                                      | `src/chassis.js`                                                                                     |
-| Fighting with a claw | `MELEE`, `claw` in `WP` and `built` in `KIND` in `src/balance.js`, `src/melee.js` for the blows, `src/claw.js` for how the arm moves |
+| Fighting with a claw | `MELEE`, `claw` and `maul` in `WP` and `built` in `KIND` in `src/balance.js`, `src/melee.js` for the blows, `src/claw.js` for how the arm and the body move, `src/belt.js` for the belt to the Saltie's gun |
 | Mechs that come as 3D models | `tools/models/mechs/*.glb`, made into `src/models/mechs/*.js` by `node tools/model.mjs`, read by `src/model.js` and put together by `src/frames.js` |
 | Houses | `tools/models/houses`, made into `src/models/houses/*.js` by `node tools/house.mjs`, read by `src/homes.js` and put in their places by `src/city.js`. Where they stand outside Sydney is `VILLAGE` in `src/balance.js` |
 | Ready-made layouts                                                       | `ROLE` in `src/balance.js`, `src/layouts.js`                                                         |

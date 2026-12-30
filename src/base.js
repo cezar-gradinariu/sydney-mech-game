@@ -1010,8 +1010,8 @@ const lessons = q => {
   return `${took ? `<p class="${q.bad ? 'warn' : 'meta'}">${took}: ${AFTER[q.bad] ?? 'no harm done'}.</p>` : ''}<p class="meta">${all ? `${all} experience: ${earned(q.xp).join(', ')}.` : q.xp.top ? 'Nothing left to learn.' : 'No experience from this one.'}</p>${record(p)}${up && (due(p) || undone(p)) ? choice(p) : ''}`;
 };
 // parts in the same groups and colours as the bay, the lightest first. l: [part, how many], `act` the button for one,
-// and `at` a name for the shelf when there are two on the page
-const shelf = (l, act, say = note, at = '') =>
+// and `at` a name for the shelf when there are two on the page. told: `say` tells how many there are, so the name needn't
+const shelf = (l, act, say = note, at = '', told = false) =>
   `<div class="shelf ${at}">${[...BIN, ['f', 'Pieces of mechs', l.map(q => q[0]).filter(p => p[0] === 'f')]]
     .map(([g, n, its]) => {
       const here = l
@@ -1021,7 +1021,7 @@ const shelf = (l, act, say = note, at = '') =>
         ? `<section class="g-${g}"><h4>${n} <small>${here.reduce((a, [, c]) => a + c, 0)}</small></h4><ul>${here
             .map(
               ([p, c]) =>
-                `<li class="${shown === at + p ? 'on' : ''}${rare(p) ? ' rare' : ''}"><button class="it" data-act="spec:${at}${p}" aria-expanded="${shown === at + p}">${p[0] === 'f' ? icon(p.split(':')[1]) : drawing(p)}<span>${part(p).n}${c > 1 ? `\u00a0<b>×\u00a0${c}</b>` : ''}<small>${stamp(p)}${say(p)}</small></span></button>${act(p, c)}</li>`,
+                `<li class="${shown === at + p ? 'on' : ''}${rare(p) ? ' rare' : ''}"><button class="it" data-act="spec:${at}${p}" aria-expanded="${shown === at + p}">${p[0] === 'f' ? icon(p.split(':')[1]) : drawing(p)}<span>${part(p).n}${c > 1 && !told ? `\u00a0<b>×\u00a0${c}</b>` : ''}<small>${stamp(p)}${say(p, c)}</small></span></button>${act(p, c)}</li>`,
             )
             .join('')}</ul></section>`
         : '';
@@ -1064,7 +1064,7 @@ const spec = p => {
       ['Worth', cash(price(p))],
       ['Sells for', cash(Math.round(price(p) * built('store')))],
       ['You have', all],
-      ...(spare && on.length ? [['In the store', spare]] : []),
+      ...(spare && on.length ? [['Spare', spare]] : []),
       ...on.map(([m, n]) => [`On the ${KIND[m.k].name}`, n]),
     ];
   return `<aside class="spec g-${group}" aria-label="${part(p).n}"><h4>${frame ? icon(k) : drawing(p)}${part(p).n}${stamp(p)}</h4>
@@ -1081,7 +1081,7 @@ const place = () => {
   box.style.left = `${Math.max(0, Math.min(r.left - b.left, b.width - box.offsetWidth))}px`;
   box.style.top = `${r.bottom - b.top + 2}px`;
 };
-// what is worth knowing about it in a few words: in the store, or while you choose what to take
+// what is worth knowing about it in a few words: among your spare parts, or while you choose what to take
 const note = p => {
   if (p[0] !== 'f') return `${part(p).t} t`;
   const q = kits().find(o => o.k === p.split(':')[1]);
@@ -1089,17 +1089,31 @@ const note = p => {
 };
 const worthIt = p =>
   `<b class="cost">${cash(price(p))}</b>, ${note(p)}${p[0] === 'f' ? (C.d.store[p] ? ', this one too' : '') : `, you have ${owned(p).all}`}`;
+// what a button of the shop looks like: buying is dark, selling is only an outline
+const BUY = 'class="buy"',
+  SELL = 'class="sell"';
 const store = l => {
   const all = l.reduce((a, [, n]) => a + n, 0),
     half = p => cash(Math.round(price(p) * built('store'))),
     sum = l.reduce((a, [p, n]) => a + n * Math.round(price(p) * built('store')), 0);
-  return `<p class="meta">${many(all, 'part', 'parts')}, worth ${cash(sum)} if you sold the lot.</p>
-  ${shelf(l, (p, c) => btn(`part:${p}`, `Sell, ${half(p)}`, `aria-label="Sell ${c > 1 ? 'one ' : ''}${part(p).n}, ${half(p)}"`))}`;
+  return `<p class="meta"><b>These are yours, and on no mech.</b> Sell them one at a time. The port pays ${Math.round(built('store') * 100)}% of what a part is worth: ${cash(sum)} for ${all > 1 ? `all ${all}` : 'it'}. To sell a whole mech, press it above.</p>
+  ${shelf(
+    l,
+    (p, c) =>
+      btn(
+        `part:${p}`,
+        `Sell, ${half(p)}`,
+        `${SELL} aria-label="Sell ${c > 1 ? 'one ' : ''}${part(p).n}, ${half(p)}"`,
+      ),
+    (p, c) => `${note(p)}, ${c} spare`,
+    '',
+    true,
+  )}`;
 };
 /* ---------- the slip: every mech as a small tile, one of them in full, and one shelf of stock at a time ---------- */
 // the mech shown in full, by its number, and the shelf that is open
 let chosen = null,
-  stall = 'store';
+  stall = 'port';
 const inFull = () => [...C.d.mechs, ...C.d.yard].find(m => m.id === chosen) ?? myMech();
 // what Dot would mend with the money there is: yours first, then those with a pilot, and the cheapest of the rest
 const repairs = () => {
@@ -1116,7 +1130,7 @@ const tile = m => {
     n = mending(m),
     who = driver(m),
     down = m.hp.CT <= 0;
-  return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}">${icon(m.k)}<b>${KIND[m.k].name}</b><small>${KIND[m.k].t} t${m.loan ? ', on loan' : ''}</small>${bar(k, k < 0.35 ? 'low' : 'good')}<small class="${down ? 'warn' : ''}">${
+  return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}">${icon(m.k)}<b>${KIND[m.k].name.replace('saurus', '\u00adsaurus')}</b><small>${KIND[m.k].t} t${m.loan ? ', on loan' : ''}</small>${bar(k, k < 0.35 ? 'low' : 'good')}<small class="${down ? 'warn' : ''}">${
     m.price ? cash(asked(m)) : down ? 'Knocked out' : n ? `Repair ${cash(n)}` : 'Ready'
   }</small>${who ? `<i>${who}</i>` : ''}</button>`;
 };
@@ -1128,7 +1142,7 @@ const bench = () => {
     price = Math.max(5, worth(m));
   return `<section class="bench" aria-label="${KIND[m.k].name}">${glance(m)}<div class="acts">${
     C.d.yard.includes(m)
-      ? btn(`buy:${m.id}`, `Buy, ${cash(asked(m))}`, asked(m) > C.d.money ? 'disabled' : '') +
+      ? btn(`buy:${m.id}`, `Buy, ${cash(asked(m))}`, `${BUY}${asked(m) > C.d.money ? ' disabled' : ''}`) +
         btn(`compare:${m.id}`, 'Compare')
       : (who ? `<span class="who">${who}</span>` : '') +
         (m.proto ? `<span class="who">${STORY.helpers.priya.things[m.proto].n}</span>` : '') +
@@ -1173,55 +1187,61 @@ explain('#base .make', {
       <p class="${q.cost > C.d.money && q.cost ? 'warn' : 'free'}">${q.cost ? cash(q.cost) : 'Free'}${q.cost > C.d.money && q.cost ? `, and we have ${cash(C.d.money)}` : ''}</p>`;
   },
 });
+// what you do at each shelf, in this order: buy what isn't yours, sell what is, or build a mech
+const COUNTERS = [
+  ['Buy', ['port', 'yard', 'counter']],
+  ['Sell', ['store']],
+  ['Build', ['kits']],
+];
 // everything that isn't a whole mech of ours. Each: its name, how many, and what is on it
 const stalls = () => {
   const own = Object.entries(C.d.store),
     pieces = kits(),
     under = here('sunny') ? (C.d.counter ?? []) : [];
   return {
-    store: [
-      'The store',
-      own.reduce((a, [, n]) => a + n, 0),
-      () => (own.length ? store(own) : '<p class="meta">Empty. Even the spiders have gone.</p>'),
-    ],
-    ...(pieces.length && {
-      kits: [
-        'In pieces',
-        pieces.length,
-        () =>
-          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. Dark pieces are here, white ones are missing. Those can be made, for more than they’re worth.</p><div class="bots frames">${kitList()}</div>`,
-      ],
-    }),
     port: [
-      'Parts for sale',
+      'Parts',
       C.d.shop.items.length,
-      () => `<p class="meta">The bay can only order what is here. All different in ${days(Math.max(1, C.d.shop.until - C.d.day))}. For anything else, try the wrecks.</p>
+      () => `<p class="meta"><b>The port sells these.</b> What you buy goes to your spare parts. All different in ${days(Math.max(1, C.d.shop.until - C.d.day))}. For anything else, try the wrecks.</p>
       ${shelf(
         C.d.shop.items.map(p => [p, 1]),
         p =>
           btn(
             `order:${p}`,
             `Buy, ${cash(tag(p))}`,
-            `aria-label="Buy ${part(p).n}, ${cash(tag(p))}"${tag(p) > C.d.money ? ' disabled' : ''}`,
+            `${BUY} aria-label="Buy ${part(p).n}, ${cash(tag(p))}"${tag(p) > C.d.money ? ' disabled' : ''}`,
           ),
         p => `${part(p).t} t, you have ${owned(p).all}`,
         'shop',
       )}`,
+    ],
+    yard: [
+      'Mechs',
+      C.d.yard.length,
+      () =>
+        `<p class="meta"><b>The port sells these.</b> Press one to see it in full and buy it. New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p><div class="bots">${C.d.yard.map(tile).join('') || '<p class="meta">All sold.</p>'}</div>`,
     ],
     ...(under.length && {
       counter: [
         'Under the counter',
         under.length,
         () =>
-          `${speak('sunny', STORY.helpers.sunny.counter)}<ul class="counter wares">${under.map(p => `<li${rare(p) ? ' class="rare g-w"' : ''}>${drawing(p)}<span>${part(p).n}${stamp(p)}<small>${part(p).d}${p[0] === 's' ? '' : ` ${gives(p).join(', ')}.`}</small>${versusLine(p)}</span>${btn(`counter:${p}`, `Buy it, ${cash(cheap(p))}`, cheap(p) > C.d.money ? 'disabled' : '')}</li>`).join('')}</ul>${Object.keys(C.d.stims).length ? `<p class="meta">In the biscuit tin already: ${inTin()}.</p>` : ''}`,
+          `${speak('sunny', STORY.helpers.sunny.counter)}<ul class="counter wares">${under.map(p => `<li${rare(p) ? ' class="rare g-w"' : ''}>${drawing(p)}<span>${part(p).n}${stamp(p)}<small>${part(p).d}${p[0] === 's' ? '' : ` ${gives(p).join(', ')}.`}</small>${versusLine(p)}</span>${btn(`counter:${p}`, `Buy, ${cash(cheap(p))}`, `${BUY}${cheap(p) > C.d.money ? ' disabled' : ''}`)}</li>`).join('')}</ul>${Object.keys(C.d.stims).length ? `<p class="meta">In the biscuit tin already: ${inTin()}.</p>` : ''}`,
       ],
     }),
-    yard: [
-      'Mechs for sale',
-      C.d.yard.length,
-      () =>
-        `<p class="meta">New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}. Press one to see it in full.</p><div class="bots">${C.d.yard.map(tile).join('') || '<p class="meta">All sold.</p>'}</div>`,
+    store: [
+      'Your spare parts',
+      own.reduce((a, [, n]) => a + n, 0),
+      () => (own.length ? store(own) : '<p class="meta">Nothing to sell. Even the spiders have gone.</p>'),
     ],
+    ...(pieces.length && {
+      kits: [
+        'Mechs from pieces',
+        pieces.length,
+        () =>
+          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. Dark pieces are here, white ones are missing. Those can be made, for more than they’re worth.</p><div class="bots frames">${kitList()}</div>`,
+      ],
+    }),
   };
 };
 const mechPage = () => {
@@ -1231,7 +1251,7 @@ const mechPage = () => {
     some = can.reduce((a, [, n]) => a + n, 0),
     names = can.map(([m]) => KIND[m.k].name).join(' and '),
     S = stalls(),
-    open = S[stall] ? stall : 'store';
+    open = S[stall] ? stall : 'port';
   return `<div class="dot"><div class="say">${face(STORY.people.dot)}<p><b>Dot Mazur</b> <small>Chief engineer</small><br>${
     word ||
     (!broken.length
@@ -1243,8 +1263,14 @@ const mechPage = () => {
           : `${cash(all)} for the lot, and we can’t afford one of them.`)
   }</p></div>${broken.length > 1 ? btn('mendall', some === all ? `Repair everything, ${cash(all)}` : can.length ? `Repair what we can, ${cash(some)}` : `Repair everything, ${cash(all)}`, `class="go alt"${can.length ? '' : ' disabled'}`) : ''}</div>
   <div class="slip"><div class="bots">${C.d.mechs.map(tile).join('')}</div>${bench()}
-  <div class="stock"><div class="stalls" role="group" aria-label="Parts and mechs">${Object.entries(S)
-    .map(([k, [n, c]]) => btn(`stall:${k}`, `${n} <small>${c}</small>`, `aria-pressed="${k === open}"`))
+  <div class="stock"><div class="stalls trade">${COUNTERS.map(([does, l]) => [does, l.filter(k => S[k])])
+    .filter(([, l]) => l.length)
+    .map(
+      ([does, l]) =>
+        `<div role="group" aria-label="${does}"><h3>${does}</h3>${l
+          .map(k => btn(`stall:${k}`, `${S[k][0]} <small>${S[k][1]}</small>`, `aria-pressed="${k === open}"`))
+          .join('')}</div>`,
+    )
     .join('')}</div>
   ${S[open][2]()}</div></div>`;
 };

@@ -9,6 +9,7 @@ import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
 import { counterOn, gunOn, rackOn } from './weapon-models.js';
+import { beltPose } from './belt.js';
 import { clawPose } from './claw.js';
 import { print, slosh } from './underfoot.js';
 
@@ -431,7 +432,7 @@ const pose = (m, dt) => {
   // some can't fold their legs any shorter than this
   const hh = K.stand
     ? K.stand - bob * 0.4 - Math.min(1, crouch) * 0.8
-    : Math.max(K.low, 7.15 * K.leg - bob - crouch * 1.3);
+    : Math.max(K.low, 7.15 * K.leg - bob - crouch * 1.3 + (m.claw?.sink ?? 0));
   m.hip.position.y = hh;
   for (const l of m.legs) {
     const q = m.ph + (l.s > 0 ? Math.PI : 0),
@@ -464,6 +465,7 @@ const pose = (m, dt) => {
   }
   // a tail swings with the walk, each piece a little after the one before
   m.tail.forEach((g, i) => (g.rotation.y = Math.sin(m.ph - i * TAIL.lag) * TAIL.sway * stp));
+  if (m.belt) beltPose(m);
   const wet = m.p.y < -0.6;
   // only for one in the air, to see where it will land. See underfoot.js for one on the ground
   m.disc.visible = !wet && m.alive && !!m.air;

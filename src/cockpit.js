@@ -1,8 +1,8 @@
 // The cockpit around your view: canopy, dashboard with working dials, warning lamps, cracks, rain on the glass, and a
 // koala on a string. It rides with the camera, 1.8 m in front of the eye.
 import * as T from 'three';
-import { V, clamp, lerp, wrap, dice } from './core.js';
-import { COCKPIT } from './balance.js';
+import { $, V, clamp, lerp, wrap, dice } from './core.js';
+import { COCKPIT, HEAT } from './balance.js';
 import { S, aim, foes, game } from './state.js';
 import { C, U, cam, ink, scene } from './ink.js';
 import { boxG, weld } from './geometry.js';
@@ -10,6 +10,8 @@ import { known } from './contacts.js';
 import { mates } from './squad.js';
 import { msl } from './weapons.js';
 import { weather } from './weather.js';
+import { shape } from './shapes.js';
+import { shade } from './damage.js';
 
 const cock = new T.Group();
 const DARK = C('#2b2b2b'),
@@ -19,8 +21,7 @@ const DARK = C('#2b2b2b'),
   MINED = C('#486a53'),
   HIDE = C('#5f4431'),
   FACE = C('#20242c'),
-  PAPER = C('#e8dcc0'),
-  WARN = C('#df6189');
+  PAPER = C('#e8dcc0');
 const coat = ink({ c: C('#ffffff'), vc: 1, id: 0.85, lo: 0.5, hi: 0.92, ink: 0.3, flat: 1, mech: 1 });
 // what gives light, dimmer at night so that it doesn't blind you
 const lights = [],
@@ -124,7 +125,7 @@ const DIAL = 0.098,
   SWING = 2.2,
   needle = new T.BoxGeometry(0.012, 1, 0.006).translate(0, 0.4, 0),
   lampG = new T.CylinderGeometry(0.021, 0.024, 0.03, 10).rotateX(Math.PI / 2);
-const dialParts = (x, y, hot) => {
+const dialParts = (x, y) => {
   const l = [
     [new T.CylinderGeometry(DIAL + 0.018, DIAL + 0.022, 0.03, 20), STEEL, [x, y, 0.065], [Math.PI / 2, 0, 0]],
     [new T.CylinderGeometry(DIAL, DIAL, 0.034, 20), FACE, [x, y, 0.067], [Math.PI / 2, 0, 0]],
@@ -134,7 +135,7 @@ const dialParts = (x, y, hot) => {
       big = i % 4 === 0;
     l.push([
       boxG,
-      hot && i > 5 ? WARN : PAPER,
+      PAPER,
       [x - Math.sin(a) * DIAL * 0.82, y + Math.cos(a) * DIAL * 0.82, 0.086],
       [0, 0, a],
       [big ? 0.012 : 0.007, big ? 0.03 : 0.02, 0.004],
@@ -155,8 +156,8 @@ const pod = s => {
       box([0, -0.155, 0.065], [0.94, 0.018, 0.02], MINE),
       box([sx, 0.012, 0.062], [0.43, 0.285, 0.03], DARK),
       box([sx, 0.012, 0.066], [0.39, 0.245, 0.032], FACE),
-      ...dialParts(at[0], 0.045, s < 0),
-      ...dialParts(at[1], 0.045, false),
+      ...dialParts(at[0], 0.045),
+      ...dialParts(at[1], 0.045),
     ];
   for (const [x, y] of [
     [-0.45, 0.14],
@@ -176,68 +177,78 @@ const pod = s => {
       return o;
     }),
     lamps = [0, 1, 2, 3].map(i => put(lampG, lit.off, [-s * (0.075 + i * 0.09), -0.115, 0.07], g));
-  return { g, sx, hands, lamps };
+  return { g, sx, at, hands, lamps };
 };
 const left = pod(-1),
   right = pod(1);
 const W = 0.19,
   TALL = 0.117;
 
-/* ---------- left screen: the horizon, as the torso leans and you look up and down ---------- */
-const half = m => {
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(18), 3));
-    g.setAttribute(
-      'normal',
-      new T.Float32BufferAttribute(
-        Array.from({ length: 18 }, (_, i) => +(i % 3 === 2)),
-        3,
+// how hot is too hot, round the edge of its dial: yellow, orange and red, as on the bar
+{
+  const [hot, worst] = HEAT.bar.map(n => n / 100);
+  for (const [from, to, c] of [
+    [0, hot, '#dba21c'],
+    [hot, worst, '#d2661a'],
+    [worst, 1, '#a3281a'],
+  ])
+    put(
+      new T.RingGeometry(
+        DIAL * 0.86,
+        DIAL * 0.99,
+        16,
+        1,
+        Math.PI / 2 + SWING - to * SWING * 2,
+        (to - from) * SWING * 2,
       ),
+      light(c),
+      [left.at[1], 0.045, 0.0865],
+      left.g,
     );
-    g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(12), 2));
-    g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]);
-    return put(g, m, [left.sx, 0.012, 0.0835], left.g);
-  },
-  above = half(lit.sky),
-  below = half(lit.land),
-  FRAME = [
-    [-W, -TALL],
-    [W, -TALL],
-    [W, TALL],
-    [-W, TALL],
-  ];
-// the part of the screen on one side of the line through (0, h) at a slant
-const clip = (o, h, slant, side) => {
-  const nx = -Math.sin(slant) * side,
-    ny = Math.cos(slant) * side,
-    far = ([x, y]) => x * nx + (y - h) * ny,
-    out = [];
-  FRAME.forEach((a, i) => {
-    const b = FRAME[(i + 1) % 4],
-      p = far(a),
-      q = far(b);
-    if (p >= 0) out.push(a);
-    if (p >= 0 !== q >= 0) out.push([lerp(a[0], b[0], p / (p - q)), lerp(a[1], b[1], p / (p - q))]);
-  });
-  const at = o.geometry.attributes.position;
-  o.visible = out.length > 2;
-  for (let i = 0; i < 6; i++) {
-    const [x, y] = out[Math.min(i, out.length - 1)] ?? [0, 0];
-    at.setXYZ(i, x, y, 0);
+}
+
+/* ---------- left screen: your own mech from behind, in the colours of its armour ---------- */
+const figure = new T.Group(),
+  paints = {};
+figure.position.set(left.sx, 0.012, 0.084);
+left.g.add(figure);
+// a path of straight lines, cut up for drawing. Each piece is a little smaller than it should be, so that a dark line is
+// left between it and the next. to: a corner of it, on the screen
+const cut = (d, to) =>
+  new T.ShapeGeometry(
+    d
+      .split('M')
+      .filter(Boolean)
+      .map(l => {
+        const all = l
+            .replace('z', '')
+            .split('L')
+            .map(p => new T.Vector2(...to(p.split(' ').map(Number)))),
+          { min, max } = new T.Box2().setFromPoints(all),
+          mid = min.add(max).multiplyScalar(0.5);
+        return new T.Shape(all.map(p => p.lerp(mid, 0.08)));
+      }),
+  );
+const drawFigure = kind => {
+  if (figure.userData.kind === kind) return;
+  figure.userData.kind = kind;
+  for (const o of [...figure.children]) {
+    figure.remove(o);
+    o.geometry.dispose();
   }
-  at.needsUpdate = true;
+  const f = shape(kind),
+    [x, y, w, h] = f.box,
+    k = (TALL * 1.86) / Math.max(h, w * 0.7),
+    to = ([a, b]) => [(x + w / 2 - a) * k, (y + h / 2 - b) * k];
+  f.sec.forEach((s, i) => (put(cut(f.d[s], to), lit.off, [0, 0, i * 0.0006], figure).userData.sec = s));
 };
-// your own wings, which stay put
-put(
-  weld([
-    box([-0.075, 0, 0], [0.07, 0.01, 0.004], PAPER),
-    box([0.075, 0, 0], [0.07, 0.01, 0.004], PAPER),
-    box([0, 0, 0], [0.014, 0.014, 0.004], PAPER),
-  ]),
-  lit.paper,
-  [left.sx, 0.012, 0.089],
-  left.g,
-);
+const paintFigure = m => {
+  drawFigure(m.kind);
+  for (const o of figure.children) {
+    const c = shade(share(m, o.userData.sec), true);
+    o.material = c ? (paints[c] ??= light(c)) : lit.off;
+  }
+};
 
 /* ---------- right screen: who is about, the way you look at the top ---------- */
 const scope = new T.Group();
@@ -371,10 +382,7 @@ const instruments = dt => {
     ];
   now.forEach((v, i) => (at[i] = lerp(at[i], clamp(v, 0, 1), 1 - Math.exp(-dt * 8))));
   [...left.hands, ...right.hands].forEach((o, i) => (o.rotation.z = SWING - at[i] * SWING * 2));
-  const lean = m.torso.rotation.z + clamp((m.turning || 0) * m.v * 0.012, -0.25, 0.25),
-    h = clamp(-aim.p * 0.22, -TALL * 0.8, TALL * 0.8);
-  clip(above, h, lean, 1);
-  clip(below, h, lean, -1);
+  paintFigure(m);
   // lamps: pink for trouble, green for good news
   const blink = game.time % 0.5 < 0.28,
     off = m.off > 0,
@@ -407,7 +415,7 @@ const instruments = dt => {
     blips[j].count = n;
     blips[j].instanceMatrix.needsUpdate = true;
   });
-  scope.visible = above.visible = below.visible = !off;
+  scope.visible = figure.visible = !off;
 };
 // once a step while you sit in it
 const cockStep = dt => {
@@ -437,7 +445,34 @@ const cockStep = dt => {
 };
 scene.add(cock);
 
-// for the tests
-const dash = { hands: [left.hands, right.hands], lamps: [left.lamps, right.lamps], cracks, blips };
+/* ---------- the names on the dials. They are words of the page, so they can be read at any size ---------- */
+const names = ['speed', 'heat', 'jets', 'plate'].map(n => $('d-' + n)),
+  mid = V(0, 0, 0);
+// is the dashboard there to be read? Not from outside, zoomed in, or on a screen held upright
+const reading = () => cock.visible && left.g.visible && cam.zoom < COCKPIT.zoom;
+const nameDials = () => {
+  const on = reading();
+  document.body.classList.toggle('dials', on);
+  if (!on) return;
+  cock.updateMatrixWorld();
+  [left, right].forEach((p, i) =>
+    p.at.forEach((x, j) => {
+      p.g.localToWorld(mid.set(x, COCKPIT.name, 0.1)).project(cam);
+      names[i * 2 + j].style.transform =
+        `translate(${((mid.x + 1) / 2) * innerWidth}px,${((1 - mid.y) / 2) * innerHeight}px) translate(-50%,-50%)`;
+    }),
+  );
+  names[0].textContent = `${Math.round(Math.abs(game.me.v) * 3.6)} km/h`;
+};
 
-export { cock, cockStep, dash };
+// for the tests
+const dash = {
+  figure,
+  reading,
+  hands: [left.hands, right.hands],
+  lamps: [left.lamps, right.lamps],
+  cracks,
+  blips,
+};
+
+export { cock, cockStep, dash, nameDials };

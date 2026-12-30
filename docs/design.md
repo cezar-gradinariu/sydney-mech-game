@@ -23,12 +23,12 @@ Yours come in three classes. No two should win the same way.
 - **Frilled Lizard** (55 t) is the all-rounder, and the one a new player starts with.
 - **Cockatosaurus** (60 t) does a bit of everything at once: missiles, six barrels and two light lasers. It stays cool and never hits very hard.
 - **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
-- **Echidna** (65 t) runs in, leaps and fights with its claw. It is the only one with a blow for a weapon, and has only two guns for everything out of reach.
+- **Echidna** (65 t) runs in, leaps and fights with its claw. It has only two guns for everything out of reach.
 - **Palm Cockatoo** (65 t) shoots all the time, and jumps to where it can shoot from. As heavy as a Wombat, faster, and not nearly as tough.
 - **Pelican** (75 t) fires racks of missiles from behind a hill.
 - **Kangaroo** (75 t) jumps far for its weight with a big gun, and is thinner than the others of its class.
 - **Great White** (95 t) closes in faster than anything near its weight, and has only three mounts to do it with.
-- **Saltie** (100 t) carries the most of everything and is the slowest. It wins by standing in the right place, and can't get out of trouble quickly.
+- **Saltie** (100 t) has the most armour and is the slowest. A big gun keeps people at a distance and a big claw punishes those who come close. It can't chase anybody, and can't get out of trouble quickly.
 
 Four more belong to factions, and are sold only to a friend:
 
@@ -59,6 +59,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Steal the plans:** the one mission where not firing is the best way. Every guard must be possible to walk round, being seen must leave a chance to finish, and the squad never spoils it.
 - **Retreat:** get to the flag. You can't win by fighting, only by leaving.
 - **Through the wire:** over the mines, under the guns, three targets, and out. The guns must be hard to reach and easy to break, and every shell gives a warning you can act on.
+- **Nothing is said twice in a fight.** In the cockpit the dashboard says how your mech is. The page keeps the map, the weapons, the objectives and your target.
 - **Giants:** the Coconut Crab walks, the Flying Fox flies, and the Diprotodon comes right up to you, stands up to strike, and digs itself in when it is hurt. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.

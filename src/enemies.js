@@ -289,7 +289,7 @@ const think = (m, dt) => {
   if (shy(m) && !near) return;
   if (!(A.sore > 0) && (hushed(m) || (scouting(m) && !near))) return;
   // a claw needs no careful aim
-  const claw = m.K.built && A.see && !up && gap < PILOT.range.claw && Math.abs(te) < MELEE.arc;
+  const claw = m.K.built && A.see && !up && gap < PILOT.range[m.K.built.LA] && Math.abs(te) < MELEE.arc;
   if ((claw || ((A.see || up) && Math.abs(te) < 0.14)) && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       // somebody's jammer, if they are near enough to it
