@@ -159,6 +159,9 @@ const wrong = (it, to) => {
   if (KIND[k].built?.[to])
     return `The ${WP[KIND[k].built[to]].n.toLowerCase()} is all its ${low(to)} can carry. It is part of the mech.`;
   if (!KIND[k].slots.includes(to)) return `The ${KIND[k].name} has no mount on its ${low(to)}.`;
+  if (KIND[k].t < what(it).min) return `${nameOf(it)}: only for mechs of ${what(it).min} t and up.`;
+  if (what(it).mount && what(it).mount !== to)
+    return `${nameOf(it)} can only go on the ${low(what(it).mount)}.`;
   if (!fits2(to).includes(id(it)))
     return to[1] === 'A' ? `${nameOf(it)} can only go on a torso.` : `${nameOf(it)} can only go on an arm.`;
   return '';
@@ -776,6 +779,7 @@ const paintBin = () => {
     // and what only another mech can carry isn't shown at all
     mine = it =>
       (what2(it)?.only ?? HG.kind) === HG.kind &&
+      !(KIND[HG.kind].t < what2(it)?.min) &&
       (!rare(it) ||
         toHand(it) ||
         KIND[HG.kind].slots.some(q => HG.lo[HG.kind][q] === id(it)) ||

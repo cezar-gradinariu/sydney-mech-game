@@ -52,16 +52,20 @@ const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   },
   SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q' };
 const FIT = {
-    arm: ['none', 'mg', 'llaser', 'laser', 'cannon', 'flak', 'rail'],
+    arm: ['none', 'mg', 'llaser', 'laser', 'cannon', 'flak', 'rail', 'litho'],
     sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm', 'hornet'],
   },
   // a rare gun goes where the ordinary one does. Some mechs take more than guns on an arm
+  // some guns are too much for a light mech, or go in one mount only
+  bears = (w, sl, k) => KIND[k].t >= (WP[w].min ?? 0) && (WP[w].mount ?? sl) === sl,
   fits2 = (sl, k = HG.kind) =>
     sl === 'CM'
       ? Object.keys(CM)
       : sl[1] !== 'A'
         ? FIT.sh
-        : [...FIT.arm, ...FIT.sh.filter(w => KIND[k].also?.[sl]?.includes(WP[w].of ?? w))];
+        : [...FIT.arm, ...FIT.sh.filter(w => KIND[k].also?.[sl]?.includes(WP[w].of ?? w))].filter(w =>
+            bears(w, sl, k),
+          );
 for (const w in WP) if (WP[w].of) for (const l of [FIT.arm, FIT.sh]) if (l.includes(WP[w].of)) l.push(w);
 // lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps.
 // leg: which leg has the speed actuator when there's only one. eng, pl, mod: engine, plating, and extras by section

@@ -8,7 +8,7 @@ import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
-import { counterOn, gunOn, rackOn } from './weapon-models.js';
+import { counterOn, gunOn, rackOn, rig } from './weapon-models.js';
 import { beltPose } from './belt.js';
 import { clawPose } from './claw.js';
 import { print, slosh } from './underfoot.js';
@@ -26,10 +26,16 @@ const mats = {
   pink: FL('#df6189', 0.55, 0.65, 0.95, 0.15),
   flare: FL('#e2932f', 0.5, 0.65, 0.95, 0.15),
   glass: FL('#d9487a', 0.1, 0.75, 1, 0.05),
+  // the windings of a rail cannon
+  coil: FL('#9c6240', 0.35, 0.4, 0.85, 0.2),
   // the same two on yours and your squad's. Pink is the enemy's
   lens: FL('#5fb58a', 0.55, 0.65, 0.95, 0.15),
   pane: FL('#a6dcc0', 0.1, 0.75, 1, 0.05),
 };
+// what glows on a machine, from barely warm to white hot
+const HOT = ['#c93a22', '#de6a26', '#f0a83e', '#faeebc'].map(c =>
+  ink({ c: C(c), id: 0.35, lo: 0.8, hi: 1, ink: 0, flat: 1, mech: 1, glow: 1, hot: 1 }),
+);
 // machines show up in thermal sight, joints and barrels a little less
 for (const k in mats) mats[k].uniforms.uHot.value = k === 'frame' ? 0.45 : 0.85;
 // box with a tapered top, plus an optional forward slide of the top face
@@ -164,6 +170,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     const own = X.gun(put, g, WP[w].of ?? w, sec, m);
     if (own) return mz.position.set(...own);
     const z = gunOn(g, w, a, b, bay);
+    rig(m, sec, g);
     mz.position.set(g.position.x, g.position.y + 0.1, g.position.z + z);
   };
   const podOn = (s, par, w, sec) => {
@@ -176,6 +183,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
       own = X.chest(put, within(g), WP[w].of ?? w, s, g);
     if (own) mz.position.set(...own);
     else mz.position.z = rackOn(g, w, a, b, bay);
+    rig(m, sec, g);
     g.add(mz);
     m.pods[sec] = { g, mz };
   };
@@ -354,6 +362,7 @@ const mkTurret = type => {
     torso.add(e);
     const mz = new T.Object3D();
     mz.position.set(0, 0.1, gunOn(e, m.sl[k], a, b));
+    rig(m, k, e);
     e.add(mz);
     m.arms[k] = { g: e, e, mz, home: e.position.clone() };
   }
@@ -363,6 +372,7 @@ const mkTurret = type => {
     g.position.set(0, 3.6, 0);
     torso.add(g);
     mz.position.z = rackOn(g, D.LT, a, b);
+    rig(m, 'LT', g);
     g.add(mz);
     m.pods.LT = { g, mz };
   }
@@ -478,6 +488,8 @@ const foot = (m, l) => {
   const s = l.s * (l.six ? 5 : 2) * m.K.sc,
     x = m.p.x + Math.cos(m.yaw) * s,
     z = m.p.z - Math.sin(m.yaw) * s;
+  // one in the mech bay leaves nothing on the ground of the fight
+  if (m.show) return snd.step(m, 0);
   print(m, l);
   if (m.p.y < -0.6) splash(x, z, 1.1 * m.K.sc);
   else if (slosh(m, l)) {
@@ -491,4 +503,4 @@ const foot = (m, l) => {
   snd.step(m, d);
 };
 
-export { FL, cyl, free, greens, mats, mk, mkTurret, paint, pose, stride, tg };
+export { HOT, FL, cyl, free, greens, mats, mk, mkTurret, paint, pose, stride, tg };

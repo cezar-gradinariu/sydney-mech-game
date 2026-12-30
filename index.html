@@ -454,12 +454,16 @@
         </button>
       </div>
       <div id="bc">
+        <div id="moves" role="group" aria-label="Moves" hidden></div>
         <p id="fhint" role="status"></p>
         <div id="tog" role="group" aria-label="What to look at">
           <button id="vm" aria-pressed="true">Whole mech</button
           ><button id="vw" aria-pressed="false">This weapon</button>
         </div>
         <button id="vb" aria-pressed="false" title="Hide or show the load-out (V)">Hide load-out</button>
+        <button id="mv" aria-pressed="false" title="Walk, jump, fire and everything else it can do (G)">
+          Moves
+        </button>
         <button id="xb">Explode</button
         ><input id="xs" type="range" min="0" max="100" value="0" aria-label="How far apart" />
       </div>
@@ -508,7 +512,7 @@
       <dt>C</dt>
       <dd>Flares, against missiles</dd>
       <dt>G</dt>
-      <dd>Smoke grenades: a wall of smoke in front of you</dd>
+      <dd>Smoke grenades: a wall of smoke in front of you. In the bay, show the mech’s moves</dd>
       <dt>J</dt>
       <dd>Jammer on and off, in a Possum</dd>
       <dt>B</dt>
@@ -610,6 +614,15 @@
           stroke="#cf4d76"
           stroke-width="4"
           d="M39 0A39 39 0 1 1 38.9-1"
+          pathLength="100"
+          stroke-dasharray="0 200"
+          transform="rotate(-90)"
+        />
+        <path
+          id="wind"
+          stroke="#4c7657"
+          stroke-width="5"
+          d="M45 0A45 45 0 1 1 44.9-1"
           pathLength="100"
           stroke-dasharray="0 200"
           transform="rotate(-90)"

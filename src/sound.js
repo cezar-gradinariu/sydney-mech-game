@@ -61,6 +61,13 @@ const snd = {
     blast(5200, 60, 0.9, 1 * v);
     tone('sine', 90, 22, 0.7, 1 * v);
   },
+  // one more coil of a rail cannon comes on, k of the way to a full charge
+  coil: (m, k) => {
+    const v = vol(m.p);
+    tone('sawtooth', 90 + 330 * k, 130 + 420 * k, 0.32, 0.1 * v);
+    tone('sine', 180 + 660 * k, 200 + 760 * k, 0.3, 0.12 * v);
+    if (k === 1) tone('triangle', 1180, 1180, 0.16, 0.16 * v);
+  },
   flak: m => {
     const v = vol(m.p);
     blast(3800, 70, 0.75, 1.1 * v);

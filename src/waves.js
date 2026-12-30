@@ -309,7 +309,7 @@ const reset = () => {
   game.pos.set(x, terrain(x, z), z);
   game.me.yaw = game.me.ty = aim.y = yaw ?? Math.atan2(x - MAP.fort[0], z - MAP.fort[1]);
   aim.p = 0.04;
-  Object.assign(game.me, { jam: {}, v: 0, vy: 0, air: false, heat: 0, off: 0, fuel: 1 });
+  Object.assign(game.me, { jam: {}, wind: {}, v: 0, vy: 0, air: false, heat: 0, off: 0, fuel: 1 });
   for (const k in game.me.cd) game.me.cd[k] = 0;
   gate = mission().isle ? buildGate() : null;
 };

@@ -65,6 +65,7 @@ export const player = () => {
         cannon: 170,
         flak: 42,
         rail: 420,
+        litho: 420,
         missile: 290,
         swarm: 320,
         hornet: 260,
@@ -141,6 +142,17 @@ export const player = () => {
           K.KeyQ = m.heat + both < (cool ? 92 : 70) && m.heat < 60;
           out.on++;
         }
+        // what charges is held from the moment they are seen, and let go when it bears
+        for (const [sl, key] of [
+          ['RA', 'KeyF'],
+          ['LA', 'KeyE'],
+          ['LT', 'KeyQ'],
+          ['RT', 'KeyQ'],
+        ])
+          if (g.WP[m.sl[sl]]?.charge) {
+            const c = m.wind?.[sl]?.k ?? 0;
+            K[key] = foe.track > 0 && m.heat + g.WP[m.sl[sl]].heat < 92 && !(on && c >= 1);
+          }
       }
       // nobody near: stay with whatever it is looking after
       // out of a retreat it only runs

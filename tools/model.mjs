@@ -65,7 +65,52 @@ const KIT = {
   second = m => ({ second: true, ...m, torso: { lid: [], ...m.torso } });
 // every number from a to b
 const run = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+// what the materials of a gun are called here
+const PAINTS = {
+  Armor: 'plate',
+  Steel: 'steel',
+  Copper: 'coil',
+  Recess: 'dark',
+  Dark: 'dark',
+  CapLight: 'mark',
+  Lens: 'lens',
+};
+// the parts of the Litho-Strike that move or light up. What no part names belongs to its body
+const LITHO = {
+  body: ['cradle', 'mount', 'bolt', 'sensor', 'sensor_head'],
+  rings: [1, 2, 3, 4].map(n => `ring_${n}`),
+  barrel: ['barrel', 'rail_top', 'rail_bottom'],
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(n => [`coil${n}`, [`coil_T${n}`, `coil_B${n}`]])),
+  slug: ['projectile'],
+  vent1: ['vent_1'],
+  vent2: ['vent_2'],
+  vent3: ['vent_3'],
+};
 const MODELS = {
+  // a gun, for fights and in more detail for the bay. bodies: which joints of its file make one part here. moves: how many
+  // moments of each move are kept
+  litho: {
+    file: '../weapons/litho-strike.glb',
+    out: '../guns/',
+    bodies: LITHO,
+    moves: { Fire: 13, Vent: 13 },
+  },
+  'litho-bay': {
+    file: '../weapons/litho-strike-bay.glb',
+    out: '../guns/',
+    bodies: {
+      ...LITHO,
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      top: ['rail_top'],
+      bottom: ['rail_bottom'],
+      bolt: ['bolt'],
+      sight: ['sensor', 'sensor_head'],
+      loader: ['loader', 'feed'],
+      drum: ['mag_hinge', 'mag', 'mag_drum'],
+      rounds: [1, 2, 3, 4, 5, 6, 7].map(n => `round_${n}`),
+    },
+  },
   cockatoo: {},
   bilby: second({
     torso: { prow: [1, 2, 3] },
@@ -362,7 +407,7 @@ const ahead = d => {
 const RAISED = 0.43;
 
 const convert = kind => {
-  const file = fs.readFileSync(new URL(`${kind}.glb`, DIR)),
+  const file = fs.readFileSync(new URL(MODELS[kind].file ?? `${kind}.glb`, DIR)),
     head = file.readUInt32LE(12),
     gltf = JSON.parse(file.subarray(20, 20 + head)),
     bin = file.subarray(28 + head),
@@ -485,6 +530,7 @@ const convert = kind => {
         );
       }, q);
   };
+  if (M.bodies) return weapon(kind, M, { gltf, node, read, parts });
   if (M.beast) return beast(kind, M, { gltf, node, pieces, sort, read, parts });
   const from = o => q => sub(q, o),
     limb = M.L?.limb ?? 'arm',
@@ -1016,7 +1062,71 @@ const beast = (kind, M, { gltf, node, pieces, sort, read, parts }) => {
   );
 };
 
-const write = (kind, parts, joints, SIZE, game, paints) => {
+// a gun: every corner where it is while the gun waits, measured from the joint its part turns on
+const weapon = (kind, M, { gltf, node, read, parts }) => {
+  const game = ([x, y, z]) => [-x, y, -z].map(n => +n.toFixed(4)),
+    turned = ([x, y, z, w]) => [-x, y, -z, w].map(n => +n.toFixed(4)),
+    joints = { at: {}, moves: {} },
+    holds = n => gltf.nodes.find(q => q.children?.includes(gltf.nodes.indexOf(n))),
+    spin = ([x, y, z, w], [a, b, c]) => {
+      const t = [2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)];
+      return [
+        a + w * t[0] + y * t[2] - z * t[1],
+        b + w * t[1] + z * t[0] - x * t[2],
+        c + w * t[2] + x * t[1] - y * t[0],
+      ];
+    },
+    // from a joint out to the whole gun
+    out = (n, q) => {
+      for (; n; n = holds(n)) {
+        if (n.scale) q = q.map((v, a) => v * n.scale[a]);
+        if (n.rotation) q = spin(n.rotation, q);
+        if (n.translation) q = q.map((v, a) => v + n.translation[a]);
+      }
+      return q;
+    };
+  for (const [part, l] of Object.entries(M.bodies)) {
+    const at = out(node(l[0]), [0, 0, 0]);
+    joints.at[part] = game(at);
+    for (const n of l) {
+      if (!node(`${n}_mesh`)) continue;
+      for (const p of gltf.meshes[node(`${n}_mesh`).mesh].primitives) {
+        const P = read(p.attributes.POSITION),
+          paint = PAINTS[gltf.materials[p.material].name];
+        (parts[`${part}.${paint}`] ??= []).push(
+          ...read(p.indices).map(i => sub(out(node(`${n}_mesh`), P.slice(i * 3, i * 3 + 3)), at)),
+        );
+      }
+    }
+  }
+  // where the shot leaves
+  const { muzzle } = node('barrel').extras;
+  joints.muzzle = game(out(node('barrel'), muzzle));
+  for (const [name, n] of Object.entries(M.moves ?? {})) {
+    const { channels, samplers } = gltf.animations.find(a => a.name === name),
+      move = (joints.moves[name] = {
+        time: +Math.max(...samplers.map(q => gltf.accessors[q.input].max[0])).toFixed(3),
+      });
+    for (const [part, [joint]] of Object.entries(M.bodies)) {
+      if (!/^(barrel|slug|vent)/.test(part)) continue;
+      const turns = part.startsWith('vent'),
+        path = turns ? 'rotation' : 'translation',
+        c = channels.find(q => gltf.nodes[q.target.node].name === joint && q.target.path === path);
+      if (!c) continue;
+      const l = read(samplers[c.sampler].output),
+        w = turns ? 4 : 3,
+        rest = node(joint).translation;
+      move[part] = Array.from({ length: n }, (_, k) => {
+        const i = Math.round((k * (l.length / w - 1)) / (n - 1)) * w,
+          q = l.slice(i, i + w);
+        return turns ? turned(q) : game(sub(q, rest));
+      });
+    }
+  }
+  write(kind, parts, joints, 1, game, [...new Set(Object.values(PAINTS))], M);
+};
+
+const write = (kind, parts, joints, SIZE, game, paints, M = {}) => {
   // the furthest any corner is, which is what the largest number stands for
   const far =
     Object.values(parts)
@@ -1052,8 +1162,8 @@ const write = (kind, parts, joints, SIZE, game, paints) => {
     [Int16Array.from(spots), Uint16Array.from(tris)].map(a => Buffer.from(a.buffer)),
   );
   fs.writeFileSync(
-    new URL(`${kind}.js`, OUT),
-    `// Made by tools/model.mjs out of tools/models/mechs/${kind}.glb. Don't edit it here.
+    new URL(`${M.out ?? ''}${kind}.js`, OUT),
+    `// Made by tools/model.mjs out of tools/models/${M.file?.slice(3) ?? `mechs/${kind}.glb`}. Don't edit it here.
 // joints: where each limb is held by the one before. box: the lowest and highest corner of each part. far: what the
 // largest number stands for. spots: how many numbers are corners, three to a corner. parts: first corner, first index,
 // how many indices

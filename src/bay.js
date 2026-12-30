@@ -9,6 +9,7 @@ import { cam, scene } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
 import { FL, greens, mats, mk, paint, pose, tg } from './mechs.js';
+import { LENT, paceStep, paces } from './paces.js';
 import { hush } from './radio.js';
 import { roomTone, shop, sound } from './sound.js';
 import { hall, workshop } from './workshop.js';
@@ -49,6 +50,8 @@ const bay = new T.Scene(),
     snap: null,
     solo: false,
     bare: false,
+    // going through its moves
+    moving: false,
     sel: null,
     m: null,
     gun: null,
@@ -119,6 +122,16 @@ const NOTE = {
   'Magnet coils': 'Each one pulls the slug faster than the last.',
   'Capacitor housing': 'Most of the fifteen tonnes sits here.',
   Capacitors: 'Four and a half seconds to fill, gone in an instant.',
+  'Capacitor bank': 'Most of the twenty tonnes sits here.',
+  'Charge rings': 'Two seconds to fill, gone in an instant.',
+  'Heavy slug': 'A hundred and forty damage in a single piece of metal.',
+  'Breech bolt': 'Shoves the next slug in while the vents are open.',
+  Sight: 'Looks where you look, three times closer.',
+  'Rail collar': 'Holds the rails apart. They would rather not be.',
+  'Spare slugs': 'Solid metal. Nothing in them can blow up.',
+  Loader: 'Turns the magazine on by one, every shot.',
+  Magazine: 'Seven slugs. The feed behind it keeps it full.',
+  Vents: 'Open after a shot to let the heat out.',
   Slug: 'Ninety damage in a single piece of metal.',
   'Armoured housing': 'Stops a stray round setting off the lot.',
   'Tube face': 'Holds the launch tubes in line.',
@@ -341,7 +354,7 @@ const junk = o => {
 };
 // nothing stands in the bay but the mechs named here, however quickly you went from one to the next
 const clear = (...keep) => {
-  for (const o of [...bay.children]) if (o !== hall && !keep.includes(o)) junk(o);
+  for (const o of [...bay.children]) if (o !== hall && !LENT.includes(o) && !keep.includes(o)) junk(o);
 };
 const nameOf = c =>
   B.solo ? c : c[0] === 'w' && SLOT[c.slice(1)] ? inMount(HG.kind, c.slice(1)).n : FACT[c][0];
@@ -467,6 +480,7 @@ const view2 = s => {
 // the mech by itself: no cards, no panels
 const bare = v => {
   if (v === B.bare) return;
+  if (!v) show(false);
   B.bare = v;
   B.yaw = 0;
   B.dirty = true;
@@ -480,7 +494,24 @@ const bare = v => {
     if (B.solo) view2(false);
   }
 };
+// everything it can do in a fight. It needs the room, so the load-out is put away
+const show = v => {
+  if (v === B.moving) return;
+  if (v) {
+    bare(true);
+    setX(0);
+    // a little from the side, where you see more of it
+    B.yaw = 0.6;
+  }
+  B.moving = v;
+  paces(v, bay);
+  $('mv').textContent = v ? 'Stop moves' : 'Moves';
+  $('mv').setAttribute('aria-pressed', v);
+  // back as it was built
+  if (!v && B.m) buildBay();
+};
 const setX = v => {
+  if (v > 0) show(false);
   B.want = clamp(v, 0, 1);
   if (B.want > 0.5 && H.it) {
     release();
@@ -527,6 +558,7 @@ const openBay = () => {
   $(C.on ? 'bno' : 'bback').focus({ preventScroll: true });
 };
 const closeBay = keep => {
+  show(false);
   roomTone(false);
   B.slide = null;
   release();
@@ -629,6 +661,8 @@ const bayStep = dt => {
     B.root.position.x = B.slide.dir * -46 * (1 - k);
     if (B.slide.old) B.slide.old.position.x = B.slide.dir * 46 * k;
   }
+  // it waits until it has ridden in and is in one piece
+  if (B.moving && B.m && !B.slide && !B.t) paceStep(B.m, dt, B.yaw);
   if (B.m) B.m.disc.position.x = B.root.position.x;
   B.root.updateMatrixWorld(true);
   workshop(dt, game.time, {
@@ -638,8 +672,9 @@ const bayStep = dt => {
   });
   // the same view of the room for every mech, so that you can compare them
   const D =
-    (fit ? (HALL * h) / (2 * tn * full * 0.96) + 3 : Math.max(B.ry / tv, (B.rx * 0.86) / th) + B.rx * 0.35) *
-    B.zoom;
+    (fit
+      ? (HALL * h) / (2 * tn * full * 0.96) + 3
+      : Math.max(B.ry / tv, (B.rx * (B.solo ? 1.1 : 0.86)) / th) + B.rx * 0.35) * B.zoom;
   B.cx ??= V(0, 0, 0);
   B.cx.lerp(fit ? B.axis : B.cxz, 1 - Math.exp(-dt * 8));
   const cy = fit ? HALL / 2 : B.cy;
@@ -779,6 +814,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyA') swapMech(-1);
   if (e.code === 'KeyD') swapMech(1);
   if (e.code === 'KeyV') $('vb').click();
+  if (e.code === 'KeyG') $('mv').click();
   if (e.code === 'KeyX') setX(B.want > 0.5 ? 0 : 1);
   if (e.code === 'Escape') {
     // not by accident, with a new fit half done
@@ -791,6 +827,7 @@ $('xb').onclick = () => setX(B.want > 0.5 ? 0 : 1);
 $('vm').onclick = () => view2(false);
 $('vw').onclick = () => view2(true);
 $('vb').onclick = () => bare(!B.bare);
+$('mv').onclick = () => show(!B.moving);
 $('prevm').onclick = () => swapMech(-1);
 $('nextm').onclick = () => swapMech(1);
 $('fit').onclick = $('tobay').onclick = openBay;

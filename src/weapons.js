@@ -33,6 +33,7 @@ import { launches, release } from './hornets.js';
 import { startle } from './life.js';
 import { blastLamps, snuff } from './streets.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
+import { spent } from './litho.js';
 import { braced } from './claw.js';
 import { swing } from './melee.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
@@ -84,23 +85,34 @@ const jam = (m, sl, D, held) => {
   note(`${D.n} jammed: ${hot > hurt ? 'too hot' : 'damaged'}`);
   snd.jam();
 };
+// how long this mech takes to load it
+const loads = (m, w, sl) =>
+  WP[w].cd *
+  (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) *
+  (m === game.me ? 1 : PILOT.reload[w]) *
+  (1 - drill(m, 'load'));
 const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (!can(m, w, sl)) return false;
   const D = WP[w],
     // rare guns look and sound like the ones they are made from
     like = D.of ?? w,
     o = muzzle(m, w, V(0, 0, 0), sl);
-  m.cd[sl || w] =
-    D.cd *
-    (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) *
-    (m === game.me ? 1 : PILOT.reload[w]) *
-    (1 - drill(m, 'load'));
+  const held = loads(m, w, sl);
+  // charging it was part of loading it
+  m.cd[sl || w] = held - (D.charge ? spent(m, w, sl) : 0);
   k *= m.proto?.dmg ?? 1;
-  jam(m, sl, D, m.cd[sl || w]);
+  jam(m, sl, D, held);
   if (ours(m)) heard(m);
   reveal(m);
   startle(m.p);
-  heatUp(m, D.heat * (m === game.me ? 1 : PILOT.heat) * (1 - drill(m, 'cool')) * (m.proto?.heat ?? 1));
+  heatUp(
+    m,
+    D.heat *
+      (D.charge ? (m.K.litho?.heat ?? 1) : 1) *
+      (m === game.me ? 1 : PILOT.heat) *
+      (1 - drill(m, 'cool')) *
+      (m.proto?.heat ?? 1),
+  );
   if (D.ty === 'claw') {
     m.cd[sl] += swing(m, w, D.dmg * k);
     return true;
@@ -130,8 +142,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     for (let i = 0; i < 6; i++) emit(fire, o.x + d.x * 2, o.y + d.y * 2, o.z + d.z * 2, 6, 1, 0.8, 0.16, 5);
     snd.rail(m);
     if (m === game.me) {
-      game.shake = Math.max(game.shake, 0.9);
-      m.v -= 4;
+      game.shake = Math.max(game.shake, D.charge ? 1.2 : 0.9);
+      m.v -= D.charge ? 5 : 4;
       aim.p = Math.min(steepest(), aim.p + 0.018);
     }
   } else if (like === 'mg') {
@@ -402,4 +414,4 @@ const shotStep = dt => {
   }
 };
 
-export { beamsL, can, fireW, heatUp, msl, shotStep, shots, tA, tB, tC2 };
+export { beamsL, can, fireW, loads, heatUp, msl, shotStep, shots, tA, tB, tC2 };

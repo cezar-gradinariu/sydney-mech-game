@@ -2197,11 +2197,48 @@ h2 {
     display: none;
   }
 }
-#vb {
+#vb,
+#mv {
   padding: 0 14px;
   border: 2.5px solid #8a8a8a;
   background: var(--paper);
   border-radius: 14px 10px 16px 9px;
+}
+/* one row of buttons, down to a window 1200 wide */
+@media (min-width: 1024px) and (max-width: 1320px) {
+  #bc {
+    gap: 8px 6px;
+  }
+  #tog button,
+  #vb,
+  #mv {
+    padding: 0 8px;
+  }
+  #xb {
+    min-width: 0;
+    padding: 0 8px;
+  }
+}
+/* the moves it can show, over the other buttons */
+#moves {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+#moves[hidden] {
+  display: none;
+}
+#moves button {
+  padding: 0 11px;
+  border: 2px solid #8a8a8a;
+  background: var(--paper);
+  border-radius: 10px 8px 12px 7px;
+  font-size: 16px;
+}
+#moves .now {
+  color: var(--green);
 }
 /* the mech by itself */
 #bay.bare #panels,
