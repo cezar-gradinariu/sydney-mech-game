@@ -42,7 +42,7 @@ const sheets = (w, h) => {
   return film;
 };
 // whatever the weather and the hour, pictures are taken on a clear day, and always as prints
-const DAY = { uNight: 0, uView: 0, uRain: 0, uMurk: 0, uHold: 0, uBlind: 0, uWood: 1 };
+const DAY = { uNight: 0, uDusk: 0, uView: 0, uRain: 0, uMurk: 0, uHold: 0, uBlind: 0, uWood: 1 };
 const shoot = (w, h) => {
   const { raw, out } = sheets(w, h),
     q = post.material.uniforms,

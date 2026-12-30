@@ -43,6 +43,7 @@ const SKY = {
     n: 'Time',
     of: () => ({
       day: ['Day', 'q:day'],
+      ...(!PLACE[pick.place]?.under && { dusk: ['Sunset', 'q:dusk'] }),
       night: ['Moonlit night', 'q:night'],
       dark: ['Night, no moon', 'q:dark'],
       ...(pick.place === 'sydney' && { show: ['New Year’s Eve', 'q:show'] }),
@@ -162,6 +163,7 @@ $('plan').addEventListener('click', e => {
   if (place) {
     pick.place = place;
     if (WANT.time === 'show' && place !== 'sydney') WANT.time = 'day';
+    if (WANT.time === 'dusk' && PLACE[place].under) WANT.time = 'day';
   }
   if (j) WANT.mission = j;
   for (const s in SKY) if (dataset[s]) WANT[s] = dataset[s];

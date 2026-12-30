@@ -119,6 +119,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
+| Sunset | `DUSKS` and `sundown()` in `src/ink.js`, `dusk` in `SHADOW` in `src/balance.js`, `src/weather.js` |
 | New Year's Eve | `SHOW` in `src/balance.js`, `src/fireworks.js` |
 | Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
 | Who can see whom                                                         | `src/contacts.js`                                                                                    |

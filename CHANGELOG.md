@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **You can fight at sunset.** It is a new time of day for an instant fight, and some odd jobs in the campaign have it too. The sun is half down, shadows are long, and what faces the sun is warm while the rest turns violet. Every place with a sky has sunset colours of its own, and the harbour has them in wash ink too. You see as far as by day
+- **Bare metal shines.** The grey parts of a mech mirror a bright band of sky, dark land and a spot of sun, all in flat ink. Wash ink doesn't have this
+- **Steep slopes show layers of old rock**, each in its own shade, in every place outside Sydney. The Pilbara keeps its stripes of iron and the caves their opal
 - **A new campaign: Paper Water.** It replaces The Long Tide. Twenty missions in four acts, five endings. Clients who can't pay give you claims on other people's water. Each can be collected, sold to Adelaide Voss against your debt, or left in Sunny's biscuit tin, which earns nothing. An Auditor comes for the payments. If you can't pay, you choose what goes instead. All of it is voiced, with fifteen new voices. A campaign of the old story can't go on, but it can be saved to a file
 - **A new campaign opens with a page of comic** that tells you how the world got this way. Press for the next panel, or skip it. You can see it again under Books
 - **The whole campaign is told as a comic.** Before and after every mission, and in the scenes between them, there is a picture of the place, a panel for whoever is talking and speech bubbles. What you answer is on the page too, and each ending has a picture. Everybody has a new face in four moods. What they say has been rewritten to sound more like people, and recorded again

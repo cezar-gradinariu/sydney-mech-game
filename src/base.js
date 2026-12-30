@@ -289,13 +289,20 @@ const lines = key => {
 };
 
 /* ---------- pages ---------- */
+const hour = m => {
+  const t = MISSIONS[m.kind].time ?? m.time ?? 'day';
+  // there is no sunset under a roof
+  return t === 'dusk' && PLACE[m.place].under ? 'day' : t;
+};
 const night = m => {
-  const t = MISSIONS[m.kind].time ?? m.time;
-  return !t || t === 'day'
+  const t = hour(m);
+  return t === 'day'
     ? ''
-    : t === 'night' && shine(phaseOn(C.d.day))
-      ? ', by moonlight'
-      : ', on a night with no moon';
+    : t === 'dusk'
+      ? ', at sunset'
+      : t === 'night' && shine(phaseOn(C.d.day))
+        ? ', by moonlight'
+        : ', on a night with no moon';
 };
 const enemy = m => {
   // counted for whoever is ready to go
@@ -319,7 +326,10 @@ const facts = m =>
   `<ul class="facts">${[
     ['place', PLACE[m.place].n],
     ['days', `${days(away(m))}${away(m) < m.days ? `, not ${m.days}` : ''}`],
-    [night(m) ? 'night' : m.weather || 'clear', skyName(m.weather || 'clear', m.place) + night(m)],
+    [
+      { day: m.weather || 'clear', dusk: 'dusk' }[hour(m)] ?? 'night',
+      skyName(m.weather || 'clear', m.place) + night(m),
+    ],
     ['foe', enemy(m)],
   ]
     .map(([k, t]) => `<li>${drawing(`q:${k}`)}${t}</li>`)

@@ -5,16 +5,19 @@ import { S, game, note } from './state.js';
 import { BLIND, BOW, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, SMOKE, WEATHER } from './balance.js';
 import { glass } from './kit.js';
 import { mission } from './missions.js';
-import { U } from './ink.js';
+import { U, sundown } from './ink.js';
 import { hiss } from './sound.js';
 
 // what was asked for on the start screen. mission is a name from missions.js, level one from LEVEL. `random` changes from wave to wave
-// time: day, night (with a moon), dark (without), show (New Year's Eve, only in the harbour) or random. moon: its phase, if a campaign knows what day it is
+// time: day, dusk (sunset, which never ends), night (with a moon), dark (without), show (New Year's Eve, only in the harbour) or random. moon: its phase, if a campaign knows what day it is
 const WANT = { mission: 'waves', weather: 'clear', time: 'day', level: 'normal', moon: null };
 // what it is like now. rain, murk and night run from 0 to 1 and take a while to change
 const sky = {
   kind: 'clear',
   dark: false,
+  // sunset: whether it is, and from 0 to 1
+  low: false,
+  dusk: 0,
   // fireworks: see fireworks.js
   show: false,
   rain: 0,
@@ -33,6 +36,7 @@ const sky = {
 };
 // where the light comes from: the sun, the moon, or nowhere much
 const SUN = U.uSun.value.clone(),
+  LOW = V(-0.83, 0.12, -0.5).normalize(),
   MOON = V(-0.76, 0.36, -0.54).normalize(),
   STARS = V(-0.01, 1, -0.01).normalize();
 // the moon on a day of the campaign: 0 is new, 0.5 full
@@ -59,9 +63,10 @@ const turn = first => {
   else if (first || dice() < SIGHT.change) sky.kind = pick(WEATHER);
   if (time === 'random') {
     if (!first) return;
-    time = ['day', 'day', 'night', 'dark'][(dice() * 4) | 0];
+    time = ['day', 'day', 'dusk', 'night', 'dark'][(dice() * 5) | 0];
   }
-  sky.dark = time !== 'day';
+  sky.low = time === 'dusk' && !MAP.under;
+  sky.dark = !['day', 'dusk'].includes(time);
   sky.phase = time === 'dark' || sky.show ? 0 : (WANT.moon ?? 0.5);
   sky.moon = sky.dark ? shine(sky.phase) : 0;
 };
@@ -78,7 +83,7 @@ const settle = () => {
 // a rainbow comes when hard rain gives way to sun, and to nothing else
 const bowStep = dt => {
   if (sky.rain > BOW.soaked) sky.soaked = true;
-  const fair = sky.kind === 'clear' && !sky.dark && !MAP.under;
+  const fair = sky.kind === 'clear' && !sky.dark && !sky.low && !MAP.under;
   if (!fair) sky.left = 0;
   else if (sky.soaked && sky.rain < BOW.from) {
     sky.soaked = false;
@@ -95,6 +100,7 @@ const ease = dt => {
   // distances are eased by their inverse, so fog rolls in evenly
   sky.far = 1 / lerp(1 / sky.far, 1 / (w.far * (MAP.haze ?? 1)), k);
   sky.night = lerp(sky.night, sky.dark ? 1 : 0, k);
+  sky.dusk = lerp(sky.dusk, sky.low ? 1 : 0, k);
   const c = SKIES.sorts[sky.look];
   for (const i in c) sky.cloud[i] = lerp(sky.cloud[i], c[i], k);
 };
@@ -113,8 +119,8 @@ const sunshine = () =>
 // what throws shadows, and how dark they are. The sun hands over to the moon at dusk, when neither throws any
 const lamp = () =>
   sky.night < 0.5 || MAP.under
-    ? { from: SUN, k: sunshine() }
-    : { from: MOON, k: SHADOW.moon * moonlight() * clamp(sky.night * 3 - 2, 0, 1) };
+    ? { from: sky.low ? LOW : SUN, high: sky.low ? SHADOW.dusk : SHADOW.high, k: sunshine() }
+    : { from: MOON, high: SHADOW.high, k: SHADOW.moon * moonlight() * clamp(sky.night * 3 - 2, 0, 1) };
 // how far eyes reach: the weather, then the dark. g: a sight that helps with either
 const eyes = (night, g = {}) => {
   const w = WEATHER[sky.kind];
@@ -169,7 +175,10 @@ const nextSight = () => setSight(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]
 const skyName = (k, place = MAP.id) =>
   PLACE[place]?.under ? 'Underground' : k === 'fog' && PLACE[place]?.dust ? 'Dust storm' : WEATHER[k].n;
 const words = () =>
-  [skyName(sky.kind), sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon')]
+  [
+    skyName(sky.kind),
+    sky.low ? 'sunset' : sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon'),
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -181,8 +190,10 @@ const weatherStep = dt => {
   U.uHold.value = +inBay;
   // it is never light down there, and never quite dark: the opal sees to that
   U.uNight.value = inBay ? 0 : MAP.under ? lerp(NIGHT.under, 0.97, sky.night) : sky.night;
+  sundown(inBay ? 0 : sky.dusk);
+  U.uDusk.value = inBay ? 0 : sky.dusk * sunshine();
   U.uShaft.value = 1 - sky.night * 0.94;
-  U.uSun.value.copy(inBay || !sky.dark ? SUN : sky.moon ? MOON : STARS);
+  U.uSun.value.copy(inBay ? SUN : sky.low ? LOW : !sky.dark ? SUN : sky.moon ? MOON : STARS);
   // what the sight in your head makes of it, on the screen too
   const g = v === 'plain' && !inBay ? glass(game.me) : {},
     shine = MAP.under && !inBay ? NIGHT.glow : moonlight();

@@ -4539,13 +4539,14 @@ const BLAST = {
 const WRECK = { smoke: 2.5, calm: 40, least: 0.2 };
 /* ---------- shadows ---------- */
 // high: degrees the sun stands for them. The one in the sky is at 12, and shadows would be five times as long as things
-// are high. near, far: half the width of the sharp map around you and of the coarse one, in metres. dots: how fine they
+// are high. dusk: the same at sunset, when they are long. near, far: half the width of the sharp map around you and of the coarse one, in metres. dots: how fine they
 // are, and on a phone. every: the coarse one is redrawn once in this many pictures. ahead: how far they are moved the way
 // you look, as a share of their half width. deep: metres of the world they hold
 // moon: how dark they are under a full moon, where the sun's are 1. cloud: how dark the shadow of a cloud is beside
 // that of a thing
 const SHADOW = {
   high: 27,
+  dusk: 13,
   near: 70,
   far: 420,
   dots: 2048,
