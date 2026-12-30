@@ -24,11 +24,9 @@ const hide = FL('#7a5238', 0.62, 0.42, 0.9, 0.34),
   gold = FL('#b8934a', 0.45, 0.32, 0.84, 0.32),
   pale = FL('#9aa0a6', 0.5, 0.35, 0.86, 0.3),
   soil = ink({ c: C(TINT.ground), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 }),
-  scale = FL('#5f6444', 0.75, 0.42, 0.92, 0.42),
   gut = FL('#b8a87a', 0.4, 0.3, 0.85, 0.3),
-  throat = ink({ c: C('#d9705a'), id: 0.5, lo: 0.4, hi: 0.9, ink: 0.3, hot: 0.9 }),
   amber = ink({ c: C('#ffc24a'), id: 0.2, lo: 0.95, hi: 1, ink: 0.1, glow: 1, hot: 0.8 }),
-  vat = ink({ c: C('#7f78ea'), id: 0.3, lo: 0.8, hi: 1, ink: 0.15, glow: 1, hot: 0.5 }),
+  vat = ink({ c: C('#7443ff'), id: 0.3, lo: 0.85, hi: 1, ink: 0.15, glow: 1, hot: 0.7 }),
   tooth = FL('#d8d2c4', 0.3, 0.1, 0.6, 0.3),
   hot = ink({ c: C('#ff8a2a'), id: 0.2, lo: 0.95, hi: 1, ink: 0, glow: 1, hot: 1 }),
   discG = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2),
@@ -751,148 +749,142 @@ const molePose = (m, dt) => {
   shift(m);
 };
 
-/* ---------- the Landlord: a very old crocodile. Hide, teeth and temper, with plates and a mortar somebody bolted on ---------- */
+/* ---------- the Landlord: a very old crocodile. One half of it is animal and the other machine, with plates and a mortar somebody bolted on. It comes as a 3D model, with its moves ---------- */
+const SKIN = {
+  back: FL('#3f4a2c', 0.8, 0.42, 0.92, 0.42),
+  hide: FL('#6b7340', 0.7, 0.4, 0.9, 0.38),
+  belly: gut,
+  // river mud, worn through to the metal, and bands of brass
+  steel: ink({
+    c: C('#694b31'),
+    id: 0.55,
+    lo: 0.4,
+    hi: 0.9,
+    ink: 0.36,
+    flat: 1,
+    mech: 1,
+    hot: 0.7,
+    glint: 1,
+  }),
+  trim: ink({
+    c: C('#a88344'),
+    id: 0.35,
+    lo: 0.35,
+    hi: 0.86,
+    ink: 0.3,
+    flat: 1,
+    mech: 1,
+    hot: 0.7,
+    gloss: 1,
+  }),
+  // the one thing on it that somebody looks after
+  polished: ink({
+    c: C('#a9b3c4'),
+    id: 0.45,
+    lo: 0.32,
+    hi: 0.84,
+    ink: 0.3,
+    flat: 1,
+    mech: 1,
+    hot: 0.8,
+    gloss: 1,
+  }),
+  dark: mats.frame,
+  bone: tooth,
+  // a dark red, so that nobody takes it for the enemy's pink
+  mouth: FL('#7c2c26', 0.5, 0.4, 0.88, 0.3),
+  eye: amber,
+  // what is in the mortar: bright in the barrels, deep in the vials beside it
+  spore: ink({ c: C('#d3c4ff'), id: 0.2, lo: 0.9, hi: 1, ink: 0.1, glow: 1, hot: 0.7 }),
+  vial: vat,
+  weak: hot,
+};
+// what each joint goes with when that is shot off
+const goesWith = n =>
+  /^tail/.test(n)
+    ? 'TAIL'
+    : /^mortar/.test(n)
+      ? 'SLING'
+      : /^plate/.test(n)
+        ? `P${/_([LR])/.exec(n)[1]}`
+        : /^(jaw_bottom|ram_jaw)/.test(n)
+          ? 'WHEEL'
+          : /^(fore|paw)/.test(n)
+            ? `${n.at(-1)}1`
+            : /^(hind|shin|foot)/.test(n)
+              ? `${n.at(-1)}2`
+              : null;
 const croc = () => {
   const m = frame('croc'),
-    B = m.hip,
-    f = mats.frame,
-    pk = mats.pink,
-    ellipse = (x, y, z) => new T.SphereGeometry(1, 18, 11).scale(x, y, z);
-  mesh(ellipse(6.4, 4.1, 14), scale, [0, 0, 0], 0, null, B);
-  mesh(ellipse(5.7, 3, 13), gut, [0, -1.7, 0], 0, null, B);
-  // two rows of scutes down its back
-  for (let i = 0; i < 13; i++)
-    for (const s of [-1, 1])
-      mesh(
-        new T.ConeGeometry(0.8, 2.1, 4),
-        scale,
-        [s * 1.7, 3.9 - (i - 6) ** 2 * 0.05, -11 + i * 1.9],
-        0.8,
-        null,
-        B,
-      );
-  // legs: out to the side, and down
-  for (const [key, s, z] of [
-    ['L1', -1, -7.5],
-    ['L2', -1, 8],
-    ['R1', 1, -7.5],
-    ['R2', 1, 8],
+    { all, has, joints: J } = model('croc'),
+    put = (g, c, at, to) => mesh(g, c, at, 0, null, to),
+    bones = (m.bones = {});
+  for (const [n, [by, at, turn]] of Object.entries(J.tree)) {
+    const g = by ? (n === 'torso' ? m.torso : new T.Group()) : m.hip,
+      // its legs differ from side to side. Its plates and rams don't, and one does for both
+      flip = !has(n).length;
+    if (by) bones[by].n.add(g);
+    g.position.set(...at);
+    g.quaternion.set(...turn);
+    bones[n] = {
+      n: g,
+      at: g.position.clone(),
+      q: g.quaternion.clone(),
+      was: g.quaternion.clone(),
+      from: g.position.clone(),
+      key: goesWith(n),
+      ram: n.startsWith('ram_'),
+    };
+    all(put, flip ? n.replace('_R', '_L') : n, g, [0, 0, 0], SKIN, flip);
+  }
+  const g = n => bones[n].n;
+  Object.assign(m.at, {
+    WHEEL: g('jaw_bottom'),
+    TAIL: g('tail_1'),
+    SLING: g('mortar_base'),
+    PL: g('plates_L'),
+    PR: g('plates_R'),
+    L1: g('foreleg_L'),
+    R1: g('foreleg_R'),
+    L2: g('hindleg_L'),
+    R2: g('hindleg_R'),
+  });
+  // `lands`: where in a step its foot comes down
+  for (const [key, s, top, mid, end, lands] of [
+    ['L1', -1, 'foreleg_L', 'forearm_L', 'paw_L', 0.75],
+    ['R1', 1, 'foreleg_R', 'forearm_R', 'paw_R', 0.25],
+    ['L2', -1, 'hindleg_L', 'shin_L', 'foot_L', 0],
+    ['R2', 1, 'hindleg_R', 'shin_R', 'foot_R', 0.5],
   ]) {
-    const l = (m.at[key] = group(B, s * 5, -1, z)),
-      kn = group(l, s * 5.4, 0, 0);
-    mesh(ellipse(3.8, 1.8, 2.2), scale, [s * 2.4, 0, 0], 0, null, l);
-    mesh(new T.CylinderGeometry(1.5, 1.2, 5, 10), scale, [0, -2.4, 0], 0, null, kn);
-    mesh(tg(4.4, 1.2, 5, 0.9, 0.8), scale, [0, -4.8, -1], 0, null, kn);
-    for (const x of [-1.4, 0, 1.4])
-      mesh(new T.ConeGeometry(0.4, 1.7, 5).rotateX(-1.57), tooth, [x, -5, -4.1], 0, null, kn);
-    m.legs.push({ key, s, z, l, kn, down: true, ph: s * z > 0 ? Math.PI : 0 });
-    ball(m, key, l, s * 3, 0, 0, 2.7);
-    ball(m, key, kn, 0, -3, 0, 2.5);
+    m.legs.push({ key, s, front: key[1] === '1', kn: g(end), down: true, lands });
+    ball(m, key, g(top), s * 2.4, -0.8, 0, 2.7);
+    ball(m, key, g(mid), 0, -1.4, 0, 2.5);
+    ball(m, key, g(end), 0, 0, -1, 2.3);
   }
-  // the head, and jaws that open
-  const h = (m.at.WHEEL = group(B, 0, 0.6, -13));
-  mesh(ellipse(4.6, 2.9, 5), scale, [0, 0.2, -1.6], 0, null, h);
-  m.top = group(h, 0, 0.4, -4);
-  mesh(
-    new T.CylinderGeometry(2, 4, 13, 10).rotateX(-Math.PI / 2).scale(1, 0.46, 1),
-    scale,
-    [0, 0.4, -6],
-    0,
-    null,
-    m.top,
-  );
-  mesh(ellipse(2.3, 1.2, 1.9), scale, [0, 0.7, -12.4], 0, null, m.top);
-  m.jaw = group(h, 0, -1, -3.4);
-  mesh(
-    new T.CylinderGeometry(1.8, 3.7, 13, 10).rotateX(-Math.PI / 2).scale(1, 0.3, 1),
-    gut,
-    [0, -0.3, -6.2],
-    0,
-    null,
-    m.jaw,
-  );
-  // a steel jaw, on one side. Somebody has been in there before you
-  mesh(tg(0.7, 1.6, 9, 0.9, 0.8), f, [3, -0.3, -5.6], 0, null, m.jaw).rotation.y = 0.14;
-  mesh(tg(0.8, 0.4, 7), pk, [3.2, 0.5, -5.6], 0, null, m.jaw).rotation.y = 0.14;
-  for (let i = 0; i < 9; i++)
-    for (const s of [-1, 1]) {
-      const z = -1.5 - i * 1.3,
-        w = 3.3 - i * 0.18;
-      mesh(new T.ConeGeometry(0.34, 1.5 + (i % 3) * 0.4, 5), tooth, [s * w, 1, z], 0, null, m.jaw);
-      mesh(
-        new T.ConeGeometry(0.34, 1.6 + ((i + 1) % 3) * 0.4, 5).rotateX(Math.PI),
-        tooth,
-        [s * (w + 0.1), -0.9, z - 0.7],
-        0,
-        null,
-        m.top,
-      );
-    }
-  for (const s of [-1, 1]) {
-    mesh(ellipse(1.2, 1.2, 1.4), scale, [s * 2.3, 2.9, -2.6], 0, null, h);
-    mesh(ellipse(0.62, 0.62, 0.62), amber, [s * 2.6, 3.2, -3.5], 0, null, h);
-  }
-  // down its throat is its weak spot, and it only shows when it opens its mouth
-  m.vent = group(h, 0, 0, -5);
-  mesh(ellipse(2.4, 1, 4), throat, null, 0, null, m.vent);
   // what grinds: the middle of the jaws
-  m.wheel = group(h, 0, 0, -9);
-  ball(m, 'WHEEL', h, 0, 0.6, -2, 4.4);
-  ball(m, 'WHEEL', m.top, 0, 0.6, -6.4, 3.2);
-  ball(m, 'WHEEL', m.top, 0, 0.6, -11, 2.4);
-  // the tail, in pieces, each on the end of the last
-  m.tail = [];
-  let par = B;
-  for (let i = 0; i < 7; i++) {
-    const t = group(par, 0, i ? 0 : 0.2, i ? 4.4 : 11.5),
-      w = 4.4 - i * 0.55;
-    mesh(
-      new T.CylinderGeometry(w * 0.86, w, 4.8, 12).rotateX(-Math.PI / 2).scale(0.85, 0.82, 1),
-      scale,
-      [0, 0, 2.2],
-      0,
-      null,
-      t,
-    );
-    for (const z of [0.8, 3])
-      for (const s of i < 4 ? [-1, 1] : [0])
-        mesh(new T.ConeGeometry(0.55, 2.4, 4), scale, [s * w * 0.4, w * 0.8 + 0.5, z], 0.8, null, t);
-    if (!i) m.at.TAIL = t;
-    m.tail.push(t);
-    par = t;
-    if (i % 2) ball(m, 'TAIL', t, 0, 0, 2, w + 0.5);
-  }
-  // plates, riveted on each side
+  m.wheel = group(g('head'), 0, 0, -9);
+  ball(m, 'WHEEL', g('head'), 0, 0.4, -1, 4.4);
+  ball(m, 'WHEEL', g('jaw_top'), 0, 0.6, -5.5, 3.3);
+  ball(m, 'WHEEL', g('jaw_top'), 0, 0.4, -10.5, 2.6);
+  for (const [i, r] of [
+    [2, 3.9],
+    [5, 3.3],
+    [8, 2.8],
+    [11, 2.3],
+  ])
+    ball(m, 'TAIL', g(`tail_${i}`), 0, 0.3, 1, r);
   for (const [k, s] of [
     ['PL', -1],
     ['PR', 1],
-  ]) {
-    const q = (m.at[k] = group(B, s * 5.6, 1.6, 0));
-    q.rotation.z = -s * 0.75;
-    for (let i = 0; i < 3; i++) {
-      mesh(tg(1, 5, 5.6, 1, 0.94), f, [0, 0, -6 + i * 6], 0, null, q);
-      mesh(tg(1.2, 0.6, 5.6), pk, [0, 2.2, -6 + i * 6], 0, null, q);
-      for (const y of [-1.6, 1.2])
-        mesh(ellipse(0.35, 0.35, 0.35), pale, [s * 0.6, y, -4.2 + i * 6], 0, null, q);
-    }
-    ball(m, k, q, 0, 0, -4.5, 3.4);
-    ball(m, k, q, 0, 0, 4.5, 3.4);
-  }
-  // the mortar: three glass barrels from the laboratory
-  const t = (m.at.SLING = group(B, 0, 4.4, 3.6));
-  mesh(new T.CylinderGeometry(3, 3.4, 1.6, 14), f, null, 0, null, t);
-  for (const x of [-1.7, 0, 1.7]) {
-    const b = group(t, x, 2.6, x ? 0 : -0.8);
-    b.rotation.x = -0.4;
-    mesh(new T.CylinderGeometry(0.85, 0.85, 4.6, 12), vat, null, 0, null, b);
-    for (const y of [-2, 0, 2]) mesh(new T.CylinderGeometry(1, 1, 0.5, 12), f, [0, y, 0], 0, null, b);
-  }
-  mesh(new T.TorusGeometry(3.3, 0.35, 6, 20).rotateX(1.57), pk, [0, 0.7, 0], 0, null, t);
-  ball(m, 'SLING', t, 0, 2, 0, 3.1);
-  ball(m, 'CT', B, 0, 0, -5, 5.6);
-  ball(m, 'CT', B, 0, 0, 2, 5.8);
-  ball(m, 'CT', B, 0, 0, 8.5, 5);
-  ball(m, 'CT', m.vent, 0, 0, -1.4, 0.1, true);
+  ])
+    for (const z of [-3, 3]) ball(m, k, g(k === 'PL' ? 'plates_L' : 'plates_R'), s * 0.6, 0.8, z, 3.2);
+  ball(m, 'SLING', g('mortar_base'), 0, 2, 0, 3);
+  ball(m, 'CT', m.torso, 0, 0, -5, 5.6);
+  ball(m, 'CT', m.torso, 0, 0, 3, 5.8);
+  ball(m, 'CT', m.hip, 0, 0, 0, 5.2);
+  ball(m, 'CT', g('neck'), 0, 0.4, 0, 4.4);
+  // its throat is the weak spot, and only shows when it opens its mouth
+  ball(m, 'CT', g('throat'), 0, 0, 0, 0.1, true);
   m.throat = m.hs.at(-1);
   m.hs.unshift(
     m.hs.splice(
@@ -900,57 +892,174 @@ const croc = () => {
       1,
     )[0],
   );
-  m.gape = 0;
+  // step: how far it is through one. now: the move it is in the middle of, and `t` seconds into it
+  Object.assign(m, { step: 0, now: null, t: 0, gape: 0, nod: 0, tip: 0, fade: 1, over: 0.2 });
   m.disc.scale.set(12, 1, 24);
   return m;
 };
+const CROC = model('croc').joints.moves;
+// one moment of one joint in one move, `u` from 0 to 1. False if the move leaves it as it is
+const frozen = (move, n, u, to) => {
+  const l = CROC[move][n];
+  if (!l) return false;
+  const k = clamp(u, 0, 1) * (l.length - 1),
+    i = Math.min(k | 0, Math.max(0, l.length - 2)),
+    next = l[i + 1] ?? l[i];
+  if (l[0].length === 3) to.fromArray(l[i]).lerp(spot.fromArray(next), k - i);
+  else to.fromArray(l[i]).slerp(q2.fromArray(next), k - i);
+  return true;
+};
+// how it goes along: the fastest first, each from so many metres a second. It keeps to one until it is clearly out of it
+const gait = (m, v, wet, steep) => {
+  const { gaits, swim, climb } = m.boss;
+  if (wet) return v > swim.from ? 'Swim' : 'Float';
+  if (v < 0.4) return 'Idle';
+  if (steep && v < gaits.Charge[0]) return climb.move;
+  return Object.keys(gaits).find(k => v > gaits[k][0] * (m.now === k ? 0.9 : 1.05)) ?? 'Crawl';
+};
+// starts a move that is played once. again: how often it is repeated
+const act = (m, n, { rate = 1, again = 0, t = 0 } = {}) => (m.does = { n, t, rate, again });
 const crocPose = (m, dt) => {
-  m.ph += ((m.v / 6) * dt + Math.abs(m.turning || 0) * dt) * 1.2;
-  const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1),
-    wet = m.p.y < -3,
-    lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0),
-    k = 1 - Math.exp(-dt * 7),
-    rush = m.lunge != null;
-  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
-  // in deep water only its eyes and back are above it
-  m.low = lerp(m.low || 0, wet && !rush ? 1 : 0, 1 - Math.exp(-dt * 2));
-  m.hip.position.y = 7 - m.sink * 3 - m.low * 1.6 + Math.sin(m.ph * 2) * 0.25 * stp;
-  m.hip.rotation.y = Math.sin(m.ph) * 0.07 * stp;
-  m.hip.rotation.x = lerp(m.hip.rotation.x, rush && m.lunge > m.boss.lunge.warn ? 0.1 : 0, k);
-  m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.05, -0.14, 0.14), dt * 2);
-  // it opens its mouth before it rushes, and gasps once it is down
-  m.gape = lerp(
-    m.gape,
-    rush ? 1 : m.down ? 0.55 + 0.25 * Math.sin(game.time * 3) : m.cd.chew > 0 && m.near ? 0.5 : 0.08,
-    k,
-  );
-  m.top.rotation.x = m.gape * 0.5;
-  m.jaw.rotation.x = -m.gape * 0.42;
-  m.throat.r = m.gape > 0.45 ? 3 : 0.1;
+  const K = m.boss,
+    b = m.bones,
+    ease = r => 1 - Math.exp(-dt * r),
+    rush = m.lunge != null,
+    spin = Math.abs(m.turning || 0) * 9,
+    v = Math.abs(m.v) + spin,
+    wet = m.p.y < K.afloat[0] && !m.down;
+  // how steep the ground under it is, from its shoulders to its hips
+  const fx = -Math.sin(m.yaw),
+    fz = -Math.cos(m.yaw),
+    slope = wet
+      ? 0
+      : Math.atan2(terrain(m.p.x + fx * 8, m.p.z + fz * 8) - terrain(m.p.x - fx * 12, m.p.z - fz * 12), 20);
+  m.tip = lerp(m.tip, clamp(slope, -0.45, 0.45), dt ? ease(4) : 1);
+
+  /* which move, and how far into it */
+  const parts = lostParts(m);
+  if (parts > (m.felt ?? 0) && !m.does && !m.down) act(m, 'Hit');
+  m.felt = parts;
+  if (m.stamp != null && !m.does?.tail)
+    // whoever is behind it gets the tail from above
+    Object.assign(act(m, Math.abs(wrap(m.ty - m.yaw)) > 2.2 ? 'TailBash' : 'TailSwing'), { tail: true });
+  let name, u;
+  if (!m.alive) {
+    // it is on its belly already if it was brought down before
+    if (!m.last) m.last = m.now === 'Collapsed' ? 1 : 0;
+    name = 'Death';
+    u = Math.max(m.last * 0.6, m.die / CROC.Death.time);
+  } else if (m.down) {
+    m.fallen = (m.fallen ?? 0) + dt;
+    name = m.fallen < CROC.Collapse.time ? 'Collapse' : 'Collapsed';
+    u = name === 'Collapse' ? m.fallen / CROC.Collapse.time : (m.fallen / CROC.Collapsed.time) % 1;
+  } else if (m.does) {
+    const A = m.does,
+      { time } = CROC[A.n],
+      { warn, lands } = K.stomp;
+    // the tail comes down when the warning is over
+    if (A.tail && m.stamp != null) A.t = (m.stamp / warn) * lands[A.n];
+    else A.t += dt * A.rate;
+    if (A.t >= time && A.again-- > 0) A.t -= time;
+    name = A.n;
+    u = A.t / time;
+    if (u >= 1) m.does = null;
+  } else {
+    name = gait(m, v, wet, Math.abs(m.tip) > K.climb.from);
+    const { time } = CROC[name],
+      speed = K.gaits[name]?.[1] ?? { Swim: K.swim.v, [K.climb.move]: K.climb.v }[name];
+    // a foot on the ground goes back about as fast as it goes forward
+    m.step += (dt / time) * (speed ? clamp(v / speed, 0.35, 1.7) : 1);
+    u = m.step % 1;
+  }
+  // from one move into the next: from how it was a moment ago
+  if (m.now !== name) {
+    m.over = { Death: 0.3, Collapse: 0.12, Hit: 0.08, Idle: 0.3, Swim: 0.35, Float: 0.35 }[name] ?? 0.16;
+    m.fade = dt ? 0 : 1;
+    m.now = name;
+    for (const n in b) {
+      b[n].was.copy(b[n].n.quaternion);
+      b[n].from.copy(b[n].n.position);
+    }
+  }
+  m.fade = Math.min(1, m.fade + dt / m.over);
+  const into = soft(m.fade);
+  // three bombs, one after the other. Only the mortar does that move: the rest goes on with what it does
+  const shoots = m.volley && m.volley.t / CROC.MortarFire.time;
+  for (const n in b) {
+    const B = b[n];
+    if (B.ram || (B.key && m.hp[B.key] <= 0)) continue;
+    const [M, w] = shoots != null && B.key === 'SLING' ? ['MortarFire', shoots] : [name, u];
+    if (!frozen(M, n, w, turned)) turned.copy(B.q);
+    B.n.quaternion.copy(B.was).slerp(turned, into);
+    if (!frozen(M, B.n === m.hip ? 'at' : `${n}@`, w, tall)) tall.copy(B.at);
+    B.n.position.copy(B.from).lerp(tall, into);
+  }
+
+  /* what the moves don't know: where you are, the water and the hill */
+  const free = m.alive && !m.down && (!m.does || m.does.n === 'Hit');
+  m.nod = lerp(m.nod, free ? clamp(wrap(m.ty - m.yaw), -0.75, 0.75) : 0, ease(free ? 4 : 12));
+  for (const n of ['neck', 'head'])
+    b[n].n.quaternion.premultiply(q1.setFromAxisAngle(tall.set(0, 1, 0), m.nod / 2));
+  // it opens its mouth before it rushes
+  m.gape = lerp(m.gape, rush && m.alive ? 1 : 0, ease(7));
+  if (m.gape > 0.01) {
+    tall.set(1, 0, 0);
+    b.jaw_top.n.quaternion.multiply(q1.setFromAxisAngle(tall, m.gape * K.gape[0]));
+    if (m.hp.WHEEL > 0) b.jaw_bottom.n.quaternion.multiply(q1.setFromAxisAngle(tall, -m.gape * K.gape[1]));
+  }
+  // it floats with its back out of the water. In the shallows it walks on the bottom
+  m.lift = lerp(m.lift ?? 0, wet ? Math.max(0, K.afloat[1] - m.p.y) : 0, ease(3));
+  // with legs missing on one side it hangs to that side
+  const lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0);
+  m.list = lerp(m.list ?? 0, m.down ? 0 : clamp(lean * 0.05, -0.12, 0.12), ease(2));
+  q1.setFromEuler(tilt.set(m.tip, 0, m.list));
+  m.hip.position.applyQuaternion(q1);
+  m.hip.position.y += m.lift;
+  m.hip.quaternion.premultiply(q1);
+
+  /* the rams between its jaws */
+  for (const S of ['L', 'R']) {
+    const [sleeve, mid, rod] = ['sleeve', 'mid', 'rod'].map(k => b[`ram_jaw_${S}_${k}`]),
+      up = b.jaw_top,
+      low = b.jaw_bottom;
+    sleeve.n.visible = m.hp.WHEEL > 0;
+    if (m.hp.WHEEL <= 0) continue;
+    // the far end, seen from the upper jaw
+    const seen = (P, Q, L, R) =>
+      tall.copy(rod.at).applyQuaternion(R).add(L).sub(P).applyQuaternion(q2.copy(Q).invert()).sub(sleeve.at);
+    seen(up.at, up.q, low.at, low.q);
+    const rest = tall.length();
+    spot.copy(tall).normalize();
+    seen(up.n.position, up.n.quaternion, low.n.position, low.n.quaternion);
+    const longer = tall.length() - rest;
+    sleeve.n.quaternion.setFromUnitVectors(spot, tall.normalize()).multiply(sleeve.q);
+    rod.n.quaternion.copy(low.n.quaternion).invert().multiply(up.n.quaternion).multiply(sleeve.n.quaternion);
+    mid.n.position.copy(mid.at);
+    mid.n.position.z -= longer / 2;
+  }
+
+  // you can shoot down its throat when its jaws are far enough apart, or when the lower one is gone
+  const open = m.hp.WHEEL <= 0 || b.jaw_top.n.quaternion.angleTo(b.jaw_bottom.n.quaternion) > K.gape[2];
+  m.throat.r = m.alive && open ? 3 : 0.1;
+
+  /* its feet */
+  if (m.does || m.down || !m.alive || v < 1.5) return;
   for (const l of m.legs) {
     if (m.hp[l.key] <= 0) continue;
-    const q = m.ph + l.ph,
-      dn = Math.sin(q) > 0;
-    l.kn.position.y = Math.max(0, -Math.sin(q)) * 2.2 * stp + m.sink * 2.6;
-    l.kn.position.z = Math.cos(q) * 2.6 * stp;
-    if (dn && !l.down && stp > 0.3) {
+    const on = (((m.step + l.lands) % 1) + 1) % 1 < 0.35;
+    if (on && !l.down) {
       l.kn.getWorldPosition(spot);
-      if (wet) splash(spot.x, spot.z, 1.2);
+      if (m.p.y < -3) splash(spot.x, spot.z, 1.2);
       else for (let i = 0; i < 4; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 9, 2, 2, 1.1, 2);
       const d = spot.distanceTo(game.pos);
       game.shake = Math.max(game.shake, 0.3 * clamp(1 - d / 120, 0, 1));
-      snd.step(m, d * 0.5);
+      if (!wet) snd.step(m, d * 0.5);
     }
-    l.down = dn;
+    l.down = on;
   }
-  // the tail follows, and swings when it is angry
-  const swing = m.stamp != null ? m.stamp / m.boss.stomp.warn : 0;
-  if (m.hp.TAIL > 0 && m.alive)
-    m.tail.forEach(
-      (t, i) =>
-        (t.rotation.y = Math.sin(game.time * (wet ? 2.6 : 1.3) - i * 0.6) * (wet ? 0.17 : 0.1) + swing * 0.3),
-    );
 };
+const lostParts = m => Object.keys(m.boss.parts).filter(s => m.hp[s] <= 0).length,
+  tilt = new T.Euler();
 const POSE = { crab: crabPose, fox: foxPose, diprotodon: diprotodonPose, mole: molePose, croc: crocPose };
 const poseGiant = (m, dt) => {
   m.root.position.copy(m.p);
@@ -967,4 +1076,4 @@ const poseGiant = (m, dt) => {
 const spot = V(0, 0, 0);
 const GIANT = { crab, fox, diprotodon, mole, croc };
 
-export { GIANT, hot, poseGiant };
+export { GIANT, act, hot, poseGiant, vat };

@@ -2,6 +2,12 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-30: without its lower jaw the Landlord always shows its weak spot.** Only the lower jaw comes off, because an animal that goes on without a head looks wrong. The throat is then open to anybody in front of it. It is the reward for shooting at the end that bites.
+
+**2026-12-30: the Landlord wears no pink.** Every other enemy has pink trim, but nobody mistakes a crocodile this size for a friend, and mud and brass suit it better. The mud is brown and never orange, so it doesn't look like rust, which belongs to the Diprotodon. The map and its warnings still show it in pink.
+
+**2026-12-30: the Landlord doesn't pounce, and never gets up again.** Its model can do both. A leap would be one more attack to learn beside the rush, the tail, the jaws and the mortar, and all giants stay down once they are down.
+
 **2026-12-30: nothing hints at the way out of the raid on Tallwood.** Whoever recognises the hall can stand at its door and turn the mission round. The page, the objectives and the radio don't say so, before or afterwards, though everywhere else the game tells you what you can do. A hint would make it a menu, and the mission is about whether you look.
 
 **2026-12-30: a river is full or dry before the place is built.** `menindee.dry` in the address is the same place without its water. Water that moves in a fight would touch the sea, the ground, the map and every tree on the bank, for something one mission needs. In an instant fight the river is full.

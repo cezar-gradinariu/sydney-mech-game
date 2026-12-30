@@ -840,10 +840,20 @@ const CUT = `
   #if !defined(PUFF)&&!defined(WISP)&&!defined(GLOW)&&!defined(UNDER)
   if(uMech>.5&&lu>.2&&d>3.6){
    float me=(1.-smoothstep(.10,.16,(hi-min(own.r,min(own.g,own.b)))/max(hi,.01)))*(1.-uHide)*(1.-uBurn);
+   #ifdef GLINT
+   // paint and mud worn through to the metal, in hard-edged patches
+   float wear=sfb(vO.xz*.55+vO.y*.8+7.),ww=.5*fwidth(wear)+.004,chip=smoothstep(.66-ww,.66+ww,wear)*(1.-uBurn);
+   c=mix(c,c*vec3(1.4,1.55,1.8),chip);me=max(me,chip);
+   #endif
    vec3 rf=reflect((vW-cameraPosition)/d,N);float y=rf.y+(ns(vO.xy*.9+vO.z*.7)-.5)*.10,w=.5*fwidth(rf.y)+.004;
    float band=smoothstep(.02-w,.02+w,y)*(1.-smoothstep(.52-w,.52+w,y)),spot=step(.86,dot(rf,normalize(uSun+vec3(0.,.25,0.))))*(1.-uMurk)*mix(1.,uMoon.x,uNight);
    c=mix(c,c*vec3(.58,.60,.72),(1.-smoothstep(-.12-w,-.12+w,y))*me);
    c=mix(c,mix(vec3(.97,.94,.86),ilow,uDusk*.6),max(band*.62,spot*.95)*me);
+   #ifdef GLOSS
+   // polished: two hard lights more, one high and one low, so there is one from every side
+   float g1=dot(rf,normalize(vec3(-.45,.62,-.5))),g2=dot(rf,normalize(vec3(.6,.42,.55)));
+   c=mix(c,mix(vec3(1.,.98,.92),ilow,uDusk*.5),max(step(.88,g1),step(.90,g2))*.92*(1.-uBurn)*mix(1.,.55,uNight));
+   #endif
   }
   #endif
   #endif
@@ -933,6 +943,9 @@ const ink = (o = {}) => {
       ...(o.scorch ? { SCORCH: 1 } : {}),
       // pressed into the ground: no line round it if its id is the ground's, 0.3, and as wet as the ground is
       ...(o.trod ? { TROD: 1 } : {}),
+      // metal showing through worn paint, and metal somebody polishes
+      ...(o.glint ? { GLINT: 1 } : {}),
+      ...(o.gloss ? { GLOSS: 1 } : {}),
       // it gives light, so the dark doesn't swallow it
       ...(o.glow ? { GLOW: 1 } : {}),
       // under a roof, a thing made of opal, and light falling through a hole

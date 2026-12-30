@@ -6,6 +6,7 @@ import cassowary from './models/mechs/cassowary.js';
 import cockatoo from './models/mechs/cockatoo.js';
 import cockatosaurus from './models/mechs/cockatosaurus.js';
 import crab from './models/mechs/crab.js';
+import croc from './models/mechs/croc.js';
 import dingo from './models/mechs/dingo.js';
 import diprotodon from './models/mechs/diprotodon.js';
 import echidna2 from './models/mechs/echidna2.js';
@@ -40,6 +41,7 @@ const DATA = {
   cockatoo,
   cockatosaurus,
   crab,
+  croc,
   dingo,
   diprotodon,
   echidna2,
@@ -95,8 +97,8 @@ const model = kind => {
     g.computeVertexNormals();
     return (made[key] = g);
   };
-  // which of the three paints a part comes in: plate, drum and dark
-  const has = name => ['plate', 'drum', 'dark'].filter(q => parts[`${name}.${q}`]);
+  // which paints a part comes in: plate, drum and dark, or those of a model that came painted
+  const has = name => (D.paints ?? ['plate', 'drum', 'dark']).filter(q => parts[`${name}.${q}`]);
   // every paint of one part, each a mesh
   const all = (put, name, to, at, paints, flip) =>
     has(name).flatMap(k =>

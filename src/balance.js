@@ -3517,8 +3517,16 @@ const BOSS = {
     weak: 'Down its throat',
     range: 0,
     close: 31,
-    // how much faster it is in water
-    swim: 2.6,
+    // k: how much faster it is in water. from: from how fast it swims instead of floating. v: how fast the move is
+    swim: { k: 2.6, from: 2, v: 18 },
+    // how low the ground has to be for it to swim, and how far its feet hang below the water then
+    afloat: [-6, -10.3],
+    // each way it goes on land: from how many metres a second, and how fast its feet go in the move
+    gaits: { Charge: [22, 37.7], Trot: [9.3, 14.3], Walk: [3.6, 6.1], Crawl: [0, 3.2] },
+    // where the ground is steeper than this
+    climb: { move: 'Climb', from: 0.22, v: 8 },
+    // how far its jaws open for a rush, the upper and the lower, and how far apart they show its throat
+    gape: [0.42, 0.34, 0.42],
     jaws: 'Its jaws have you. Get out',
     parts: {
       CT: { n: 'Hide', hp: 950 },
@@ -3542,13 +3550,30 @@ const BOSS = {
       far: 40,
       every: 13,
       dmg: 18,
+      // when the tail comes down in each of its moves
+      lands: { TailSwing: 0.6, TailBash: 0.57 },
       part: 'TAIL',
       say: 'It’s swinging its tail. Jump',
     },
     // a rush: from how far, seconds of warning, seconds it lasts, metres a second, and between rushes
     lunge: { near: 34, far: 95, warn: 1.4, last: 1, v: 56, every: 10 },
-    sling: { far: 420, near: 50, n: 4, fly: 2.8, stray: 13, every: 8, say: 'Spore bombs coming down' },
-    bomb: { dmg: 11, far: 13, heat: 16 },
+    // at: when each of its three barrels fires, and last: how long that move is. muzzles: where they are on the mortar
+    sling: {
+      far: 420,
+      near: 50,
+      fly: 2.8,
+      stray: 13,
+      every: 8,
+      at: [0.42, 0.68, 0.94],
+      last: 1.7,
+      muzzles: [
+        [1, 1.3, -3.65],
+        [0, 1.3, -3.65],
+        [-1, 1.3, -3.65],
+      ],
+      say: 'Spore bombs coming down',
+    },
+    bomb: { dmg: 14.5, far: 13, heat: 21 },
     ram: 170,
     with: [
       ['magpie', 'dingo'],
