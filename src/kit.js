@@ -11,9 +11,12 @@ const kit = (m, x) => {
   for (const s in m.mod || {}) if (m.hp[s] === undefined || m.hp[s] > 0) n += m.mod[s][x] || 0;
   return n;
 };
-// heat a second, made and shed, before the weather and the water. run: 0 standing, 1 flat out
-const heatFlow = (K, engine, sinks, run) => ({
-  make: engine.heat * (HEAT.idle + (1 - HEAT.idle) * clamp(run, 0, 1)),
+// the sight in its head, and what it is worth: see MOD. One without any has none of it
+const EYES = Object.keys(MOD).filter(x => MOD[x].eye),
+  glass = m => MOD[EYES.find(x => kit(m, x))] ?? {};
+// heat a second, made and shed, before the weather and the water. run: 0 standing, 1 flat out. warm: what else makes heat
+const heatFlow = (K, engine, sinks, run, warm = 0) => ({
+  make: engine.heat * (HEAT.idle + (1 - HEAT.idle) * clamp(run, 0, 1)) + warm,
   shed: HEAT.hull * (K.cool || 1) + sinks * MOD.sink.cool,
 });
 
@@ -31,6 +34,6 @@ const leafy = m => SIGHT.leaves * (kit(m, 'optics') ? MOD.optics.leaves : 1),
 // the longest reach among working weapons decides how far you can zoom
 const reach = m =>
   Math.max(1, ...m.K.slots.filter(s => !(m.hp[s] <= 0)).map(s => WP[m.sl[s]].zoom || 1)) +
-  (kit(m, 'optics') ? MOD.optics.zoom : 0);
+  (glass(m).zoom ?? 0);
 
-export { heatFlow, kit, leafy, lockTime, mounts, reach, stray, trackTime };
+export { glass, heatFlow, kit, leafy, lockTime, mounts, reach, stray, trackTime };

@@ -11,6 +11,7 @@ import { serve } from '../tools/serve.mjs';
 import { noMouse } from '../tools/no-mouse.mjs';
 import { remember, same } from './passed.mjs';
 import { TOOK } from './took.mjs';
+import { player } from '../tools/player.mjs';
 
 const root = new URL('../', import.meta.url);
 const shots = new URL('tests/shots/', root);
@@ -629,7 +630,7 @@ const bayAndFights = async () => {
       inside.head === '1,60,2' &&
       inside.saved === 'brumby' &&
       inside.stop &&
-      inside.list === 'm:pad m:optics m:computer m:scanner',
+      inside.list === 'm:pad m:optics m:scope m:fogeye m:cooled m:owl m:computer m:scanner',
     JSON.stringify(inside),
   );
 
@@ -5511,6 +5512,7 @@ const campaign = async () => {
     __g.company.save();
   });
   const went = [];
+  let seen = 0;
   for (let i = 0; i < 24; i++) {
     const d = await state();
     if (d.over) break;
@@ -5534,6 +5536,11 @@ const campaign = async () => {
     const [mode, won] = await fight('won');
     if (mode !== 'end') throw new Error(`${id} never ends`);
     went.push(`${id} ${place}${won ? '' : ' LOST'}`);
+    // finding Sunny is a film, and over it nothing else can be pressed
+    if (await page.isVisible('#film')) {
+      seen++;
+      await page.keyboard.press('Escape');
+    }
     await page.click('#tobase');
     await act('looked');
     await answer();
@@ -5560,6 +5567,7 @@ const campaign = async () => {
       went.length === STORY.missions.length - 2 &&
       scenes.join() === STORY.scenes.map(q => q.id).join() &&
       ['chair:river', 'chairs>=4', 'sat'].every(f => at.includes(f)) &&
+      seen === 1 &&
       !went.some(w => w.includes('LOST')) &&
       title.length > 3 &&
       out.join() === 'frilled,false,false' &&
@@ -6277,14 +6285,26 @@ const atlas = async () => {
     ]);
   }
   await page.screenshot({ path: new URL('campaign-map.png', shots).pathname });
+  // the story can't be taken for an odd job: its pin says so
+  const ranks = await page.evaluate(() =>
+    [...document.querySelectorAll('#base .pin')].map(e => e.querySelector('em')?.textContent ?? ''),
+  );
+  const oddCard = await text('.bench .rank');
+  await page.click('#base .pin.main');
+  const mainCard = await text('.bench .rank');
+  await page.screenshot({ path: new URL('campaign-map-story.png', shots).pathname });
   check(
     'the map has a pin for every job, and pressing one says who for, how far and what it does to whom',
     spread.every(l => l.length >= 5 && l.every(Boolean)) &&
       said.every(s => s[0] && /^For the? ?.+Win, and .+\+2.+−1/i.test(s[1]) && /day/.test(s[2] || s[1])) &&
       said[1][3] === 1 &&
       said[1][4] === 'pin' &&
+      ranks.filter(q => q === 'Story').length === 1 &&
+      ranks.filter(q => !q).length === 5 &&
+      oddCard === 'Odd job' &&
+      mainCard === 'Story' &&
       !errors.length,
-    errors[0] || JSON.stringify([spread, said]),
+    errors[0] || JSON.stringify([ranks, oddCard, mainCard, spread, said]),
   );
   // what they think of you, and what follows from it
   const f = await page.evaluate(() => {
@@ -6562,12 +6582,12 @@ const shop = async () => {
       few += l.length - plain.length;
       for (const p of plain) (sum[p[0]]++, seen.add(p));
     }
-    // each as a share of all there are: six engines, ten extras, two countermeasures
+    // each as a share of all there are: six engines, fifteen extras, two countermeasures
     return {
       guns,
       few: few / n,
       e: sum.e / n / 6,
-      m: sum.m / n / 10,
+      m: sum.m / n / 15,
       c: sum.c / n / 2,
       kinds: seen.size,
     };
@@ -6630,7 +6650,7 @@ const shop = async () => {
   check(
     'the port sells three kinds of gun and a fifth of the rest, a rare gun once in fifty, and the bay nothing else',
     odds.guns &&
-      odds.kinds === 27 &&
+      odds.kinds === 32 &&
       near(odds.e, 0.2, 0.02) &&
       near(odds.m, 0.2, 0.02) &&
       near(odds.c, 0.2, 0.03) &&
@@ -6978,6 +6998,470 @@ const counter = async () => {
   );
 };
 
+// sights that see further, through fog, smoke and the dark, and the smoke that hides both sides
+// the film when Sunny is found: with your own mech, to its end or skipped, and only after a win
+const films = async () => {
+  let page = null;
+  const errors = [],
+    // the autopilot begins a campaign once on a page
+    begin = async (kind, won = true) => {
+      await page?.close();
+      const o = await open({ url: `${url}#reef` });
+      page = o.page;
+      errors.push(o.errors);
+      await page.evaluate(player);
+      return page.evaluate(
+        ([kind, won]) => {
+          const g = __g;
+          playGame({
+            kind,
+            squad: 1,
+            mission: 'c:boat',
+            hand: 0.5,
+            level: 'easy',
+            safe: true,
+            watch: () => g.S.time > 1,
+          });
+          // over at once
+          g.S.failed = !won;
+          g.S.fin = 0.01;
+          g.step(1 / 30);
+          return [g.S.mode, !!g.films.now(), !document.getElementById('film').hidden].join();
+        },
+        [kind, won],
+      );
+    };
+  const out = { lost: await begin('bilby', false), kinds: [] };
+  for (const kind of ['saltie', 'funnelweb', 'frilled']) {
+    out.kinds.push(await begin(kind));
+    out[kind] = await page.evaluate(() => {
+      const g = __g,
+        me = g.me,
+        said = [],
+        faces = new Set();
+      let n = 0,
+        out = 0,
+        seated = false,
+        last = null;
+      while (g.films.now() && n++ < 30 * 90) {
+        g.step(1 / 30);
+        const F = g.films.now();
+        if (!F) break;
+        const t = document.querySelector('#fsub p')?.textContent;
+        if (t && t !== last) said.push((last = t));
+        for (const i of document.querySelectorAll('#fface img'))
+          if (!document.getElementById('fface').hidden && i.style.visibility === 'visible')
+            faces.add(i.dataset.k);
+        // your mech stays in the picture whenever it should be there
+        if (!F.Q.near && F.t > 1) {
+          g.cam.updateMatrixWorld();
+          const p = me.hs[0].w.clone().project(g.cam);
+          if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1) out++;
+        }
+        if (F.rider) seated = !!F.rider.parent;
+      }
+      return {
+        kind: me.kind,
+        secs: Math.round(n / 30),
+        said: said.length,
+        you: said.filter(t => t.startsWith('You')).length,
+        faces: faces.size,
+        out,
+        seated,
+        after: [
+          document.getElementById('film').hidden,
+          document.body.classList.contains('filming'),
+          document.getElementById('tobase').hidden,
+          g.S.mode,
+        ].join(),
+      };
+    });
+  }
+  // Esc ends it, and nothing under it hears the key
+  await begin('bilby');
+  await page.evaluate(() => {
+    const g = __g;
+    while (g.films.now().p.shot !== 'face') g.step(1 / 30);
+    for (let i = 0; i < 40; i++) g.step(1 / 30);
+    g.draw();
+  });
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('#fface img')].every(i => i.complete && i.naturalWidth),
+  );
+  await page.screenshot({ path: new URL('film.png', shots).pathname });
+  await page.keyboard.press('Escape');
+  out.skipped = await page.evaluate(() =>
+    [!!__g.films.now(), document.getElementById('film').hidden, document.activeElement.id].join(),
+  );
+  check(
+    'finding Sunny ends in a film with your own mech, which can be skipped',
+    out.lost === 'end,false,false' &&
+      out.kinds.every(k => k === 'end,true,true') &&
+      ['saltie', 'funnelweb', 'frilled'].every(k => {
+        const q = out[k];
+        return (
+          q.kind === k &&
+          q.secs > 40 &&
+          q.secs < 55 &&
+          q.said === 9 &&
+          q.you === 3 &&
+          q.faces === 3 &&
+          q.out === 0 &&
+          q.seated &&
+          q.after === 'true,false,false,end'
+        );
+      }) &&
+      out.skipped === 'false,true,tobase' &&
+      !errors.flat().length,
+    JSON.stringify([out, errors.flat()]),
+  );
+  await page.close();
+};
+const glasses = async () => {
+  const { page, errors } = await open();
+  await page.click('#go');
+  // a dry, open strip that runs north
+  await page.evaluate(() => {
+    const g = __g;
+    window.__dry = () => {
+      for (let z = -100; z < 700; z += 20)
+        for (let x = -500; x < 500; x += 20) {
+          let ok = true;
+          for (let d = 0; ok && d <= 120; d += 8)
+            ok =
+              g.sd(x, z - d) > 12 &&
+              Math.abs(g.terrain(x, z - d) - g.terrain(x, z)) < 3 &&
+              !g.solids.some(s => !s.dead && Math.hypot(s.x - x, s.z - z + d) < s.w + s.d + 6);
+          const at = d => ({ x, y: g.terrain(x, z - d) + 9, z: z - d });
+          if (ok && g.veil(at(0), at(110), 1) < 0.1) return [x, z];
+        }
+      throw Error('nowhere dry');
+    };
+  });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { screens } = g,
+      out = {},
+      X = 330,
+      Z = -150;
+    let foe;
+    const stand = (mod, far = 300, weather = 'clear', time = 'day', view = 'plain') => {
+      document.getElementById('std').click();
+      for (const s in mod) Object.assign(g.HG.mod.frilled[s], mod[s]);
+      g.setMech();
+      g.reset();
+      g.S.mode = 'play';
+      g.startWave();
+      g.mechs.length = 2;
+      foe = g.mechs[1];
+      for (const [m, z] of [
+        [g.me, Z],
+        [foe, Z - far],
+      ]) {
+        m.p.set(X, g.ground(X, z, 60), z);
+        m.v = 0;
+        g.pose(m, 0);
+      }
+      Object.assign(g.WANT, { weather, time });
+      g.turn(true);
+      g.settle();
+      g.setSight(view);
+      g.aim.y = 0;
+      g.setZoom(1);
+    };
+    const far = (x, ...w) => {
+      stand(x ? { HD: { [x]: 1 } } : {}, 300, ...w);
+      return Math.round(g.mySight());
+    };
+    const each = (...w) => ['', 'fogeye', 'cooled', 'owl', 'barn'].map(x => far(x, ...w));
+    out.day = each('clear', 'day');
+    out.fog = each('fog', 'day');
+    out.dark = each('clear', 'dark');
+    out.heat = each('rain', 'day', 'heat');
+    // is it on the map? A scope only helps zoomed in, and the way you look
+    const seen = () => {
+      foe.track = 0;
+      g.contactStep(0.3);
+      return +foe.seen;
+    };
+    out.scope = [];
+    // some way off with nothing solid in between
+    let to = 0;
+    const away = mod => {
+      stand(mod);
+      for (; to < 6.3; to += 0.1) {
+        const x = X - Math.sin(to) * 560,
+          z = Z - Math.cos(to) * 560;
+        foe.p.set(x, g.ground(x, z, 60), z);
+        g.pose(foe, 0);
+        if (g.contacts.clearTo(g.me, foe, 600)) break;
+      }
+      g.aim.y = to;
+    };
+    away({ HD: { scope: 1 } });
+    out.scope.push(seen());
+    g.setZoom(2);
+    out.scope.push(seen());
+    g.aim.y = to + 1.5;
+    out.scope.push(seen());
+    away({});
+    g.setZoom(2);
+    out.scope.push(seen());
+    // the wall: three of them, some seconds apart. It hides you from each other
+    const eyes = () => {
+      const [a, b] = [g.me, foe].map(m => m.hs[0].w);
+      return [+screens.smoked(g.me, a, b), +screens.smoked(foe, b, a)].join('');
+    };
+    const age = t => {
+      for (let i = 0; i < t * 20; i++) screens.screenStep(0.05);
+    };
+    stand({ LT: { smoke: 1 } }, 200);
+    out.wall = [eyes(), seen()];
+    out.lay = [screens.lay(g.me, 0), screens.lay(g.me, 0)];
+    age(3);
+    out.wall.push(eyes(), seen());
+    g.setSight('heat');
+    out.wall.push(eyes());
+    age(14);
+    g.setSight('plain');
+    out.wall.push(eyes(), screens.banks.length);
+    for (let i = 0; i < 3; i++) {
+      g.me.cd.sm = 0;
+      out.lay.push(screens.lay(g.me, 0));
+    }
+    for (const x of ['cooled', 'barn']) {
+      stand({ HD: { [x]: 1 }, LT: { smoke: 1 } }, 200);
+      screens.lay(g.me, 0);
+      age(3);
+      const plain = eyes();
+      g.setSight('heat');
+      out[x] = [plain, eyes()].join();
+    }
+    // nobody has any in the next fight, and none was fitted
+    g.reset();
+    out.gone = screens.banks.length;
+    stand({}, 200);
+    out.none = screens.lay(g.me, 0);
+    // a wreck hides who is behind it for a while, then only smokes
+    const [x, z] = __dry();
+    [
+      [g.me, 0],
+      [foe, -110],
+    ].forEach(([m, d]) => {
+      m.p.set(x, g.ground(x, z + d, 60), z + d);
+      g.pose(m, 0);
+    });
+    g.send('dingo', x, z - 45);
+    const w = g.mechs.at(-1);
+    w.p.set(x, g.ground(x, z - 45, 60), z - 45);
+    w.alive = false;
+    w.cold = 0;
+    out.wreck = [eyes()];
+    age(4);
+    out.wreck.push(eyes());
+    w.cold = 99;
+    age(30);
+    out.wreck.push(eyes());
+    // one sight to a head, in the bay
+    document.getElementById('std').click();
+    g.toHangar();
+    return out;
+  });
+  const shot = async (n, mod, weather, time, view, then) => {
+    await page.evaluate(
+      ([mod, weather, time, view, then]) => {
+        const g = __g;
+        document.getElementById('std').click();
+        for (const s in mod) Object.assign(g.HG.mod.frilled[s], mod[s]);
+        g.setMech();
+        g.reset();
+        g.S.mode = 'play';
+        document.getElementById('hud').hidden = false;
+        document.getElementById('start').hidden = true;
+        g.startWave();
+        g.mechs.length = 1;
+        Object.assign(g.WANT, { weather, time });
+        g.turn(true);
+        g.settle();
+        g.setSight(view);
+        g.aim.y = g.me.yaw = g.me.ty = 0;
+        g.aim.p = 0.02;
+        g.me.p.set(-100, g.ground(-100, 100, 60), 100);
+        g.send('goanna', -112, 10);
+        g.mechs.at(-1).ai = { ...g.mechs.at(-1).ai, foe: null };
+        if (then === 'wall') g.screens.lay(g.me, 0);
+        if (then === 'wreck') {
+          const [x, z] = __dry();
+          g.me.p.set(x, g.ground(x, z, 60), z);
+          g.mechs.at(-1).p.set(x - 8, g.ground(x - 8, z - 100, 60), z - 100);
+          g.send('dingo', x + 2, z - 50);
+          g.mechs.at(-1).p.set(x + 2, g.ground(x + 2, z - 50, 60), z - 50);
+          g.hurt(g.mechs.at(-1), 'CT', 1e5, g.me);
+        }
+        g.me.max.CT = g.me.hp.CT = 1e6;
+        for (let i = 0; i < (then ? 110 : 20); i++) g.step(1 / 30);
+        g.draw();
+      },
+      [mod, weather, time, view, then],
+    );
+    await page.screenshot({ path: new URL(`sights-${n}.png`, shots).pathname });
+  };
+  await shot('fog', {}, 'fog', 'day', 'plain');
+  await shot('fog-glass', { HD: { fogeye: 1 } }, 'fog', 'day', 'plain');
+  await shot('dark', {}, 'clear', 'dark', 'plain');
+  await shot('dark-owl', { HD: { owl: 1 } }, 'clear', 'dark', 'plain');
+  await shot('wall', { LT: { smoke: 1 } }, 'clear', 'day', 'plain', 'wall');
+  await shot('wall-heat', { LT: { smoke: 1 } }, 'clear', 'day', 'heat', 'wall');
+  await shot('wall-cooled', { HD: { cooled: 1 }, LT: { smoke: 1 } }, 'clear', 'day', 'heat', 'wall');
+  await shot('wreck', {}, 'clear', 'day', 'plain', 'wreck');
+  // a second sight takes the place of the first
+  const bay = await page.evaluate(() => {
+    const g = __g;
+    document.getElementById('std').click();
+    g.toHangar();
+    g.HG.mod.frilled.HD = { optics: 1 };
+    g.setMech();
+    g.openBay();
+    document.querySelector('[data-tab=h]').click();
+    const rows = [...document.querySelectorAll('#bin .it')].map(e => e.dataset.it).join(' ');
+    document.querySelector('#bin [data-it="m:owl"]').click();
+    document.querySelector('#cards [data-sec=HD] .sh').click();
+    return [rows, JSON.stringify(g.HG.mod.frilled.HD)];
+  });
+  await page.screenshot({ path: new URL('sights-bay.png', shots).pathname });
+  check(
+    'sights help in the fog, the dark and smoke, one to a head, and smoke hides both sides',
+    r.day.join() === '484,484,484,484,484' &&
+      r.fog.join() === '155,310,155,155,248' &&
+      r.dark.join() === '193,193,193,387,310' &&
+      r.heat.join() === '252,252,470,252,402' &&
+      r.scope.join() === '0,1,0,0' &&
+      r.wall.join() === '00,1,11,0,11,00,0' &&
+      r.lay.join() === 'true,false,true,true,false' &&
+      r.cooled === '11,01' &&
+      r.barn === '11,01' &&
+      !r.gone &&
+      !r.none &&
+      r.wreck.join() === '00,11,00' &&
+      bay[0] === 'm:optics m:scope m:fogeye m:cooled m:owl m:computer m:scanner' &&
+      bay[1] === '{"owl":1}' &&
+      !errors.length,
+    errors[0] || JSON.stringify([r, bay]),
+  );
+};
+// something rare from Sunny every few missions, and less often the more of them you have
+const finds = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C, begin, debrief, offers, rare, rares, take } = g.company,
+      gap = (store, met = true) => {
+        begin();
+        C.d.flags.sunny = met ? 1 : 0;
+        C.d.store = store;
+        let n = 0,
+          at = 0,
+          longest = 0;
+        for (let i = 1; i <= 3000; i++) {
+          if (!g.deals.find()) continue;
+          n++;
+          longest = Math.max(longest, i - at);
+          at = i;
+        }
+        return { n: n && 3000 / n, longest };
+      },
+      out = {
+        none: gap({}),
+        some: gap({ 'w:longarm': 1, 'w:shearer': 1 }),
+        many: gap({ 'w:longarm': 2, 'w:shearer': 1, 'w:cold': 1, 'm:hush': 2 }),
+        unmet: gap({}, false).n,
+      };
+    // lose the search for Sunny, walk away from the next one, and Sunny still turns up
+    begin();
+    const quit = (id, how) => {
+      C.d.money = 3000;
+      take(offers().find(m => m.id === id));
+      C.d.told = true;
+      // the flight there is left out: it would load the page again
+      C.d.going.place = 'sydney';
+      g.openBase();
+      document.querySelector('[data-act="page:work"]').click();
+      document.querySelector('[data-act=launch]').click();
+      debrief(how);
+      C.d.result = null;
+      g.toHangar();
+      return +!!C.d.flags.sunny;
+    };
+    C.d.done.markings = 'won';
+    C.d.scenes = { crate: 1, first: 1 };
+    out.walks = [quit('boat', 'lost'), quit('timber', 'left')].join();
+    // those on a mech count too, and what you have doesn't turn up again
+    begin();
+    C.d.flags.sunny = 1;
+    const m = C.d.mechs.find(m => m.k === 'frilled');
+    m.fit = JSON.stringify(
+      JSON.parse(m.fit).map(q => (typeof q?.RA === 'string' ? { ...q, RA: 'longarm' } : q)),
+    );
+    C.d.store = { 'w:cold': 1 };
+    out.have = rares();
+    const seen = new Set();
+    for (let i = 0; i < 1500; i++) seen.add(g.deals.find());
+    out.again = seen.has('w:longarm') || seen.has('w:cold');
+    out.one = C.d.counter.filter(rare).length;
+    // it stays when the rest of the counter is new
+    const kept = C.d.counter.find(rare);
+    g.deals.smuggle();
+    out.stays = C.d.counter.includes(kept) && C.d.counter.length === 5;
+    // after a fight the page says so, and walking away earns nothing
+    C.d.dry = 50;
+    const go = () => {
+      take(offers()[0]);
+      C.d.told = true;
+      g.openBase();
+      document.querySelector('[data-act="page:work"]').click();
+      document.querySelector('[data-act=launch]').click();
+    };
+    go();
+    debrief('left');
+    out.left = C.d.result.found ?? null;
+    C.d.result = null;
+    g.toHangar();
+    C.d.money = 3000;
+    go();
+    debrief('lost');
+    out.found = C.d.result.found;
+    g.toHangar();
+    document.querySelector('[data-act=looked]')?.click();
+    out.says = document.getElementById('bbody').textContent.includes('put something aside');
+    return out;
+  });
+  await page.evaluate(() =>
+    [...document.querySelectorAll('#bbody .say')]
+      .find(e => e.textContent.includes('put something aside'))
+      ?.scrollIntoView({ block: 'center' }),
+  );
+  await page.screenshot({ path: new URL('campaign-found.png', shots).pathname });
+  check(
+    'Sunny finds something rare every few missions, and less often the more you have',
+    r.none.n > 2 &&
+      r.none.n < 3 &&
+      r.none.longest <= 5 &&
+      r.some.n > r.none.n + 0.2 &&
+      r.many.n > r.some.n + 0.3 &&
+      r.many.n < 5 &&
+      r.unmet === 0 &&
+      r.walks === '0,1' &&
+      r.have === 2 &&
+      !r.again &&
+      r.one === 1 &&
+      r.stays &&
+      !r.left &&
+      !!r.found &&
+      r.says &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
 // the biscuit tin before a fight: dragging, pressing, the keyboard, and what Sunny would do
 const biscuits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
@@ -9409,8 +9893,8 @@ const ewar = async () => {
     'the Possum hides, strikes from behind, jams and sends up drones',
     !bay.stop &&
       bay.load <= 40 &&
-      bay.parts === 'c:flare c:ams m:loader m:jammer m:drone' &&
-      bay.others === 'c:flare c:ams m:loader' &&
+      bay.parts === 'c:flare c:ams m:loader m:jammer m:drone m:smoke' &&
+      bay.others === 'c:flare c:ams m:loader m:smoke' &&
       r.hide[0] > 0.8 &&
       r.hide[1] > 0.45 &&
       r.hide[2] < 0.25 &&
@@ -9506,7 +9990,7 @@ const ewar = async () => {
   });
   check(
     'pilots get to know a mech, and rare extras are one of a kind',
-    known === '0,2,0,0,true,9,true',
+    known === '0,2,0,0,true,10,true',
     known,
   );
   const small = await open({
@@ -10636,6 +11120,9 @@ const parts = {
   deals,
   shop,
   counter,
+  finds,
+  glasses,
+  films,
   oldSaves,
   slip,
   atlas,

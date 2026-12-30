@@ -2,7 +2,7 @@
 // The numbers are EWAR in balance.js, and the parts are in MOD.
 import * as T from 'three';
 import { $, V, clamp, lerp, wrap, dice } from './core.js';
-import { CREW, EWAR, HORNET, MOD, SIGHT } from './balance.js';
+import { CREW, EWAR, HORNET, MOD, SIGHT, SMOKE } from './balance.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
 import { cam, scene } from './ink.js';
 import { kit } from './kit.js';
@@ -14,6 +14,7 @@ import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
 import { treesNear } from './trees.js';
 import { scouting, shy } from './orders.js';
+import { canisters, clearScreens } from './screens.js';
 import { clearHornets, hives, hornetStep, hornets, launches, letFly } from './hornets.js';
 import { boom, emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
@@ -373,6 +374,7 @@ const clearEwar = () => {
   for (const d of drones) if (d.alive) scene.remove(d.g);
   drones.length = 0;
   clearHornets();
+  clearScreens();
   Object.assign(game.me, { drones: null, jamOn: false, shown: 0, hide: 0, lost: 0, told: 0 });
   $('eye').hidden = true;
 };
@@ -396,10 +398,12 @@ const rows = m =>
     m.K.camo && ['hide', 'Camouflage', ''],
     strength(m) && ['jam', 'Jammer', 'J'],
     kit(m, 'drone') && ['drone', 'Drone', 'B'],
+    kit(m, 'smoke') && ['smoke', 'Smoke', 'G'],
   ].filter(Boolean);
 const ewarRows = () => {
   const l = rows(game.me);
   $('bE').hidden = !l.some(q => q[0] === 'jam');
+  $('bG').hidden = !l.some(q => q[0] === 'smoke');
   $('bD').hidden = !l.some(q => q[0] === 'drone') && !hives(game.me).length;
   $('bD').textContent = hives(game.me).length ? 'Swarm' : 'Drone';
   return l
@@ -436,6 +440,11 @@ const ewarHud = () => {
     d ? `Drone, ${Math.ceil(d.l)} s` : `Drones: ${left(m)}`,
     d ? d.l / (MOD.drone.life + skill(m) * EWAR.drone.skill) : left(m) / MOD.drone.launches,
   );
+  const n = canisters(m),
+    wait = clamp(m.cd.sm / SMOKE.screen.cd || 0, 0, 1);
+  put('smoke', `Smoke: ${n}`, n ? 1 - wait : 0);
+  $('w-smoke')?.classList.toggle('off', !n);
+  $('bG').style.opacity = n && !wait ? 1 : 0.45;
   $('w-drone')?.classList.toggle('off', !kit(m, 'drone'));
   $('bE').classList.toggle('on', !!m.jamOn);
   $('bD').style.opacity =

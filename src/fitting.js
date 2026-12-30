@@ -2,9 +2,25 @@
 import * as T from 'three';
 import { $, clamp } from './core.js';
 import { S } from './state.js';
-import { ACTUATOR, AMS, CM, ENGINE, FLARE, KIND, MOD, PLATE, PLATING, RNG, SEC, WP } from './balance.js';
+import {
+  ACTUATOR,
+  AMS,
+  CM,
+  ENGINE,
+  FLARE,
+  KIND,
+  MOD,
+  NIGHT,
+  PLATE,
+  PLATING,
+  RNG,
+  SEC,
+  SIGHT,
+  WEATHER,
+  WP,
+} from './balance.js';
 import { icon } from './icons.js';
-import { leafy, lockTime, mounts, reach, trackTime } from './kit.js';
+import { glass, leafy, lockTime, mounts, reach, trackTime } from './kit.js';
 import { cam } from './ink.js';
 import { shop } from './sound.js';
 import {
@@ -77,9 +93,20 @@ const BIN = [
   ['e', 'Engine', all(ENGINE, 'e:'), 'e:'],
   ['k', 'Cooling', ['m:sink'], 'm:sink'],
   ['p', 'Armour', [...all(PLATING, 'p:'), 'm:pad'], 'p:'],
-  ['h', 'Sensors', ['m:optics', 'm:computer', 'm:scanner'], 'm:optics'],
+  [
+    'h',
+    'Sensors',
+    [
+      ...Object.keys(MOD)
+        .filter(x => MOD[x].eye)
+        .map(x => 'm:' + x),
+      'm:computer',
+      'm:scanner',
+    ],
+    'm:optics',
+  ],
   ['l', 'Moving', ['a:spd', 'a:acc', 'a:turn', 'm:jets', 'm:gyro'], 'a:spd'],
-  ['x', 'Support', ['c:flare', 'c:ams', 'm:loader', 'm:jammer', 'm:hush', 'm:drone'], 'c:flare'],
+  ['x', 'Support', ['c:flare', 'c:ams', 'm:loader', 'm:jammer', 'm:hush', 'm:drone', 'm:smoke'], 'c:flare'],
 ];
 const GROUP = Object.fromEntries(BIN.flatMap(([l, , its]) => its.map(it => [it, l])));
 GROUP['w:claw'] = 'w';
@@ -138,6 +165,10 @@ const wrong = (it, to) => {
 };
 // dropped on a part of its own group, it takes that part's place. Weapons, engines and plating always do
 const swaps = (it, on) => on && on !== it && GROUP[on] === GROUP[it] && !/[wep]/.test(it[0] + on[0]);
+// what it takes the place of when it is put down on a section: what it landed on, or for a sight the one already there
+const lands = (it, to, onto) =>
+  (to && it[0] === 'm' && what(it).eye && within(to).find(q => q[0] === 'm' && q !== it && what(q).eye)) ||
+  (swaps(it, onto) ? onto : null);
 const partner = (it, s, from = H.from) =>
   s !== from && within(s).find(on => swaps(it, on) && !refuse(it, s, from, on));
 // plating is held by its place in the core, but lies in every section
@@ -166,6 +197,11 @@ const refuse = (it, to, from = H.from, on) => {
     return 'The hips can’t take any more of those.';
   if (it[0] === 'm' && (HG.mod[k][to][id(it)] || 0) >= what(it).max)
     return `The ${low(to)} can’t take ${what(it).max > 1 ? 'any more of those' : 'another'}.`;
+  // one sight to a head
+  if (it[0] === 'm' && what(it).eye) {
+    const had = within(to).find(q => q[0] === 'm' && q !== it && what(q).eye);
+    if (had && had !== on) return `One sight to a head. Drop it on the ${nameOf(had)} to swap them.`;
+  }
   // room: a move may not leave any section fuller than it can be
   const before = Object.fromEntries(Object.keys(AREA).map(s => [s, spareIn(s)]));
   return trial(it, from, to, on, () => {
@@ -346,7 +382,7 @@ const put = (to, onto) => {
     release();
     return hint(REST);
   }
-  const on = swaps(it, onto) ? onto : null,
+  const on = lands(it, to, onto),
     old = to && ousted(it, to, on),
     no = to ? refuse(it, to, from, on) : '';
   if (no) {
@@ -380,7 +416,7 @@ const under = (x, y) => {
 const drift = (x, y) => {
   $('ghost').style.transform = `translate(${x}px,${y}px) translate(-50%,-115%)`;
   const [s, onto] = under(x, y),
-    on = swaps(H.it, onto) ? onto : null;
+    on = lands(H.it, s, onto);
   if (s === H.over && on === H.on) return;
   H.over = s;
   H.on = on;
@@ -605,6 +641,9 @@ const SHORT = {
   'm:pad': 'Padding',
   'm:optics': 'Optics',
   'm:computer': 'Aiming',
+  'm:scope': 'Scope',
+  'm:cooled': 'Thermal',
+  'm:smoke': 'Smoke',
   'm:scanner': 'Scanner',
   'm:loader': 'Loader',
   'm:jets': 'Booster',
@@ -637,6 +676,12 @@ const gives = (it, s) => {
     sink: [`−${D.cool} heat/s`],
     pad: [`${pc(-D.cut)} dmg`],
     optics: [`${pc(D.see - 1)} sight`],
+    scope: [`${pc((D.far ?? 1) - 1)} zoomed`],
+    fogeye: [`×${D.murk} in fog`],
+    cooled: [`${pc((D.heat ?? 1) - 1)} thermal`],
+    owl: [`×${D.dark} at night`],
+    barn: [`×${D.murk} fog, night`, `${pc((D.heat ?? 1) - 1)} thermal`, `${D.warm} heat/s`],
+    smoke: [`${D.uses} walls`],
     computer: [`${pc(D.still - 1)} stray`],
     scanner: [`${D.range} m`],
     loader: [`${pc(D.cd - 1)} reload`],
@@ -830,16 +875,30 @@ const AGAINST = [
 const fine = v => +v.toFixed(v < 2 ? 2 : v < 100 ? 1 : 0);
 const against = it => {
   if (it[0] === 'm') {
-    const a = MOD[what(it).of].jam,
-      b = what(it).jam;
+    const of = MOD[what(it).of],
+      by = v => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100)}%`;
     return [
-      {
-        n: 'Jamming',
-        good: true,
-        by: `+${Math.round((b / a - 1) * 100)}%`,
-        is: `${Math.round(a * 100)}% to ${Math.round(b * 100)}%`,
-      },
-    ];
+      ['Jamming', 'jam', a => `${Math.round(a * 100)}%`],
+      ['Thermal', 'heat', a => `${Math.round(SIGHT.heat * SIGHT.mine * a)} m`],
+      ['Sight in fog', 'murk', a => `${Math.round(SIGHT.range * SIGHT.mine * WEATHER.fog.see * a)} m`],
+      ['Sight at night', 'dark', a => `${Math.round(SIGHT.range * SIGHT.mine * NIGHT.see * a)} m`],
+      ['Heat made', 'warm', a => `${a} a second`],
+    ].flatMap(([n, q, is]) => {
+      const own = what(it)[q];
+      if (own == null) return [];
+      // what the standard one doesn't do at all: sight has a share of 1 without help, heat has none
+      const a = of[q] ?? (q === 'warm' ? 0 : 1);
+      return own === a
+        ? []
+        : [
+            {
+              n,
+              good: q === 'warm' ? own < a : own > a,
+              by: a ? by(own / a - 1) : `+${own}`,
+              is: `${is(a)} to ${is(own)}`,
+            },
+          ];
+    });
   }
   const w = id(it),
     of = WP[w].of;
@@ -890,6 +949,10 @@ const totals = () => {
     ],
     'Cooling, running': [cooling(k, 1), ' heat/s'],
     Sight: [sight(k), ' m'],
+    'Sight, zoomed in': [Math.round(sight(k) * (glass(m).far ?? 1)), ' m'],
+    'Sight in fog': [Math.round(sight(k) * Math.min(1, WEATHER.fog.see * (glass(m).murk ?? 1))), ' m'],
+    'Sight at night': [Math.round(sight(k) * NIGHT.see * (glass(m).dark ?? 1)), ' m'],
+    'Thermal sight': [Math.round(SIGHT.heat * SIGHT.mine * (glass(m).heat ?? 1) * (glass(m).see ?? 1)), ' m'],
     'Sees through leaves': [leafy(m), ' m'],
     'Most zoom': [reach(m), '×'],
     'Stray at 300 m': [off(k, 0), ' m'],

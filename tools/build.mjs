@@ -37,6 +37,7 @@ const packed = {
     ['const head = k => `assets/faces/${k}.webp`;', 'const head = k => FACES[k];'],
   ],
   'intro.js': [['const art = k => `assets/intro/${k}.webp`;', 'const art = k => PICS[k];']],
+  'film.js': [['const art = k => `assets/film/${k}.webp`;', 'const art = k => FACES[k];']],
 };
 // a folder of pictures, as something to import
 const pictures = (folder, name) => {
@@ -55,6 +56,7 @@ const imports = {
   'brief.js': pictures('views', 'VIEWS'),
   'comic.js': pictures('comic', 'SCENES') + pictures('faces', 'FACES'),
   'intro.js': pictures('intro', 'PICS'),
+  'film.js': pictures('film', 'FACES'),
 };
 
 const pack = {
@@ -62,7 +64,7 @@ const pack = {
   setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: at(`node_modules/${three}`) }));
     b.onResolve({ filter: /^packed:/ }, a => ({ path: at(`node_modules/${a.path.slice(7)}`) }));
-    b.onLoad({ filter: /[\\/]src[\\/](brief|comic|intro|physics|radio|voices)\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](brief|comic|film|intro|physics|radio|voices)\.js$/ }, a => {
       const name = a.path.split(/[\\/]/).pop();
       const code = packed[name].reduce(
         (text, [from, to]) => swap(text, from, to, `src/${name}`),

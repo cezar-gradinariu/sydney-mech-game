@@ -190,7 +190,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     head = (m.headg = new T.Group());
   T1.add(head);
   const kit = Object.keys(mod.HD ?? {}).length ? within(head) : null;
-  if (kit && mod.HD.optics)
+  if (kit && ['optics', 'scope', 'fogeye', 'cooled', 'owl', 'barn'].some(x => mod.HD[x]))
     for (const q of [-1, 1]) {
       mesh(cyl(0.26, 1.7, 0.2), f, [q * 0.95 * W, 3.05, hz - 0.5], 0, null, kit);
       mesh(cyl(0.2, 0.1), mats.glass, [q * 0.95 * W, 3.05, hz - 1.4], 0, null, kit);

@@ -22,6 +22,15 @@ python3 docs/comic/faces.py
 
 They are drawn from the heads in `tools/models/faces`, in four moods: plain, glad, low and sharp. `faces.json` has the moods, and the eight people who are put together from parts of the others. A new person also needs a place in `HEADS` in `src/comic.js`.
 
+## Films
+
+```
+node docs/comic/faces.mjs --film sunny
+python3 docs/comic/faces.py --film
+```
+
+These are the faces in a film: printed from wood, in each mood, with the mouth shut. They go to `assets/film`. The shots are in `src/film.js` and the lines in `FILMS` in `src/paper.js`. Delete the moods a film doesn't use, because everything in the folder is packed into the game.
+
 ## The rest
 
 `intro` is the page a new campaign opens with. `tallwood` holds the trial pages, which decided how the comic looks and how people talk. `page.html`, `backgrounds.py` and `sample.webp` are the first sample.

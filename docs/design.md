@@ -108,6 +108,7 @@ Fifteen missions that have to be played, four only if you want them and one for 
 - How you fight decides what you can carry home. Whatever a mech has in it can be salvaged, and enough pieces make another mech.
 - The board of odd jobs changes every day, and always has one that anybody can do.
 - A job's title and brief may be a joke, so the board also names the sort of mission and says plainly what to do.
+- A moment worth seeing can be a short film. It shows the player's own mech in the place they have just fought over, lasts under a minute, has subtitles, can be skipped at once and never plays after a loss.
 - Every page of the campaign takes about one screen. What isn't needed at once is behind a tab or a press.
 - Where a job is matters: the map shows it, and near is quicker than far.
 - The map in the corner shows the lie of the land: lines of height, close together where it is steep, darker ground the higher it is, and hilltops with their height.
@@ -139,7 +140,7 @@ Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in
 - Strong weapons are hot, slow or short-ranged. None is best everywhere.
 - Long shots take patience: zoomed aim wanders, and enemies dodge once they notice you aiming.
 - Every threat has an answer the player can see: cover, distance, water, countermeasures.
-- Nobody sees through hills, buildings, fog or the dark. Each sight helps in one condition and costs you in another.
+- Nobody sees through hills, buildings, fog, thick smoke or the dark. Each sight helps in one condition and costs you in another, and a head has room for one that is fitted.
 - Water cools you and softens direct hits, but slows you down and makes explosions worse.
 
 ## Look

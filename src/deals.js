@@ -7,7 +7,7 @@ import { STORY } from './paper.js';
 import { MISSIONS } from './missions.js';
 import { cut } from './factions.js';
 import { protoCost, protoDays } from './home.js';
-import { C, act, has, part, pay, price, rare, save, oneOff } from './company.js';
+import { C, act, has, part, pay, price, rare, rares, save, oneOff } from './company.js';
 
 const about = id => STORY.helpers[id];
 // have you met them yet?
@@ -60,14 +60,15 @@ const morePicks = J => (J.deal && DEAL.kinds[J.deal.kind].picks) || 0;
 
 /* ---------- Sunny: under the counter ---------- */
 const smuggle = () => {
-  const { n, rare: few, stims } = DEAL.counter,
+  const { n, stims } = DEAL.counter,
     any = (l, k, most) =>
       l
         .sort(() => dice() - 0.5)
         .slice(0, most)
         .map(x => k + x);
   C.d.counter = [
-    ...(dice() < few ? [oneOff()] : []),
+    // something rare stays until you buy it or Sunny finds another
+    ...(C.d.counter ?? []).filter(rare),
     ...any(
       Object.keys(WP).filter(w => WP[w].t > 5 && !WP[w].of),
       'w:',
@@ -79,6 +80,19 @@ const smuggle = () => {
       stims,
     ),
   ];
+};
+// after every finished mission Sunny may have found something rare: likelier the longer it has been, and less likely
+// the more of them you have. Says what it is
+const find = () => {
+  if (!here('sunny')) return null;
+  const { find: more, had } = DEAL.counter;
+  C.d.dry = (C.d.dry ?? 0) + 1;
+  if (dice() >= (C.d.dry * more) / (1 + had * rares())) return null;
+  const p = oneOff();
+  if (!p) return null;
+  C.d.dry = 0;
+  C.d.counter = [p, ...C.d.counter.filter(q => !rare(q))];
+  return p;
 };
 // nobody gives a rare gun away. Sunny gets parts from the Stragglers and pick-me-ups from the Understorey, and passes on
 // what they think of you
@@ -181,6 +195,7 @@ export {
   cheap,
   clauses,
   favours,
+  find,
   fitProto,
   here,
   lab,

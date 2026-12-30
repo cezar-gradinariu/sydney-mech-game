@@ -6,9 +6,11 @@ export const player = () => {
   window.playGame = ({ kind, squad, mission, hand, level, safe, watch, flags }) => {
     const g = __g,
       { S, me } = g;
-    g.WANT.mission = mission;
+    // the start page has never heard of the campaign's missions
+    g.WANT.mission = mission.startsWith('c:') ? 'waves' : mission;
     g.WANT.level = level;
     g.toHangar();
+    g.WANT.mission = mission;
     g.HG.kind = kind;
     g.HG.lo[kind] = { ...g.KIND[kind].def };
     g.SQ.n = squad;

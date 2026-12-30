@@ -2,7 +2,7 @@
 import { lastAims } from './aims.js';
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap, dice } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs, note, ours } from './state.js';
-import { WRECK, AIM, AMBIENCE, CAMERA, LOCK, SHELL, USUAL, WP } from './balance.js';
+import { WRECK, AIM, AMBIENCE, CAMERA, FILM, LOCK, SHELL, USUAL, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { showStep } from './fireworks.js';
@@ -57,8 +57,10 @@ import { assistStep } from './assists.js';
 import { job, mission } from './missions.js';
 import { report } from './base.js';
 import { showReport } from './report.js';
+import { filmCam, filmStep } from './film.js';
 import { rivalStep } from './rivals.js';
 import { ewarStep } from './ewar.js';
+import { clearAir, screenStep, smoked } from './screens.js';
 import { lessonStep } from './lesson.js';
 import { dieGiant } from './bosses.js';
 import { weather, weatherStep } from './weather.js';
@@ -109,6 +111,7 @@ function step(dt) {
     return;
   }
   const playing = S.mode === 'play';
+  let filming = false;
   if (playing && !S.dead) {
     S.time += dt;
     let th = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
@@ -136,6 +139,8 @@ function step(dt) {
     const swing = (game.me.K.tors || USUAL.tors) * (game.me.act?.turn ?? 1) * dt;
     game.me.ty += clamp(wrap(aim.y - game.me.ty), -swing, swing);
     game.me.pitch = aim.p;
+  } else if ((filming = filmStep(dt))) {
+    // the film moves your mech
   } else if (!playing) {
     game.me.v = S.mode === 'menu' ? lerp(game.me.v, 0, 0.05) : 0;
   }
@@ -202,6 +207,10 @@ function step(dt) {
     cam.position.copy(camP);
     cam.up.set(0, 1, 0);
     cam.lookAt(tmp.copy(camP).addScaledVector(F, 50));
+  } else if (filming) {
+    filmCam();
+    camP.copy(cam.position);
+    game.cameraReady = false;
   } else {
     const a = S.mode === 'menu' ? (mdev ? 0.72 : 0.72 + Math.sin(game.time * 0.12) * 0.3) : game.time * 0.09,
       e = game.me.p,
@@ -269,7 +278,8 @@ function step(dt) {
         const l = tmp.length();
         S.los =
           cast(cam.position, tmp.normalize(), l - 3, true).t >= l - 3.1 &&
-          veil(cam.position, b.hs[0].w, leafy(game.me)) < leafy(game.me);
+          veil(cam.position, b.hs[0].w, leafy(game.me)) < leafy(game.me) &&
+          !smoked(game.me, cam.position, b.hs[0].w);
       }
       S.lock = clamp(S.lock + (S.los ? (dt * (1 - (game.me.lost || 0))) / lockTime(game.me) : -dt), 0, 1);
       if (o < 1 && S.lock >= 1) snd.lock();
@@ -310,6 +320,7 @@ function step(dt) {
     S.dead = 0;
     finish(false);
   }
+  screenStep(dt);
   counterStep(dt);
   shotStep(dt);
   run(smoke, dt);
@@ -323,6 +334,7 @@ function step(dt) {
   U.uBlast.value.w *= Math.exp(-dt * 7);
   run(spray, dt);
   run(soot, dt);
+  clearAir();
   run(oil, dt);
   stainStep(dt);
   run(fire, dt);
@@ -345,7 +357,10 @@ function step(dt) {
   S.hurt *= Math.exp(-dt * 2.2);
   S.hit -= dt;
   if (hum)
-    hum.gain.value = game.me.off > 0 ? 0.01 : AMBIENCE.engine[0] + Math.abs(game.me.v) * AMBIENCE.engine[1];
+    hum.gain.value =
+      game.me.off > 0
+        ? 0.01
+        : AMBIENCE.engine[0] + Math.abs(game.me.v) * AMBIENCE.engine[1] * (filming ? FILM.engine : 1);
   if (playing) hud(dt);
 }
 // puffs a second from a wreck: thick at first, then a thread

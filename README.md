@@ -62,6 +62,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The campaign's voices | `src/voices.js`, recorded with `tools/voice/cast.py` |
 | The comic in the campaign: panels, pictures and faces | `captions` in `src/paper.js`, `src/comic.js`, `assets/comic`, `assets/faces`, `docs/comic/README.md` |
 | The comic a new campaign opens with | `intro` in `src/paper.js`, `src/intro.js`, `assets/intro`, `docs/comic/intro` |
+| The film when Sunny is found: its shots, words and faces | `films` in `src/paper.js`, `FILM` in `src/balance.js`, `src/film.js`, `assets/film`, `docs/comic/faces.mjs --film` |
 | The campaign's story: people, missions, talk, endings | `src/paper.js`, told in one go in `docs/story.md` |
 | Claims on water, what you owe, and who comes to the table | `CLAIMS` in `src/balance.js`, `src/claims.js`; the words are in `src/paper.js` |
 | Menindee: the river, full or dry, the weir and its gauges | `RIVER` in `src/balance.js`, `src/weir.js`, and the shape of the land in `src/maps.js` |
@@ -87,6 +88,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Broken ground: trenches, wire and mines | `FRONT` and `MINE` in `src/balance.js`, `src/trenches.js`, `src/mines.js` |
 | The list of objectives | `aims` of each mission in `src/missions.js`, `src/aims.js` |
 | Calling a fight off | `EVAC` in `src/balance.js`, `src/evac.js` |
+| Smoke that hides things, from wrecks and grenades | `SMOKE` and `MOD.smoke` in `src/balance.js`, `src/screens.js` |
+| Sights in a mech's head | those with `eye` in `MOD` in `src/balance.js`, `glass` in `src/kit.js`, `src/weather.js` |
 | Hiding, ambushes, jamming on both sides, and scanning drones | `EWAR` and `MOD` in `src/balance.js`, `src/ewar.js` |
 | Drone swarms | `HORNET` and `WP.hornet` in `src/balance.js`, `src/hornets.js` |
 | What a pilot does in a fight: scout, jam, guard and so on | `JOB` in `src/balance.js`, `src/orders.js`, `src/enemies.js` |

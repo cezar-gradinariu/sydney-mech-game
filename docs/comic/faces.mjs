@@ -1,8 +1,11 @@
 // The faces that talk in the game: everybody in the campaign, in four moods, into assets/faces.
 // node docs/comic/faces.mjs [who ...]     then docs/comic/faces.py makes the webp files
+// node docs/comic/faces.mjs --film sunny  the same for the films in src/film.js: printed from wood, and with the mouth
+//                                         shut. faces.py --film puts them in assets/film
 import fs from 'node:fs';
 const R = new URL('../../', import.meta.url).pathname,
-  O = R + 'tests/shots/faces/';
+  film = process.argv.includes('--film'),
+  O = R + `tests/shots/${film ? 'film' : 'faces'}/`;
 fs.mkdirSync(O, { recursive: true });
 const { chromium } = await import(R + 'node_modules/playwright/index.mjs');
 const gltf = fs
@@ -27,7 +30,7 @@ const all = [
       .filter(Boolean),
     ...Object.keys(MADE),
   ],
-  want = process.argv.slice(2),
+  want = process.argv.slice(2).filter(a => a !== '--film'),
   list = want.length ? want : all;
 const b = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
@@ -54,17 +57,19 @@ const one = async who => {
   await p.goto('http://comic.test/');
   await p.waitForFunction('window.ready');
   await p.evaluate(f => load(f), MADE[who] ?? who + '.glb');
-  for (const [mood, usual] of Object.entries(MOOD)) {
+  const moods = Object.entries(MOOD),
+    shots = film ? moods.map(([mood, f]) => [mood, { ...f, talk: 0 }]) : moods;
+  for (const [mood, usual] of shots) {
     const d = await p.evaluate(
-      ([yaw, f]) => {
-        U.st.value = 1;
+      ([yaw, f, style]) => {
+        U.st.value = style;
         U.bgOn.value = 0;
         face(f);
         shot(yaw, 'x');
         shot(yaw, 'x');
         return document.querySelector('canvas').toDataURL('image/png');
       },
-      [TURN, { ...usual, ...MADE[who]?.mood?.[mood] }],
+      [TURN, { ...usual, ...MADE[who]?.mood?.[mood] }, film ? 4 : 1],
     );
     fs.writeFileSync(`${O}${who}-${mood}.png`, Buffer.from(d.split(',')[1], 'base64'));
   }

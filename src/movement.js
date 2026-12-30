@@ -3,7 +3,7 @@ import { R1, clamp, lerp, dice } from './core.js';
 import { game, mechs, note } from './state.js';
 import { HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
-import { heatFlow, kit } from './kit.js';
+import { glass, heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
 import { mud, roof, sd, terrain } from './geography.js';
 import { hurt } from './damage.js';
@@ -246,7 +246,13 @@ const move = (m, th, turn, jump, dt) => {
   const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m) * oven(m);
   if (m.engine) {
     // the engine heats you as you run, and sinks carry it away. Shut down, it makes none
-    const { make, shed } = heatFlow(K, m.engine, kit(m, 'sink'), Math.abs(m.v) / (K.spd * act.spd || 1)),
+    const { make, shed } = heatFlow(
+        K,
+        m.engine,
+        kit(m, 'sink'),
+        Math.abs(m.v) / (K.spd * act.spd || 1),
+        glass(m).warm,
+      ),
       up = (m.off > 0 ? 0 : make) - (shed * soak * cooling()) / HEAT.cool;
     m.heat = clamp(m.heat + dt * up, 0, up > 0 ? Math.max(m.heat, HEAT.run) : 1e3);
   } else m.heat = Math.max(0, m.heat - dt * soak * (K.cool || 1) * cooling());
