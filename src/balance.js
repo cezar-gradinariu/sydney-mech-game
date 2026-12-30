@@ -1142,9 +1142,14 @@ const MELEE = {
     },
   },
   // how a mech whose claw came with other moves of the whole body carries itself. brace: when it fires the gun on its
-  // other arm standing still. from: where in the move the shot is. slow: only with less speed. cd: only guns this slow to load. sink: how much of the crouch. air, land: when it
+  // other arm standing still. from: where in the move the shot is. slow: only with less speed. slide:
+  // seconds for which the shot may push it back. cd: only guns this slow to load. sink: how much of the crouch. air, land: when it
   // jumps and comes down
-  body: { brace: { move: 'BraceFire', from: 0.4, slow: 1.5, cd: 1, sink: 0.5 }, air: 'Leap', land: 'Land' },
+  body: {
+    brace: { move: 'BraceFire', from: 0.4, slow: 1.5, slide: 0.8, cd: 1, sink: 0.5 },
+    air: 'Leap',
+    land: 'Land',
+  },
   // how near a pilot wants to be
   near: 20,
 };

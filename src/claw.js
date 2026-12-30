@@ -34,8 +34,9 @@ const carriage = (m, moves, dt) => {
   c.down = (c.down ?? 1e3) + dt;
   const l = goes(land, c.down);
   if (l[0]) return l;
-  // it stops bracing as soon as it walks
-  if (c.shot == null || Math.abs(m.v) > brace.slow) {
+  // it stops bracing as soon as it walks. For a moment it only slides back from the shot
+  const walks = m.v > brace.slow || (m.v < -brace.slow && c.shot > brace.from + brace.slide);
+  if (c.shot == null || walks) {
     c.shot = null;
     return [];
   }
