@@ -462,6 +462,10 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-30: the reflections in puddles are flat dark shapes of mechs only.** The mechs nearby are drawn once more, upside down, in one ink. That fits a print and costs little. Trees and houses aren't in them. The eight nearest within 130 metres are, and only while the ground is wet.
 
-**2026-12-30: puddles are only for the look.** They don't slow or cool anybody. The rain itself already cools you.
+**2026-12-30: puddles are only for the look.** They don't slow or cool anybody. The rain itself already cools you. Where they stand is worked out twice, in the shader and in `pooled()` in `src/underfoot.js`, so a foot knows when to splash. Change one and you have to change the other.
 
 **2026-12-30: ground patches and the long bands of cloud stay as they were.** Rounder patches and clouds that flatten towards the horizon were tried in a demo. The old patches looked better, and nobody saw a difference in the clouds.
+
+**2026-12-30: rubble is cut by `src/shards.js`, and three-pinata is gone.** That library cuts solid blocks, so a building broke into boulders. Hollow walls and floors only have to be cracked as flat shapes, which is little code and quick enough to do while the game loads. A fort's walls are still solid.
+
+**2026-12-30: heavy rain has no thunder or lightning.** A flash would light the whole picture, and in this game a flash means an explosion.

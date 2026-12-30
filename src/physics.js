@@ -1,4 +1,4 @@
-// Rapier and three-pinata: breaking towers and tumbling wreckage. Optional; loads after the game starts.
+// Rapier: breaking towers and tumbling wreckage. Optional; loads after the game starts.
 import * as T from 'three';
 import { CDN, J1 as R1, V, clamp, tmp } from './core.js';
 import { MAP } from './maps.js';
@@ -12,18 +12,16 @@ import { near, terrain } from './collision.js';
 import { chip, emit, smoke, splash } from './effects.js';
 import { hitSolid } from './demolition.js';
 import { bake, unbake } from './litter.js';
+import { shell, slab } from './shards.js';
 import { snd } from './sound.js';
 import { FL } from './mechs.js';
 import { say } from './radio.js';
 import { hurt } from './damage.js';
 
 (async () => {
-  let RP, PN;
+  let RP;
   try {
-    [RP, PN] = await Promise.all([
-      import(CDN + '@dimforge/rapier3d-compat@0.19.3/rapier.mjs'),
-      import(CDN + '@dgreenheck/three-pinata@2.0.1/build/three-pinata.es.js'),
-    ]);
+    RP = await import(CDN + '@dimforge/rapier3d-compat@0.19.3/rapier.mjs');
     RP = RP.default?.World ? RP.default : RP;
     const cw = console.warn;
     console.warn = (...a) =>
@@ -41,18 +39,25 @@ import { hurt } from './damage.js';
   world.timestep = 1 / 60;
   const small = matchMedia('(pointer:coarse)').matches,
     most = () => RUBBLE.most[small ? 'phone' : game.smooth ? 'fine' : 'rough'];
-  // sea bed, streets and hills
+  // sea bed, streets and hills, as far out as anything stands that can fall
   {
-    const n = 170,
-      x0 = -1900,
-      z0 = -1800,
-      sz = 3700,
-      h = new Float32Array((n + 1) * (n + 1));
-    for (let i = 0; i <= n; i++)
-      for (let j = 0; j <= n; j++) h[i * (n + 1) + j] = terrain(x0 + (i / n) * sz, z0 + (j / n) * sz);
+    let [x0, x1, z0, z1] = [-1900, 1800, -1800, 1900];
+    for (const { x, z } of solids) {
+      x0 = Math.min(x0, x - 200);
+      x1 = Math.max(x1, x + 200);
+      z0 = Math.min(z0, z - 200);
+      z1 = Math.max(z1, z + 200);
+    }
+    const w = x1 - x0,
+      d = z1 - z0,
+      n = Math.ceil(d / 21.8),
+      m = Math.ceil(w / 21.8),
+      h = new Float32Array((n + 1) * (m + 1));
+    for (let i = 0; i <= m; i++)
+      for (let j = 0; j <= n; j++) h[i * (n + 1) + j] = terrain(x0 + (i / m) * w, z0 + (j / n) * d);
     world.createCollider(
-      RP.ColliderDesc.heightfield(n, n, h, { x: sz, y: 1, z: sz })
-        .setTranslation(x0 + sz / 2, 0, z0 + sz / 2)
+      RP.ColliderDesc.heightfield(n, m, h, { x: w, y: 1, z: d })
+        .setTranslation(x0 + w / 2, 0, z0 + d / 2)
         .setFriction(0.9),
     );
   }
@@ -67,43 +72,19 @@ import { hurt } from './damage.js';
     inM = FL('#6b625a', 0.95, 0.4, 0.8, 0.45),
     hoM = ink({ c: WALL[1], id: 0.6, lo: 0.3, hi: 0.8, ink: 0.3, flat: 1 }),
     hoP = ink({ c: ROOF, id: 0.6, lo: 0.45, hi: 0.9, ink: 0.2, flat: 1 });
-  const cut = (w, h, d, n, seed) => {
-    const m = new PN.DestructibleMesh(new T.BoxGeometry(w, h, d), outM, inM);
-    const f = m.fracture(
-      new PN.FractureOptions({
-        fractureMethod: 'voronoi',
-        fragmentCount: n,
-        voronoiOptions: { mode: '3D' },
-        seed,
-      }),
-    );
-    return {
-      w,
-      h,
-      d,
-      // chance of a thud when a piece lands, so finer cuts aren't louder
-      pop: 8 / n,
-      f: f
-        .map(q => {
-          q.geometry.computeBoundingSphere();
-          q.geometry.computeBoundingBox();
-          return {
-            g: q.geometry,
-            p: q.position.clone(),
-            v: q.geometry.attributes.position.array,
-            groups: q.geometry.groups.length,
-          };
-        })
-        .filter(q => q.v.length >= 36),
-    };
-  };
+  // chance of a thud when a piece lands, so finer cuts aren't louder
+  const kind = (o, f) => ({ ...o, pop: 8 / f.length, f }),
+    hollow = o => kind(o, shell(o)),
+    solid = o => kind(o, slab(o));
   // the same blocks cut twice: fine for most falls, rough when the device or the scene is already busy
   const cuts = {},
     kinds = {
-      tallA: n => cut(32, 130, 32, n.tall, 3),
-      tallB: n => cut(32, 130, 32, n.tall, 11),
-      mid: n => cut(32, 60, 32, n.mid, 5),
-      house: n => cut(16, 10, 14, n.house, 8),
+      tallA: n => hollow({ w: 32, h: 130, d: 32, t: RUBBLE.wall, ...n.tall, seed: 3 }),
+      tallB: n => hollow({ w: 32, h: 130, d: 32, t: RUBBLE.wall, ...n.tall, seed: 11 }),
+      mid: n => hollow({ w: 32, h: 60, d: 32, t: RUBBLE.wall, ...n.mid, seed: 5 }),
+      house: n => hollow({ w: 16, h: 10, d: 14, t: RUBBLE.thin, ...n.house, seed: 8 }),
+      // the walls of a fort
+      wall: n => solid({ w: 16, h: 10, d: 14, n: n.fort, seed: 8 }),
     };
   for (const k in kinds) cuts[k] = { rough: kinds[k](RUBBLE.rough) };
   // cutting takes a moment, so the fine set is made one block at a time once the game is running
@@ -204,8 +185,24 @@ import { hurt } from './damage.js';
     o.quaternion.copy(rot);
     scene.add(o);
     const bb = q.g.boundingBox,
-      r = Math.cbrt((bb.max.x - bb.min.x) * sx * (bb.max.y - bb.min.y) * sy * (bb.max.z - bb.min.z) * sz) / 2;
-    const c = { o, b, r, t: 0, hit: new Set(), pv: 0, wet: false, pop: tp.pop, share: tp.share ?? 1 };
+      long = [(bb.max.x - bb.min.x) * sx, (bb.max.y - bb.min.y) * sy, (bb.max.z - bb.min.z) * sz].sort(
+        (a, b) => b - a,
+      ),
+      r = Math.cbrt(long[0] * long[1] * long[2]) / 2;
+    const c = {
+      o,
+      b,
+      r,
+      // half as wide as its flat side: a thin piece hits as broadly as a thick one
+      broad: Math.sqrt(long[0] * long[1]) / 2,
+      t: 0,
+      hit: new Set(),
+      pv: 0,
+      wet: false,
+      pop: tp.pop,
+      share: tp.share ?? MASONRY.rough,
+      q,
+    };
     chunks.push(c);
     if (chunks.length > most()) {
       // too many moving at once: the slowest is laid to rest where it is, or sinks if it is still in the air
@@ -222,8 +219,10 @@ import { hurt } from './damage.js';
     const e = s.box || towers[s.ref],
       hh = e[4],
       base = e[1] - hh / 2,
-      tp = pick(s.box ? 'house' : hh > 78 ? (s.ref % 2 ? 'tallB' : 'tallA') : 'mid');
-    q0.setFromAxisAngle(up, e[6] || 0);
+      tp = pick(s.box ? 'wall' : hh > 78 ? (s.ref % 2 ? 'tallB' : 'tallA') : 'mid');
+    // a fort's wall is cut along x: one that runs along z is turned
+    const turn = !!s.box && e[3] < e[5];
+    q0.setFromAxisAngle(up, (e[6] || 0) + (turn ? Math.PI / 2 : 0));
     const rot = q0.clone();
     dir = dir ? dir.clone() : V(R1(), 0, R1());
     dir.y = 0;
@@ -234,9 +233,9 @@ import { hurt } from './damage.js';
     fixed.has(s) && (world.removeCollider(fixed.get(s), false), fixed.delete(s));
     wake(s.x, s.z, 60 + hh * 0.75);
     for (const q of tp.f) {
-      const sx = e[3] / tp.w,
+      const sx = e[turn ? 5 : 3] / tp.w,
         sy = hh / tp.h,
-        sz = e[5] / tp.d;
+        sz = e[turn ? 3 : 5] / tp.d;
       p1.set(q.p.x * sx, q.p.y * sy, q.p.z * sz);
       const ry = p1.y + hh / 2;
       if (!s.box && ry < Math.max(9, hh * 0.1)) {
@@ -259,11 +258,38 @@ import { hurt } from './damage.js';
     }
     return base;
   };
+  // a big thin piece snaps when it lands hard
+  const snap = (c, v) => {
+    if (!game.smooth || !c.q.kids?.length || c.broad < RUBBLE.snap || chunks.length > most() * 0.6)
+      return false;
+    const { scale: k, quaternion, position, material } = c.o,
+      rot = quaternion.clone();
+    for (const q of c.q.kids) {
+      p1.copy(q.p).multiply(k).applyQuaternion(rot).add(position);
+      const kid = add(
+        { pop: 0, share: 0 },
+        q,
+        k.x,
+        k.y,
+        k.z,
+        p1,
+        rot,
+        { x: v.x * 0.6 + R1() * 3, y: Math.abs(v.y) * 0.25 + Math.random() * 3, z: v.z * 0.6 + R1() * 3 },
+        { x: R1() * 1.5, y: R1() * 1.5, z: R1() * 1.5 },
+        material,
+      );
+      // too light to hurt anybody
+      if (kid) kid.small = true;
+    }
+    world.removeRigidBody(c.b);
+    c.b = null;
+    scene.remove(c.o);
+    return true;
+  };
   const home = (s, from) => {
     if (chunks.length > most() * 0.85 || Math.hypot(s.x - game.pos.x, s.z - game.pos.z) > 260) return;
     const e = houses[s.ref],
       tp = pick('house');
-    let i = 0;
     q0.setFromAxisAngle(up, e[6] || 0);
     const rot = q0.clone();
     for (const q of tp.f) {
@@ -286,7 +312,7 @@ import { hurt } from './damage.js';
         rot,
         { x: (dx / l) * 11 + R1() * 4, y: 5 + Math.random() * 7, z: (dz / l) * 11 + R1() * 4 },
         { x: R1() * 2, y: R1() * 2, z: R1() * 2 },
-        [i++ % 5 < 2 ? hoP : hoM, inM],
+        [q.flat ? hoP : hoM, inM],
       );
       if (c) c.small = true;
     }
@@ -426,6 +452,10 @@ import { hurt } from './damage.js';
           game.shake = Math.max(game.shake, Math.min(0.6, dv * 0.02) * Math.exp(-d / 130));
           if (Math.random() < c.pop) snd.pop({ x: t.x, z: t.z });
         }
+        if (snap(c, v)) {
+          chunks.splice(chunks.indexOf(c), 1);
+          continue;
+        }
       }
       c.pv = sp;
       if (sp > 8 && !c.small) {
@@ -434,14 +464,14 @@ import { hurt } from './damage.js';
           if (!m.alive || c.hit.has(m)) continue;
           const y = t.y - (m.p.y + 8 * m.K.sc);
           if (
-            Math.hypot(t.x - m.p.x, t.z - m.p.z) < c.r * 0.9 + 2.5 * m.K.sc &&
-            Math.abs(y) < c.r + 6 * m.K.sc
+            Math.hypot(t.x - m.p.x, t.z - m.p.z) < c.broad * 0.9 + 2.5 * m.K.sc &&
+            Math.abs(y) < c.broad + 6 * m.K.sc
           ) {
             c.hit.add(m);
             hurt(
               m,
               m.hs[(Math.random() * m.hs.length) | 0].sec,
-              clamp(c.r * sp * MASONRY.dmg, MASONRY.min, MASONRY.max) *
+              clamp(c.broad * sp * MASONRY.dmg, MASONRY.min, MASONRY.max) *
                 c.share *
                 (m === game.me ? MASONRY.mine : 1),
             );
@@ -454,20 +484,23 @@ import { hurt } from './damage.js';
         }
         if (sp > 13)
           for (const s of near(t.x, t.z)) {
-            if (s.kind === 'r' || s.dead || c.hit.has(s) || (!s.ref && s.ref !== 0) || t.y - c.r > s.y1)
+            if (s.kind === 'r' || s.dead || c.hit.has(s) || (!s.ref && s.ref !== 0) || t.y - c.broad > s.y1)
               continue;
             const dx = t.x - s.x,
               dz = t.z - s.z;
-            if (Math.abs(dx * s.c - dz * s.s) < s.w + c.r && Math.abs(dx * s.s + dz * s.c) < s.d + c.r) {
+            if (
+              Math.abs(dx * s.c - dz * s.s) < s.w + c.broad &&
+              Math.abs(dx * s.s + dz * s.c) < s.d + c.broad
+            ) {
               c.hit.add(s);
               p1.set(v.x, 0, v.z);
-              hitSolid(s, c.r * sp * MASONRY.tower * c.share, p1);
+              hitSolid(s, c.broad * sp * MASONRY.tower * c.share, p1);
             }
           }
       }
     }
     // a pile at a time, so that there are few meshes
-    if (waiting.length > 40 || (waiting.length && !chunks.length)) settle();
+    if (waiting.length > 90 || (waiting.length && !chunks.length)) settle();
     for (let i = lims.length - 1; i >= 0; i--) {
       const l = lims[i];
       l.t += dt;

@@ -20,7 +20,6 @@
     "arrowParens": "avoid"
   },
   "devDependencies": {
-    "@dgreenheck/three-pinata": "2.0.1",
     "@dimforge/rapier3d-compat": "0.19.3",
     "esbuild": "0.28.2",
     "playwright": "1.66.1",

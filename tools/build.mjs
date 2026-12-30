@@ -11,7 +11,6 @@ const version = lib => JSON.parse(read(`node_modules/${lib}/package.json`)).vers
 
 const three = 'three/build/three.module.min.js';
 const rapier = '@dimforge/rapier3d-compat';
-const pinata = '@dgreenheck/three-pinata';
 
 // swap one exact piece of text, and stop if it isn't there: the game changed, or a library version doesn't agree
 const swap = (text, from, to, where) => {
@@ -24,14 +23,10 @@ const swap = (text, from, to, where) => {
 const packed = {
   'physics.js': [
     [`import(CDN + '${rapier}@${version(rapier)}/rapier.mjs')`, `import('packed:${rapier}/rapier.mjs')`],
-    [
-      `import(CDN + '${pinata}@${version(pinata)}/build/three-pinata.es.js')`,
-      `import('packed:${pinata}/build/three-pinata.es.js')`,
-    ],
   ],
   'radio.js': [[`fetch('assets/radio.mp3')`, `fetch(TAPE)`]],
   'voices.js': [[`fetch('assets/cast.mp3')`, `fetch(CAST_TAPE)`]],
-  'brief.js': [['const view = k => `assets/views/${k}.webp`;', 'const view = k => VIEWS[k];']],
+  'brief.js': [['const view = k => `assets/views/${k}.webp`;', 'const view = k => window.VIEWS[k];']],
   'comic.js': [
     ['const art = k => `assets/comic/${k}.webp`;', 'const art = k => SCENES[k];'],
     ['const head = k => `assets/faces/${k}.webp`;', 'const head = k => FACES[k];'],
@@ -50,10 +45,17 @@ const pictures = (folder, name) => {
     `const ${name} = { ${all.map((k, i) => `'${k}': ${name}${i}`).join(', ')} };\n`
   );
 };
+const dataUrl = p => `data:image/webp;base64,${fs.readFileSync(at(p), 'base64')}`;
+const views = () =>
+  Object.fromEntries(
+    fs
+      .readdirSync(at('assets/views'))
+      .filter(f => f.endsWith('.webp') && f !== 'poster.webp')
+      .map(f => [f.slice(0, -5), dataUrl(`assets/views/${f}`)]),
+  );
 const imports = {
   'radio.js': `import TAPE from '../assets/radio.mp3';\n`,
   'voices.js': `import CAST_TAPE from '../assets/cast.mp3';\n`,
-  'brief.js': pictures('views', 'VIEWS'),
   'comic.js': pictures('comic', 'SCENES') + pictures('faces', 'FACES'),
   'intro.js': pictures('intro', 'PICS'),
   'film.js': pictures('film', 'FACES'),
@@ -113,6 +115,21 @@ export const build = async () => {
     `<script type="module">\n${js}</script>`,
     page,
   );
+  // the pictures of the places come first, so that one of them can be shown at once
+  html = swap(
+    html,
+    '      <script>\n        // the page is up',
+    `      <script>window.VIEWS = ${JSON.stringify(views())};</script>\n      <script>\n        // the page is up`,
+    page,
+  );
+  html = swap(
+    html,
+    'const view = k => `./assets/views/${k}.webp`;',
+    'const view = k => window.VIEWS[k];',
+    page,
+  );
+  // the picture on the start page is up before the script has been read
+  html = swap(html, './assets/views/poster.webp', dataUrl('assets/views/poster.webp'), page);
   html = swap(
     html,
     '<!doctype html>\n',

@@ -206,7 +206,10 @@ const weatherStep = dt => {
   U.uCover.value = sky.cloud.shade;
   U.uBow.value = inBay ? 0 : sky.bow;
   U.uRain.value = inBay ? 0 : sky.rain;
-  U.uWet.value = inBay || MAP.under ? 0 : sky.wet;
+  const wet = inBay || MAP.under ? 0 : sky.wet;
+  U.uWet.value = Math.min(1, wet);
+  U.uEdge.value =
+    wet > 1 ? lerp(PUDDLE.full, PUDDLE.flood, (wet - 1) * 2) : lerp(PUDDLE.none, PUDDLE.full, wet);
   U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk / (g.murk ?? 1);
   U.uFar.value = inBay ? 2500 : v === 'heat' ? 1500 : Math.min(2500, sky.far * (g.murk ?? 1));
   U.uDark.value =
@@ -218,7 +221,7 @@ const weatherStep = dt => {
   document.body.classList.toggle('blind', out);
   // straight away once the fight is over
   if (S.mode !== 'play') U.uBlind.value = 0;
-  hiss(S.mode === 'play' && !game.paused ? sky.rain : 0);
+  hiss(S.mode === 'play' && !game.paused ? Math.min(1.3, sky.rain) : 0);
   document.body.classList.toggle('dark', !inBay && (sky.night > 0.5 || v !== 'plain'));
 };
 $('sight').onclick = () => {

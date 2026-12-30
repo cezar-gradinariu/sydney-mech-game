@@ -5,7 +5,7 @@ const R=new URL('../../../',import.meta.url).pathname,req=createRequire(R+'packa
 const { chromium } = await import(R+'node_modules/playwright/index.mjs');
 const { serve } = await import(R+'tools/serve.mjs');
 const { noMouse } = await import(R+'tools/no-mouse.mjs');
-const libs={'three.module.min.js':'three/build/three.module.min.js','rapier.mjs':'@dimforge/rapier3d-compat/rapier.mjs','three-pinata.es.js':'@dgreenheck/three-pinata/build/three-pinata.es.js'};
+const libs={'three.module.min.js':'three/build/three.module.min.js','rapier.mjs':'@dimforge/rapier3d-compat/rapier.mjs'};
 export const OUT=R+'tests/shots/comic/';
 export const start=async()=>{
  const server=await serve(0), browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--ignore-gpu-blocklist','--use-angle=metal']});

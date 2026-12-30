@@ -8,16 +8,36 @@
       content="A 3D mech combat game drawn like a Japanese woodblock print. You pilot a walking war machine from its cockpit around Sydney Harbour, the Opera House, the Harbour Bridge, Circular Quay and the city, firing an autocannon, a laser and homing missiles while managing heat and sectional armour. Waves of enemy mechs, collapsing towers, jump jets. Flat inks, a red sun and carved waves. Robot shooter, mech simulator, three.js."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap" />
+    <!-- the page doesn't wait for its lettering -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap"
+      media="print"
+      onload="this.media = 'all'"
+    />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <canvas id="c" aria-label="View from a mech over Sydney Harbour, drawn as a woodblock print"></canvas>
     <div id="start" data-at="home">
+      <script>
+        // the page is up long before the world is. Until then its place is a picture. See maps.js and brief.js
+        {
+          const view = k => `./assets/views/${k}.webp`;
+          let at = location.hash.slice(1);
+          try {
+            at ||= localStorage.getItem('sumi-mech-place');
+            if (sessionStorage.getItem('sumi-mech-front'))
+              document.getElementById('start').dataset.at = 'ready';
+          } catch {}
+          at = /^[a-z]+/.exec(at ?? '')?.[0] ?? 'sydney';
+          document.getElementById('c').style.background = `center / cover url(${view(at)}), var(--paper)`;
+        }
+      </script>
       <section id="home" aria-label="Start">
         <h1>Sumi mech</h1>
         <button class="door" id="camp">
-          <img id="poster" alt="" /><span class="sign"
+          <img id="poster" src="./assets/views/poster.webp" alt="" /><span class="sign"
             ><b>Campaign</b><i>Paper Water</i><small id="campd"></small
             ><em class="go" id="campgo">Begin</em></span
           >

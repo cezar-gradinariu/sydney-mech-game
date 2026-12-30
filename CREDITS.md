@@ -8,7 +8,6 @@
 
 - [three.js](https://threejs.org) 0.160.0, MIT
 - [Rapier](https://rapier.rs) 0.19.3, Apache-2.0
-- [three-pinata](https://github.com/dgreenheck/three-pinata) 2.0.1, MIT
 
 **Lettering:** Yuji Syuku, from Google Fonts.
 

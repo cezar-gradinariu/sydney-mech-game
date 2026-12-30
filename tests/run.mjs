@@ -21,7 +21,6 @@ fs.mkdirSync(shots, { recursive: true });
 const libs = {
   'three.module.min.js': 'three/build/three.module.min.js',
   'rapier.mjs': '@dimforge/rapier3d-compat/rapier.mjs',
-  'three-pinata.es.js': '@dgreenheck/three-pinata/build/three-pinata.es.js',
 };
 
 // an autopilot with perfect aim, added to every page
@@ -975,8 +974,14 @@ const bayAndFights = async () => {
       stay.push([g.phy.chunks.length, g.phy.bedded.length, g.phy.piles.length, 1 + left - up()]);
       return chunks;
     });
-    return [...chunks, stay];
+    // the ground goes on as far as the city does
+    g.reset();
+    const far = g.solids.filter(t => t.kind === 't' && !t.dead).sort((a, b) => b.z - a.z)[0];
+    g.kill(far);
+    for (let i = 0; i < 600; i++) g.step(1 / 30);
+    return [...chunks, stay, g.phy.bedded.length + g.phy.waiting.length, far.z];
   });
+  check('a building at the edge of the city leaves rubble', tower[3] > 20, tower.slice(3).join(' at z '));
   check(
     'towers break into chunks, and finer ones on a fast computer',
     tower[0] > 10 &&
@@ -2018,6 +2023,7 @@ const sight = async () => {
     out.day = far('clear', 'day', 'plain');
     out.rain = far('rain', 'day', 'plain');
     out.fog = far('fog', 'day', 'plain');
+    out.wet = ['drizzle', 'pour'].map(k => far(k, 'day', 'plain'));
     out.night = far('clear', 'night', 'plain');
     out.black = far('clear', 'dark', 'plain');
     g.step(1 / 30);
@@ -2072,8 +2078,10 @@ const sight = async () => {
   });
   check(
     'weather, dark and sights change how far you see',
-    r.day > r.rain &&
-      r.rain > r.fog &&
+    r.day > r.wet[0] &&
+      r.wet[0] > r.rain &&
+      r.rain > r.wet[1] &&
+      r.wet[1] > r.fog &&
       r.night < r.day * 0.5 &&
       r.black < r.night &&
       r.sun.join() === 'true,0' &&
@@ -10588,6 +10596,38 @@ const puddles = async () => {
     sky('rain');
     const kids = g.me.root.parent === g.scene;
     out.kept = kids;
+    // more of the ground is under water the harder it has rained
+    out.pools = ['drizzle', 'rain', 'pour'].map(k => {
+      g.weather.wet = 0;
+      sky(k);
+      let n = 0;
+      for (let x = -600; x < 600; x += 10) for (let z = -600; z < 600; z += 10) n += g.pooled(x, z);
+      return n;
+    });
+    // walk through a wide one
+    sky('rain');
+    const wide = (x, z) => {
+      for (let i = -12; i <= 12; i += 4)
+        for (let j = -12; j <= 12; j += 4) if (!g.pooled(x + i, z + j)) return false;
+      return !g.solids.some(s => Math.hypot(s.x - x, s.z - z) < 40);
+    };
+    find: for (let x = -800; x < 800; x += 6)
+      for (let z = -800; z < 800; z += 6)
+        if (wide(x, z)) {
+          g.me.p.set(x, g.terrain(x, z), z + 8);
+          g.me.yaw = g.me.ty = g.aim.y = 0;
+          break find;
+        }
+    const since = g.game.time,
+      steps = () => g.U.uStep.value.filter(q => q.z > since);
+    for (let i = 0; i < 90 && !steps().length; i++) {
+      g.keys.KeyW = true;
+      g.step(1 / 30);
+    }
+    g.keys.KeyW = false;
+    out.splash = steps().length;
+    g.step(1 / 30);
+    g.draw();
     return out;
   });
   await page.screenshot({ path: new URL('puddles.png', shots).pathname });
@@ -10614,6 +10654,9 @@ const puddles = async () => {
       r.over &&
       r.prints > 4 &&
       r.kept &&
+      r.pools[0] * 2 < r.pools[1] &&
+      r.pools[1] < r.pools[2] &&
+      r.splash > 0 &&
       gone < r.prints &&
       !under &&
       !errors.length &&

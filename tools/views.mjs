@@ -29,7 +29,6 @@ const SIZE = { place: [960, 400], poster: [1200, 1200] },
 const libs = {
   'three.module.min.js': 'three/build/three.module.min.js',
   'rapier.mjs': '@dimforge/rapier3d-compat/rapier.mjs',
-  'three-pinata.es.js': '@dgreenheck/three-pinata/build/three-pinata.es.js',
 };
 const server = await serve(0),
   browser = await chromium.launch({

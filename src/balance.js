@@ -4258,7 +4258,9 @@ const PILOT = {
 // far: metres at which the view fades. see: share of the usual sight range. cool: how much better mechs cool
 const WEATHER = {
   clear: { n: 'Clear', far: 2500, see: 1, rain: 0, murk: 0, cool: 1 },
+  drizzle: { n: 'Drizzle', far: 1500, see: 0.85, rain: 0.45, murk: 0.35, cool: 1.05 },
   rain: { n: 'Rain', far: 900, see: 0.65, rain: 1, murk: 0.6, cool: 1.12 },
+  pour: { n: 'Heavy rain', far: 480, see: 0.46, rain: 1.5, murk: 0.75, cool: 1.18 },
   fog: { n: 'Fog', far: 230, see: 0.32, rain: 0, murk: 1, cool: 1 },
 };
 // share of sight left in the dark: for you, for you with night vision, and for enemy pilots. gloom: metres at which
@@ -4605,7 +4607,21 @@ const BOW = { soaked: 0.6, from: 0.5, last: 75, fade: 5 };
 // after rain. dry: seconds until the ground has dried. none, full: where the noise that shapes puddles is cut when it is
 // dry and when it pours, so a lower `full` means more of them. far: metres within which mechs show in them, and most: how
 // many do
-const PUDDLE = { dry: 100, none: 0.82, full: 0.63, far: 130, most: 8 };
+const PUDDLE = {
+  dry: 100,
+  none: 0.82,
+  full: 0.63,
+  // and after heavy rain
+  flood: 0.59,
+  far: 130,
+  most: 8,
+  // a foot pushes the water away over so many metres, for a mech of size 1. It stays away for `open` seconds, and is
+  // back after `fill` more. steps: how many such holes there can be at once
+  hole: 2.9,
+  open: 0.7,
+  fill: 0.9,
+  steps: 12,
+};
 // feet. most: prints kept in a fight. size, dark: how big a print and the dark under a foot are, for a mech of size 1.
 // darks: room for that many. off: metres above the ground from which a mech stands on something else. dry: how high the
 // ground has to be above the water to take a print
@@ -4852,15 +4868,30 @@ const VILLAGE = {
 };
 const BUILDING = { house: 10, tower: 70, perMetre: 0.45 };
 // how many pieces a tall tower, a shorter one and a house break into. `rough` is for slower devices, and for
-// when a lot is already falling. `most` is the limit on pieces in play
+// when a lot is already falling. A building is hollow: `walls` pieces of its four sides, and `each` for every floor and the
+// roof. fort: pieces of a fort's wall. wall, thin: how thick walls and floors are, of a tower and of a house. snap: pieces
+// that reach at least so many metres from their middle break in three as they land, but not on a slower device. `most` is the limit on pieces in play
 const RUBBLE = {
-  fine: { tall: 84, mid: 46, house: 15 },
-  rough: { tall: 34, mid: 18, house: 6 },
-  most: { fine: 380, rough: 170, phone: 90 },
+  fine: {
+    tall: { walls: 84, floors: 4, each: 4 },
+    mid: { walls: 48, floors: 2, each: 4 },
+    house: { walls: 18, floors: 0, each: 6 },
+    fort: 15,
+  },
+  rough: {
+    tall: { walls: 28, floors: 2, each: 2 },
+    mid: { walls: 14, floors: 1, each: 2 },
+    house: { walls: 8, floors: 0, each: 2 },
+    fort: 6,
+  },
+  wall: 0.9,
+  thin: 0.5,
+  snap: 5,
+  most: { fine: 460, rough: 190, phone: 90 },
 };
 // falling masonry: damage for size and speed, its limits, and the share that hurts you
 // `fine` is each small piece's share, measured so that a whole fall does the same as one in rough pieces
-const MASONRY = { dmg: 0.12, min: 4, max: 30, mine: 0.3, tower: 0.035, fine: 0.75 };
+const MASONRY = { dmg: 0.12, min: 4, max: 30, mine: 0.3, tower: 0.035, fine: 0.2, rough: 0.22 };
 // range and per-shot figures come from the same numbers the game fires with
 const RNG = {
   mg: [130, '130 m'],

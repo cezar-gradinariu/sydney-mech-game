@@ -672,6 +672,10 @@ const U = {
   uRain: { value: 0 },
   // how wet the ground and the mechs are, which lasts longer than the rain. See weather.js
   uWet: { value: 0 },
+  // how high the noise of the ground must be for water to stand there, and the latest feet to land in it: where, when
+  // and how wide. See underfoot.js
+  uEdge: { value: PUDDLE.none },
+  uStep: { value: Array.from({ length: PUDDLE.steps }, () => new T.Vector4(0, 0, -99, 1)) },
   // the mechs upside down, for puddles to show, how many dots wide and high the picture is, and 1 if there are any
   uPond: { value: null },
   uPondR: { value: V(1, 1, 0) },
@@ -745,7 +749,7 @@ const WASH = MAP.id === 'sydney',
   WOOD = `${LOOK}uniform vec3 uInks[${names.length}];\n${names.map((k, i) => `#define i${k} uInks[${i}]\n`).join('')}`;
 const HEAD =
   WOOD +
-  `uniform float uT;uniform float uNight,uDusk,uRain,uWet,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
+  `uniform float uT;uniform float uNight,uDusk,uRain,uWet,uEdge,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec4 uStep[${PUDDLE.steps}];uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
 float road(vec2 p){return texture2D(uRoad,(p-uRoadG.xy)/uRoadG.z).r*${ROAD.reach.toFixed(1)};}
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` +
   NOISE +
@@ -855,8 +859,14 @@ const SOAK = MAP.under
   c*=mix(1.,.80,uWet);
   float near=1.-smoothstep(260.,420.,d),pool=0.;
   if(N.y>.98&&near>0.&&vW.y<uSnow-14.){
-   float a=sfb(vW.xz*.045+3.)*smoothstep(.985,.993,N.y),w=max(fwidth(a),.002),edge=mix(${PUDDLE.none.toFixed(3)},${PUDDLE.full.toFixed(3)},uWet);
+   float a=sfb(vW.xz*.045+3.)*smoothstep(.985,.993,N.y),w=max(fwidth(a),.002),edge=uEdge,wave=0.;
    pool=smoothstep(edge-w,edge+w,a)*near;c=mix(c,c*.62,smoothstep(edge-.02-w,edge-.02+w,a)*near);
+   // a foot pushes it aside, and it runs back in at once
+   if(pool>0.&&d<160.)for(int i=0;i<${PUDDLE.steps};i++){vec4 q=uStep[i];float t=uT-q.z;if(t<0.||t>4.)continue;
+    vec2 to=vW.xz-q.xy;float l=length(to)/q.w;if(l>4.)continue;
+    float hole=(1.-smoothstep(${PUDDLE.open.toFixed(2)},${(PUDDLE.open + PUDDLE.fill).toFixed(2)},t))*(1.+(ns(to*1.7+q.xy)-.5)*.5),px=1.5*fwidth(l);
+    pool*=smoothstep(hole-px,hole+px,l+.001);
+    for(int j=0;j<2;j++){float r=1.+(t-float(j)*.35)*1.1;wave=max(wave,(1.-smoothstep(.05,.09+px,abs(l-r)))*step(1.,r)*step(t,1.6+float(j)*.4)*step(.3,ns(to*.9+q.xy+t)));}}
    #ifdef TROD
    // water fills a footprint and covers it
    if(pool>.5)discard;
@@ -865,7 +875,7 @@ const SOAK = MAP.under
    vec3 sky=mix(high,far,step(.55,pow(1.-clamp(-eye.y,0.,1.),2.)+(sfb(vW.xz*.09+uT*.01)-.5)*.5))*.92;
    if(uPondR.z>.5){vec2 at=gl_FragCoord.xy/uPondR.xy;at.x+=(ns(vW.xz*vec2(.5,2.1)+uT*.6)-.5)*.7/d;
     sky=mix(sky,vec3(.15,.18,.28),step(.5,texture2D(uPond,at).r)*step(.24,ns(vW.xz*vec2(.35,2.6)+uT*.35))*.78);}
-   c=mix(c,sky,pool*.84);}
+   c=mix(c,sky,pool*.84);c=mix(c,icloud,wave*pool*.8);}
   if(uRain>.05&&d<75.&&N.y>.9)c=mix(c,mix(c,icloud,mix(.42,.95,pool)),rings(vW.xz,fwidth(vW.x)+fwidth(vW.z))*uRain*(1.-smoothstep(40.,75.,d)));
   #else
   if(uMech>.5){
@@ -1348,12 +1358,12 @@ const sky = new T.Mesh(
  }
  // night: stars, fewer beside a bright moon, and the moon as it is on that day. South of the line it grows from the left
  float lamp=0.;if(uNight>.01){
-  c=mix(c,c*vec3(.62,.7,.86),uNight);float open=(1.-cl)*(1.-uRain)*smoothstep(.04,.28,v.y);
+  c=mix(c,c*vec3(.62,.7,.86),uNight);float open=(1.-cl)*(1.-min(uRain,1.))*smoothstep(.04,.28,v.y);
   vec3 g=v*88.,id=floor(g);float h=h2(id.xy+id.z*7.3),big=mix(.16,.34,fract(h*977.));
   float st=step(.985+.009*uMoon.x,h)*step(length(fract(g)-.5),big)*step(.45,open);c=mix(c,vec3(.93,.95,1.),st*uNight);lamp=st*.992;
   if(uMoon.x>0.){vec3 X=normalize(cross(uSun,vec3(0.,1.,0.))),Y=cross(X,uSun);vec2 m=vec2(dot(v,X),dot(v,Y))/.068;float q=near>0.?length(m)+(ns(m*4.)-.5)*.05:9.;
    float on=1.-smoothstep(.95,1.02,q),side=uMoon.y<.5?-m.x:m.x,lit=on*smoothstep(-.05,.07,side-cos(6.2832*uMoon.y)*sqrt(max(0.,1.-m.y*m.y)));
-   float veil=1.-.75*uRain;c=mix(c,vec3(.72,.8,.95),(1.-smoothstep(.9,4.5,q))*.38*uMoon.x*uNight*veil);
+   float veil=1.-.75*min(uRain,1.);c=mix(c,vec3(.72,.8,.95),(1.-smoothstep(.9,4.5,q))*.38*uMoon.x*uNight*veil);
    c=mix(c,vec3(.98,.97,.9)*(1.-.2*smoothstep(.5,.72,fb(m*1.7+3.))),lit*uNight*veil);lamp=max(lamp*(1.-on),lit*veil);}
  }
  // a rainbow stands opposite the sun: six flat inks, red outside
@@ -1443,10 +1453,10 @@ const post = new T.Mesh(
   col+=(h2(floor(s*1.5))-.5)*.035;e*=.95-wo*.12;
  }
  // colours are cooler and quieter in the rain, but for the enemy's pink
- if(uRain>.02&&dist>4.){float pink=smoothstep(.12,.25,col.r-col.g)*step(col.g,col.b);col=mix(col,mix(vec3(dot(col,vec3(.3,.55,.15))),col,.80)*vec3(.92,.98,1.05),uRain*(1.-pink));}
+ if(uRain>.02&&dist>4.){float pink=smoothstep(.12,.25,col.r-col.g)*step(col.g,col.b);col=mix(col,mix(vec3(dot(col,vec3(.3,.55,.15))),col,.80)*vec3(.92,.98,1.05),min(uRain,1.)*(1.-pink));}
  // rain falls between you and everything but the cockpit
  float asp=uR.x/uR.y;float rn=0.;
- if(uRain>.02&&dist>5.)for(int i=0;i<3;i++){float f=float(i);vec2 r=vec2((u.x*asp+u.y*.13)*(46.+f*34.),u.y*(1.5+f*.8));float id=floor(r.x);r.y+=uT*(3.4+f*.7)+h2(vec2(id,f))*17.;float o=step(1.-.34*uRain,h2(vec2(id,floor(r.y))+f*3.));rn=max(rn,o*smoothstep(.62,1.,fract(r.y))*(1.-smoothstep(.05,.16,abs(fract(r.x)-.5)))*(.5-.1*f));}
+ if(uRain>.02&&dist>5.)for(int i=0;i<3;i++){float f=float(i);vec2 r=vec2((u.x*asp+u.y*.13)*(46.+f*34.),u.y*(1.5+f*.8));float id=floor(r.x);r.y+=uT*(3.4+f*.7)+h2(vec2(id,f))*17.;float o=step(1.-.34*uRain,h2(vec2(id,floor(r.y))+f*3.));rn=max(rn,o*smoothstep(mix(.8,.5,clamp(uRain-.4,0.,1.)),1.,fract(r.y))*(1.-smoothstep(.05,.16,abs(fract(r.x)-.5)))*(.5-.1*f)*mix(.7,1.25,clamp(uRain-.4,0.,1.)));}
  vec2 q=u-.5;float rim=length(q*vec2(1.,1.05))+(ns(s*.012)-.5)*.12,vg=smoothstep(.42,.78,rim);
  if(uView>1.5){ // thermal: cold things dark, warm things bright
   col=mix(col,vec3(.42),clamp(e,0.,1.)*.5);col=mix(col,vec3(.3),rn*.5);col*=1.-vg*.6;col+=(h2(floor(s)+floor(uT*24.))-.5)*(uWood>.5?.02:.05);

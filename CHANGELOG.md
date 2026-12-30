@@ -3,6 +3,11 @@
 ## Unreleased
 
 - **Rain makes everything wet.** Armour gets darker, with hard white lights on it and water running down. Puddles stand on flat ground and show the sky and the mechs beside them, upside down. Rings spread where drops land, on the sea too, and the colours are cooler. When the rain is over the ground takes more than a minute to dry
+- **Drizzle and heavy rain.** Both can be chosen for an instant fight and turn up in the campaign. You see further in drizzle than in rain, and there are few puddles. Heavy rain floods the ground, cools you more and hides everybody at half the distance you see on a clear day
+- **Puddles splash.** A foot throws the water aside and leaves its print on the bare ground, and a second later the water has run back over it
+- **Buildings break into thin slabs, not boulders.** Towers and houses are hollow now, with walls, floors and a roof, and the big slabs snap when they hit the ground. A falling tower hurts about as much as before
+- Buildings at the edge of Sydney leave rubble too. It used to fall through the ground
+- **The start page is there at once.** It no longer waits for its lettering or for the world: the picture on the left comes first, and a picture of the place stands in until the world is drawn
 - **Mechs leave footprints** on soft ground until the fight is over. Puddles cover them, and steps on wet ground raise no dust
 - **No more dark disc under a mech in the rain, in fog or on a dark night.** It is dark under each foot instead. The disc is still there in the air, to show where you will land
 - **You can fight at sunset.** It is a new time of day for an instant fight, and some odd jobs in the campaign have it too. The sun is half down, shadows are long, and what faces the sun is warm while the rest turns violet. Every place with a sky has sunset colours of its own, and the harbour has them in wash ink too. You see as far as by day

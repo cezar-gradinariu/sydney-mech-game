@@ -5232,6 +5232,10 @@ em.bad {
 #start[data-at='ready'] > #ready {
   display: grid;
 }
+/* before the script has filled it in */
+#ready:has(#here:empty) {
+  visibility: hidden;
+}
 /* home. The right half is a window on the world itself, with your mech in it */
 #home {
   position: absolute;

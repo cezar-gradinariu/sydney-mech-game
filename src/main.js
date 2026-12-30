@@ -26,7 +26,7 @@ import {
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
-import { darks, prints } from './underfoot.js';
+import { darks, pooled, prints } from './underfoot.js';
 import { R, U, cam, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { HS, houses, models, ruins, showHomes, towers } from './city.js';
@@ -141,6 +141,7 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  pooled,
   dicer,
   rig,
   HS,

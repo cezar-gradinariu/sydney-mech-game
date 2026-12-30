@@ -10,7 +10,7 @@ import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
 import { counterOn, gunOn, rackOn } from './weapon-models.js';
 import { clawPose } from './claw.js';
-import { print } from './underfoot.js';
+import { print, slosh } from './underfoot.js';
 
 /* ---------- building a mech: original machines, named for the locals ---------- */
 const FL = (c, id, lo = 0.5, hi = 0.92, i = 0.34) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1, mech: 1 });
@@ -478,6 +478,9 @@ const foot = (m, l) => {
     z = m.p.z - Math.sin(m.yaw) * s;
   print(m, l);
   if (m.p.y < -0.6) splash(x, z, 1.1 * m.K.sc);
+  else if (slosh(m, l)) {
+    // it was standing water
+  }
   // wet ground gives no dust
   else if (U.uWet.value < 0.4)
     for (let i = 0; i < 2; i++) emit(smoke, x + R1(), m.p.y + 0.5, z + R1(), 5, 1, 0.8 * m.K.sc, 0.7, 1);

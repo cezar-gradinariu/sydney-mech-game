@@ -119,7 +119,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
-| Footprints, the dark under feet, and reflections in puddles | `PRINT` and `PUDDLE` in `src/balance.js`, `src/underfoot.js` |
+| Footprints, splashes, the dark under feet, and reflections in puddles | `PRINT` and `PUDDLE` in `src/balance.js`, `src/underfoot.js` |
 | Rain on mechs and on the ground, puddles and rings | `SOAK` and `rings()` in `src/ink.js`, `wet` in `src/weather.js` |
 | Sunset | `DUSKS` and `sundown()` in `src/ink.js`, `dusk` in `SHADOW` in `src/balance.js`, `src/weather.js` |
 | New Year's Eve | `SHOW` in `src/balance.js`, `src/fireworks.js` |
@@ -132,7 +132,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Ruins of houses | `ruinG()` in `src/city.js`, `src/demolition.js` |
 | The cockpit | `src/cockpit.js`, `COCKPIT` in `src/balance.js` |
 | Clouds and the rainbow | `SKIES` and `BOW` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
-| Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
+| Breaking towers                                                          | `src/demolition.js`, `src/physics.js`, and the pieces in `src/shards.js` |
 | Ambience, effects, radio                                                 | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                   |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |
 | Checking the balance                                                     | `tools/balance.mjs`                                                                                  |

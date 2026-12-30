@@ -1,7 +1,8 @@
 // Where a mech meets the ground: the prints its feet leave, the dark under them when nothing throws a shadow, and its
 // reflection in puddles. The puddles themselves are in ink.js.
 import * as T from 'three';
-import { V } from './core.js';
+import { V, clamp, lerp } from './core.js';
+import { emit, spray } from './effects.js';
 import { PRINT, PUDDLE } from './balance.js';
 import { MAP } from './maps.js';
 import { stony, terrain } from './geography.js';
@@ -72,6 +73,81 @@ const lie = (m, x, z, over, size) => {
   o.scale.setScalar(size);
   o.updateMatrix();
   return on;
+};
+/* ---------- feet in puddles ---------- */
+// the noise that says where water stands, as ink.js has it
+const fr = v => v - Math.floor(v),
+  h2 = (x, y) => {
+    x = fr(x * 0.1031);
+    y = fr(y * 0.103);
+    const d = x * (y + 33.33) + y * (x + 33.33);
+    return fr((x + y + 2 * d) * (x + d));
+  },
+  sn = (x, y) => {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      f = x - i,
+      g = y - j,
+      s = t => t * t * t * (t * (t * 6 - 15) + 10),
+      way = (a, b) => {
+        const t = 6.2832 * h2(i + a + 17, j + b + 17);
+        return Math.cos(t) * (f - a) + Math.sin(t) * (g - b);
+      };
+    return clamp(
+      0.5 + 0.95 * lerp(lerp(way(0, 0), way(1, 0), s(f)), lerp(way(0, 1), way(1, 1), s(f)), s(g)),
+      0,
+      1,
+    );
+  },
+  sfb = (x, y) => {
+    let v = 0;
+    for (const [by, k, on] of [
+      [0.6, 1, 0],
+      [0.27, 2.1, 7],
+      [0.13, 2.05, 3],
+    ]) {
+      [x, y] = [(0.8 * x - 0.6 * y) * k + on, (0.6 * x + 0.8 * y) * k + on];
+      v += sn(x, y) * by;
+    }
+    return v;
+  };
+// whether water stands there
+const pooled = (x, z) =>
+  U.uWet.value > 0.05 &&
+  terrain(x, z) > 0 &&
+  Math.hypot(terrain(x - 1, z) - terrain(x + 1, z), terrain(x, z - 1) - terrain(x, z + 1)) < 0.35 &&
+  sfb(x * 0.045 + 3, z * 0.045 + 3) > U.uEdge.value;
+let next = 0;
+// a foot comes down in a puddle: the water jumps, leaves the print bare for a moment and runs back in
+const slosh = (m, l) => {
+  let any = false;
+  if (Math.abs(terrain(m.p.x, m.p.z) - m.p.y) > PRINT.off) return any;
+  for (const { x, z } of feet(l)) {
+    if (!pooled(x, z)) continue;
+    any = true;
+    const r = PUDDLE.hole * m.K.sc * (l.six ? 0.5 : 1),
+      y = terrain(x, z);
+    U.uStep.value[next++ % PUDDLE.steps].set(x, z, game.time, r);
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + Math.random() * 0.4,
+        v = 4 + Math.random() * 4,
+        q = emit(
+          spray,
+          x + Math.cos(a) * r * 0.7,
+          y + 0.2,
+          z + Math.sin(a) * r * 0.7,
+          0.6,
+          6 + Math.random() * 9 * m.K.sc,
+          0.42 * m.K.sc,
+          0.9,
+          0.2,
+          20,
+        );
+      q.vx += Math.cos(a) * v;
+      q.vz += Math.sin(a) * v;
+    }
+  }
+  return any;
 };
 // where the feet of one side are: one, or three
 const feet = l =>
@@ -153,4 +229,4 @@ const reflect = () => {
   R.setRenderTarget(null);
 };
 
-export { darks, print, prints, reflect, underfoot };
+export { darks, pooled, print, prints, reflect, slosh, underfoot };
