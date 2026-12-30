@@ -105,5 +105,6 @@ export const TOOK = {
   modelled: 4,
   lit: 5,
   grapple: 10,
+  litho: 8,
   chances: 0,
 };

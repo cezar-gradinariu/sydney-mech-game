@@ -4,6 +4,7 @@ import { V } from './core.js';
 import { WP } from './balance.js';
 import { mesh } from './geometry.js';
 import { cyl, mats, tg } from './mechs.js';
+import { model } from './model.js';
 
 /* ---------- weapon models: every piece knows its name and which way it goes when exploded ---------- */
 const GP = (q, g, m, x, y, z, part, ex) => {
@@ -12,6 +13,29 @@ const GP = (q, g, m, x, y, z, part, ex) => {
   o.userData.ex = V(...ex);
   return o;
 };
+// the Litho-Strike: how big it is, where its lug sits on an arm, and for each part of it a name and which way it goes
+// when exploded
+const LITHO_SIZE = 1.9,
+  LITHO_AT = [0, -0.85, -2.4],
+  LITHO_PARTS = {
+    body: ['Capacitor bank', [0, 0, 0.9]],
+    rings: ['Charge rings', [0, 0, 1.7]],
+    bolt: ['Breech bolt', [0, 0, 0.35]],
+    sight: ['Sight', [0, 0.8, 0]],
+    loader: ['Loader', [0, -0.9, 0.9]],
+    drum: ['Magazine', [-1.1, 0, 0.9]],
+    rounds: ['Spare slugs', [-2, 0, 0.9]],
+    vent1: ['Vents', [0, 0.9, 0.9]],
+    vent2: ['Vents', [0, 0.9, 0.9]],
+    vent3: ['Vents', [0, 0.9, 0.9]],
+    slug: ['Heavy slug', [0, 0, -0.5]],
+    barrel: ['Rail collar', [0, 0, -0.6]],
+    top: ['Rails', [0, 0.9, -1.2]],
+    bottom: ['Rails', [0, -0.9, -1.2]],
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5, 6].map(n => [`coil${n}`, ['Magnet coils', [0, 0, -0.9 - n * 0.16]]]),
+    ),
+  };
 const gunOn = (q, gun, a, b, bay) => {
   const w = WP[gun]?.of ?? gun;
   const f = mats.frame,
@@ -124,12 +148,53 @@ const gunOn = (q, gun, a, b, bay) => {
         G(cyl(0.17, 1.5, 0.05), mats.mineL, 0, 0.1, -1.7, 'Slug', [0, 0, 0.6]);
       }
       return -8.7;
+    case 'litho': {
+      // the Litho-Strike comes as a 3D model, which moves and glows. See litho.js
+      const D = model(bay ? 'litho-bay' : 'litho'),
+        paints = {
+          plate: a,
+          steel: b,
+          coil: mats.coil,
+          dark: f,
+          mark: pk,
+          lens: mats.glass,
+        },
+        by = {},
+        g = new T.Group();
+      g.position.set(...LITHO_AT);
+      g.scale.setScalar(LITHO_SIZE);
+      q.add(g);
+      for (const part in D.joints.at) {
+        const [name, ex] = LITHO_PARTS[part],
+          o = (by[part] = new T.Group());
+        o.position.set(...D.joints.at[part]);
+        o.userData.home = o.position.clone();
+        o.userData.to = new T.Quaternion();
+        g.add(o);
+        D.all((geo, m) => GP(o, geo, m, 0, 0, 0, name, ex), part, o, null, paints);
+      }
+      const coils = [1, 2, 3, 4, 5, 6].map(n => by[`coil${n}`]);
+      g.userData.litho = {
+        coils: coils.map(o => o.children),
+        // the coils ride on the barrel
+        barrel: by.barrel,
+        slug: by.slug,
+        vents: [by.vent1, by.vent2, by.vent3],
+      };
+      for (const o of coils) by.barrel.attach(o);
+      return LITHO_AT[2] + D.joints.muzzle[2] * LITHO_SIZE;
+    }
     default:
       G(tg(1.1, 1, 0.9, 0.8), f, 0, 0, -2.8, 'Knuckle', [0, 0, -0.8]);
       for (const x of [-0.35, 0.35]) G(tg(0.3, 0.4, 1.1, 0.7), f, x, -0.1, -3.6, 'Fingers', [x * 1.6, 0, -2]);
       return -3.8;
   }
 };
+// finds the gun among what was just put on a mech, so that it can move
+const rig = (m, sl, g) =>
+  g.traverse(o => {
+    if (o.userData.litho) (m.lithos ??= {})[sl] = o.userData.litho;
+  });
 // shoulder mounts: racks sit straight on the plate, guns get a small turret
 const rackOn = (g, gun, a, b, bay) => {
   const w = WP[gun]?.of ?? gun;
@@ -211,4 +276,4 @@ const counterOn = (g, kind, a, bay) => {
   }
 };
 
-export { counterOn, GP, gunOn, rackOn };
+export { counterOn, GP, gunOn, rackOn, rig };

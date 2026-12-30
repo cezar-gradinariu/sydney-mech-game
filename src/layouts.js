@@ -2,7 +2,7 @@
 // take everything out.
 import { $ } from './core.js';
 import { ENGINE, KIND, MOD, PLATE, ROLE, SEC, WP } from './balance.js';
-import { HG, bare, cooling, load, paintHangar, saveH, setMech, used } from './hangar.js';
+import { HG, bare, cooling, fits2, load, paintHangar, saveH, setMech, used } from './hangar.js';
 import { buildBay } from './bay.js';
 import { DOES, hint, release } from './fitting.js';
 import { icon } from './icons.js';
@@ -72,7 +72,10 @@ const fitRole = (k, R) => {
   const mod = [...(K.always ?? []), ...R.mod];
   let left = spare(k) - mod.reduce((a, [, x]) => a + MOD[x].t, 0) - 2 * MOD.sink.t;
   const pick = (s, most) => {
-    lo[s] = R[s[1] === 'A' ? 'arm' : 'sh'].find(w => WP[w].t <= most && WP[w].slots <= K.room[s]) || 'none';
+    lo[s] =
+      R[s[1] === 'A' ? 'arm' : 'sh'].find(
+        w => fits2(s, k).includes(w) && WP[w].t <= most && WP[w].slots <= K.room[s],
+      ) || 'none';
     left -= WP[lo[s]].t;
   };
   // some layouts are built around what's on the shoulders

@@ -1,5 +1,7 @@
 // Mechs that come as 3D models: their parts, as shapes to build them from. tools/model.mjs makes the data.
 import * as T from 'three';
+import litho from './models/guns/litho.js';
+import lithoBay from './models/guns/litho-bay.js';
 import bilby from './models/mechs/bilby.js';
 import brolga from './models/mechs/brolga.js';
 import cassowary from './models/mechs/cassowary.js';
@@ -54,6 +56,8 @@ const DATA = {
   kangaroo,
   koala,
   kookaburra,
+  litho,
+  'litho-bay': lithoBay,
   lorikeet,
   magpie,
   pelican,

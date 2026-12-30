@@ -823,6 +823,58 @@ const bayAndFights = async () => {
     `at most ${moves2.most} things in the bay, ${moves2.left} at the end`,
   );
 
+  // every mech can show everything it does in a fight, and nothing of it is left behind
+  const paced = await page.evaluate(() => {
+    const g = __g,
+      $ = id => document.getElementById(id),
+      names = () => [...$('moves').children].map(b => b.textContent),
+      out = { missed: [], stuck: [], high: 0 },
+      inWorld = g.scene.children.length;
+    $('mv').click();
+    out.bare = $('bay').classList.contains('bare') && !$('moves').hidden;
+    for (const k of ['saltie', 'wolfspider', 'echidna2', 'wren', 'pelican']) {
+      document.querySelector(`[data-mech=${k}]`).click();
+      for (let i = 0; i < 45; i++) g.step(0.04);
+      const seen = new Set(),
+        turned = new Set();
+      out[k] = names().slice(8).join();
+      for (let i = 0; i < 30 * 40; i++) {
+        g.step(1 / 30);
+        const now = $('moves').querySelector('.now').textContent;
+        seen.add(now);
+        if (now === 'Walk') turned.add(g.B.m.legs[0].h.rotation.x.toFixed(2));
+        out.high = Math.max(out.high, g.B.m.p.y);
+      }
+      out.missed.push(...names().filter(n => n !== 'All in turn' && !seen.has(n)));
+      if (turned.size < 10 && !g.B.m.legs[0].six) out.stuck.push(k);
+    }
+    // one of them, again and again
+    [...$('moves').children].find(b => b.textContent === 'Jump').click();
+    for (let i = 0; i < 200; i++) g.step(1 / 30);
+    out.again = $('moves').querySelector('.now').textContent;
+    $('vb').click();
+    for (let i = 0; i < 5; i++) g.step(0.04);
+    out.off = $('moves').hidden && !$('bay').classList.contains('bare');
+    out.left = [g.bay.children.length, g.scene.children.length - inWorld, g.B.m.p.y];
+    return out;
+  });
+  check(
+    'a mech in the bay shows all its moves, and nothing of them stays behind',
+    paced.bare &&
+      !paced.missed.length &&
+      !paced.stuck.length &&
+      paced.high > 2 &&
+      paced.high < 8 &&
+      paced.saltie.includes('Litho-Strike') &&
+      paced.wolfspider.includes('Grapple') &&
+      paced.echidna2.includes('Uppercut') &&
+      paced.again === 'Jump' &&
+      paced.off &&
+      paced.left.join() === '3,0,0' &&
+      !errors.length,
+    errors[0] || JSON.stringify(paced),
+  );
+
   await page.evaluate(() => __g.closeBay());
 
   // the same shots at a mech on land and one standing in the harbour
@@ -6875,7 +6927,7 @@ const shop = async () => {
   check(
     'the port sells three kinds of gun and a fifth of the rest, a rare gun once in fifty, and the bay nothing else',
     odds.guns &&
-      odds.kinds === 32 &&
+      odds.kinds === 33 &&
       near(odds.e, 0.2, 0.02) &&
       near(odds.m, 0.2, 0.02) &&
       near(odds.c, 0.2, 0.03) &&
@@ -11128,7 +11180,9 @@ const modelled = async () => {
       for (const k of kinds) {
         // with everything there is inside it too, which must not show
         const { eng, mod = {} } = g.KIND[k],
-          m = mk(k, undefined, false, undefined, {
+          // the Litho-Strike goes on instead of the model's own gun
+          def = g.KIND[k].def ?? g.KIND[k].fits[0],
+          m = mk(k, def.RA === 'litho' ? { ...def, RA: 'cannon' } : def, false, undefined, {
             eng: eng ?? 'none',
             pl: 'none',
             mod: {
@@ -11377,6 +11431,8 @@ const claws = async () => {
     g.toHangar();
     g.HG.kind = 'saltie';
     g.SQ.n = 0;
+    // the belt feeds the gun it was built with
+    g.HG.lo.saltie = { ...g.KIND.saltie.def, RA: 'cannon' };
     g.setMech();
     document.getElementById('go').click();
     for (const m of g.mechs) if (m !== g.me) g.hurt(m, 'CT', 1e6);
@@ -11407,13 +11463,16 @@ const claws = async () => {
     // it goes down on its knees with the shot, and comes up again
     const high = m.hip.position.y;
     m.cd.RA = 0;
+    // it braces only for the slow ones, and this one has to charge first
+    m.sl.RA = 'litho';
     g.btn.cannon = 1;
-    step(2);
+    step(130);
     g.btn.cannon = 0;
-    step(8);
+    step(10);
     out.kneel = high - m.hip.position.y;
     step(120);
     out.up = Math.abs(high - m.hip.position.y);
+    m.sl.RA = 'cannon';
     const f = g.send('goanna', 300, 300),
       moves = [];
     f.still = true;
@@ -11483,6 +11542,141 @@ const claws = async () => {
 };
 
 // the Wolf Spider, which hauls people in on a hook, or itself to them
+// the rail cannon: held it charges, let go it fires, and let go too soon it doesn't
+const litho = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      step = (n, on) => {
+        for (let i = 0; i < n; i++) {
+          g.btn.cannon = on;
+          g.step(1 / 60);
+        }
+        return m.wind?.RA?.k ?? 0;
+      };
+    g.HG.kind = 'greatwhite';
+    g.HG.lo.greatwhite = { RA: 'litho', LA: 'none', LT: 'none', CM: 'none' };
+    g.setMech();
+    g.paintHangar();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    const m = g.me,
+      paint = () => m.lithos.RA.coils.map(c => c[0].material.uuid).join(),
+      { cd, charge, dmg } = g.WP.litho;
+    step(30, 0);
+    const cold = paint();
+    // one short press is enough: it charges, and fires by itself
+    out.tap = [step(4, 1) > 0, step(20, 0) > 0.15, m.cd.RA > 0];
+    step(110, 0);
+    out.tap.push(m.cd.RA > 0);
+    step(330, 0);
+    m.heat = 0;
+    out.half = step(Math.round(charge * 30), 1);
+    const warm = paint();
+    out.full = step(Math.round(charge * 40), 1);
+    out.glows = cold !== warm && warm !== paint();
+    // kept charged it doesn't fire by itself, but it makes heat
+    const heat = m.heat;
+    step(60, 1);
+    out.kept = [m.cd.RA > 0, m.heat > heat || m.heat > 0];
+    step(3, 0);
+    out.fired = [
+      m.cd.RA > 0,
+      m.lithos.RA.slug.visible,
+      m.lithos.RA.barrel.position.z > m.lithos.RA.barrel.userData.home.z,
+    ];
+    // as many shots a minute as before: the charge is part of the loading
+    let shots = 0,
+      was = 0;
+    const from = g.S.time;
+    while (g.S.time - from < cd * 5) {
+      m.heat = 0;
+      step(1, !((m.wind?.RA?.k ?? 0) >= 1));
+      if (m.cd.RA > was + 0.5) shots++;
+      was = m.cd.RA;
+    }
+    out.shots = shots;
+    step(300, 0);
+    out.cold = paint() === cold && m.lithos.RA.slug.visible;
+    // a raider charges where you can see it, and then hits
+    const f = g.send('cassowary', m.p.x - Math.sin(m.yaw) * 150, m.p.z - Math.cos(m.yaw) * 150);
+    f.sl.RA = 'litho';
+    f.sl.LA = f.sl.LT = 'none';
+    f.cd.RA = 0;
+    let most = 0,
+      early = false;
+    g.S.wave = 2;
+    for (let i = 0; i < 60 * 25 && !(f.cd.RA > 1); i++) {
+      Object.assign(m.hp, m.max);
+      step(1, 0);
+      const k = f.wind?.RA?.k ?? 0;
+      if (f.cd.RA > 1 && most < 1) early = true;
+      most = Math.max(most, k);
+    }
+    out.raider = [most, f.cd.RA > 1, early];
+    out.dmg = dmg;
+    g.btn.cannon = 0;
+    return out;
+  });
+  check(
+    'one press charges a Litho-Strike and fires it',
+    r.tap.join() === 'true,true,false,true',
+    JSON.stringify(r.tap),
+  );
+  check(
+    'held, it charges and its coils glow',
+    r.half > 0.4 && r.half < 0.6 && r.full === 1 && r.glows,
+    JSON.stringify([r.half, r.full, r.glows]),
+  );
+  check(
+    'held, it waits to be let go',
+    r.kept.join() === 'false,true' && r.fired.join() === 'true,false,true',
+    JSON.stringify([r.kept, r.fired]),
+  );
+  check('charging takes nothing off its pace', r.shots === 5, `${r.shots} shots`);
+  check('it cools down and loads the next slug', r.cold);
+  check('a raider has to charge too', r.raider.join() === '1,true,false', JSON.stringify(r.raider));
+  // only for the heaviest, one to a mech, and better on two of them
+  const b = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    out.arms = g.MINE.filter(k => ['RA', 'LA', 'LT', 'RT'].some(s => g.fits2(s, k).includes('litho')));
+    out.light = out.arms.filter(k => g.KIND[k].t < 80);
+    out.all = g.MINE.filter(k => g.KIND[k].t >= 80).length;
+    out.other = out.arms.filter(k => ['LA', 'LT', 'RT'].some(s => g.fits2(s, k).includes('litho')));
+    out.rail = g.fits2('RA', 'brolga').includes('rail') && !g.WP.rail.charge;
+    out.saltie = [g.unfit('saltie'), g.KIND.saltie.def.RA];
+    // half a second of charging, and the heat of one shot
+    const go = (k, v) => {
+      g.toHangar();
+      g.HG.kind = k;
+      g.HG.lo[k] = { ...g.KIND[k].def, RA: 'litho', CM: 'none' };
+      g.setMech();
+      g.paintHangar();
+      const m = g.me;
+      m.wind = {};
+      m.v = v;
+      m.cd = {};
+      m.off = m.heat = 0;
+      g.fireW(m, 'litho', m.p.clone().setZ(-900), null, 1, 0, 'RA');
+      return m.heat;
+    };
+    out.heat = go('python', 0) / go('greatwhite', 0);
+    return out;
+  });
+  check(
+    'a Litho-Strike is for mechs of 80 t and up, on the right arm only',
+    !b.light.length && b.arms.length === b.all && !b.other.length && b.rail,
+    JSON.stringify(b),
+  );
+  check('the Saltie comes with one and can carry it', b.saltie.join() === ',litho', b.saltie.join());
+  check('it runs cooler on a Diamond Python', Math.abs(b.heat - 0.67) < 0.01, `${b.heat}`);
+  check('no errors with a Litho-Strike', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 const grapple = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(SOLE => {
@@ -11852,6 +12046,7 @@ const parts = {
   cockatoo,
   claws,
   grapple,
+  litho,
   lots,
   compared,
   ewar,

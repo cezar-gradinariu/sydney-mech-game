@@ -142,6 +142,7 @@ Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in
 - Every part must change what happens in a fight, by enough to notice. If one doesn't, the mech without it is too good.
 - No plating is best at everything: the strong is heavy or bulky, and the light is weak or bulky.
 - Strong weapons are hot, slow or short-ranged. None is best everywhere.
+- The strongest single shot has to be charged, by both sides. It asks you to choose the moment, and it warns whoever is about to be hit.
 - Long shots take patience: zoomed aim wanders, and enemies dodge once they notice you aiming.
 - Every threat has an answer the player can see: cover, distance, water, countermeasures.
 - Nobody sees through hills, buildings, fog, thick smoke or the dark. Each sight helps in one condition and costs you in another, and a head has room for one that is fitted.

@@ -43,6 +43,9 @@ const hud = dt => {
   // the brackets open as far as your shots stray
   $('brk').setAttribute('transform', `scale(${(0.7 + game.stray * 60).toFixed(2)})`);
   $('lock').setAttribute('stroke-dasharray', `${S.lock * 100} 200`);
+  // how far a rail cannon has charged. You can't see your own gun from the cockpit
+  const winds = Object.values(game.me.wind ?? {}).map(c => c.k);
+  $('wind').setAttribute('stroke-dasharray', `${Math.max(0, ...winds) * 100} 200`);
   const a = wrap(aim.y - game.me.yaw);
   for (const i of ['legs', 'feet']) $(i).setAttribute('transform', `rotate(${a * 57.3})`);
   $('zm').textContent = game.zoom > 1 ? `${game.zoom}×` : '';
@@ -165,13 +168,19 @@ const hud = dt => {
         many = WP[w].uses ? launches(game.me, sl) : 1,
         ok = game.me.hp[sl] > 0 && many > 0;
       if (WP[w].uses) e.firstChild.textContent = `${WP[w].n}: ${many}`;
+      // a rail cannon: first the wait after a shot, and then its charge
+      const k = game.me.wind?.[sl]?.k || 0,
+        full = k || clamp(1 - game.me.cd[sl] / (WP[w].cd - (WP[w].charge ?? 0)), 0, 1),
+        told = k >= 1 ? 'Let go to fire' : k ? 'Charging' : WP[w].n;
+      if (WP[w].charge && ok && !(game.me.jam?.[sl] > 0) && e.firstChild.textContent !== told)
+        e.firstChild.textContent = told;
       const stuck = ok && game.me.jam?.[sl] > 0;
       e.classList.toggle('off', !ok);
       if (e.classList.contains('stuck') !== stuck) {
         e.classList.toggle('stuck', stuck);
         e.firstChild.textContent = stuck ? 'Jammed' : WP[w].n;
       }
-      e.lastChild.firstChild.style.transform = `scaleX(${!ok ? 0 : stuck ? 1 - game.me.jam[sl] / JAM.clear : clamp(1 - game.me.cd[sl] / WP[w].cd, 0, 1)})`;
+      e.lastChild.firstChild.style.transform = `scaleX(${!ok ? 0 : stuck ? 1 - game.me.jam[sl] / JAM.clear : full})`;
       if (WP[w].uses) continue;
       const b = $({ RA: 'bC', LA: 'bL', LT: 'bM', RT: 'bM' }[sl]);
       if (sl !== 'RT' || game.me.sl.LT === 'none')

@@ -212,4 +212,4 @@ const longest = m => {
   return G && !ready(m) ? MELEE.reach + 3 : null;
 };
 
-export { cut, hookStep, hurl, longest, prey };
+export { cut, draw, hookStep, hurl, longest, prey };

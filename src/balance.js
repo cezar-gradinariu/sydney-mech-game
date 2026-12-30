@@ -550,8 +550,9 @@ const KIND = {
     mod: { CT: { sink: 4 } },
     built: { LA: 'maul' },
     slots: ['RA', 'LT', 'RT'],
-    def: { RA: 'rail', LT: 'swarm', RT: 'laser', CM: 'flare' },
-    desc: 'Heavy. The biggest thing on two legs, and the slowest. One arm is a gun and the other a claw that throws people back. It only has to catch you once.',
+    def: { RA: 'litho', LT: 'swarm', RT: 'llaser', CM: 'flare' },
+    litho: { still: 1.25 },
+    desc: 'Heavy. The biggest thing on two legs, and the slowest. One arm is a gun and the other a claw that throws people back. Standing still, it charges a Litho-Strike 25% faster.',
   },
   // the four that belong to factions, and are only sold to somebody they trust. Different, not better
   thylacine: {
@@ -664,7 +665,8 @@ const KIND = {
     mod: { CT: { sink: 5 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'laser', LA: 'laser', LT: 'llaser', CM: 'flare' },
-    desc: 'Heavy. Red Range’s own, with a drill on one arm. It cools better than anything else and turns like a goods train.',
+    litho: { heat: 0.67, hold: 0 },
+    desc: 'Heavy. Red Range’s own, with a drill on one arm. It cools better than anything else and turns like a goods train. A Litho-Strike makes a third less heat on it, and none while it is kept charged.',
   },
   // enemies. `fits` are the load-outs they come with: what's in each mount, the distance it wants, and how it is
   // fought. brawl closes in, skirmish circles, standoff keeps its distance and backs away for a while
@@ -796,7 +798,7 @@ const KIND = {
     cm: 'both',
     fits: [
       { n: 'all-rounder', RA: 'cannon', LA: 'laser', LT: 'missile', range: 190, role: 'skirmish' },
-      { n: 'siege', RA: 'rail', LA: 'laser', LT: 'missile', range: 350, role: 'standoff' },
+      { n: 'siege', RA: 'litho', LA: 'laser', LT: 'missile', range: 350, role: 'standoff' },
       { n: 'close quarters', RA: 'flak', LA: 'laser', LT: 'missile', range: 65, role: 'brawl' },
     ],
   },
@@ -1085,6 +1087,26 @@ const WP = {
     zoom: 3,
     d: 'Rail cannon, 15 t. One enormous shot every four and a half seconds.',
   },
+  litho: {
+    n: 'Litho-Strike',
+    s: 'Litho',
+    slots: 5,
+    t: 20,
+    ty: 'shell',
+    dmg: 140,
+    cd: 6,
+    heat: 14,
+    v: 950,
+    rail: 1,
+    zoom: 3,
+    // the lightest mech that can carry one, and the only mount it goes in, so nobody has two
+    min: 80,
+    mount: 'RA',
+    // of the seconds in `cd`, how many go into charging it for the next shot. See LITHO
+    charge: 2,
+    d: 'Heavy rail cannon, 20 t, for mechs of 80 t and up. It charges for two seconds, then fires. Hold the trigger to pick your moment.',
+  },
+
   // part of the mech that has one, see `built` in KIND. dmg and cd: of an ordinary blow
   claw: {
     n: 'Claw',
@@ -3752,6 +3774,7 @@ const SQUAD = {
     cannon: 170,
     flak: 42,
     rail: 420,
+    litho: 420,
     missile: 290,
     swarm: 320,
     hornet: 260,
@@ -4289,7 +4312,7 @@ const ROLE = [
   {
     n: 'Long range',
     d: 'sees far, aims well, keeps away.',
-    arm: ['rail', 'laser', 'cannon', 'llaser'],
+    arm: ['litho', 'rail', 'laser', 'cannon', 'llaser'],
     sh: ['laser', 'missile', 'llaser'],
     eng: 0,
     ac: {},
@@ -4350,6 +4373,21 @@ const ROLE = [
 const ACTUATOR = { max: 2, t: 0.015, spd: 0.18, acc: 0.6, turn: 0.3 };
 // used when a mech doesn't set its own
 const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24 };
+// a mech going through its paces in the bay. ready: seconds before a shot. rest: after a move. burst: seconds of a quick
+// gun. cool: until a charged gun has cooled. beam: metres of a laser. missile: metres a second. twist, up: how far it aims, in
+// radians. jump: seconds in all, and of thrust. hook: metres it flies, and seconds out and back
+const PACES = {
+  ready: 0.4,
+  rest: 1.2,
+  burst: 1.4,
+  cool: 3.6,
+  beam: 90,
+  missile: 90,
+  twist: 1.2,
+  up: 0.35,
+  jump: { long: 2.2, burn: 0.09 },
+  hook: { far: 22, out: 0.3, haul: 0.8 },
+};
 // `climb` is speed lost for each metre gained per metre walked, down to `steep`. `tree` is what pushing one over costs
 const WALK = {
   back: 0.6,
@@ -4423,6 +4461,12 @@ const TRAIL = { gap: 1.3, size: 0.3, swell: 0.95, life: 1.5 };
 const AIM = { still: 0.007, run: 0.007, air: 0.012, sway: 0.9, zoomed: 0.35 };
 const LOCK = { time: 1.5, fade: 1.5 };
 /* ---------- enemy pilots ---------- */
+// the Litho-Strike: a rail cannon that charges before it fires. fade: seconds until a full charge is gone, when it can't
+// fire after all. hold: heat a second while it is kept charged. cool: seconds until its coils are cold after a shot. vent:
+// the least time worth opening its vents for. slow: metres a second at which a mech still counts as standing still. What
+// a mech does better with one is `litho` in KIND: how much faster it charges standing still, its share of the heat of a
+// shot, and of keeping it charged
+const LITHO = { fade: 1, hold: 2, cool: 2.2, vent: 0.8, slow: 1 };
 const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
   track: 10,
@@ -4443,6 +4487,7 @@ const PILOT = {
     cannon: 420,
     flak: 95,
     rail: 640,
+    litho: 640,
     missile: 520,
     swarm: 520,
     hornet: 420,
@@ -4458,6 +4503,7 @@ const PILOT = {
     cannon: 0.6,
     flak: 0.3,
     rail: 0.3,
+    litho: 0.3,
     missile: 0.62,
     swarm: 0.55,
     hornet: 0.5,
@@ -4472,6 +4518,7 @@ const PILOT = {
     cannon: 1.6,
     flak: 1.8,
     rail: 1.8,
+    litho: 1.8,
     missile: 1.5,
     swarm: 1.6,
     hornet: 2,
@@ -4487,6 +4534,7 @@ const PILOT = {
     cannon: 2,
     flak: 1,
     rail: 4,
+    litho: 4,
     missile: 4,
     swarm: 5,
     hornet: 6,
@@ -4496,7 +4544,7 @@ const PILOT = {
     more: 1.5,
   },
   // snipers aim better: share of the usual error
-  steady: { rail: 0.3, llaser: 0.7 },
+  steady: { rail: 0.3, litho: 0.3, llaser: 0.7 },
   // how a standoff pilot keeps away: too close below the first share of the range, content between the two
   keep: [0.72, 1.15],
   // an enemy who is crowded walks backwards, facing you, for `time` seconds, and then stands for `rest`. Nearer than
@@ -5200,6 +5248,7 @@ const RNG = {
   cannon: [1000, '1,000 m'],
   flak: [130, '130 m'],
   rail: [1500, '1,500 m'],
+  litho: [1500, '1,500 m'],
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
   hornet: [500, '500 m'],
@@ -5266,6 +5315,7 @@ const AMBIENCE = {
 };
 
 export {
+  LITHO,
   CLAIMS,
   STREET,
   SUBURB,
@@ -5353,6 +5403,7 @@ export {
   KEEP,
   ORDER,
   SCOUT,
+  PACES,
   PILOT,
   PLACE,
   OPAL,
