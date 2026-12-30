@@ -2,8 +2,8 @@
 import { $, V, clamp, lerp, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { BLIND, BOW, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, WEATHER, MOD } from './balance.js';
-import { kit } from './kit.js';
+import { BLIND, BOW, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, SMOKE, WEATHER } from './balance.js';
+import { glass } from './kit.js';
 import { mission } from './missions.js';
 import { U } from './ink.js';
 import { hiss } from './sound.js';
@@ -98,6 +98,11 @@ const ease = dt => {
   const c = SKIES.sorts[sky.look];
   for (const i in c) sky.cloud[i] = lerp(sky.cloud[i], c[i], k);
 };
+// the weather lifts, whatever was asked for. secs: as if that much time had gone by
+const clearUp = (secs = 0) => {
+  sky.kind = 'clear';
+  if (secs) ease(secs);
+};
 // what gets through the clouds
 const moonlight = () => sky.moon * (1 - 0.7 * sky.murk) * (1 - 0.6 * sky.rain);
 // how much the sun shines, for shadows: none at night, in rain, fog or a cave
@@ -110,27 +115,46 @@ const lamp = () =>
   sky.night < 0.5 || MAP.under
     ? { from: SUN, k: sunshine() }
     : { from: MOON, k: SHADOW.moon * moonlight() * clamp(sky.night * 3 - 2, 0, 1) };
-// how far eyes reach: the weather, then the dark
-const eyes = night => {
+// how far eyes reach: the weather, then the dark. g: a sight that helps with either
+const eyes = (night, g = {}) => {
   const w = WEATHER[sky.kind];
   // a moon helps everybody, but not through goggles
   const lit = night === NIGHT.goggles ? 1 : sky.show ? SHOW.sight : lerp(1, NIGHT.moon, moonlight());
   // and not far at all through a jungle
-  return SIGHT.range * (MAP.see ?? 1) * w.see * lerp(1, night * lit, sky.night);
+  return (
+    SIGHT.range *
+    (MAP.see ?? 1) *
+    Math.min(1, w.see * (g.murk ?? 1)) *
+    lerp(1, Math.min(1, night * (g.dark ?? 1) * lit), sky.night)
+  );
 };
 // metres at which you can make out a mech, and at which they can
-const mySight = () => plainSight() * SIGHT.mine * (kit(game.me, 'optics') ? MOD.optics.see : 1);
-const plainSight = () => {
+const mySight = () => plainSight(glass(game.me)) * SIGHT.mine * (glass(game.me).see ?? 1);
+const plainSight = g => {
   if (view === 'night') return eyes(NIGHT.goggles) * lerp(SIGHT.glare, 1, sky.night);
   if (view === 'heat')
     return (
       SIGHT.heat *
-      lerp(1, SIGHT.wetHeat, sky.rain) *
-      (MAP.id === 'outback' ? lerp(SIGHT.hotSand, 1, sky.night) : 1)
+      (g.heat ?? 1) *
+      (g.dry ? 1 : lerp(1, SIGHT.wetHeat, sky.rain)) *
+      (MAP.id === 'outback' && !g.dry ? lerp(SIGHT.hotSand, 1, sky.night) : 1)
     );
-  return eyes(NIGHT.see);
+  return eyes(NIGHT.see, g);
 };
 const theirSight = () => eyes(NIGHT.pilots);
+// and with what is in their head. They look through whichever side of it is best
+const sightWith = m => {
+  const g = glass(m);
+  return (
+    Math.max(eyes(NIGHT.pilots, g), g.heat ? SIGHT.heat * g.heat : 0) *
+    (g.see ?? 1) *
+    // a scope needs a steady hand
+    (g.far && Math.abs(m.v) < 1 ? g.far : 1)
+  );
+};
+// how many times as much smoke as anybody somebody sees through. You have to look for heat to do it
+const piercing = m =>
+  m === game.me && view !== 'heat' ? 1 : glass(m).pierce ? Infinity : m === game.me ? SMOKE.thermal : 1;
 const cooling = () =>
   MAP.cool *
   lerp(1, WEATHER.rain.cool, sky.rain) *
@@ -159,16 +183,21 @@ const weatherStep = dt => {
   U.uNight.value = inBay ? 0 : MAP.under ? lerp(NIGHT.under, 0.97, sky.night) : sky.night;
   U.uShaft.value = 1 - sky.night * 0.94;
   U.uSun.value.copy(inBay || !sky.dark ? SUN : sky.moon ? MOON : STARS);
-  U.uMoon.value.set(MAP.under && !inBay ? NIGHT.glow : moonlight(), sky.phase);
+  // what the sight in your head makes of it, on the screen too
+  const g = v === 'plain' && !inBay ? glass(game.me) : {},
+    shine = MAP.under && !inBay ? NIGHT.glow : moonlight();
+  U.uMoon.value.set(g.dark ? Math.max(shine, NIGHT.owl * g.dark) : shine, sky.phase);
   U.uView.value = VIEWS.indexOf(v);
   U.uCloud.value.set(sky.cloud.band, sky.cloud.heap, sky.cloud.row);
   U.uCover.value = sky.cloud.shade;
   U.uBow.value = inBay ? 0 : sky.bow;
   U.uRain.value = inBay ? 0 : sky.rain;
-  U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk;
-  U.uFar.value = inBay ? 2500 : v === 'heat' ? 1500 : sky.far;
+  U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk / (g.murk ?? 1);
+  U.uFar.value = inBay ? 2500 : v === 'heat' ? 1500 : Math.min(2500, sky.far * (g.murk ?? 1));
   U.uDark.value =
-    NIGHT.gloom * (v === 'plain' ? lerp(NIGHT.black, NIGHT.pale, sky.show ? SHOW.pale : moonlight()) : 3);
+    NIGHT.gloom *
+    (g.dark ?? 1) *
+    (v === 'plain' ? lerp(NIGHT.black, NIGHT.pale, sky.show ? SHOW.pale : moonlight()) : 3);
   const out = S.mode === 'play' && game.me.alive && game.me.off > 0;
   U.uBlind.value = clamp(U.uBlind.value + dt * (out ? BLIND.go : -BLIND.back), 0, 1);
   document.body.classList.toggle('blind', out);
@@ -184,8 +213,11 @@ $('sight').onclick = () => {
 
 export {
   WANT,
+  clearUp,
   cooling,
   mySight,
+  piercing,
+  sightWith,
   nextSight,
   phaseOn,
   setSight,

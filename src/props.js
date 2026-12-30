@@ -32,6 +32,8 @@ const flat = (c, more = {}) => ink({ c: C(c), id: 0.7, lo: 0.3, hi: 0.85, ink: 0
   mPaper = flat('#f4efe2', { id: 0.4, lo: 0.1, hi: 0.5, ink: 0.25 }),
   mLamp = ink({ c: C('#ffe9a8'), id: 0.2, lo: 0.95, hi: 1, ink: 0.02, glow: 1, hot: 0.8 }),
   mSkin = flat('#b98a68', { hot: 0.8 }),
+  mSuit = flat('#5f7185', { hot: 0.8 }),
+  mHair = flat('#1f1d22'),
   tube = (a, b, h, n = 14) => new T.CylinderGeometry(a, b, h, n);
 
 /* ---------- what can be shot ---------- */
@@ -141,6 +143,7 @@ const person = (g, x, y, z, coat, sitting) => {
 };
 // a boat on its side, as big as a small house
 const wreck = g => {
+  g.updateMatrixWorld();
   const boat = new T.Group();
   boat.rotation.set(0.1, 0.4, 0.42);
   boat.position.y = 0.6;
@@ -167,8 +170,11 @@ const wreck = g => {
     [11, 2, 1],
     [-10, 5, 0.7],
     [7, 9, 0.2],
-  ])
-    mesh(boxG, mWood, [x, 0.9, z], a, [2.4, 1.8, 2], g);
+  ]) {
+    // on the ground, however it slopes
+    const p = g.localToWorld(V(x, 0, z));
+    mesh(boxG, mWood, [x, terrain(p.x, p.z) - p.y + 0.8, z], a, [2.4, 1.8, 2], g);
+  }
 };
 const camp = g => {
   for (const [x, z, a] of [
@@ -240,6 +246,73 @@ const prop = (kind, [x, z]) => {
   solid(X, Z, w, d, a, g.position.y - 2, g.position.y + h);
   keeps.push({ s: solids.at(-1), dead: false });
 };
+// Sunny, small: slick hair, dark glasses, a good suit, and a tin on both knees. Sits at the edge, facing +z
+const fixer = () => {
+  const g = new T.Group(),
+    m = (geo, mat, p, turn = [0, 0, 0], size) => mesh(geo, mat, p, 0, size ?? null, g).rotation.set(...turn);
+  // on the crate's lid
+  g.position.set(0, 3.8, 1.5);
+  m(tg(0.86, 1.15, 0.5, 1.12, 1.05), mSuit, [0, 0.62, 0]);
+  m(boxG, mPaper, [0, 0.95, 0.27], [0.06, 0, 0], [0.2, 0.42, 0.06]);
+  m(tube(0.12, 0.14, 0.2, 8), mSkin, [0, 1.26, 0.02]);
+  m(new T.SphereGeometry(0.27, 14, 10), mSkin, [0, 1.56, 0.04], [0, 0, 0], [0.88, 1.14, 1]);
+  m(
+    new T.SphereGeometry(0.285, 14, 8, 0, 6.3, 0, 1.75),
+    mHair,
+    [0, 1.6, -0.03],
+    [-0.65, 0, 0],
+    [0.94, 1.08, 1.05],
+  );
+  m(boxG, mHair, [0, 1.6, 0.3], [0, 0, 0], [0.42, 0.09, 0.06]);
+  m(boxG, mHair, [0, 1.43, 0.31], [0, 0, 0], [0.17, 0.03, 0.04]);
+  m(boxG, mHair, [0, 1.29, 0.27], [0, 0, 0], [0.07, 0.11, 0.05]);
+  for (const s of [-1, 1]) {
+    // thighs along the lid, shins down the side
+    m(tube(0.17, 0.15, 0.85, 8), mSuit, [s * 0.22, 0.17, 0.42], [1.57, 0, 0]);
+    m(tube(0.15, 0.12, 0.85, 8), mSuit, [s * 0.22, -0.25, 0.84]);
+    m(boxG, s < 0 ? mPaper : mHair, [s * 0.22, -0.71, 0.93], [0, 0, 0], [0.18, 0.14, 0.4]);
+    m(tube(0.13, 0.11, 0.62, 8), mSuit, [s * 0.56, 0.85, 0.04], [-0.12, 0, s * 0.16]);
+    m(tube(0.11, 0.09, 0.58, 8), mSuit, [s * 0.49, 0.53, 0.3], [1.35, 0, s * 0.35]);
+    m(new T.SphereGeometry(0.1, 8, 6), mSkin, [s * 0.38, 0.47, 0.6]);
+  }
+  m(boxG, mTin, [0, 0.5, 0.6], [0, 0, 0], [0.62, 0.34, 0.46]);
+  m(boxG, mRust, [0, 0.68, 0.6], [0, 0, 0], [0.66, 0.06, 0.5]);
+  return g;
+};
+// whoever is waiting to be found, on what they sit on, for a film
+let met = null;
+const castaway = () => met?.parent ?? null;
+// and on top of a mech, holding on. Gives back what to take off again
+const seat = m => {
+  const g = fixer(),
+    k = m.K.sc,
+    hd = m.hs[0].w,
+    look = new T.Raycaster(),
+    down = V(0, -1, 0);
+  m.root.updateMatrixWorld(true);
+  // the highest place near the middle that is flat enough to sit on
+  let best = null;
+  for (const u of [0, 1.4, -1.4, 2.6, -2.6])
+    for (const v of [0, 1.2, 2.4]) {
+      const p = m.torso.localToWorld(V(u, 0, v));
+      look.set(V(p.x, hd.y + 14 * k, p.z), down);
+      const h = look.intersectObject(m.torso, true).find(h => h.object.visible);
+      if (!h || h.point.y < hd.y - 3 * k) continue;
+      const flat = h.face ? Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) : 0,
+        s = flat * 3 - Math.abs(u) * 0.3 - v * 0.2;
+      if (!best || s > best.s) best = { s, p: h.point.clone() };
+    }
+  const p = best?.p ?? hd.clone().add(V(0, 2.4 * k, 0));
+  m.torso.worldToLocal(p);
+  g.position.copy(p);
+  g.position.y -= 0.02;
+  // facing the way it walks, and the size of a person whatever the size of the mech
+  g.rotation.y = Math.PI;
+  const s = m.torso.getWorldScale(V(1, 1, 1));
+  g.scale.set(1 / s.x, 1 / s.y, 1 / s.z);
+  m.torso.add(g);
+  return g;
+};
 // the last dry crate, with somebody in a good suit on it
 const crate = ([x, z]) => {
   const a = Math.atan2(x - game.pos.x, z - game.pos.z) + 0.9,
@@ -248,7 +321,9 @@ const crate = ([x, z]) => {
     g = put(X, Z, a);
   mesh(boxG, mWood, [0, 1.9, 0], 0, [4.6, 3.8, 4.2], g);
   for (const y of [0.7, 3.1]) mesh(boxG, mPale, [0, y, 0], 0, [4.8, 0.5, 4.4], g);
-  person(g, 0, 3.8, 0, '#2c3a55', true);
+  met = new T.Group();
+  met.add(fixer());
+  g.add(met);
   const k = keep(g, X, Z, {
     w: 4.6,
     d: 4.2,
@@ -388,7 +463,7 @@ const clearProps = () => {
   for (const k of keeps) lift(k);
   all = [];
   keeps = [];
-  tank = boats = chimney = null;
+  tank = boats = chimney = met = null;
   mendHall();
 };
 // how the tank is doing, for the list of things to do
@@ -399,6 +474,7 @@ const tankAims = () =>
 
 export {
   buildGate,
+  castaway,
   guardHall,
   clearProps,
   crash,
@@ -410,6 +486,7 @@ export {
   propStep,
   quake,
   put,
+  seat,
   startBoats,
   startTank,
   tankAims,

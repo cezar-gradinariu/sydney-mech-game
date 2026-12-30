@@ -441,3 +441,13 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-30: your mech is a Frilled Lizard in the comic, whatever you drive.** It is the one you begin with. A picture for each mech would have been sixty pictures times fifteen.
 
 **2026-12-30: the face people pull is a guess from their words.** Loss and apology look worried and an exclamation mark looks cross, or glad after a win. A line can say otherwise with `{ mood: 'glad' }`.
+
+**2026-12-30: Sunny's rare finds get likelier with every mission without one.** A flat chance would leave some players with none for ten missions. With no rare parts there is one at least every five missions, and two or three on average. Every rare part you own slows that down, and selling one speeds it up again. Lost missions count too, but walking away doesn't.
+
+**2026-12-30: a head has room for one sight.** Everybody has night vision and thermal for nothing, so a part that only helps you see at night would be worth little. The new ones mend what those are bad at: colours in the dark, reach, rain and smoke. With room for all of them there would be nothing to choose. Now the forecast on the job's card matters.
+
+**2026-12-30: smoke hides whoever is behind it, from the enemy as well.** It used to be only a picture, so you lost sight of them while they went on shooting. A wall of smoke blinds you too, unless you brought something to see through it. The enemy has no such sights and no grenades for now.
+
+**2026-12-30: films are played by the game, on the ground you have just fought over.** A video file would always show the same mech, and it would be about 19 MB. This way it is your own mech, with whatever it has lost, and your own squad. Nobody speaks aloud in one. Sunny did at first, with a moving mouth, and the made voice spoiled it, so the lines are subtitles and the faces are still.
+
+**2026-12-30: trees near the camera of a film are taken away.** The reef has a tree almost everywhere, and one shot in ten was the inside of a crown. It happens at a cut, after the fight is over, and the next fight has them back.

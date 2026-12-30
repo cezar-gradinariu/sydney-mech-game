@@ -1,8 +1,15 @@
 # tests/shots/faces/*.png, from faces.mjs, into assets/faces: small webp files with nothing behind them. A sheet of them all
 # goes to tests/shots/faces.png
-import glob, os
+import glob, os, sys
 from PIL import Image
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+if '--film' in sys.argv:
+    # the ones for films, larger, because they fill the screen
+    os.makedirs(f'{R}/assets/film', exist_ok=True)
+    for f in glob.glob(f'{R}/tests/shots/film/*.png'):
+        im = Image.open(f).convert('RGBA').resize((900, 1100), Image.LANCZOS)
+        im.save(f'{R}/assets/film/{os.path.basename(f)[:-4]}.webp', quality=80, alpha_quality=85, method=6)
+    sys.exit()
 os.makedirs(f'{R}/assets/faces', exist_ok=True)
 F = sorted(glob.glob(f'{R}/tests/shots/faces/*.png'))
 names = sorted({os.path.basename(f).split('-')[0] for f in F})

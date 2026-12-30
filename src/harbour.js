@@ -1515,6 +1515,7 @@ const HELPERS = {
       'Sunny Marchetti. I used to be a lawyer, and then I was a warning to other lawyers. Let me read things for you.',
     plain: 'Plain contract. You do it, they pay. I’m almost disappointed.',
     nine: 'Page nine is fine. Don’t read page nine.',
+    found: 'I’ve put something aside for you. There’s only the one, so don’t tell the others.',
     counter: 'Fell off a boat. I was on the boat. Don’t ask what I was doing on the boat.',
     clauses: {
       nofee: {

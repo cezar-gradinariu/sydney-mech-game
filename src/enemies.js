@@ -5,7 +5,7 @@ import { S, aim, foes, game, mechs, note, ours } from './state.js';
 import { CREW, EWAR, FORT, GUARD, HORNET, MELEE, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
-import { theirSight } from './weather.js';
+import { sightWith, theirSight } from './weather.js';
 import { say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
 import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js';
@@ -41,7 +41,7 @@ const dodge = (m, dt) => {
   }
 };
 // no weapon is any use further than they can see
-const reach = m => Math.min(m.fit.range, theirSight() * 0.85);
+const reach = m => Math.min(m.fit.range, (m.ally ? sightWith(m) : theirSight()) * 0.85);
 // a long-range enemy gives ground when you come near, but never turns its back, and soon stands and fights: running
 // after somebody you can't catch is no fun. Your squad's keep away as before
 const yielding = (m, d, dt) => {
@@ -57,8 +57,7 @@ const yielding = (m, d, dt) => {
 };
 // whoever is nearest and in sight, with some loyalty to the one they are fighting. The squad helps with your target
 // metres at which a pilot can make somebody out
-const sightOf = m =>
-  theirSight() * (kit(m, 'optics') ? MOD.optics.see : 1) * (1 + (m.skills?.eyes ?? 0) * CREW.skills.eyes.k);
+const sightOf = m => sightWith(m) * (1 + (m.skills?.eyes ?? 0) * CREW.skills.eyes.k);
 const choose = (m, range) => {
   // the enemy spreads its fire: every other one already on somebody makes them look further away. So does a squad that
   // was told to spread out

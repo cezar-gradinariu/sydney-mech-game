@@ -2351,6 +2351,45 @@ const CAPTIONS = {
   offer: { scene: 'She came across the harbour by herself.' },
 };
 
+// films, by mission, shown when it is won. shot: from SHOTS in film.js. secs: at least this long. says: who and what, with
+// `you` for the pilot. t: a line on where it is. mood: the face. clears: the fog lifts from here,
+// as much as it would have in so many seconds
+const FILMS = {
+  boat: [
+    { shot: 'fog', secs: 4.5, t: 'Up on the reef, after the shooting' },
+    { shot: 'feet', secs: 4.2 },
+    {
+      shot: 'small',
+      secs: 4,
+      says: ['sunny', 'Oh, good. You’re even bigger up close. You are on my side, I hope?'],
+    },
+    { shot: 'up', says: ['you', 'Are you hurt?'] },
+    {
+      shot: 'face',
+      mood: 'glad',
+      says: [
+        'sunny',
+        'Only my shoes. One of them’s out there with the boat, and I’d rather not talk about it.',
+      ],
+    },
+    { shot: 'up2', clears: 0.1, says: ['you', 'There’s only one seat in here.'] },
+    {
+      shot: 'face',
+      says: ['sunny', 'Then I’ll sit on top, if you promise not to run. The tin comes too.'],
+    },
+    { shot: 'both', clears: 14, says: ['you', 'Where do you want to go?'] },
+    {
+      shot: 'face',
+      mood: 'low',
+      says: ['sunny', 'Somewhere dry, with a door that locks. And if anybody asks, you never saw a boat.'],
+    },
+    {
+      shot: 'off',
+      secs: 9,
+      says: ['sunny', 'You can wave at people from up here. Does anybody ever wave back?'],
+    },
+  ],
+};
 const STORY = {
   id: 'paper',
   n: 'Paper Water',
@@ -2383,6 +2422,7 @@ const STORY = {
   people: PEOPLE,
   missions: MISSIONS,
   captions: CAPTIONS,
+  films: FILMS,
   rivals: RIVALS,
   claims: CLAIMS,
   chairs: CHAIRS,

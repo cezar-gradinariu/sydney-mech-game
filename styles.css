@@ -1940,6 +1940,7 @@ h2 {
   color: var(--ink);
 }
 #pad #bE,
+#pad #bG,
 #pad #bD {
   right: 20px;
   border-color: var(--green);
@@ -1951,6 +1952,9 @@ h2 {
 #pad #bE.on {
   background: var(--green);
   color: var(--paper);
+}
+#pad #bG {
+  bottom: 288px;
 }
 #pad #bD {
   bottom: 288px;
@@ -3704,16 +3708,41 @@ h2 {
 }
 .pin.main {
   border-color: var(--ink);
-  border-width: 3px;
 }
 .pin.main .ic {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
 }
 .pin[aria-pressed='true'] {
   z-index: 1;
   border-color: var(--green);
   background: #dcebe0;
+}
+/* the story says so, over a thin line, and odd jobs say nothing */
+.pin em,
+.bot.work em,
+.rank em {
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1.2;
+}
+.pin em,
+.bot.work em {
+  align-self: stretch;
+  margin-bottom: 2px;
+  text-align: center;
+  color: var(--ink);
+  border-bottom: 1px solid #8b8b89;
+}
+#base .job .rank {
+  margin: 0 0 4px;
+}
+.rank em {
+  color: #666;
+}
+.rank.main em {
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink);
 }
 .key {
   position: absolute;
@@ -5355,6 +5384,77 @@ em.bad {
     grid-auto-rows: 62vw;
     overflow: auto;
   }
+}
+/* a short film: the picture between two bars, and what is said in the lower one */
+.filming > :not(canvas, #film) {
+  visibility: hidden !important;
+}
+#film {
+  --bar: 12.5vh;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  outline: none;
+}
+#film::before,
+#film::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bar);
+  background: var(--ink);
+  content: '';
+}
+#film::after {
+  inset: auto 0 0;
+}
+#fface {
+  position: absolute;
+  right: -1vw;
+  bottom: -16vh;
+  width: calc(104vh * 900 / 1100);
+  height: 104vh;
+  transform-origin: 60% 80%;
+}
+#fface img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+#fsub {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  display: grid;
+  place-items: center;
+  height: var(--bar);
+  padding: 0 110px;
+  color: var(--paper);
+  font-size: clamp(17px, 3.3vh, 34px);
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+#fsub p {
+  margin: 0;
+}
+#fsub b {
+  margin-right: 0.35em;
+  font-weight: 400;
+  opacity: 0.65;
+}
+#fsub .where {
+  font-style: italic;
+}
+#fskip {
+  position: absolute;
+  z-index: 1;
+  right: 24px;
+  bottom: calc(var(--bar) / 2);
+  color: var(--paper);
+  transform: translateY(50%);
 }
 #wipe {
   max-width: 520px;

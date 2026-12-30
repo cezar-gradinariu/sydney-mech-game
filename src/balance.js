@@ -2302,6 +2302,23 @@ const RAILS = {
 // from the heads, from where and to where. gate: where the slip's stands
 // seconds until the next lot comes to stand beside a giant, when a story sends them one after the other
 const ESCORT = 30;
+// films, in metres and seconds. from, stop: where your mech comes from and how close it gets. pace: m/s. before, after:
+// the quiet round a line. read, letter: how long a line stays. lift: how much of
+// the fog has gone by the last shot. engine: how loud your engine is.
+// clear: how far trees keep from the camera. usual: how far up the head of a mech is that fits the shots as they are
+const FILM = {
+  from: 74,
+  stop: 15,
+  pace: 5.5,
+  before: 0.5,
+  after: 0.7,
+  read: 1.1,
+  letter: 0.045,
+  engine: 0.3,
+  clear: 14,
+  usual: 9.2,
+  lift: 14,
+};
 const PROPS = {
   tank: { at: [70, 190], hp: 230 },
   crate: 420,
@@ -2928,7 +2945,8 @@ const SPY = {
 };
 // Sunny's contracts. pay: share of the usual if you win and keep to them, and `or` if you don't. picks: more parts from
 // the wrecks. nine: one contract in so many has something on page nine, and what it costs. counter: parts sold under
-// it, and their share of the price, the chance of a rare gun, at the full price, and things for pilots
+// it, and their share of the price, and things for pilots. find: every finished mission since the last one adds this much
+// to the chance that something rare turns up there, at the full price. had: each rare part you own makes that slower
 const DEAL = {
   kinds: {
     nofee: { pay: 1.45 },
@@ -2939,7 +2957,7 @@ const DEAL = {
     finders: { pay: 0.75, picks: 3 },
   },
   nine: { one: 4, cost: 45 },
-  counter: { n: 2, k: 0.6, rare: 0.02, stims: 2 },
+  counter: { n: 2, k: 0.6, stims: 2, find: 0.2, had: 0.25 },
 };
 // Priya's prototypes, one of each. heat: from your guns. dmg: yours. cut: what gets through to you. aim: how far shots
 // at you stray. spd: your top speed. lock: seconds to lock missiles. bare: field repairs do nothing for it. All are
@@ -3773,8 +3791,56 @@ const MOD = {
     see: 1.45,
     zoom: 1,
     leaves: 6,
+    eye: 1,
     s: 'See 45% further, and past leaves',
-    d: 'You make out enemies from 45% further off and through six times as many leaves, and zoom goes one step closer.',
+    d: 'You make out enemies from 45% further off and through six times as many leaves, and zoom goes one step closer. A head has room for one sight.',
+  },
+  scope: {
+    n: 'Spotting scope',
+    t: 0.5,
+    slots: 1,
+    max: 1,
+    in: ['HD'],
+    eye: 1,
+    far: 1.76,
+    zoom: 1,
+    s: 'See 76% further, zoomed in',
+    d: 'Zoomed in, you make out enemies from 76% further off, but only those you look at. Zoom goes one step closer. A squadmate uses it standing still. A head has room for one sight.',
+  },
+  fogeye: {
+    n: 'Fog glass',
+    t: 0.5,
+    slots: 1,
+    max: 1,
+    in: ['HD'],
+    eye: 1,
+    murk: 2,
+    s: 'See twice as far in fog and rain',
+    d: 'Plain sight reaches twice as far in fog and dust, and nearly as far in rain as on a clear day. It does nothing in clear weather. A head has room for one sight.',
+  },
+  cooled: {
+    n: 'Cooled thermal',
+    t: 1,
+    slots: 2,
+    max: 1,
+    in: ['HD'],
+    eye: 1,
+    heat: 1.4,
+    dry: 1,
+    pierce: 1,
+    s: 'Thermal: 40% further, and through smoke',
+    d: 'Thermal sight reaches 40% further, looks straight through smoke, and no longer minds rain or hot sand. Press N for it. A head has room for one sight.',
+  },
+  owl: {
+    n: 'Owl glass',
+    t: 0.5,
+    slots: 1,
+    max: 1,
+    in: ['HD'],
+    eye: 1,
+    dark: 2,
+    s: 'See twice as far in the dark',
+    d: 'Plain sight reaches twice as far at night, in its own colours. Night vision still sees further, but only in green. A head has room for one sight.',
   },
   computer: {
     n: 'Aiming computer',
@@ -3829,6 +3895,35 @@ const MOD = {
     s: 'Aim well on the move',
     d: 'Running and jumping throw your aim off by 60% less.',
   },
+};
+// a sight that does the work of three, each a little worse. warm: heat a second it makes
+MOD.barn = {
+  of: 'cooled',
+  n: 'Barn owl',
+  rare: 2.8,
+  t: 1,
+  slots: 2,
+  max: 1,
+  in: ['HD'],
+  eye: 1,
+  murk: 1.6,
+  dark: 1.6,
+  heat: 1.2,
+  dry: 1,
+  pierce: 1,
+  warm: 1.5,
+  s: 'Fog, dark and smoke, all in one',
+  d: 'Plain sight reaches 60% further in fog and in the dark, and thermal 20% further, straight through smoke. It makes 1.5 heat a second. A head has room for one sight.',
+};
+MOD.smoke = {
+  n: 'Smoke grenades',
+  t: 1,
+  slots: 1,
+  max: 1,
+  in: ['LT', 'RT'],
+  uses: 3,
+  s: 'A wall of smoke, three times',
+  d: 'A wall of smoke in front of you for 16 seconds, three times in a fight. Nobody sees through it, you included, except with a Cooled thermal or a Barn owl. Ordinary thermal only sees through thin smoke. Press G.',
 };
 // electronic warfare. only: the one mech with the aerials for them. of: a rare one, and what it is made from
 Object.assign(MOD, {
@@ -4175,6 +4270,8 @@ const NIGHT = {
   under: 0.62,
   // and how much the opal lights up, where a full moon is 1
   glow: 1.25,
+  // how bright the night looks through Owl glass, for each time it doubles your sight
+  owl: 0.6,
   see: 0.4,
   goggles: 0.95,
   pilots: 0.6,
@@ -4223,7 +4320,7 @@ const SHOW = {
 // range: metres in clear daylight. track: seconds you keep a contact after losing sight of it. After `hint` seconds
 // with no contact, the map shows a rough area of hintSize metres for hintFor seconds. glare: what night vision
 // leaves you by day. heat: thermal range in any weather, less in rain and over hot sand. change: chance that
-// random weather turns between waves
+// random weather turns between waves. scope: radians to either side that a scope takes in, before zooming
 const SIGHT = {
   range: 620,
   // your share of that without long optics, and the metres of leaves you can see through. Theirs are the same leaves
@@ -4235,9 +4332,39 @@ const SIGHT = {
   hintFor: 9,
   glare: 0.5,
   heat: 430,
+  scope: 0.7,
   wetHeat: 0.75,
   hotSand: 0.6,
   change: 0.6,
+};
+// smoke nobody sees through. most: metres of thick smoke plain sight gets through, and thermal: how many times that
+// ordinary thermal does. last: seconds it hides anything, getting thick in the first `rise` and thin in the last `fade`.
+// r, h: half as wide and half as high as it is, in metres. rate, size, life, grow, up: its puffs.
+// wreck: a mech that has just been destroyed. screen: `cnt` grenades side by side, `wide` radians in all, `far` metres
+// off, there after `fly` seconds, and seconds to reload. mate: a squadmate lays one when its core is below `hurt` or
+// `many` have found it, if they are further off than `near` metres
+const SMOKE = {
+  most: 9,
+  thermal: 1.3,
+  wreck: { last: 30, rise: 2, fade: 10, r: 8, h: 13, rate: 9, size: 3, life: 3, grow: 1.6, up: 5 },
+  screen: {
+    last: 16,
+    rise: 1.5,
+    fade: 4,
+    r: 10,
+    h: 13,
+    rate: 5,
+    size: 4.6,
+    life: 3.6,
+    grow: 1.2,
+    up: 1.2,
+    cnt: 5,
+    wide: 1.8,
+    far: 26,
+    fly: 0.5,
+    cd: 12,
+  },
+  mate: { hurt: 0.6, many: 3, near: 35 },
 };
 /* ---------- roads ---------- */
 // out: how many leave the huts for the edge of the map. wide: metres from the middle to the edge. steep: metres up for
@@ -4821,6 +4948,7 @@ export {
   SILT,
   STIM,
   ESCORT,
+  FILM,
   PROPS,
   PUMPS,
   RAID,
@@ -4904,6 +5032,7 @@ export {
   SEC,
   SHOP,
   SIGHT,
+  SMOKE,
   SQUAD,
   TAIL,
   TREES,

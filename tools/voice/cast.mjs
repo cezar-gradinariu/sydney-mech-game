@@ -24,7 +24,7 @@ for (const [id, R] of Object.entries(STORY.rivals)) for (const t of Object.value
 for (const [f, q] of Object.entries(STORY.factions))
   for (const t of Object.values(q.ace.lines)) add(`${f}Ace`, t);
 const { sunny, wren, priya } = STORY.helpers;
-for (const t of [sunny.hello, sunny.plain, sunny.nine, sunny.counter]) add('sunny', t);
+for (const t of [sunny.hello, sunny.plain, sunny.nine, sunny.counter, sunny.found]) add('sunny', t);
 for (const c of Object.values(sunny.clauses)) add('sunny', c.say);
 for (const t of [wren.hello, wren.after, ...Object.values(wren.asks).map(a => a.say)]) add('wren', t);
 for (const t of [priya.idle, priya.busy, priya.done, ...Object.values(priya.things).map(a => a.say)])

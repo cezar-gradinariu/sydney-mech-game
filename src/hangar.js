@@ -16,7 +16,7 @@ import {
   USUAL,
   WP,
 } from './balance.js';
-import { heatFlow, mounts, stray } from './kit.js';
+import { glass, heatFlow, mounts, stray } from './kit.js';
 import { moveHouse } from './workshop.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
@@ -35,6 +35,7 @@ import { ewarRows } from './ewar.js';
 import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 import { stored } from './saves.js';
+import { stopFilm } from './film.js';
 
 /* ---------- hangar: nineteen machines, lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
@@ -158,7 +159,7 @@ const spare = k => KIND[k].t - load(k),
 // heat a second it can shed beyond what the engine makes. run: 0 standing, 1 flat out
 const cooling = (k, run) => {
   const sinks = extras(k).reduce((a, [, x, n]) => a + (x === 'sink' ? n : 0), 0),
-    f = heatFlow(KIND[k], ENGINE[HG.eng[k]], sinks, run);
+    f = heatFlow(KIND[k], ENGINE[HG.eng[k]], sinks, run, glass({ mod: HG.mod[k], hp: {} }).warm);
   return +(f.shed - f.make).toFixed(1);
 };
 // metres it sees on a clear day, and metres its shots stray at 300
@@ -303,6 +304,7 @@ const stage = () => {
   lineUp();
 };
 const toHangar = () => {
+  stopFilm();
   hush();
   setPause(false);
   drop();

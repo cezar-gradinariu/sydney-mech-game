@@ -33,7 +33,7 @@ import { convoyThrough } from './convoy.js';
 import { whole as tanksLeft } from './jungle.js';
 import { wasTaught } from './lesson.js';
 import { cripple } from './damage.js';
-import { morePicks, smuggle, tinker, tougher, wages } from './deals.js';
+import { find, morePicks, smuggle, tinker, tougher, wages } from './deals.js';
 import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
 import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
@@ -256,6 +256,12 @@ const owned = p => {
     spare = C.d.store[p] || 0;
   return { spare, on, all: on.reduce((a, [, n]) => a + n, spare) };
 };
+// how many rare parts the company has, spare and on its mechs
+const rares = () =>
+  [
+    ...Object.entries(C.d.store).flatMap(([p, n]) => Array(n).fill(p)),
+    ...C.d.mechs.filter(m => !m.loan).flatMap(parts),
+  ].filter(rare).length;
 const armourOf = m => fitted(m, k => Object.fromEntries(SEC.map(s => [s, plate(k, s)])));
 const mending = m => {
   if (m.loan) return 0;
@@ -355,17 +361,18 @@ const sellMech = m => {
   if (C.d.mine === m.id) C.d.mine = C.d.mechs[0].id;
   save();
 };
-// what the chandler has for the next few days
-// something there is only one of: a gun, or an extra
+// something there is only one of: a gun, or an extra. Nothing you have or could buy already, so there may be none left
 const oneOff = () => {
   const l = ['w', 'm'].flatMap(k =>
     Object.keys(LISTS[k])
       // what only a faction sells isn't for anybody else
       .filter(x => LISTS[k][x].of && !LISTS[k][x].by)
-      .map(x => `${k}:${x}`),
+      .map(x => `${k}:${x}`)
+      .filter(p => !owned(p).all && !C.d.counter?.includes(p) && !C.d.shop?.items.includes(p)),
   );
   return l[(dice() * l.length) | 0];
 };
+// what the chandler has for the next few days
 const restock = () => {
   const { days, guns, share, rare: odds } = COMPANY.shop,
     some = (k, n, ok) =>
@@ -384,7 +391,7 @@ const restock = () => {
       ...cut('e'),
       ...cut('m', x => !MOD[x].of),
       ...cut('c', x => x !== 'both' && CM[x].t),
-      ...(dice() < odds ? [oneOff()] : []),
+      ...(dice() < odds ? [oneOff()].filter(Boolean) : []),
     ],
   };
 };
@@ -910,11 +917,12 @@ const debrief = how => {
     Object.assign(
       C.d.flags,
       { [J.id + (won ? 'Won' : 'Lost')]: 1 },
-      J.sets?.[how] ?? (won ? J.sets?.won : null),
+      J.sets?.[how] ?? J.sets?.[won ? 'won' : 'lost'],
     );
     R.story = true;
     if (J.last) C.d.over = true;
   }
+  if (how !== 'left' && !C.d.over) R.found = find();
   C.d.going = null;
   C.d.result = R;
   save();
@@ -1015,6 +1023,7 @@ export {
   pay,
   price,
   rare,
+  rares,
   refit,
   restock,
   restore,

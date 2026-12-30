@@ -1,6 +1,7 @@
 // The company's own screens: who offers work, who mends the mechs, and what everybody has to say. What the buttons do
 // to the company is in company.js.
 import { showIntro } from './intro.js';
+import { film } from './film.js';
 import { $, cap, clamp } from './core.js';
 import {
   ATLAS,
@@ -343,6 +344,7 @@ const client = m =>
 const poster = (m, acts) => {
   const M = { ...MISSIONS[m.kind], ...m.with };
   return `<section class="bench job" aria-label="${esc(m.n)}">
+  <p class="rank${m.job ? '' : ' main'}"><em>${sortOfWork(m)}</em></p>
   <p class="sort">${drawing(sort(m))}<b>${M.type}</b><span>${cash(m.pay)}</span></p>
   <h4>${esc(m.n)}</h4>
   <p class="brief">${esc(m.brief)}</p>
@@ -353,10 +355,12 @@ const poster = (m, acts) => {
 // the job shown in full, out of all those on the map
 let looked = null;
 const kindOf = m => ({ ...MISSIONS[m.kind], ...m.with }).type;
+// the story, or work for money
+const sortOfWork = m => (m.job ? 'Odd job' : 'Story');
 const pin = (m, on) =>
-  `<button class="pin${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}" title="${kindOf(m)}: ${esc(m.n)}" aria-label="${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${cash(m.pay)}">${drawing(sort(m))}<span>${cash(m.pay)}</span></button>`;
+  `<button class="pin${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}" title="${sortOfWork(m)}. ${kindOf(m)}: ${esc(m.n)}" aria-label="${sortOfWork(m)}, ${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${cash(m.pay)}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<span>${cash(m.pay)}</span></button>`;
 const jobTile = (m, on) =>
-  `<button class="bot work${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}">${drawing(sort(m))}<b>${kindOf(m)}</b><small>${esc(m.n)}</small><span>${cash(m.pay)}</span><small>${PLACE[m.place].n}, ${days(trip(m))}</small></button>`;
+  `<button class="bot work${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<b>${kindOf(m)}</b><small>${esc(m.n)}</small><span>${cash(m.pay)}</span><small>${PLACE[m.place].n}, ${days(trip(m))}</small></button>`;
 const chart = (all, on) =>
   `<div class="map">${ground({ at: at(), to: on?.place, days: on && days(trip(on)) })}${Object.keys(ATLAS.at)
     .map(p => {
@@ -390,7 +394,7 @@ const workPage = () => {
   }</p></div>
   <div class="stock">${chart(all, on)}
   <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}
-  <p class="meta">${side.length ? `The big ones are the story, the others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Fairy Wren on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
+  <p class="meta">${side.length ? `The ones marked Story carry the campaign on. The others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Fairy Wren on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
 };
 // somebody of the company, and what they say
 const speak = (who, text) => {
@@ -1457,6 +1461,7 @@ const resultPage = () => {
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
     ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<div><p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p>${lessons(q)}</div></div>`).join('')}
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
+    ${R.found ? `${speak('sunny', STORY.helpers.sunny.found)}<p class="meta">Rare, and under the counter on the Mechs page: ${part(R.found).n}, ${cash(cheap(R.found))}.</p>` : ''}
     ${
       R.salvage?.length
         ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'} The raiders’ mechs walk on the same frames as ours. Finish one with a shot to the head, and its core stays whole.</p>
@@ -1968,10 +1973,11 @@ const fromBay = keep => {
 const report = w => {
   const how = !w ? (S.quit ? 'left' : 'lost') : S.fort?.state === 'cleared' ? 'cleared' : (S.how ?? 'won');
   S.quit = false;
-  debrief(how);
+  const { won, story, id } = debrief(how);
   $('again').hidden = $('chg').hidden = $('more').hidden = $('squadrep').hidden = true;
   $('tobase').hidden = false;
   $('tobase').focus({ preventScroll: true });
+  if (won && story) film(id);
 };
 $('tobase').onclick = () => {
   $('tobase').hidden = true;

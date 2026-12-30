@@ -34,6 +34,8 @@ import { roads, toRoad, waysIn } from './roads.js';
 import { birds, cars, flocks, lifeStep, noise, walkers } from './life.js';
 import { boats, ferries } from './landmarks.js';
 import * as ewar from './ewar.js';
+import * as screens from './screens.js';
+import * as contacts from './contacts.js';
 import * as swarm from './hornets.js';
 import { onSpan, spans, tanks } from './works.js';
 import { blast, trucks } from './pit.js';
@@ -104,6 +106,7 @@ import { STORY } from './paper.js';
 import { BIN } from './fitting.js';
 import { callEvac, evacGoal } from './evac.js';
 import { airship, airshipStep } from './airship.js';
+import * as films from './film.js';
 import * as home from './home.js';
 import * as factions from './factions.js';
 import { murk } from './silt.js';
@@ -165,6 +168,8 @@ window.__g = {
   assists,
   picture,
   ewar,
+  contacts,
+  screens,
   swarm,
   think,
   scene,
@@ -358,6 +363,7 @@ window.__g = {
   airship,
   airshipStep,
   home,
+  films,
   factions,
   evacGoal,
   murk,

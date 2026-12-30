@@ -1,12 +1,13 @@
 // Who can see whom. A mech behind a hill, a building or enough leaves is out of sight: it is tracked for a while, then
 // lost.
-import { V, dice } from './core.js';
-import { S, game, mechs, note, ours } from './state.js';
+import { V, dice, wrap } from './core.js';
+import { S, aim, game, mechs, note, ours } from './state.js';
 import { MOD, SIGHT } from './balance.js';
 import { cast } from './collision.js';
 import { mySight } from './weather.js';
-import { kit, leafy, trackTime } from './kit.js';
+import { glass, kit, leafy, trackTime } from './kit.js';
 import { veil } from './trees.js';
+import { smoked } from './screens.js';
 import { faint, loud, overhead } from './ewar.js';
 import { scoutSees } from './orders.js';
 
@@ -15,7 +16,7 @@ const d = V(0, 0, 0);
 const clearTo = (a, b, range) => {
   d.copy(b.hs[0].w).sub(a.hs[0].w);
   const l = d.length();
-  if (l >= range) return false;
+  if (l >= range || smoked(a, a.hs[0].w, b.hs[0].w)) return false;
   const most = leafy(a),
     // a house stops the look at its own middle
     far = l - (b.wide ?? 3);
@@ -33,6 +34,12 @@ const guess = m => {
     t: SIGHT.hintFor,
   });
 };
+// zoomed in, a scope reaches further, for what you look at
+const scoped = m =>
+  game.zoom > 1 &&
+  Math.abs(wrap(Math.atan2(game.pos.x - m.p.x, game.pos.z - m.p.z) - aim.y)) < SIGHT.scope / game.zoom
+    ? (glass(game.me).far ?? 1)
+    : 1;
 // shut down by heat, you see nothing: no contacts, no lock, no map
 const sightless = () => game.me.off > 0;
 let tick = 0,
@@ -52,7 +59,7 @@ const contactStep = dt => {
     if (look)
       m.seen =
         !dark &&
-        (clearTo(game.me, m, mySight() * (m.boss ? 1.4 : 1) * faint(m)) ||
+        (clearTo(game.me, m, mySight() * scoped(m) * (m.boss ? 1.4 : 1) * faint(m)) ||
           (feel > 0 && m.p.distanceTo(game.pos) < MOD.scanner.range));
     if (look) m.above = !dark && overhead(m);
     if (look) m.scouted = !dark && scoutSees(m);
