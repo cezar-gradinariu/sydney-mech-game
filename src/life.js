@@ -8,7 +8,7 @@ import { LIFE, ROAD } from './balance.js';
 import { roads } from './roads.js';
 import { S, game } from './state.js';
 import { C, ink, scene, waveH } from './ink.js';
-import { boxG } from './geometry.js';
+import { boxG, weld } from './geometry.js';
 import { boats, ferries } from './landmarks.js';
 import { deckAt, near } from './collision.js';
 import { emit, smoke } from './effects.js';
@@ -133,12 +133,21 @@ for (let i = 0; i < LIFE.cars[MAP.id] * small && roads.length; i++) {
   });
 }
 const box = (w, h, d, y, z = 0) => new T.BoxGeometry(w, h, d).translate(0, y, z);
+const WHITE = C('#ffffff');
 const carI = crowd(
   [
     [box(2, 0.9, 4.6, 0.95), ink({ c: C('#ffffff'), id: 0.6, lo: 0.4, hi: 0.85, ink: 0.3, hot: 0.35 })],
     [
       box(1.7, 0.75, 2.3, 1.75, 0.2),
       ink({ c: C('#2c2c2c'), id: 0.95, lo: 0.6, hi: 0.95, ink: 0.35, hot: 0.2 }),
+    ],
+    // its headlights, which come on at night
+    [
+      weld([
+        [boxG, WHITE, [-0.66, 1, -2.32], [0, 0, 0], [0.5, 0.36, 0.12]],
+        [boxG, WHITE, [0.66, 1, -2.32], [0, 0, 0], [0.5, 0.36, 0.12]],
+      ]),
+      ink({ c: C('#fff1c4'), id: 0.5, lo: 0.2, hi: 0.6, ink: 0.2, bulb: 1 }),
     ],
   ],
   cars.length,

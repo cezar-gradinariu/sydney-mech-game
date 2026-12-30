@@ -8,6 +8,7 @@ import { look } from './look.js';
 import { drop, shadows } from './shadows.js';
 import { showHomes } from './city.js';
 import { showTrees } from './trees.js';
+import { showStreets } from './streets.js';
 import { reflect, underfoot } from './underfoot.js';
 
 let q = Math.min(devicePixelRatio || 1, 1.5);
@@ -29,6 +30,7 @@ const draw = () => {
   look();
   showHomes(cam.position, game.time);
   showTrees(cam.position);
+  showStreets(cam.position);
   shadows();
   underfoot();
   reflect();
@@ -37,6 +39,7 @@ const draw = () => {
   // the bay and the pictures of mechs have a light of their own
   U.uShade.value = 0;
   R.setRenderTarget(null);
+  U.uBack.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
   R.render(pS, pC);
 };
 let last = 0,

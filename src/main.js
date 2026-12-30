@@ -34,6 +34,7 @@ import './wild.js';
 import { roads, toRoad, waysIn } from './roads.js';
 import { birds, cars, flocks, lifeStep, noise, walkers } from './life.js';
 import { boats, ferries } from './landmarks.js';
+import * as streets from './streets.js';
 import * as ewar from './ewar.js';
 import * as screens from './screens.js';
 import * as contacts from './contacts.js';
@@ -310,6 +311,7 @@ window.__g = {
   hint,
   known,
   mySight,
+  streets,
   nextSight,
   setSight,
   settle,

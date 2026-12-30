@@ -12,6 +12,7 @@ import { terrain } from './collision.js';
 import { roof } from './geography.js';
 import { clearTo } from './contacts.js';
 import { theirSight } from './weather.js';
+import { shown } from './streets.js';
 import { treesNear } from './trees.js';
 import { scouting, shy } from './orders.js';
 import { canisters, clearScreens } from './screens.js';
@@ -46,7 +47,7 @@ const hideStep = (m, dt) => {
   if (m.uHide) m.uHide.value = m.hide;
 };
 // share of the usual distance at which somebody can be made out: how well it hides, and what its pilot knows about it
-const faint = m => (1 - (m.hide || 0)) * (1 - skill(m, 'hide') * CREW.skills.hide.k);
+const faint = m => (1 - (m.hide || 0)) * (1 - skill(m, 'hide') * CREW.skills.hide.k) * shown(m);
 // firing gives it away
 const reveal = m => {
   if (m.K.camo) m.shown = EWAR.hide.shot;

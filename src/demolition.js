@@ -10,6 +10,7 @@ import { breach } from './fort.js';
 import { igniteFuel, strike } from './hazards.js';
 import { O, blots, emit, smoke } from './effects.js';
 import { snd } from './sound.js';
+import { blackout } from './streets.js';
 import { say } from './radio.js';
 
 const falling = [];
@@ -18,6 +19,7 @@ const kill = (s, dir) => {
   if (s.dead) return;
   if (s.kind === 'w') return breach(s, dir);
   s.dead = true;
+  blackout(s, true);
   const f = { s, t: 0, a: R1() * 0.12, b: R1() * 0.12 };
   falling.push(f);
   if (game.physics) {
@@ -66,7 +68,9 @@ const hitSolid = (s, d, dir, by) => {
     return;
   }
   s.hp ??= s.kind === 'h' ? BUILDING.house : BUILDING.tower + s.h * BUILDING.perMetre;
+  const all = (s.all ??= s.hp);
   if ((s.hp -= d) <= 0) kill(s, dir && s.kind !== 'h' ? dir : undefined);
+  else if (s.hp < all * BUILDING.lit) blackout(s);
 };
 // what is left of a house stands in it from the start, and shows as it comes down
 const own = C('#ffffff');
@@ -97,7 +101,7 @@ const mendHouses = () => {
   for (const I of ruins) I.count = 0;
   for (const s of solids) {
     if (s.kind !== 'h') continue;
-    s.hp = undefined;
+    s.hp = s.all = undefined;
     s.firm = false;
     if (!s.dead) continue;
     s.dead = false;

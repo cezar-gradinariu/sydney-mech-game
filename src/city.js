@@ -389,7 +389,16 @@ const TOWER = ['#8d8a86', '#b59668', '#4f7f9e', '#5d8f94', '#a0614a', '#6f7f93',
   towerCol = i => TOWER[(i * 3 + ((i / 5) | 0)) % TOWER.length],
   ROOF = C('#b5583a'),
   WALL = ['#efe6d4', '#e9d3ae', '#d9c3b0', '#c7d3d8', '#f2efe9', '#d8b59a'].map(C);
-const mTow = ink({ mode: 1, c: C('#ffffff'), id: 0.7, lo: 0.12, hi: 0.62, ink: 0.42, mist: 95 });
+const mTow = ink({
+  mode: 1,
+  panes: [5, 4.2],
+  c: C('#ffffff'),
+  id: 0.7,
+  lo: 0.12,
+  hi: 0.62,
+  ink: 0.42,
+  mist: 95,
+});
 const TW = inst(
     boxG,
     mTow,
@@ -657,6 +666,14 @@ if (MAP.city) {
     mesh(new T.CylinderGeometry(4, 5, 240, 10), mDark, [x, y + 120, z]);
     mesh(new T.CylinderGeometry(20, 9, 14, 20), mStone, [x, y + 242, z]);
     mesh(new T.CylinderGeometry(15, 20, 12, 20), mInk, [x, y + 255, z]);
+    // the turret has a ring of windows, and a lamp on its tip
+    const mTop = ink({ c: C('#f0c66e'), id: 0.5, lo: 0.3, hi: 0.8, ink: 0.3, bulb: 1 });
+    for (const [r, h] of [
+      [19.4, 247],
+      [18.9, 252],
+    ])
+      mesh(new T.CylinderGeometry(r, r, 1.1, 20), mTop, [x, y + h, z]);
+    mesh(boxG, mTop, [x, y + 305, z], 0, [1.6, 1.6, 1.6]);
     mesh(new T.CylinderGeometry(0.6, 2.5, 44, 6), mDark, [x, y + 282, z]);
     solid(x, z, 28, 28, 0, 0, y + 262);
   }
@@ -667,11 +684,21 @@ if (MAP.city) {
         r = (22 + 6 * Math.cos(3 * (i * 6.2832))) * (1 - 0.45 * j * j) * (1 + 0.12 * Math.sin(j * 3.1));
       return V(Math.cos(a) * r, j * 268, -Math.sin(a) * r);
     });
-    mesh(g, ink({ mode: 1, c: C('#4a4a4a'), id: 0.75, lo: 0.12, hi: 0.66, ink: 0.35, mist: 95, two: 1 }), [
-      x,
-      2,
-      z,
-    ]);
+    mesh(
+      g,
+      ink({
+        mode: 1,
+        panes: [5, 4.2],
+        c: C('#4a4a4a'),
+        id: 0.75,
+        lo: 0.12,
+        hi: 0.66,
+        ink: 0.35,
+        mist: 95,
+        two: 1,
+      }),
+      [x, 2, z],
+    );
     solid(x, z, 46, 46, 0, 0, 262);
   }
 }

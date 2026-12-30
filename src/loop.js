@@ -7,6 +7,7 @@ import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
 import { showStep } from './fireworks.js';
 import { lifeStep } from './life.js';
+import { streetStep } from './streets.js';
 import { cast, terrain } from './collision.js';
 import { craterStep } from './craters.js';
 import { hulks } from './litter.js';
@@ -347,6 +348,7 @@ function step(dt) {
   opalStep(dt);
   jungleStep(dt);
   lifeStep(dt);
+  streetStep(dt);
   if (wheel.w) wheel.w.rotation.z = game.time * 0.12;
   sea.position.set(cam.position.x, 0, cam.position.z);
   sky.position.copy(cam.position);

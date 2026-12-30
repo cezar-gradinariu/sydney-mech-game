@@ -4868,6 +4868,36 @@ const TREES = {
 // yards of The Rocks, the share of them where one does, how many are in blossom, how large they are, how large the
 // hedges are that grow where there is no room for a tree, and the share of trees where the ground is paved. plain:
 // from this far away their leaves are drawn with fewer sides
+// Sydney's street lamps and lit windows. apart: metres between lamps, along the streets of each direction. kerb and in: how
+// far the post and the lantern are from the middle of the street, tall: how high. pool: metres round a lantern that are lit,
+// and sharp: how soon you count as in its light. seen: how much further off that shows somebody. blast: how near an
+// explosion takes a lamp, and bulb: how near a shot must pass. block: metres across the parts of the city that have power or
+// have none, out: the share without, and own: buildings there with a generator. broken: lamps that never work. near: from
+// here on posts are not drawn. bridge: metres between its lamps. low, range and top: heights in the pictures it is kept in
+const STREET = {
+  apart: [46, 38],
+  kerb: 6.1,
+  in: 4,
+  tall: 9,
+  pool: 19,
+  sharp: 1.8,
+  seen: 0.45,
+  blast: 7,
+  bulb: 1.1,
+  block: 230,
+  out: 0.27,
+  own: 0.14,
+  broken: 0.05,
+  near: 420,
+  step: 20,
+  bridge: 28,
+  low: -5,
+  range: 100,
+  top: 300,
+  // dots of the picture of the city's power, and of the one with a dot for each lamp
+  dots: 512,
+  rows: [128, 64],
+};
 const SUBURB = {
   near: 340,
   small: 170,
@@ -5056,7 +5086,8 @@ const VILLAGE = {
     ['queenslander_06', -640, -20, 1.2, 1],
   ],
 };
-const BUILDING = { house: 10, tower: 70, perMetre: 0.45 };
+// lit: the share of that at which its lights go out
+const BUILDING = { house: 10, tower: 70, perMetre: 0.45, lit: 0.75 };
 // how many pieces a tall tower, a shorter one and a house break into. `rough` is for slower devices, and for
 // when a lot is already falling. A building is hollow: `walls` pieces of its four sides, and `each` for every floor and the
 // roof. fort: pieces of a fort's wall. wall, thin: how thick walls and floors are, of a tower and of a house. snap: pieces
@@ -5156,6 +5187,7 @@ const AMBIENCE = {
 
 export {
   CLAIMS,
+  STREET,
   SUBURB,
   VILLAGE,
   BOW,

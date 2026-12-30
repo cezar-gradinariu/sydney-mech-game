@@ -2,6 +2,12 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-30: street lamps make whoever stands under them easier to see, and nothing makes the dark darker.** Up to 45% further off, for both sides, on any night in the harbour. It brings somebody under a lamp nearly back to what is seen by day. Dark streets are as they always were, so fights at night got no harder for those who keep out of the light. Lit windows are only for the look.
+
+**2026-12-30: about a quarter of Sydney has no power, always the same quarter.** With light everywhere there would be no way round. The dark blocks are the same in every fight, so that you can learn them.
+
+**2026-12-30: lamps are lit in the final picture, not one by one.** They stand where the street grid says, so each dot of the picture can work out which lamp is nearest. A thousand of them cost as much as one, everything under them is lit, and the outlines stay. The same sum in `src/streets.js` decides who is seen.
+
 **2026-12-30: without its lower jaw the Landlord always shows its weak spot.** Only the lower jaw comes off, because an animal that goes on without a head looks wrong. The throat is then open to anybody in front of it. It is the reward for shooting at the end that bites.
 
 **2026-12-30: the Landlord wears no pink.** Every other enemy has pink trim, but nobody mistakes a crocodile this size for a friend, and mud and brass suit it better. The mud is brown and never orange, so it doesn't look like rust, which belongs to the Diprotodon. The map and its warnings still show it in pink.
