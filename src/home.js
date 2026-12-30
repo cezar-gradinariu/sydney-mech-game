@@ -1,10 +1,10 @@
 // Headquarters and the airship: what is built, what is being built, what it does, and how long a job takes from where
 // the airship is. Nothing here draws anything (see base.js). The numbers are HOME in balance.js, the words ROOMS in
-// tide.js.
-import { CREW, HOME, LAB, PLACE } from './balance.js';
-import { STORY } from './tide.js';
+// paper.js.
+import { CLAIMS, CREW, HOME, LAB, PLACE } from './balance.js';
+import { STORY } from './paper.js';
 import { MAP } from './maps.js';
-import { C, pay, save } from './company.js';
+import { C, act, pay, save } from './company.js';
 
 const ALL = { ...HOME.rooms, ...HOME.ship };
 const state = () => (C.d.home ??= { lv: {}, job: null, until: 0 });
@@ -42,7 +42,9 @@ const mates = () => CREW.most + worth('bunks'),
 const at = () => (PLACE[C.d.at] ? C.d.at : MAP.id);
 // days a job takes, there and back
 const trip = J =>
-  Math.max(1, J.days - (J.place === at() ? HOME.near : 0) - (J.days >= worth('engine') ? 1 : 0));
+  Math.max(1, J.days - (J.place === at() ? HOME.near : 0) - (J.days >= worth('engine') ? 1 : 0)) +
+  // with the bridge down, everything goes the long way round until it is mended
+  (C.d.flags.cutOff && act() < STORY.acts && J.place !== 'sydney' ? CLAIMS.detour : 0);
 
 /* ---------- in words ---------- */
 const pct = n => `${Math.round(Math.abs(n) * 100)}%`,

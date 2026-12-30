@@ -4,8 +4,9 @@
 import { dice } from './core.js';
 import { PLANS } from './balance.js';
 import { MAP } from './maps.js';
-import { S, foes, game, note, ours, title } from './state.js';
+import { S, foes, game, mechs, note, ours, title } from './state.js';
 import { scene } from './ink.js';
+import { terrain } from './geography.js';
 import { clearTrees } from './trees.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
@@ -13,7 +14,11 @@ import { approach, place, send } from './waves.js';
 import { muster } from './squad.js';
 import { mission } from './missions.js';
 import { openGround } from './search.js';
-import { mast } from './still.js';
+import { gauge, mast } from './still.js';
+import { moment } from './rivals.js';
+import { person, put } from './props.js';
+import { GAUGES, post as gaugePost, showGauges, top } from './weir.js';
+import { mid } from './maps.js';
 import { raise, stand } from './breach.js';
 
 let Q = null;
@@ -32,10 +37,21 @@ const begin = () => {
   const [cx, cz] = MAP.fort,
     M = mission(),
     turn = dice() * 6.283;
-  Q = { marks: [], rounds: [], seen: 0, alarm: false, wipe: PLANS.wipe, sent: 0, hold: PLANS.hold };
+  // three masts anywhere, or the three gauges along the river
+  const G = M.gauges && GAUGES;
+  Q = { G, marks: [], rounds: [], seen: 0, alarm: false, wipe: PLANS.wipe, sent: 0, hold: PLANS.hold };
   for (let i = 0; i < PLANS.masts; i++) {
-    const a = turn + (i * 6.283) / PLANS.masts,
-      at = openGround(cx + Math.sin(a) * PLANS.wide, cz + Math.cos(a) * PLANS.wide),
+    const a = turn + (i * 6.283) / PLANS.masts;
+    if (G) {
+      const [x, z] = G[i],
+        m = gauge(PLANS.hp);
+      gaugePost(m.torso, top(x, z) - terrain(x, z) + 1.5);
+      stand(m, [x, z], 0);
+      Object.assign(m, { leave: true, copy: 0 });
+      Q.marks.push(m);
+      continue;
+    }
+    const at = openGround(cx + Math.sin(a) * PLANS.wide, cz + Math.cos(a) * PLANS.wide),
       m = mast(PLANS.hp);
     clearTrees(...at, 22);
     stand(m, at, a);
@@ -68,6 +84,13 @@ const begin = () => {
       post(e, q.x + r.by, q.z + r.by);
     });
   });
+  if (G) {
+    showGauges(false);
+    title('Along the weir', 'Read two of the three gauges');
+    moment('start');
+    say('ctl', 'Quiet as a mouse, lad. Stand by a gauge, and I can read it from here.', 2, 'plans', 1, 12);
+    return;
+  }
   title('Break in', 'Copy what is on their masts');
   say('ctl', 'Quiet as a mouse, lad. Stand by a mast, and I can copy what is on it.', 2, 'plans', 1, 12);
 };
@@ -93,7 +116,24 @@ const alarm = () => {
   note('They have seen you');
   for (const m of foes()) if (m.ai && !m.still) m.ai.home = null;
   more();
-  if (!Q.flag) say('ctl', "They've seen ye! They're wiping the masts. Quick, lad!", 3, 'alarm', 1);
+  if (Q.flag) return;
+  say(
+    'ctl',
+    Q.G
+      ? "They've seen ye! Quick, lad, before they paint them over!"
+      : "They've seen ye! They're wiping the masts. Quick, lad!",
+    3,
+    'alarm',
+    1,
+  );
+};
+// somebody has been sitting under the next one all this time, with a thermos
+const sitter = () => {
+  const m = open().sort((a, b) => far([a.p.x, a.p.z]) - far([b.p.x, b.p.z]))[0];
+  if (!m) return;
+  const up = Math.sign(m.p.z - mid(m.p.x)),
+    g = put(m.p.x + 5, m.p.z + up * 13);
+  person(g, 0, 0.2, 0, '#7a6a8a', true);
 };
 const wayOut = () => {
   const [cx, cz] = MAP.fort,
@@ -108,7 +148,15 @@ const wayOut = () => {
   Q.flag = raise(Q.at, PLANS.zone);
   title('Get out', 'Get to the green flag');
   snd.horn();
-  say('ctl', "That's enough tae hang them. Now get tae the green flag.", 3, 'out', 1);
+  say(
+    'ctl',
+    Q.G
+      ? "That's enough. Now get tae the green flag."
+      : "That's enough tae hang them. Now get tae the green flag.",
+    3,
+    'out',
+    1,
+  );
 };
 const plansStep = dt => {
   if (!Q) begin();
@@ -116,8 +164,12 @@ const plansStep = dt => {
   for (const m of Q.marks) {
     if (m.alive || m.told) continue;
     m.told = true;
-    note(m.copy >= 1 ? 'Mast down. You have what was on it' : 'Mast down, and what was on it is gone');
+    if (Q.G) note(m.copy >= 1 ? 'Gauge down. You have read it' : 'Gauge down, and nobody will read it now');
+    else note(m.copy >= 1 ? 'Mast down. You have what was on it' : 'Mast down, and what was on it is gone');
   }
+  // the town's own are on guard, and somebody will ask
+  if (Q.G && !S.tally && mechs.some(m => m.ai && !m.still && !ours(m) && m.hp.CT < m.max.CT * 0.9))
+    S.tally = { harm: 1 };
   if (S.fin) return;
   if (!Q.alarm) {
     const seen =
@@ -131,7 +183,7 @@ const plansStep = dt => {
     // the one you are furthest from goes first
     const m = open().sort((a, b) => b.p.distanceTo(game.pos) - a.p.distanceTo(game.pos))[0];
     m.wiped = true;
-    note('They have wiped a mast');
+    note(Q.G ? 'They have taken the marks off a gauge' : 'They have wiped a mast');
     more();
   }
   if (!Q.flag) {
@@ -139,10 +191,12 @@ const plansStep = dt => {
     if (m && !game.me.air && !(game.me.off > 0)) {
       m.copy = Math.min(1, m.copy + dt / PLANS.copy);
       if (m.copy >= 1) {
-        note(`Copied. ${copies()} of ${Q.marks.length} masts`);
+        note(`${Q.G ? 'Read' : 'Copied'}. ${copies()} of ${Q.marks.length} ${Q.G ? 'gauges' : 'masts'}`);
         snd.order();
-        if (copies() < PLANS.need) say('ctl', "That's a copy. On ye go.", 2, 'copy', 1);
-      } else if (game.noteTime <= 0) note(`Copying: ${Math.floor(m.copy * 100)}%`);
+        const told = moment(`copy:${copies()}`);
+        if (Q.G && copies() === 1) sitter();
+        if (copies() < PLANS.need && !told) say('ctl', "That's a copy. On ye go.", 2, 'copy', 1);
+      } else if (game.noteTime <= 0) note(`${Q.G ? 'Reading' : 'Copying'}: ${Math.floor(m.copy * 100)}%`);
     }
     if (copies() >= PLANS.need) wayOut();
     else if (copies() + open().length < PLANS.need) {
@@ -160,6 +214,7 @@ const plansStep = dt => {
   }
 };
 const clearPlans = () => {
+  if (Q?.G) showGauges(true);
   if (Q?.flag) scene.remove(Q.flag);
   Q = null;
 };
@@ -173,10 +228,10 @@ const plansWords = left => {
         ? `Way out: ${Math.round(far(Q.at))} m`
         : `Hold on: ${Math.ceil(Math.max(0, Q.hold))} seconds`
       : m
-        ? `Copying: ${Math.floor(m.copy * 100)}%`
-        : `Copies: ${copies()} of ${PLANS.need}`,
+        ? `${Q.G ? 'Reading' : 'Copying'}: ${Math.floor(m.copy * 100)}%`
+        : `${Q.G ? 'Gauges read' : 'Copies'}: ${copies()} of ${PLANS.need}`,
     Q.alarm
-      ? `They know you are here. ${Q.flag || !open().length ? `${many} about` : `Next mast wiped in ${Math.ceil(Q.wipe)} s`}`
+      ? `They know you are here. ${Q.flag || !open().length ? `${many} about` : `Next ${Q.G ? 'gauge painted over' : 'mast wiped'} in ${Math.ceil(Q.wipe)} s`}`
       : Q.seen > 0.5
         ? 'Somebody has seen something'
         : 'Nobody has seen you',
@@ -188,12 +243,13 @@ const plansAims = () => {
     there = Q.flag && far(Q.at) <= PLANS.zone;
   return [
     [
-      `Copy what is on two masts: ${Math.min(n, PLANS.need)} of ${PLANS.need}`,
+      `${Q.G ? 'Stand beside two gauges and read them' : 'Copy what is on two masts'}: ${Math.min(n, PLANS.need)} of ${PLANS.need}`,
       n >= PLANS.need ? 'done' : S.failed ? 'lost' : 'now',
     ],
     ['Get to the green flag', there ? 'done' : Q.flag ? 'now' : 'next'],
     [`Wait for the ramp${Q.hold > 0 ? `: ${Math.ceil(Q.hold)} s` : ''}`, there ? 'now' : 'next'],
     ['Don’t raise the alarm', Q.alarm ? 'lost' : 'keep', 'also'],
+    ...(Q.G ? [['Don’t shoot anybody’s cousin', S.tally?.harm ? 'lost' : 'keep', 'also']] : []),
   ];
 };
 const plansGoal = () => {
@@ -229,7 +285,7 @@ const plansMap = (mc, X, Y, cx, cy) => {
 };
 const plansTale = () =>
   Q
-    ? `${copies()} copies made, and ${Q.alarm ? 'they know who made them' : 'nobody knows you were there'}.`
+    ? `${copies()} ${Q.G ? 'gauges read' : 'copies made'}, and ${Q.alarm ? 'they know who made them' : 'nobody knows you were there'}.`
     : '';
 
 export { clearPlans, plansAims, plansGoal, plansMap, plansStep, plansTale, plansWords, quiet };

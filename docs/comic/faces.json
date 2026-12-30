@@ -1,0 +1,243 @@
+{
+ "TURN": 26,
+ "MOOD": {
+  "plain": {
+   "talk": 0.35,
+   "smirk": 0.1
+  },
+  "glad": {
+   "pleased": 0.75,
+   "talk": 0.35
+  },
+  "low": {
+   "worried": 0.9,
+   "talk": 0.2
+  },
+  "sharp": {
+   "angry": 0.6,
+   "talk": 0.6
+  }
+ },
+ "MADE": {
+  "kaye": {
+   "of": "bess",
+   "off": "Hair|Top|Buttons|Jacket",
+   "add": [
+    [
+     "pham",
+     "Hair"
+    ],
+    [
+     "dot",
+     "Glasses.*|Shirt|Collar|Buttons"
+    ]
+   ],
+   "tint": {
+    "Hair": "#9a958c",
+    "Shirt": "#d9b98a"
+   },
+   "bleach": [
+    "Hair"
+   ],
+   "size": [
+    1.05,
+    0.98,
+    1
+   ]
+  },
+  "tyson": {
+   "of": "joss",
+   "off": "Hair|Shirt|Collar|Buttons|Jacket|Eyes",
+   "add": [
+    [
+     "bess",
+     "Hair"
+    ],
+    [
+     "bess",
+     "Eyes"
+    ],
+    [
+     "len",
+     "Shirt|Collar|Snaps|Buttons|Jacket"
+    ]
+   ],
+   "tint": {
+    "Skin": "#a08674",
+    "Jacket": "#8f9a78"
+   },
+   "bleach": [],
+   "size": [
+    1.06,
+    0.96,
+    1
+   ]
+  },
+  "nora": {
+   "of": "priya",
+   "off": "Hair|Glasses.*|Coat|Shirt|Collar|Buttons",
+   "add": [
+    [
+     "dot",
+     "Hair"
+    ],
+    [
+     "pham",
+     "Shirt|Collar|Buttons|Coat"
+    ]
+   ],
+   "tint": {
+    "Hair": "#77706a",
+    "Shirt": "#c9963a",
+    "Collar": "#d6a548",
+    "Coat": "#8fa07a",
+    "Skin": "#f0dcd0"
+   },
+   "bleach": [
+    "Hair"
+   ],
+   "size": [
+    1.08,
+    0.95,
+    1
+   ]
+  },
+  "iris": {
+   "of": "voss",
+   "off": "Hair|Jacket|Top|Button",
+   "add": [
+    [
+     "dot",
+     "Hair"
+    ],
+    [
+     "auditor",
+     "Shirt|Collar|Buttons|Suit"
+    ]
+   ],
+   "tint": {
+    "Hair": "#3a2620",
+    "Shirt": "#e8e2d4",
+    "Collar": "#f2ecde",
+    "Suit": "#7a93b8"
+   },
+   "bleach": [
+    "Hair"
+   ],
+   "size": [
+    0.95,
+    1.05,
+    1
+   ]
+  },
+  "gus": {
+   "of": "mayor",
+   "off": "Glasses.*|Shirt|Collar|Buttons|Braces|BraceClips",
+   "add": [
+    [
+     "fergus",
+     "Jumper"
+    ]
+   ],
+   "tint": {
+    "Moustache": "#2b211c",
+    "Beard": "#2b211c",
+    "Skin": "#f0d8cc",
+    "Jumper": "#d08a5a"
+   },
+   "size": [
+    1.09,
+    0.95,
+    1
+   ]
+  },
+  "celia": {
+   "of": "mai",
+   "off": "Hair|Top|Zip|Snaps|EpauletteSnaps|Jacket",
+   "add": [
+    [
+     "voss",
+     "Hair"
+    ],
+    [
+     "priya",
+     "Glasses.*"
+    ],
+    [
+     "pham",
+     "Shirt|Collar|Buttons"
+    ],
+    [
+     "joss",
+     "Jacket"
+    ]
+   ],
+   "tint": {
+    "Hair": "#8a4a2c",
+    "Skin": "#ffe8dc"
+   },
+   "bleach": [
+    "Hair"
+   ],
+   "size": [
+    0.98,
+    1.05,
+    1
+   ]
+  },
+  "kit": {
+   "of": "sparrow",
+   "off": "Hair|Jacket|Top|Zip|Snaps|EpauletteSnaps",
+   "add": [
+    [
+     "priya",
+     "Hair"
+    ],
+    [
+     "wren",
+     "Cloak|Clasp|Top"
+    ]
+   ],
+   "tint": {
+    "Hair": "#b8753a"
+   },
+   "bleach": [
+    "Hair"
+   ],
+   "size": [
+    1.02,
+    0.97,
+    1
+   ]
+  },
+  "hallam": {
+   "of": "dot",
+   "off": "Hair|Glasses.*|Buckles|Overalls",
+   "add": [
+    [
+     "voss",
+     "Hair"
+    ],
+    [
+     "pham",
+     "Coat"
+    ]
+   ],
+   "tint": {
+    "Hair": "#e6e2da",
+    "Skin": "#f3e6dc",
+    "Coat": "#a9b79a",
+    "Shirt": "#5f7f8a",
+    "Collar": "#6f8f9a"
+   },
+   "bleach": [
+    "Hair"
+   ],
+   "size": [
+    0.92,
+    1.07,
+    1
+   ]
+  }
+ }
+}

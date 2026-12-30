@@ -1,8 +1,8 @@
 // The five factions who hire the company, sell to it, and remember. Nothing here draws anything (see base.js). The
-// numbers are FACTION in balance.js, the words FACTIONS in tide.js.
+// numbers are FACTION in balance.js, the words FACTIONS in harbour.js.
 import { dice } from './core.js';
 import { FACTION, KIND, COMPANY, STIM, WP } from './balance.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { C, addMech, pay, price, save } from './company.js';
 
 const IDS = Object.keys(STORY.factions);

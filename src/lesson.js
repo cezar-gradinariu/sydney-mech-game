@@ -1,9 +1,9 @@
-// Nan on the radio, teaching you the first things while you play. What she says is in the story (`lesson` in tide.js).
+// Nan on the radio, teaching you the first things while you play. What she says is in the story (`lesson` in paper.js).
 // Here is when each thing has been learnt. Nobody comes until the walking, aiming and cooling are done with.
 import { $, wrap } from './core.js';
 import { GAP, LESSON } from './balance.js';
 import { S, aim, foes, game, mechs } from './state.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { face } from './faces.js';
 import { known } from './contacts.js';
 import { voice } from './voices.js';

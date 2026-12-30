@@ -4,13 +4,14 @@
 //   --games 12          games for each line
 //   --mechs wren,saltie     which of your mechs, all of them if left out
 //   --squad 0,2,4       squad sizes, just you if left out
-//   --place outback     sydney, forest, outback, mountains, front, reef, yards, plain, pit, opal, jungle or gondwana
+//   --place outback     sydney, forest, outback, mountains, front, reef, yards, plain, pit, opal, jungle, gondwana or menindee
 //   --mission waves     or any other name from src/missions.js
-//                       or a mission of the campaign, as c:raid, which goes to its own place
+//                       or a mission of the campaign, as c:client, which goes to its own place
 //                       or an odd job in one of the three acts, as c:pests.2, at --place
 //   --level normal      or easy or hard
 //   --hand 0.4          how unsteady the autopilot's aim is
 //   --seed 1            the first game's seed. The same one gives the same games again
+//   --flags turned,proof     what has happened in the campaign before
 //   --set 'a=>b'        try a change: replaces text in src/balance.js, for this run only. Can be given more than once
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,6 +26,7 @@ const opt = {
   hand: '0.4',
   level: 'normal',
   seed: '1',
+  flags: '',
   set: [],
 };
 for (let i = 2; i < process.argv.length; i += 2) {
@@ -35,8 +37,9 @@ for (let i = 2; i < process.argv.length; i += 2) {
 }
 const root = new URL('../', import.meta.url);
 if (opt.mission.startsWith('c:')) {
-  const { STORY } = await import(new URL('src/tide.js', root));
-  opt.place = STORY.missions.find(m => m.id === opt.mission.slice(2))?.place ?? opt.place;
+  const { STORY } = await import(new URL('src/paper.js', root));
+  const m = STORY.missions.find(m => m.id === opt.mission.slice(2));
+  if (m) opt.place = m.place + (m.dry ? '.dry' : '');
 }
 let numbers = fs.readFileSync(new URL('src/balance.js', root), 'utf8');
 for (const [a, b] of opt.set) {
@@ -66,6 +69,12 @@ await Promise.all(
           mission: opt.mission,
           hand: +opt.hand,
           level: opt.level,
+          flags: Object.fromEntries(
+            opt.flags
+              .split(',')
+              .filter(Boolean)
+              .map(f => [f, 1]),
+          ),
         }),
       );
     }

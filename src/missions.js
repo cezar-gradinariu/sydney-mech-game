@@ -16,6 +16,7 @@
 //   clear     takes away what it brought
 //   quiet     true while your squad should stay close and hold its fire
 //   time      the only time of day for it
+//   story     only a campaign can send you on it
 //   open      more of them may come, so nobody calls the last one the last
 //   won, lost   [title at the end, what Harbour Control says], and `tale`, one more line for the end screen
 import {
@@ -27,6 +28,7 @@ import {
   LAMPS,
   PLACE,
   PLANS,
+  PUMPS,
   SAMPLES,
   RAILS,
   RETREAT,
@@ -59,6 +61,8 @@ import {
   trucksWords,
   trucksAims,
 } from './trucks.js';
+import { clearRaid, raidAims, raidGoal, raidMap, raidStep, raidWords } from './raid.js';
+import { clearPumps, pumpsAims, pumpsMap, pumpsStep, pumpsTale, pumpsWords } from './pumps.js';
 import { clearLamps, lampsGoal, lampsStep, lampsWords, lampsAims } from './lamps.js';
 import {
   clearPlans,
@@ -215,6 +219,8 @@ const MISSIONS = {
     clear: () => clearSearch(),
     tale: () => searchTale(),
     won: () => ['Search over', ALL],
+    // only when there is something that can be lost
+    lost: () => ['The crate is gone', "That's the crate gone. Come home, lad."],
   },
   trucks: {
     n: 'Stop the trucks',
@@ -274,6 +280,46 @@ const MISSIONS = {
     goal: () => lampsGoal(),
     clear: () => clearLamps(),
     won: () => ['Lights out', `Lights oot. ${PINT}`],
+  },
+  // the campaign's two: neither is offered anywhere else
+  raid: {
+    n: 'Put out the lights',
+    type: 'Night raid',
+    task: () => 'Break three lamps in a guarded camp. The darker it is, the less the guards see.',
+    place: 'forest',
+    time: 'dark',
+    story: true,
+    brief: 'A camp in the dark, and three lamps that light it up. Put them out. Night vision is N.',
+    foes: count => `about ${mechs(count((mission().guards ?? LAMPS.guards).flat()))} on guard`,
+    open: true,
+    step: dt => raidStep(dt),
+    words: left => raidWords(left),
+    aims: () => raidAims(),
+    goal: () => raidGoal(),
+    map: (...a) => raidMap(...a),
+    clear: () => clearRaid(),
+    won: () =>
+      S.how === 'turned' ? ['The hall stands', 'Nobody else is coming.'] : ['Lights out', 'Lights oot.'],
+    lost: () => ['Lights out', 'Come home, lad.'],
+  },
+  pumps: {
+    n: 'The sum',
+    type: 'Big game',
+    task: () =>
+      `Bring the digger down, away from the ten pumps. At least ${word(PUMPS.need)} of them have to be left standing.`,
+    place: 'outback',
+    den: PUMPS.den,
+    story: true,
+    brief: 'Ten pumps, and a digger the size of a hill that walks among them. Lead it away.',
+    foes: () => 'the Diprotodon, those who walk beside it, and somebody for every empty chair',
+    open: true,
+    step: dt => pumpsStep(dt),
+    words: left => pumpsWords(left),
+    aims: () => pumpsAims(),
+    map: (...a) => pumpsMap(...a),
+    clear: () => clearPumps(),
+    tale: () => pumpsTale(),
+    won: () => ['It has stopped', 'Everybody stand still.'],
   },
   plans: {
     n: 'Steal the plans',
@@ -408,13 +454,14 @@ const MISSIONS = {
   },
 };
 const fits = (k, at = MAP.id) =>
+  !MISSIONS[k].story &&
   (!MISSIONS[k].place || MISSIONS[k].place === at) &&
   !(MISSIONS[k].wild && at === 'sydney') &&
   // nothing with wings gets under a roof
   !(k === 'fox' && PLACE[at].under);
 // the one that was asked for, or the waves where it can't happen
 const job = () => game.plan?.kind ?? (MISSIONS[WANT.mission] && fits(WANT.mission) ? WANT.mission : 'waves'),
-  // a campaign changes the details: see `with` in tide.js
+  // a campaign changes the details: see `with` in paper.js
   mission = () => (game.plan ? { ...MISSIONS[job()], ...game.plan.with } : MISSIONS[job()]),
   // the lines of enemies it sends, one after another
   lines = () => mission().waves ?? WAVES,

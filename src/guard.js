@@ -135,4 +135,4 @@ const guardMap = (mc, X, Y, cx, cy) => {
 };
 const guardTale = () => (G ? `${standing()} of ${G.marks.length} ${G.of} are standing.` : '');
 
-export { guardAims, clearGuard, guardMap, guardStep, guardTale, guardWords };
+export { guardAims, clearGuard, guardMap, guardStep, guardTale, guardWords, target };

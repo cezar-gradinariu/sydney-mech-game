@@ -1,14 +1,25 @@
 // Lists everything the people in the campaign say aloud, for cast.py: [who, text], each once.
-import { STORY } from '../../src/tide.js';
+import { STORY } from '../../src/paper.js';
 
 const out = new Map(),
-  add = (who, text) => text && out.set(`${who}|${text}`, [who, text]);
-for (const m of STORY.missions)
-  for (const part of ['talk', 'won', 'lost'])
-    for (const q of m[part]) {
+  // three dots are a silence, and nobody is recorded saying nothing
+  add = (who, text) => /\w/.test(text ?? '') && out.set(`${who}|${text}`, [who, text]),
+  // lines, and the questions between them. Claims, payments and the chairs have words of their own, below
+  talk = l => {
+    for (const q of l ?? [])
       if (Array.isArray(q)) add(...q);
-      else for (const [, , back] of q.ask) if (back) add(...back);
-    }
+      else for (const [, , back] of q.ask ?? []) if (back) add(...back);
+  };
+for (const m of STORY.missions)
+  for (const q of [m, ...(m.either ?? [])]) {
+    for (const part of ['talk', 'won', 'lost']) talk(q[part]);
+    for (const l of Object.values(q.with?.says ?? {})) talk(l);
+  }
+for (const q of STORY.scenes) talk(q.talk);
+for (const q of Object.values(STORY.claims)) talk(Object.values(q.says));
+const { nothing, pay, took, over } = STORY.auditor;
+talk([nothing[1], pay[1], took, over[1]]);
+for (const t of [STORY.tin.before, STORY.tin.after]) add('sunny', t);
 for (const [id, R] of Object.entries(STORY.rivals)) for (const t of Object.values(R.lines)) add(id, t);
 for (const [f, q] of Object.entries(STORY.factions))
   for (const t of Object.values(q.ace.lines)) add(`${f}Ace`, t);

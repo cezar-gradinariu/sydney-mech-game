@@ -11,10 +11,11 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { flagOn, mHome, mRing } from './fort.js';
 import { clearTrees } from './trees.js';
-import { place, send } from './waves.js';
+import { approach, place, send } from './waves.js';
 import { muster } from './squad.js';
 import { mission } from './missions.js';
-import { bring, coming, instead } from './rivals.js';
+import { bring, coming, instead, moment } from './rivals.js';
+import { crate, prop } from './props.js';
 
 let Q = null;
 // the nearest open, level ground to a point
@@ -41,8 +42,11 @@ const begin = () => {
   // towards the middle of the map, then round it
   let a = Math.atan2(-50 - sx, 100 - sz),
     [x, z] = [sx, sz];
-  Q = { at: [], i: 0, flag: new T.Group() };
-  for (let i = 0; i < SEARCH.groups.length; i++) {
+  Q = { at: [], i: 0, flag: new T.Group(), late: [] };
+  const M = mission();
+  // whoever is at each place. `less` leaves out the second lot
+  Q.groups = (M.groups ?? SEARCH.groups).map((g, i) => (M.less && i === 1 ? [] : g));
+  for (let i = 0; i < Q.groups.length; i++) {
     const r = SEARCH.first + SEARCH.more * i;
     [x, z] = open(x + Math.sin(a) * r, z + Math.cos(a) * r);
     Q.at.push([x, z]);
@@ -51,6 +55,10 @@ const begin = () => {
   Q.flag.add(flagOn(mHome, 26), (Q.ring = new T.Mesh(ringG(), mRing)));
   scene.add(Q.flag);
   mark();
+  // what there is to find, or as much of it as anybody can see from the ring
+  M.props?.forEach((k, i) => Q.at[i] && prop(k, Q.at[i]));
+  if (M.crate) Q.crate = crate(Q.at.at(-1));
+  moment('start');
   title('Search', 'Look where they were last seen');
   snd.horn();
   say('ctl', 'Follow yer compass, lad. Three places tae look.', 2, 'search', 1, 12);
@@ -68,19 +76,28 @@ const mark = () => {
   at.needsUpdate = true;
   clearTrees(...p, SEARCH.reach);
 };
-const searchStep = () => {
+const searchStep = dt => {
   if (!Q) begin();
   if (S.fin) return;
+  // somebody who comes a while after you have found it
+  for (const r of Q.late) {
+    if (r.m || (r.wait -= dt) > 0) continue;
+    const { x, z } = approach(0.5);
+    bring(r, x, z);
+    snd.horn();
+  }
   const p = Q.at[Q.i];
   if (!p) {
-    if (foes().length) return;
+    if (foes().some(m => !m.rival?.leaves) || Q.late.some(r => !r.m)) return;
     S.won = true;
     S.fin = 2.6;
     return;
   }
   if (Math.hypot(game.pos.x - p[0], game.pos.z - p[1]) > SEARCH.reach || game.me.air) return;
-  const named = coming(Q.i + 1),
-    { f, armour } = muster((mission().groups ?? SEARCH.groups)[Q.i]),
+  const all = coming(Q.i + 1),
+    named = all.filter(r => !r.wait),
+    line = Q.groups[Q.i],
+    { f, armour } = line.length ? muster(line) : { f: [], armour: 1 },
     a = dice() * 6.283;
   const at = i => {
     const q = a + (i % 2 ? 1 : -1) * (0.3 + i * 0.12);
@@ -92,14 +109,21 @@ const searchStep = () => {
     place(m, m.p.x, m.p.z);
   });
   named.forEach((r, i) => bring(r, ...at(some.length + i)));
+  Q.late.push(...all.filter(r => r.wait));
+  if (Q.crate && Q.i === Q.at.length - 1) for (const m of foes()) m.ai.prey = () => [Q.crate.aim];
   Q.i++;
+  moment(`place:${Q.i}`);
   mark();
   const more = Q.at.length - Q.i;
+  const find = mission().finds?.[Q.i - 1];
   note(
-    more
-      ? `Nothing here but footprints. ${more} ${more > 1 ? 'places' : 'place'} to go`
-      : 'Somebody was here not long ago. That was the last place',
+    find ??
+      (more
+        ? `Nothing here but footprints. ${more} ${more > 1 ? 'places' : 'place'} to go`
+        : 'Somebody was here not long ago. That was the last place'),
   );
+  // some places are as quiet as they look
+  if (!f.length && !named.length) return;
   snd.horn();
   say('ctl', "It's a trap! They were waiting for ye!", 2, 'trap', 30);
 };
@@ -152,6 +176,7 @@ const searchAims = () => {
   const n = Q.at.length,
     all = Q.i >= n;
   return [
+    ...(Q.crate ? [['Don’t let them sink the last crate', Q.crate.dead ? 'lost' : 'keep']] : []),
     [`Walk to the green flags: ${Q.i} of ${n} places searched`, all ? 'done' : 'now'],
     ['Destroy whoever is waiting', all ? 'now' : 'next'],
   ];

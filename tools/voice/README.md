@@ -22,10 +22,12 @@ If a word comes out wrong, add how it sounds to `SAY` in `record.py`, delete tha
 
 ## The people in the campaign
 
-`cast.mjs` lists everything they say in `src/tide.js`, and `cast.py` records it into `assets/cast.mp3` and `src/cast-bank.js`. After changing or adding a line in the story, with the models from step 3 in place:
+`cast.mjs` lists everything they say in `src/paper.js` and `src/harbour.js`, and `cast.py` records it into `assets/cast.mp3` and `src/cast-bank.js`. After changing or adding a line in the story, with the models from step 3 in place:
 
 ```
 python tools/voice/cast.py
 ```
+
+The voice leaves out any word it doesn't know, such as "crate's". Look for `OOV` in what it prints, add the word to `record.SAY` in `cast.py`, and record its lines again with `cast.py "with:crate's"`.
 
 It only records what is new, and names the lines its listener misheard, which are worth hearing yourself. `CAST` in `cast.py` says who speaks for whom. `npm test` fails if a line in the story has no recording. New speakers go in `CREDITS.md`.

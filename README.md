@@ -1,6 +1,6 @@
 # Sumi mech
 
-Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a rusty mech works, a plain that ends in cliffs, an iron mine, a cave of opal, a jungle in the wet and a rainforest older than all of them, drawn as a Japanese woodblock print. Built with three.js in plain JavaScript modules.
+Mech combat in Sydney Harbour, a gum forest, the outback, the mountains, an old battlefield, a coral coast, a river that is sometimes there, a rusty mech works, a plain that ends in cliffs, an iron mine, a cave of opal, a jungle in the wet and a rainforest older than all of them, drawn as a Japanese woodblock print. Built with three.js in plain JavaScript modules.
 
 ## Run it
 
@@ -47,7 +47,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Shadows | `SHADOW` in `src/balance.js`, `src/shadows.js`, and `SHADE` and `DARKEN` in `src/ink.js` |
 | How dangerous an enemy is, and its colours | `DANGER` in `src/balance.js`, `src/danger.js` |
 | Oil, smoke and steam from damaged mechs                                  | `src/wear.js`                                                                                        |
-| The map and compass                                                      | `RADAR` in `src/balance.js`, `src/minimap.js`                                                        |
+| The map and compass | `RADAR` and `TOPO` in `src/balance.js`, `src/minimap.js`, `src/topo.js` |
 | Enemy and squadmate behaviour                                            | `src/enemies.js`                                                                                     |
 | Your squad: choosing it, and how the enemy grows                         | `SQUAD` and `CROWD` in `src/balance.js`, `src/squad.js`                                              |
 | Orders for the squad                                                     | `ORDER` and `SCOUT` in `src/balance.js`, `src/orders.js`                                                         |
@@ -58,10 +58,17 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Stopping trucks, putting out lamps, getting out alive | `TRUCKS`, `LAMPS` and `RETREAT` in `src/balance.js`, `src/trucks.js`, `src/lamps.js`, `src/retreat.js`; the trucks and lamps themselves are in `src/still.js` |
 | Stealing plans from radio masts in the dark | `PLANS` in `src/balance.js`, `src/plans.js` |
 | Difficulty | `LEVEL` in `src/balance.js`, `src/level.js` |
-| Nan's first lesson: its words, and what counts as done | `LESSON` in `src/tide.js` and in `src/balance.js`, `src/lesson.js` |
+| Nan's first lesson: its words, and what counts as done | `LESSON` in `src/harbour.js` and in `src/balance.js`, `src/lesson.js` |
 | The campaign's voices | `src/voices.js`, recorded with `tools/voice/cast.py` |
-| The campaign's story: people, missions, talk, endings                    | `src/tide.js`, told in one go in `docs/story.md`                                                     |
-| Enemy pilots with a name: talking, breaking off, being let go            | `RIVAL` in `src/balance.js`, `src/rivals.js`; who they are is in `src/tide.js`                       |
+| The comic in the campaign: panels, pictures and faces | `captions` in `src/paper.js`, `src/comic.js`, `assets/comic`, `assets/faces`, `docs/comic/README.md` |
+| The comic a new campaign opens with | `intro` in `src/paper.js`, `src/intro.js`, `assets/intro`, `docs/comic/intro` |
+| The campaign's story: people, missions, talk, endings | `src/paper.js`, told in one go in `docs/story.md` |
+| Claims on water, what you owe, and who comes to the table | `CLAIMS` in `src/balance.js`, `src/claims.js`; the words are in `src/paper.js` |
+| Menindee: the river, full or dry, the weir and its gauges | `RIVER` in `src/balance.js`, `src/weir.js`, and the shape of the land in `src/maps.js` |
+| Tallwood's hall, and the night you are sent there | `RAID` in `src/balance.js`, `src/hall.js`, `src/raid.js` |
+| The ten pumps, and who turns up | `PUMPS` in `src/balance.js`, `src/pumps.js` |
+| What a story puts on the battlefield: a tank, wrecks, a crate, a gate | `PROPS` in `src/balance.js`, `src/props.js` |
+| Enemy pilots with a name: talking, breaking off, being let go | `RIVAL` in `src/balance.js`, `src/rivals.js`; who they are is in `src/paper.js` |
 | The campaign's pilots: skills, experience, wounds, the academy, recruits             | `CREW` and `TRADE` in `src/balance.js`, `src/crew.js`                                                |
 | Who helped to destroy an enemy                                           | `HELP` in `src/balance.js`, `src/assists.js`                                                         |
 | Sunny's biscuit tin before a fight, and the advice                       | `ADVICE` and `STIM` in `src/balance.js`, `src/tin.js`                                                |
@@ -71,11 +78,11 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The campaign's rules: money, repairs, salvage, saving                    | `COMPANY` in `src/balance.js`, `src/company.js`                                                      |
 | Saved games from before a mech was renamed or taken out | `src/saves.js` |
 | The campaign's map: the coast, places, whose land it is | `ATLAS` in `src/balance.js`, `src/atlas.js` |
-| The five factions: standing, prices, ambushes, what they sell | `FACTION` in `src/balance.js`, `FACTIONS` in `src/tide.js`, `src/factions.js` |
-| Headquarters and what is built on the airship, and how long jobs take | `HOME` in `src/balance.js`, `ROOMS` in `src/tide.js`, `src/home.js` |
+| The five factions: standing, prices, ambushes, what they sell | `FACTION` in `src/balance.js`, `FACTIONS` in `src/harbour.js`, `src/factions.js` |
+| Headquarters and what is built on the airship, and how long jobs take | `HOME` in `src/balance.js`, `ROOMS` in `src/harbour.js`, `src/home.js` |
 | The airship you see before and after a fight | `AIRSHIP` in `src/balance.js`, `src/airship.js` |
 | What sort of mission a job is, and what to do, on the campaign's cards | `type` and `task` in `src/missions.js` |
-| The campaign's odd jobs | `JOBS` in `src/tide.js`, `board` in `COMPANY` in `src/balance.js` |
+| The campaign's odd jobs | `JOBS` in `src/harbour.js`, `board` in `COMPANY` in `src/balance.js` |
 | Through the wire: its targets, guns and reserves | `BREACH` and `SHELL` in `src/balance.js`, `src/breach.js`, `src/shells.js`; the guns and targets themselves are in `src/still.js` |
 | Broken ground: trenches, wire and mines | `FRONT` and `MINE` in `src/balance.js`, `src/trenches.js`, `src/mines.js` |
 | The list of objectives | `aims` of each mission in `src/missions.js`, `src/aims.js` |

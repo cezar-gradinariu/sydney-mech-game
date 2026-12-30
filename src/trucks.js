@@ -1,7 +1,11 @@
 // Stopping the enemy's trucks: a road past where you start, five trucks on it, and whoever walks beside them.
 import * as T from 'three';
-import { V, clamp, lerp, dice } from './core.js';
-import { TRUCKS } from './balance.js';
+import { R1, V, clamp, lerp, dice } from './core.js';
+import { C, TINT, ink } from './ink.js';
+import { mesh } from './geometry.js';
+import { emit, spray } from './effects.js';
+import { put } from './props.js';
+import { RIVER, TRUCKS } from './balance.js';
 import { MAP } from './maps.js';
 import { S, foes, game, mechs, note, title } from './state.js';
 import { near } from './collision.js';
@@ -16,6 +20,8 @@ import { mission } from './missions.js';
 import { openGround } from './search.js';
 import { free } from './mechs.js';
 import { truck } from './still.js';
+import { mid } from './maps.js';
+import { bring, coming, moment } from './rivals.js';
 
 /* ---------- a way across country ---------- */
 const ways = () => {
@@ -67,7 +73,15 @@ const survey = () => {
   return best.l;
 };
 
+const bed = () => {
+  const [from, to] = RIVER.bed,
+    l = [];
+  for (let x = from; x <= to; x += 14) l.push([x, mid(x)]);
+  return l;
+};
+
 /* ---------- on the road ---------- */
+const mPool = ink({ c: C(TINT.shallow), id: 0.2, lo: 0.5, hi: 0.9, ink: 0.2, two: 1 });
 let way = null,
   L = 0,
   fleet = null,
@@ -97,7 +111,8 @@ const drive = (m, dt) => {
   m.g = m.p.y;
 };
 const begin = () => {
-  const l = survey();
+  // along the bottom of a river that isn't there, or across country
+  const l = mission().road === 'bed' ? bed() : survey();
   way = new T.CatmullRomCurve3(
     l.filter((_, i) => i % 3 === 0 || i === l.length - 1).map(([x, z]) => V(x, 0, z)),
   );
@@ -114,7 +129,7 @@ const begin = () => {
   const hp = TRUCKS.hp * (1 + (strength() - 1) * TRUCKS.each);
   fleet = [];
   for (let i = 0; i < TRUCKS.trucks; i++) {
-    const m = truck(hp);
+    const m = truck(hp, mission().tankers);
     m.s = (TRUCKS.trucks - 1 - i) * TRUCKS.gap;
     m.side = 0;
     fleet.push(m);
@@ -134,7 +149,19 @@ const begin = () => {
     [e.ai.kx, e.ai.kz] = e.ai.home;
     e.yaw = e.ty = m.yaw;
   });
-  title('Ambush', 'Stop the trucks before they get away');
+  // pilots with a name go in front
+  coming(1).forEach((r, i) => {
+    const m = fleet[i],
+      d = heading(m.s + 40),
+      p = point(m.s + 70),
+      e = bring(r, p.x - d.z * (i ? 18 : -18), p.z + d.x * (i ? 18 : -18));
+    Object.assign(e.ai, { mind: m, lost: 99, home: [e.p.x, e.p.z], kx: e.p.x, kz: e.p.z });
+  });
+  moment('start');
+  title(
+    'Ambush',
+    mission().tankers ? 'Stop the tankers before they get away' : 'Stop the trucks before they get away',
+  );
   snd.horn();
   say('ctl', 'Trucks on the road, lad. Stop them before they get away.', 2, 'trucks', 1, 12);
 };
@@ -148,7 +175,16 @@ const help = () => {
   f.forEach((k, i) => send(k, p.x + (i % 2 ? 24 : -24), p.z + i * 9, armour));
   snd.horn();
   note('They have called for help');
+  moment('help');
   say('ctl', "They've called for help. Watch yersel.", 2, 'help', 1);
+};
+// what was in it runs back the way it came
+const spill = m => {
+  for (let i = 0; i < 70; i++)
+    emit(spray, m.p.x + R1() * 4, m.p.y + 3 + dice() * 3, m.p.z + R1() * 4, 11, 4, 1.5, 2.4);
+  const g = put(m.p.x, m.p.z);
+  g.position.y += 0.14;
+  mesh(new T.CircleGeometry(1, 26).rotateX(-Math.PI / 2), mPool, [0, 0, 0], dice() * 3, [15, 1, 8], g);
 };
 const trucksStep = dt => {
   if (!fleet) begin();
@@ -162,7 +198,8 @@ const trucksStep = dt => {
       if (!m.told) {
         m.told = true;
         note(before >= need ? 'Another truck stopped' : `Truck stopped. ${need - before} to go`);
-        if (!S.fin) say('ctl', "That's a truck stopped.", 2, 'truck', 3);
+        if (mission().tankers) spill(m);
+        if (!moment(`truck:${before}`) && !S.fin) say('ctl', "That's a truck stopped.", 2, 'truck', 3);
       }
       continue;
     }

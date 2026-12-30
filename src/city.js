@@ -1,7 +1,7 @@
 // Sydney's land, towers and houses, and the few houses elsewhere.
 import * as T from 'three';
 import { V, rnd, sm } from './core.js';
-import { MAP, onTrack } from './maps.js';
+import { MAP, inBed, onTrack } from './maps.js';
 import { ROAD, SUBURB, VILLAGE } from './balance.js';
 import { BA, BB, G, H, LANDS, hill, ll, park, sd, segD, stony, terrain, walled } from './geography.js';
 import { C, GRN, PINK, TINT, ink, scene } from './ink.js';
@@ -309,7 +309,8 @@ const village = () => {
       const x = cx + dx + Math.cos(k * 2.4) * Math.sqrt(k) * (alone ? 7 : 3),
         z = cz + dz + Math.sin(k * 2.4) * Math.sqrt(k) * (alone ? 7 : 3),
         l = spread(n, x, z, a);
-      if (l.some(p => sd(...p) < 12 || walled(...p) || onTrack(...p, ROAD.wide.plain + 5))) continue;
+      if (l.some(p => sd(...p) < 12 || inBed(...p) || walled(...p) || onTrack(...p, ROAD.wide.plain + 5)))
+        continue;
       if (awayFrom(n, x, z, a, MAP.start[0], MAP.start[1]) < 40) continue;
       if (awayFrom(n, x, z, a, ...MAP.fort) < 170) continue;
       // clear of the others, garden and all

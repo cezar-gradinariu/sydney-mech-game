@@ -2,7 +2,7 @@
 // here draws anything (see base.js). The numbers are CREW in balance.js.
 import { dice } from './core.js';
 import { CREW, LEVEL, STIM, TRADE } from './balance.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { C, pay, restock, save } from './company.js';
 import { smuggle } from './deals.js';
 import { classes, mates, step, worth } from './home.js';

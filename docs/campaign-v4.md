@@ -1,8 +1,8 @@
 # Paper Water
 
-Version 4 of the new campaign, as a design. Nothing here is in the game yet. It takes the best of the three versions of _The Salt Ledger_ and of [the 28-mission draft](campaign-plan.md), and it gives everything away.
+Version 4 of the campaign, as a design. It was built on 30 December 2026, and what came out differently is under [Where we left off](#where-we-left-off). It takes the best of the three versions of _The Salt Ledger_ and of [the 28-mission draft](campaign-plan.md), and it gives everything away.
 
-16 missions that have to be played, 3 that don't, and 2 for those who change sides. Four acts, five endings. What is decided and what comes next is at the end, under [Where we left off](#where-we-left-off).
+15 missions that have to be played, 4 that don't, and 1 for those who change sides. Four acts, five endings. What is decided and what comes next is at the end, under [Where we left off](#where-we-left-off).
 
 ## The idea
 
@@ -38,7 +38,7 @@ There are six. You settle each one at the end of the mission that takes you ther
 | **Let Voss have it**  | All of it off what you owe her | She turns the wheel. You needn't watch. They find out later that you sold them |
 | **Put it in the tin** | Nothing                        | They go on drinking. So does your debt                                         |
 
-Nobody tells you what the tin is good for until mission 13. Sunny says only: "Leave it in the tin. Call it a feeling."
+Nobody tells you what the tin is good for until the end of act 2. Sunny says only: "Leave it in the tin. Call it a feeling." So the first four claims show what you do when being decent earns you nothing. After mission 10 Sunny reads page nine aloud, and the last two claims, and the quarrels you can still settle, are decided by somebody who knows.
 
 | Claim                                      | Worth    | Settled in | Who drinks it                       | Who comes to the table for it      |
 | ------------------------------------------ | -------- | ---------- | ----------------------------------- | ---------------------------------- |
@@ -189,16 +189,18 @@ It begins two weeks before Christmas.
 - **You'll remember:** Nan calling the shots from memory, and getting one wrong, because Len changed it afterwards. "He never told me he'd fixed that."
 - **Lost:** Cutler's Reef is moved to tents, and its bore belongs to the Board.
 - **The Auditor** calls for the second payment. If you turned round at Tallwood, he adds a line for the lamp.
+- **When he has gone,** Sunny empties the tin on the table and reads you page nine: what a claim nobody drew on can do, who would come, and which of them can't stand each other. The page with the tin shows the chairs from now on.
 
 ### Act 3: Page nine
 
-**11. The one before you.** High country, snow, day. _Search and rescue._ Pay 150, from Nan's own tin.
+**11. If you like: The one before you.** High country, snow, day. _Search and rescue._ Pay 150, from Nan's own tin. After mission 10, until mission 15.
 
 - **You** look for **Joss Aldous,** the last lead pilot. The first two places are empty. At the third Joss is sitting on the step of a hut with the kettle on, and **Sparrow** is standing over him in his old mech.
 - **At the places:** a Goanna and a Dingo. A Kookaburra and two Magpies. Then, while he is talking, **Unit Nine,** come for both of you.
 - **You'll remember:** Nan watching Unit Nine fight. "It holds its left arm too low. I spent two years trying to get Joss to stop doing that." Joss's desk job was to teach it.
 - **The choice:** ask Joss to come home, and he calls its moves for you in mission 15. Ask him to go back and spoil it, and it comes to you one gun short, but he pays for that. Or say nothing to him, and it learns undisturbed.
 - **Lost:** Sparrow gets him away. He writes.
+- **Leave it,** and Unit Nine learns undisturbed. In mission 15 Nan needs one line to say what it is.
 
 **12. The last one out.** Far north, rain, day. _Rescue._ Pay 300. **The claim to the spring is settled.**
 
@@ -210,11 +212,11 @@ It begins two weeks before Christmas.
 
 **13. High water.** Sydney, night, the tide very high. _Hold the line,_ with no time to repair. Pay 100. **The harbour claim is settled.**
 
-- **Before it** Voss comes to the slip herself, with an offer. See [below](#vosss-offer). Say no, and she nods, and is sorry, and they come that night. She wants the tin.
+- **Before it** Voss comes to the slip herself, with an offer. See [below](#vosss-offer). Say no, and she nods, and is sorry, and they come that night. She wants the tin, and by now you know what it is worth.
 - **Waves:** two Dingoes and a Magpie. A Goanna, a Redback and a Dingo. A Koala and two Dingoes, and **Halloran,** unless you once let him go.
 - **You'll remember:** small lights coming in from the heads during the last wave. If you kept the claim to the railway tanks, they are the Stragglers, in anything that floats, and they start with the fires.
 - **Won:** the slip stands. **Lost:** it is on the bottom, and headquarters moves aboard the airship for good. Repairs cost a quarter more and there is room for one mech less.
-- **Afterwards** Sunny empties the tin on the table and reads you page nine. Then Iris Blackwood asks you to shut your gate against the boats. **You choose.**
+- **Afterwards** Iris Blackwood asks you to shut your gate against the boats. **You choose.**
 
 **If you like: Something with wings.** High country, night. _Big game._ Pay 600. After mission 13. **The Flying Fox** keeps the mountain towns from sending anybody to the table. _Won:_ the last fight has one wave less.
 
@@ -256,7 +258,7 @@ A clue for those who like to look, laid out before Tallwood. The same number tur
 
 She makes it before mission 13, and tells you all of it.
 
-- **Sign,** and the debt is gone and so is the tin. You work for Surety from tomorrow. There are [two jobs to do](#if-you-sign), and the campaign ends with them, in _A window that opens._ She says so before you sign.
+- **Sign,** and the debt is gone and so is the tin. You work for Surety from tomorrow. There is [one job to do](#if-you-sign), and the campaign ends with it, in _A window that opens._ She says so before you sign.
 - **Pay what is left,** $500,000, and she takes it, and gives you a receipt, and they come that night anyway. But the slip is yours. Lose mission 13 and headquarters stays.
 - **Say no.**
 
@@ -264,17 +266,9 @@ She doesn't ask twice.
 
 ### If you sign
 
-These two take the place of missions 13 to 16. Nan puts her headset down on the desk and walks off the ship. Nobody stops her.
+One fight takes the place of missions 13 to 16. Nan puts her headset down on the desk and walks off the ship. Nobody stops her.
 
-**S1. As instructed.** Menindee, day. _Assault,_ and **new:** three gates to stand beside in turn. Pay 500.
-
-- **You** come to shut the weir. There is rain in Queensland, and the first water in months is on its way down the river. Voss wants the gates closed before it gets to the towns below.
-- **At each gate** you drive off the guards, and then stand there while Surety's people shut it. If you carried the motors home in mission 7, it goes quickly. They work very well.
-- **On guard:** two Magpies and a Dingo. A Goanna and two Dingoes. A Koala, a Kookaburra and a Dingo. They are the town's own, with some of the Stragglers', and their pilots get out alive.
-- **You'll remember:** the last gate has somebody sitting under the gauge, with a thermos. Kaye doesn't move, and nobody can make you hurt her. The gate shuts behind her.
-- **Lost:** one gate stays open. Voss sends somebody else in the morning.
-
-**S2. Whoever wouldn't come.** Sydney, Cockatoo Island, night, rain. _Hold the line,_ turned about: one wave, of one mech. Pay 0.
+**S. Whoever wouldn't come.** Sydney, Cockatoo Island, night, rain. _Hold the line,_ turned about: one wave, of one mech. Pay 0.
 
 - **You** have come to take the slip for Surety. Everybody else has left. Nan is standing in the gate, in the Frilled Lizard you drove in mission 1, or one just like it if you no longer have it.
 - **She fights** the way she taught you to: from the water, when she is hot, and never standing still. There is no giant and no second wave.
@@ -334,7 +328,7 @@ Three people from Menindee, all of them Barkindji. Their names are placeholders.
 - **Tyson** keeps the gates working without motors. He would have kept them shut. "We're always the ones who share." He isn't wrong.
 - **Nora** speaks for the towns further down. She thinks that Kaye should have opened the gates a month sooner, and says so at every meeting.
 
-**Before a word of this is final** it needs Barkindji people to read it, be paid for it, and be able to change it: names, words, how the river is spoken of and called, who may speak for whom, and whether this is a story they want told here at all. No sacred stories are used, and none may be invented. **Mission S1 needs it most:** the player attacks a Barkindji town's weir, and wins by it. Which community Bess comes from needs the same care, and so does everything the game says about the land under the Red centre and Coober Pedy.
+**Before a word of this is final** it needs Barkindji people to read it, be paid for it, and be able to change it: names, words, how the river is spoken of and called, who may speak for whom, and whether this is a story they want told here at all. No sacred stories are used, and none may be invented. The mission in which the player shut the weir for Voss is gone for this reason, and needn't come back. Which community Bess comes from needs the same care, and so does everything the game says about the land under the Red centre and Coober Pedy.
 
 ## Six missions in full
 
@@ -488,34 +482,7 @@ _If you go to the door_
 - **Nan:** It was a good sum, Len. It was just a small one.
 - **Fergus:** We can go back. The letters still stand. It only takes somebody to get up.
 
-### S1. As instructed
-
-**Before**
-
-- **Voss:** Three gates. They are to be shut by dusk. It's all quite legal, I had it looked at.
-- **Fergus:** Nan's not answering. Her tea's still warm.
-- **Dot:** I've put your name back on. If we're doing this they can see who it is.
-
-**During**
-
-- _First gate:_ **Tyson:** I know that mech. That's the one that waded.
-- _The first gate shuts, if you brought the motors:_ **Tyson:** You carried those motors here yourself. I shook your hand.
-- _Second gate:_ **Bess:** There's four hundred of mine drinking off this. I'm not going to shout. I just thought you'd like the number.
-- _Third gate:_ **Kaye:** You could have knocked.
-- _Ten seconds later:_ **Kaye:** Go on, then. I'm only sitting here.
-
-**Won**
-
-- **Voss:** Shut by dusk. Thank you. You see that nobody was hurt.
-- **Dot:** That's the debt paid, then.
-- **Fergus:** Aye. Every penny.
-
-**Lost**
-
-- **Tyson:** Two out of three. You'll be back.
-- **Voss:** Not to worry. I've somebody who can finish it in the morning.
-
-### S2. Whoever wouldn't come
+### S. Whoever wouldn't come
 
 **Before**
 
@@ -555,7 +522,7 @@ After mission 4, if you put the claim in the tin. In the [clean line style](comi
 **Large**
 
 - **Menindee:** the only new place. A weir with gates, a wide brown river, red gums, a small town, a line of gauges, flat country to the horizon. It needs two states, full and dry, set before the fight. The water never moves while you play. _Cheaper:_ make only the weir, the bed and one street, and close the rest off with trees.
-- **Talk** for all 21 missions, and pages of the comic. About half can be kept or changed from what is there.
+- **Talk** for all 20 missions, and pages of the comic. About half can be kept or changed from what is there.
 - **Voices.** Everything can be read, so they come last.
 - **A head for Kaye,** from outside, like the other 17. _Cheaper:_ a portrait in today's style until then.
 
@@ -571,7 +538,7 @@ After mission 4, if you put the claim in the tin. In the [clean line style](comi
 
 - Four acts instead of three, payments, the way back, "at least so many of these" as a condition, somebody to see at the end of a search, and Unit Nine in the mech you drive most. Rivals already change guns to suit whether you fight from close or from far.
 - Mission 14 in two versions. Both kinds exist.
-- For those who sign: gates to stand beside in S1, and Nan as somebody you fight in S2. Both use places that will be there anyway.
+- For those who sign: Nan as somebody you fight.
 
 **Not used,** to save work: dust storms, steam, sonar, cranes, boats that shoot, and water that rises as you fight. The Landlord and Broken ground stay out.
 
@@ -611,23 +578,34 @@ To watch for:
 
 ## Where we left off
 
-On 29 December 2026. This is a design only: no part of it is in the game.
+On 30 December 2026. All twenty missions are in the game, with the tin, the debt, the chairs, page nine and the five endings. The tests play it from start to end.
 
 **Decided so far**
 
-- Paper Water replaces The Long Tide, from the day the building starts. See [Replacing The Long Tide](#replacing-the-long-tide).
-- This document is the one to build from, not _The Salt Ledger_, which went through four versions and a patch.
+- Page nine is read at the end of act 2, the mission against Menindee for those who sign is cut, and mission 11 can be left out.
+- Paper Water has replaced The Long Tide on this branch. A campaign of the older story can be saved to a file.
+- This document is the one it was built from, not _The Salt Ledger_, which went through four versions and a patch.
 - Three things came over from _The Salt Ledger_: Lot 44, the attack on the weir at Menindee, and the fight with Nan.
-- Left out on purpose: chairs won by points, claims sold at 40%, running costs for every mission, and a tin that cancels debt. In the script that came with the patch, keeping five claims of fourteen already loses the dock. Here, the claims you keep are what brings people to the table.
+- Left out on purpose: chairs won by points, claims sold at 40%, running costs for every mission, and a tin that cancels debt.
 
-**Not checked yet**
+**Built differently**
 
-- Mending costs and what an odd job earns are guesses. See [It adds up](#it-adds-up). The script behind that table isn't in the project.
-- The two missions for those who sign, and the way back, were not part of that test.
-- Nobody from Menindee has read any of this.
+- **The last fight.** The first to stand beside the Diprotodon are two Dingoes, and then a Cassowary. The next lot waits half a minute. All of them have a fifth less armour than usual. As written, the autopilot was dead in under a minute.
+- **An empty chair sends somebody every 65 seconds,** and one with somebody in it every 34, friends first.
+- **Nan's fight** is at a gate on the shore. Goat Island and Cockatoo Island are outside the map of the harbour.
+- **Fewer than six pumps** has no table, whoever won, so nobody is told what became of the others.
+- **Unit Nine comes back** after it is beaten. It is only a machine.
+
+**Not done, or not checked**
+
+- **Nobody from Menindee has read any of this.** The names of the people there are stand-ins until somebody has.
+- **Mission 8 hasn't been played by three people who haven't been told.** That can't be done by a test. If the third lamp doesn't work on them, the campaign needs another heart.
+- **Difficulty** comes from the autopilot. Act 1 is easy for it, the last fight very hard: with every chair filled it wins about half its games in a Frilled Lizard, and none with every chair empty. It does as badly against the same giants in a single mission.
+- **Money** over the whole campaign hasn't been played by a person.
+- **The comic** is done for all 20 missions, the scenes between them and the endings. See [comic](comic/README.md). What people say follows [voices.md](voices.md).
 
 **Next**
 
-1. Say when the building starts. That freezes The Long Tide.
-2. Build the first step of [the order](#the-order-to-build-it-in): the tin, the debt and act 1.
-3. Build mission 8 and let three people play it who haven't been told.
+1. Play it, act 1 to the end, and write down where it drags.
+2. Give mission 8 to three people.
+3. Find somebody from Menindee to read it.

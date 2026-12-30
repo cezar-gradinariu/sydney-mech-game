@@ -2,9 +2,9 @@
 // and places. What happens to them is in hazards.js.
 import * as T from 'three';
 import { V, lerp } from './core.js';
-import { MAP } from './maps.js';
+import { MAP, darling, inBed } from './maps.js';
 import { FUEL, SPAN } from './balance.js';
-import { H, sd, terrain } from './geography.js';
+import { H, sd as water, terrain } from './geography.js';
 import { C, PINK, ink, scene } from './ink.js';
 import { beams, boxG, inst, solid, solids } from './geometry.js';
 
@@ -56,6 +56,8 @@ const onSpan = (x, z) => {
 };
 // a timber bridge over the narrowest stretch of water near a point
 const cross = (x, z) => {
+  // a bridge doesn't go when the river does
+  const sd = MAP.dry ? darling : water;
   let best = null;
   for (let q = -420; q <= 420; q += 4) {
     const d = sd(x, z + q);
@@ -122,7 +124,8 @@ const stockFuel = () => {
   // far enough from the huts that one going up leaves them standing
   const clear = s => (s.kind === 'h' && !MAP.city ? FUEL.reach : 13),
     free = (x, z) =>
-      sd(x, z) > 14 &&
+      water(x, z) > 14 &&
+      !inBed(x, z) &&
       Math.hypot(H(x + 9, z) - H(x - 9, z), H(x, z + 9) - H(x, z - 9)) < 3.4 &&
       !byBridge(x, z, 10) &&
       !solids.some(s => Math.hypot(s.x - x, s.z - z) < Math.hypot(s.w, s.d) + clear(s));

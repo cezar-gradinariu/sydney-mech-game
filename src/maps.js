@@ -1,26 +1,34 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, GROVE, OPAL, PIT, WET, PLACE, PLAIN, YARDS } from './balance.js';
+import { FRONT, GROVE, OPAL, PIT, WET, PLACE, PLAIN, RIVER, YARDS } from './balance.js';
 
-// the place is part of the address, so choosing another one reloads the page and rebuilds the world
+// the place is part of the address, so choosing another one reloads the page and rebuilds the world. One with a river
+// that can run dry says so there as well: `menindee.dry`
+const DRY = '.dry',
+  bare = k => k.replace(DRY, ''),
+  known = k => !!k && !!PLACE[bare(k)];
 const chosen = () => {
   const h = location.hash.slice(1);
-  if (PLACE[h]) return h;
+  if (known(h)) return h;
   try {
     const k = localStorage.getItem('sumi-mech-place');
-    if (PLACE[k]) return k;
+    if (known(k)) return k;
   } catch {}
   return 'sydney';
 };
-const id = chosen(),
-  MAP = { id, city: id === 'sydney', ...PLACE[id] };
+const at = chosen(),
+  id = bare(at),
+  MAP = { id, city: id === 'sydney', ...PLACE[id], dry: !!PLACE[id].river && at.endsWith(DRY) };
+// whether the world that is loaded is the one to be in
+const here = (k, dry) => k === MAP.id && !!(MAP.river && dry) === MAP.dry;
 // true when `k` needs a reload
-const goTo = k => {
-  if (k === MAP.id || !PLACE[k]) return false;
+const goTo = (k, dry) => {
+  if (!PLACE[k] || here(k, dry)) return false;
+  const to = PLACE[k].river && dry ? k + DRY : k;
   try {
-    localStorage.setItem('sumi-mech-place', k);
+    localStorage.setItem('sumi-mech-place', to);
   } catch {}
-  location.hash = k;
+  location.hash = to;
   location.reload();
   return true;
 };
@@ -196,7 +204,41 @@ const slow = river(GROVE.river.slice(1), GROVE.river[0]),
   // metres from the biolab, and how much of a marsh it is here
   toHall = (x, z) => Math.hypot(x - GROVE.hall[0], z - GROVE.hall[1]),
   marsh = (x, z) => sm(0.53, 0.63, fb(x * 0.0085 + 13, z * 0.0085 + 31)) * sm(170, 235, toHall(x, z));
+// the Darling at Menindee: metres from its bank, less than nothing in the bed, and the line down the middle of it
+const mid = x =>
+    RIVER.swing[0] * Math.cos((x - RIVER.weir) * 0.0026) +
+    RIVER.swing[1] * Math.cos((x - RIVER.weir) * 0.0071) +
+    RIVER.z,
+  darling = river(curve(mid, -4200, 4200, 60), RIVER.half),
+  // whether somewhere is in the bed of a river that has gone
+  inBed = (x, z) => MAP.dry && darling(x, z) < 8;
 const SHAPE = {
+  // flat to the horizon, with a river cut into it. When it is full its bed is deep, and when it has gone you can walk
+  // along the bottom, well below everybody else
+  menindee: {
+    water: MAP.dry
+      ? [(x, z) => Math.hypot((x - RIVER.pool[0]) / 2.2, z - RIVER.pool[1]) - RIVER.pool[2]]
+      : [darling],
+    high: (x, z, d) => {
+      const e = darling(x, z),
+        h = LEVEL + (fb(x * 0.0032 + 3, z * 0.0032 + 8) - 0.45) * 12 * sm(70, 260, e);
+      return MAP.dry
+        ? lerp(0.4 + fb(x * 0.03, z * 0.03) * 1.6, h, sm(-RIVER.half * 0.62, 46, e))
+        : h * sm(1, 78, d);
+    },
+    green: (x, z) => {
+      const e = darling(x, z);
+      return (
+        clamp(sm(130, 20, e) * 0.75 + fb(x * 0.007 + 5, z * 0.007 + 9) * 1.3 - 0.5, 0, 0.9) *
+        (MAP.dry ? sm(4, 30, e) * 0.75 : 1)
+      );
+    },
+    // the bed, cracked all over
+    mud: (x, z) => {
+      const e = darling(x, z);
+      return MAP.dry ? 0.62 * sm(12, -8, e) : 0.7 * sm(26, 8, e);
+    },
+  },
   gondwana: {
     water: [slow, ...GROVE.pools.map(p => lake(...p))],
     // low ridges, with flat wet ground between them
@@ -445,4 +487,4 @@ const shape = (x, z) => {
   return { d, h, green: s.green(x, z, d), mud: s.mud(x, z, d) };
 };
 
-export { MAP, fb, goTo, haul, ns, onTrack, roofShape, shape, tracks };
+export { MAP, darling, fb, goTo, haul, here, inBed, mid, ns, onTrack, roofShape, shape, tracks };

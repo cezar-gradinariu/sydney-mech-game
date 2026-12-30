@@ -95,7 +95,7 @@ The ground is a weapon for both sides: craters to hide behind, fuel to shoot, br
 
 ## The campaign
 
-Fifteen missions, three of them only if you want them, told in `docs/story.md`, and as good to play a second time with other choices.
+Fifteen missions that have to be played, four only if you want them and one for whoever changes sides, told in `docs/story.md`, and as good to play a second time with other choices.
 
 - **The story is data.** People, missions, lines and choices live in files of their own, and the campaign code plays whatever is in them. Another campaign, even one on the moon, should need new files and new places, not new code.
 - **A place says what it is like:** how hard things fall, how well mechs cool. Code asks the place, and never assumes Sydney or Earth.
@@ -110,11 +110,16 @@ Fifteen missions, three of them only if you want them, told in `docs/story.md`, 
 - A job's title and brief may be a joke, so the board also names the sort of mission and says plainly what to do.
 - Every page of the campaign takes about one screen. What isn't needed at once is behind a tab or a press.
 - Where a job is matters: the map shows it, and near is quicker than far.
+- The map in the corner shows the lie of the land: lines of height, close together where it is steep, darker ground the higher it is, and hilltops with their height.
 - Working for somebody annoys somebody else, and you see who before you agree. No faction is the right one, and there is always a way back from being despised.
 - What a faction sells is different, not stronger. Its own mech is a reward for the look of it and for a new way to fight. The Understorey has none yet.
 - What standing you have never blocks the story.
 - Whatever you build at headquarters or on the airship does one thing you will notice, and says it in numbers before you pay.
 - A side mission makes the next big one easier, and is never needed.
+- What you are owed can be collected, sold or left alone, and being decent earns nothing at the time. The game says what each of the three pays, and not what it will mean.
+- Money can hurt, and never ends the campaign. What you can't pay is taken in things, and there is always a mech left.
+- One mission has a way out that nothing in the game mentions, not even afterwards. Whoever knows the building finds it. There is only one of those.
+- A place remembers what you did to it: a river that was sold is dry the next time you come.
 - Everything in the story can be read. Voices are extra, and off until you ask for them.
 - The first mission teaches the controls by using them, and can be skipped at any moment.
 - The single missions stay, for anybody who only wants a fight.

@@ -2,6 +2,16 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2026-12-30: nothing hints at the way out of the raid on Tallwood.** Whoever recognises the hall can stand at its door and turn the mission round. The page, the objectives and the radio don't say so, before or afterwards, though everywhere else the game tells you what you can do. A hint would make it a menu, and the mission is about whether you look.
+
+**2026-12-30: a river is full or dry before the place is built.** `menindee.dry` in the address is the same place without its water. Water that moves in a fight would touch the sea, the ground, the map and every tree on the bank, for something one mission needs. In an instant fight the river is full.
+
+**2026-12-30: pilots with a chair have no side in the code but `town`.** They count as `ours()`, so enemies shoot at them, but they aren't in your squad: they take no orders, cost nothing and aren't on the report.
+
+**2026-12-30: too few pumps is an ending, not a loss.** The Diprotodon can be beaten with none left. Somebody who shoots them on purpose should get an answer to that, not a second try.
+
+**2026-12-30: a campaign of the old story can't go on.** Its missions, people and choices are gone, and guessing where somebody would be in the new one would only be wrong. The old one is kept aside, and can be saved to a file.
+
 **2026-12-29: a new campaign will replace The Long Tide, not stand beside it.** Paper Water, in `docs/campaign-v4.md`, uses the same people for another story, and two campaigns would mean testing and balancing every shared rule twice. The Long Tide's story is frozen once the building starts, not before.
 
 **2026-12-29: the Echidna pays for its claw with armour.** With a claw that did nothing, the autopilot won as often in it as in a Wombat, so the claw came free on top of a whole mech. Weaker blows alone changed little. It has less armour than a Wombat now, its leap comes every six seconds, and whoever reels is back sooner. The autopilot wins a little over half of its games in it, on normal and on hard.
@@ -417,3 +427,17 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-29: the claw’s blows go for all of the torso and the arms, and only the uppercut always for the core.** When the punch and the leap went for the core too, the autopilot won every game on hard. That, and slower and weaker blows, brought it down to about three in four, where a Wombat wins two in five. The autopilot never hesitates to go close, so a person should find it harder.
 
 **2026-12-29: from the cockpit the claw is drawn further forward and higher than it is.** Where it really is, the dashboard hides it, and the blow would only be a sound.
+
+**2026-12-30: the lines of height on the map are as far apart as the country asks.** With the same step everywhere the Nullarbor would have no lines and the mountains nothing else. It is the smallest of 1, 2, 5, 10, 20 or 50 metres that needs no more than 24 lines. On cliffs only the thick lines are drawn, or they run together into a black patch.
+
+**2026-12-30: a new campaign asks in a box, not with a second press.** There is one save, so starting again deletes it. The box says what would be lost, starts on “No, keep it”, and offers to save the old one to a file first.
+
+**2026-12-30: the intro is told in captions, and its words are on the page, not in the pictures.** That keeps them sharp at any size, easy to change, and readable by a screen reader. It isn't spoken, because the campaign has no narrator. It has no names in it but Harbour Control and Sydney: the mission after it introduces the people.
+
+**2026-12-30: the game lays out the comic itself.** Sixty finished pages would have been wrong for anybody who answered differently, and a changed word would have meant a new picture. `src/comic.js` turns the lines in `src/paper.js` into panels, so every answer, claim and `if` works, and the words can be read by a screen reader. The whole page is there at once. The intro comes a panel at a time because nobody has to answer anything in it.
+
+**2026-12-30: eight people have faces put together from the others' heads.** Kaye, Tyson, Nora, Iris, Gus, Celia, Kit and Dr Hallam had no head of their own. `docs/comic/faces.json` says whose head, hair and clothes each one has, and how the proportions were changed. A head of their own can replace any of them: put it in `tools/models/faces` and take its line out of that file.
+
+**2026-12-30: your mech is a Frilled Lizard in the comic, whatever you drive.** It is the one you begin with. A picture for each mech would have been sixty pictures times fifteen.
+
+**2026-12-30: the face people pull is a guess from their words.** Loss and apology look worried and an exclamation mark looks cross, or glad after a win. A line can say otherwise with `{ mood: 'glad' }`.

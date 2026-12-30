@@ -1,0 +1,81 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;width:1200px;height:1640px;position:relative}
+.p{position:absolute;border:5px solid #17171c;overflow:hidden;box-sizing:border-box}.p img{position:absolute}svg{position:absolute;left:0;top:0;overflow:hidden}
+text{font:700 21px "Chalkboard SE","Comic Neue",sans-serif;fill:#17171c}</style><body><script>
+const s=2,sol={teal:'#8fd0d2',gold:'#f5cc62',orange:'#f2935f',deep:'#3f7f95',sage:'#a9c79a',sand:'#ecd3a0',page:'#fbfaf6',cap:'#ffe9a0'};
+document.body.style.background=sol.page;const NS='http://www.w3.org/2000/svg';
+function P(x,y,w,h,bg,heads,talk){const d=document.createElement('div');d.className='p';d.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;`+(bg[0]=='u'?`background:${bg}`:`background:${sol[bg]||bg}`);document.body.append(d);
+ for(const [n,X,Y,W] of heads){const i=new Image();i.src=n+'.png';i.style.cssText=`left:${X}px;top:${Y}px;width:${W}px`;d.append(i);}
+ talk=words(talk);const v=document.createElementNS(NS,'svg');v.setAttribute('width',w-10);v.setAttribute('height',h-10);d.append(v);
+ for(const t of talk){const L=t.t.split('|'),lh=26,g=document.createElementNS(NS,'g');v.append(g);const T=L.map((q,i)=>{const e=document.createElementNS(NS,'text');e.textContent=q;g.append(e);return e});
+  const tw=Math.max(...T.map(e=>e.getComputedTextLength())),cap=t.cap,bw=tw+(cap?28:48),bh=L.length*lh+(cap?18:28);const bx=t.r!=null?w-10-t.r-bw:t.x,by=t.b!=null?h-10-t.b-bh:t.y;
+  T.forEach((e,i)=>{e.setAttribute('y',by+(cap?9:14)+lh*i+20);e.setAttribute('x',cap?bx+14:bx+bw/2);if(!cap)e.setAttribute('text-anchor','middle')});
+  const sh=[];if(t.to){const [tx,ty]=t.to,cx=Math.min(Math.max(t.at??(bx+bw/2),bx+34),bx+bw-34),cy=by+bh/2,vert=Math.abs(ty-cy)>bh*.55;const a=vert?[cx-13,ty>cy?by+bh-6:by+6]:[tx<bx?bx+8:bx+bw-8,cy-12],b=vert?[cx+13,a[1]]:[a[0],cy+12];const m=vert?[(cx+tx)/2+(cx-tx)*.18,(a[1]+ty)/2]:[(a[0]+tx)/2,(cy+ty)/2-6];sh.push(`<path d="M${a}Q${m} ${tx} ${ty}Q${m[0]+(vert?10:0)} ${m[1]+(vert?0:10)} ${b}Z"/>`);}
+  sh.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${cap?0:Math.min(30,bh/2)}"/>`);
+  const u=document.createElementNS(NS,'g');u.innerHTML=`<g fill="#17171c" stroke="#17171c" stroke-width="7" stroke-linejoin="round">${sh.join('')}</g><g fill="${cap?sol.cap:'#fff'}">${sh.join('')}</g>`;g.prepend(u);}}
+const C=(t,o)=>({cap:1,t,...o}),PAGES={
+before(){
+P(30,30,1140,350,'url(c-town.png) 50% 34%/100%',[],[C('Tallwood, in the hills of Tasmania.',{x:18,y:18}),C('Two hundred and six people, with the baby.',{r:18,b:18})]);
+P(30,400,560,390,'teal',[['m1',-92,-20,440]],[{t:'The policy ran out|yesterday. We thought|we’d have a week.',r:12,y:26,to:[222,254],at:400}]);
+P(610,400,560,390,'gold',[['f1',196,-16,440]],[{t:'One day. It’s a neat|sort of raider who|reads the small print.',x:12,y:26,to:[318,264],at:130}]);
+P(30,810,1140,400,'url(c-ridge.png) 50% 72%/104%',[],[C('That evening there were machines on the ridge.',{x:18,y:18})]);
+P(30,1230,560,380,'orange',[['m3',-92,-20,440]],[{t:'We’ll all be in the hall.|You can’t miss it.|We leave the lamp on.',r:8,y:26,to:[218,254],at:420}]);
+P(610,1230,560,380,'url(c-night.png) 50% 60%/112%',[],[C('So we went and stood|in front of it.',{x:14,y:14})]);
+},
+won(){
+P(30,30,1140,380,'url(c-won.png) 50% 70%/100%',[],[C('The hall is still up.',{x:18,y:18}),C('The raiders are all over the grass.',{r:18,b:18})]);
+P(30,430,560,380,'gold',[['m2',196,-20,440]],[{t:'You’ve a room here|for life. It’s over|the hall. It leaks.',x:14,y:26,to:[330,254],at:130}]);
+P(610,430,560,380,'teal',[['v1',-100,-24,440]],[{t:'I’ve asked for a list|of the broken houses.|We shall pay for|all of them.',r:12,y:20,to:[218,244],at:410}]);
+P(30,830,1140,420,'url(c-door.png) 50% 46%/112%',[['m4',-50,14,500],['v2',684,14,500]],[{t:'But we weren’t covered.|It ran out the day before.',x:308,y:14,to:[312,322],at:345},{t:'It was one day.|I can count to one day.',x:502,y:112,to:[822,316],at:758}]);
+P(30,1270,560,340,'sage',[['n1',206,-22,400]],[{t:'Nobody asked her to|do that. That’ll have|cost her a fortune.',x:12,y:24,to:[318,236],at:130}]);
+P(610,1270,560,340,'deep',[['f2',-84,-20,400]],[{t:'Aye. I’m beginning|to like her.',r:16,y:22,to:[204,220],at:390},{t:'It’s very|uncomfortable.',r:16,b:18,to:[204,234],at:330}]);
+},
+lost(){
+P(30,30,1140,400,'url(c-lost.png) 50% 62%/100%',[],[C('Tallwood, the next morning.',{x:18,y:18}),C('The hall’s still up. We’re all in it.',{r:18,b:18})]);
+P(30,450,560,390,'sand',[['m5',196,-14,440]],[{t:'It’ll be a while|before anybody goes|home to anything.',x:14,y:26,to:[330,262],at:130}]);
+P(610,450,560,390,'teal',[['v1',-100,-14,440]],[{t:'We shall pay|for the houses.|All of them.',r:30,y:30,to:[218,254],at:400}]);
+P(30,860,680,400,'deep',[['v3',-150,-120,800]],[{t:'It was one day.|I can count to|one day.',r:14,y:22,to:[322,352],at:590}]);
+P(730,860,440,400,'orange',[['f3',72,20,440]],[{t:'Nobody asked her to do that.',x:10,y:14,to:[196,294],at:60}]);
+P(30,1280,1140,330,'url(c-leak.png) 50% 44%/100%',[],[C('That night it was still raining. On the inside as well.',{x:18,y:18}),C('They left the lamp on.',{r:18,b:18})]);
+}};
+// the same pages in plainer words, as #won.plain. null: nothing is said there
+const PLAIN={
+ "Tallwood, the next morning.": "The next morning.",
+ "Tallwood, in the hills of Tasmania.": "Tallwood, Tasmania.",
+ "Two hundred and six people, with the baby.": "206 people live here, counting the baby.",
+ "The policy ran out|yesterday. We thought|we’d have a week.": "Yeah, the insurance|ran out yesterday.|We were still|talking it over.",
+ "One day. It’s a neat|sort of raider who|reads the small print.": "And they turn up|the very next day?|Somebody’s been|reading your mail.",
+ "That evening there were machines on the ridge.": "By evening they were on the ridge.",
+ "We’ll all be in the hall.|You can’t miss it.|We leave the lamp on.": "I’ll get everyone into|the hall. It’s the one|with the light on.",
+ "So we went and stood|in front of it.": "So that’s where|we parked.",
+ "The hall is still up.": "Hardly a scratch on the hall.",
+ "The raiders are all over the grass.": null,
+ "You’ve a room here|for life. It’s over|the hall. It leaks.": "There’s a room over the|hall whenever you want|it. Bring a bucket.",
+ "I’ve asked for a list|of the broken houses.|We shall pay for|all of them.": "Could you send me|a list of the damaged|houses? We’ll pay|for the repairs.",
+ "But we weren’t covered.|It ran out the day before.": "But we’d lapsed!|The day before!",
+ "It was one day.|I can count to one day.": "By one day. I’m not going|to quibble over a day.",
+ "Nobody asked her to|do that. That’ll have|cost her a fortune.": "She didn’t have to do|that. Can’t have been|cheap, either.",
+ "Aye. I’m beginning|to like her.": "Aye, I know. And I was|all set to hate her.",
+ "It’s very|uncomfortable.": null,
+ "The hall’s still up. We’re all in it.": "We all got to the hall in time.",
+ "It’ll be a while|before anybody goes|home to anything.": "Nobody’s going home|for a while. Half of them|haven’t got one.",
+ "We shall pay|for the houses.|All of them.": "We’ll pay to rebuild|the houses. Yes,|all of them.",
+ "It was one day.|I can count to|one day.": "I know you’d lapsed.|It was one day.|Don’t worry about it.",
+ "Nobody asked her to do that.": "She didn’t have to do that.",
+ "That night it was still raining. On the inside as well.": "It rained all night, and the roof leaked.",
+ "They left the lamp on.": null
+};
+// and those with a little Australian in them, as #won.aussie
+const AUSSIE={
+ "Yeah, the insurance|ran out yesterday.|We were still|talking it over.": "Yeah, the insurance|ran out yesterday.|We were still umming|and ahing about it.",
+ "By evening they were on the ridge.": "They were on the ridge by sundown.",
+ "I’ll get everyone into|the hall. It’s the one|with the light on.": "I’ll get everyone down|the hall. It’s the one|with the light on.",
+ "There’s a room over the|hall whenever you want|it. Bring a bucket.": "There’s a room over the|hall any time you want|it. Bring a bucket.",
+ "Could you send me|a list of the damaged|houses? We’ll pay|for the repairs.": "Could you send me|a list of the damaged|houses? We’ll pay|for the lot.",
+ "But we’d lapsed!|The day before!": "Hang on, we’d lapsed!|The day before!",
+ "She didn’t have to do|that. Can’t have been|cheap, either.": "She didn’t have to do|that. That’s a fair bit|of money.",
+ "Nobody’s going home|for a while. Half of them|haven’t got one.": "No one’s heading home|for a while. Half of them|haven’t got one.",
+ "It rained all night, and the roof leaked.": "It bucketed down all night, and the roof leaked."
+};
+const [which,how]=location.hash.slice(1).split('.'),words=l=>how?l.map(t=>{if(!(t.t in PLAIN))throw Error(t.t);const p=PLAIN[t.t];return{...t,t:how==='aussie'?(AUSSIE[p]??p):p}}).filter(t=>t.t):l;
+document.fonts.ready.then(()=>{PAGES[which]();document.title='ok'});
+</script>

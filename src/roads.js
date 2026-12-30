@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { V, clamp } from './core.js';
 import { OPAL, PLAIN, ROAD } from './balance.js';
-import { MAP, fb, haul, tracks } from './maps.js';
+import { MAP, fb, haul, inBed, tracks } from './maps.js';
 import { park, sd, terrain, walled } from './geography.js';
 import { roadT } from './ink.js';
 import { solids } from './geometry.js';
@@ -136,6 +136,7 @@ for (const s of solids) {
 }
 const open = (x, z, r) =>
   sd(x, z) > 8 &&
+  !inBed(x, z) &&
   ![-1, 1].some(s => walled(x + s * r, z) || walled(x, z + s * r)) &&
   !block.get(sq(x) * 4096 + sq(z))?.some(
     // a small house gets as much room as a large one, because a road runs straight from one square to the next

@@ -12,6 +12,7 @@ import { say } from './radio.js';
 import { flagOn, mHome, mRing } from './fort.js';
 import { send } from './waves.js';
 import { muster } from './squad.js';
+import { moment } from './rivals.js';
 import { mission } from './missions.js';
 import { openGround } from './search.js';
 
@@ -37,6 +38,7 @@ const begin = () => {
   Q.all = left();
   // the way out is in front of you
   game.me.yaw = game.me.ty = aim.y = Math.atan2(sx - at[0], sz - at[1]);
+  moment('start');
   title('Fall back', 'Get to the green flag');
   snd.horn();
   say('ctl', "There's too many of them, lad. Get tae the green flag, and dinnae stop.", 2, 'retreat', 1, 12);

@@ -1,89 +1,98 @@
-# The Long Tide
+# Paper Water
 
-The story of the campaign. It gives everything away, so play first if you want to be surprised.
+The story of the campaign, in short. It gives everything away, so play first if you want to be surprised. How it was designed, with every mission and every number, is in [campaign-v4.md](campaign-v4.md). The words themselves are in `src/paper.js`.
 
 ## The world
 
 Forty years ago the storms grew worse and the sea came up. Australia built walking machines to raise sea walls, haul ships and clear wrecks. When the work ran out, people bolted guns to them. Now towns hire companies to protect them.
 
+The sea got into the water mains too. What comes out of a Sydney tap is pumped from the old water under the inland, and the bores nearest the coast have already failed. Water is traded as **claims**: a piece of paper for so much from one weir, bore or spring.
+
 ## You
 
-Harbour Control was a tug and salvage office. It is now the last independent company in Sydney: one leaking transport ship, a patched airship, four pilots, and more debt than money. You are its new lead pilot. The last one, Nan's student, went out to the mountains and never came back.
+Harbour Control was a tug and salvage office. It is now the last independent company in Sydney: one leaking ship, a patched airship called the Shearwater, four pilots, and more debt than money. You are its new lead pilot. The last one, Nan's student Joss, went to look at a signal in the snow and never came back.
 
-## The enemy
+A client can't pay you, and gives you a claim instead. It is worth a great deal, once you go there and collect. There are people drinking it.
 
-Southern Cross Surety sells protection. Towns that refuse get raided within weeks, by machines with no markings. Its boss, **Adelaide Voss**, is charming, patient and always first with an offer.
+**The question underneath:** if you are owed something that somebody else can't live without, is it yours?
+
+## Who you are up against
+
+**Adelaide Voss** runs Southern Cross Surety, which stamps the claims. She pays on the day, buys your debt from the bank, and always knows where the next raid will come. **The Auditor** comes for the payments, counts aloud, and can't accept a cup of tea.
+
+She empties towns that sit on water, for the Inland Water Board. Its chief engineer, **Len Kelleher**, was married to Nan for eleven years. There is enough water for half the people, and he has chosen which half.
+
+- **Halloran** is a gentleman. He holds his fire when you are done for, once.
+- **Mai and Minh Tran** are twins, and won't fight on alone.
+- **Sparrow** drives Joss's old mech, and brings him biscuits.
+- **Unit Nine** is a machine. Joss taught it to fight, and since then it has watched you. It comes in the mech you like best, with whatever beats the way you use it.
 
 ## The company
 
-Each of them owns one decision.
+| Who | What they are like |
+| --- | --- |
+| **Fergus Baird**, commander, the voice of Harbour Control | By the book, and hiding how broke you are |
+| **Dot Mazur**, chief engineer | Talks to the mechs more kindly than to people |
+| **Dr Anh Pham**, doctor | Honest about the odds, and hates being asked to hurry |
+| **Nan Kelleher**, your old mentor | Ran the first machines on the sea walls. Trusts nobody's plan |
+| **Wren**, spy | Nobody knows Wren's real name, or who else is paying |
+| **Sunny Marchetti**, fixer | A struck-off lawyer, who wrote Surety's contracts. Brings a biscuit tin |
+| **Dr Priya Raman**, scientist | Left Voss's laboratories in a hurry. You bring her home in act 3 |
 
-| Who                                                       | What they are like                                                                   | Their decision                                 |
+## The claims, and the chairs
+
+There are six. For each you can **collect it**, **let Voss have it** against your debt, or **put it in the tin**, which earns nothing. Nobody says what the tin is good for until page nine.
+
+| Claim | Who drinks it | Who comes to the table for it |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| **Fergus Baird**, commander, the voice of Harbour Control | By the book, and hiding how broke you are                                            | Which mission                                  |
-| **Dot Mazur**, chief engineer                             | Talks to the mechs more kindly than to people                                        | What gets repaired, salvaged or scrapped       |
-| **Dr Anh Pham**, doctor                                   | Honest about the odds, and hates being asked to hurry                                | Who rests, who fights hurt, who is operated on |
-| **Nan Kelleher**, your old mentor, runs the academy       | Ran the first machines on the sea walls. Trusts nobody's plan, least of all Fergus's | Who trains in what                             |
-| **Wren**, spy                                             | Nobody knows Wren's real name, or who else is paying                                 | What to find out                               |
-| **Sunny Marchetti**, fixer                                | A struck-off lawyer. Every contract has a catch, and Sunny usually tells you         | Clean contract, or a dirty one                 |
-| **Dr Priya Raman**, scientist                             | Left Voss's laboratories in a hurry, and won't say why                               | Whether to fit a prototype                     |
+| Menindee weir | The river towns | **The river**: Kaye |
+| The railway tanks, Nullarbor | Families the coast turned away | **The Stragglers**: Kit Moran |
+| The quench bore, Rust yards | The breakers and their children | **The Ironmongers**: Gus Petrakis |
+| Cutler's Reef bore, Red centre | A mining town | **Red Range**: Celia Thorne |
+| The spring above the laboratory, far north | The Understorey | **The Understorey**: Dr Maud Hallam |
+| The harbour main, Sydney | The dock streets, and your own slip | **The Port Trust**: Iris Blackwood |
 
-## The factions
-
-Most odd jobs come from one of five. None of them belongs to Voss, and each can't stand one of the others.
-
-| Who | Where | Who speaks for them | Their pilot | Can't stand |
-| --- | --- | --- | --- | --- |
-| **The Port Trust** | Sydney and the Coral coast | Iris Blackwood, harbour master | Dunmore | The Stragglers |
-| **The Ironmongers** | The Rust yards | Gus Petrakis, breaker of mechs | Tink | Red Range Mining |
-| **Red Range Mining** | The red centre and the high country | Celia Thorne, site manager | Boyd Marsh | The Understorey |
-| **The Stragglers** | Tasmania | Kit Moran | Ash | The Port Trust |
-| **The Understorey** | The far north and Gondwana | Dr Maud Hallam, director, once | Number Eleven | The Ironmongers |
-
-The Understorey are the people, or whatever they are by now, from a biolab that lost control of its experiments. They stayed, and what they became is never explained. They are polite about it. Sunny's pick-me-ups come from them.
-
-## Getting about
-
-The company flies in **the Shearwater**, an old survey airship with a lot of patches. The whole squad hangs under it. Tall timber is in Tasmania. Headquarters is a leaking slip on Cockatoo Island.
-
-## The rivals
-
-- **Halloran** is a gentleman, and lets you retreat once.
-- **The Tran twins**, Minh and Mai, fight as a pair.
-- **Sparrow** is young and brilliant, and drives your missing pilot's mech.
+Page nine of every contract was Sunny's joke: whoever holds a claim and has _not_ drawn on it may call everybody who drinks from the same water to one table. It takes four of them. The six are three pairs who can't be in a room together, and each quarrel has something that settles it.
 
 ## The missions
 
-### Act 1: Keep the lights on
+### Act 1: Paper
 
-1. **Sydney.** Beat off an unmarked raid.
-2. **Sydney.** Escort the ferries carrying families out.
-3. **Tall timber.** Guard a timber town. You meet Halloran.
-4. **Sydney.** Hold the Harbour Bridge. Voss offers to buy you out.
+1. **No markings.** Sydney. Beat off an unmarked raid. You are paid in paper.
+2. **Fell off a boat.** Coral coast. Sunny is sitting on the last dry crate.
+3. **Tallwood says no.** Tall timber. Guard a town with a leaking hall, and meet Halloran.
+4. **You could have knocked.** Menindee. Read the gauges in the dark. The guards are somebody's cousins.
+5. **The coathanger.** Sydney. Hold the Harbour Bridge. Then the Auditor comes.
 
-### Act 2: Follow the money
+If you like: **Four ferries and an accordion**, in Sydney.
 
-5. **Red centre.** Raid a depot. The unmarked machines carry Surety parts.
-6. **Tall timber.** The Tran twins ambush you.
-7. **Red centre.** The Coconut Crab walks on a mining town. Nan recognises it: she designed it, to build sea walls. Afterwards Priya turns up in the rain, with a suitcase full of drawings.
-8. **High country.** Search for the missing pilot. You find Sparrow, and the truth: the pilot changed sides.
+### Act 2: Collecting
 
-Between them, if you like: **Red centre.** Stop five fuel trucks, and Voss's next raid comes thin.
+6. **The 4.15 to nowhere.** The Nullarbor. Stop an armoured train at the railway tanks.
+7. **Lost property.** The Rust yards. Storm the yard. Carry home the proof against Voss, or the motors of the weir.
+8. **The client is shy.** Tall timber, no moon. Three lamps to put out. The third hangs over the door of the hall you saved.
+9. **Down the bed.** Menindee, without its river. Five tankers are driving off with the last pool.
+10. **What Nan built.** Red centre. The Coconut Crab. Nan and Len designed it. Then the Auditor again, and page nine.
 
-### Act 3: The tide turns
+### Act 3: Page nine
 
-9. **Sydney.** Voss strikes your ship. Whatever you failed to repair stays broken.
-10. **High country.** Bring down the Flying Fox, with Priya's secret.
-11. **Red centre.** Take Voss's fortress, or its records.
-12. **Sydney.** The last stand at the bridge, against every rival you left alive.
+11. **The last one out.** The far north. Fetch Priya, and leave the tanks whole or don't. Then Voss comes to the slip by herself.
+12. **High water.** Sydney. Voss sends everybody. Open the gate of your slip, or keep it shut.
 
-Between them, if you like: **High country.** Put out the lamps the Flying Fox is mended under, and it flies badly. **Tall timber.** Draw the raiders off while Tallwood walks out, and the town is there for you at the last stand.
+If you like: **The one before you**, in the high country. Joss didn't run. Then something comes that moves like you. And **Something with wings**, the Flying Fox. If you took Voss's desk instead of the twelfth: **Whoever wouldn't come**, where one person is left on the slip, and it is Nan.
+
+### Act 4: The table
+
+13. **As you left it.** Menindee, as you left it: a full river to defend, or a dry bed to walk out along.
+14. **Eleven years.** The Opal caves. Nan has gone down there by herself, to find Len and his sum.
+15. **The sum.** Red centre. Ten pumps, and a digger the size of a hill that walks among them. Every chair you filled sends a pilot. Every chair you didn't sends one too.
+
+If you like: **Not for opal**, the Blind Mole.
 
 ## How it ends
 
-- Spare Halloran, and he may stand aside.
-- Win Sparrow over, and she fights beside you.
-- Take the records in mission 11, and the towns learn the truth: Voss falls in public. Flatten the fortress, and you win, but somebody else will sell the same fear.
-- Sign Voss's offer, and you finish the campaign on the wrong side.
-
-The question underneath: what is the difference between protecting people and selling them protection?
+- **Page nine.** Four chairs or more, and six pumps still standing.
+- **A short table.** The pumps stand, and there aren't enough people to make it fair.
+- **Nobody's water.** Fewer than six pumps are left, whoever won.
+- **Half.** The digger wins, and so does Len's sum. You can go back and try again.
+- **A window that opens.** You took the desk.
