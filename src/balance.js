@@ -4674,7 +4674,8 @@ const SHADOW = {
 /* ---------- the cockpit ---------- */
 // light, heavy: the size of a mech up to which its canopy is thin, and from which it is thick. range: metres to the
 // rim of the scope, and blips: how many of each side it shows. hot, hurt: the heat, and the share of armour on the core
-// or cockpit, that light the lamps. cracks: the shares at which the glass cracks. drops: of rain on it. dim: how much
+// or cockpit, that light the lamps. name: how far below the middle of its board a dial has its name. zoom: from here on the
+// dashboard is out of sight, and the page shows your armour and heat again. cracks: the shares at which the glass cracks. drops: of rain on it. dim: how much
 // darker the instruments are at night
 const COCKPIT = {
   light: 0.85,
@@ -4686,6 +4687,8 @@ const COCKPIT = {
   cracks: [0.7, 0.45, 0.22],
   drops: 60,
   dim: 0.45,
+  name: -0.036,
+  zoom: 1.02,
 };
 /* ---------- the view from outside ---------- */
 // over: metres it keeps above the ground

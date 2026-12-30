@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A clearer view from the cockpit.** The dashboard now shows your armour section by section, and its dials have names, your speed in figures and yellow, orange and red for heat. The white panels that said the same are gone. They come back when you zoom in or look from outside, where there is no dashboard
 - **You hear the machines and nothing else.** The hum, wind, rain, birds, horns and the shipyard round the bay are silent, unless you press Background off in a fight to turn them on
 - **Salvage comes from what you shot.** Magpies leave pieces of a Magpie and Dingoes pieces of a Dingo. They used to turn into pieces of a Bilby and a Quoll. All seven of the raiders’ mechs can be put together, fitted out in the bay and driven, in your green, but never bought. A rival in an ordinary mech leaves pieces of that one. Pieces you already have still work
 - **Rain makes everything wet.** Armour gets darker, with hard white lights on it and water running down. Puddles stand on flat ground and show the sky and the mechs beside them, upside down. Rings spread where drops land, on the sea too, and the colours are cooler. When the rain is over the ground takes more than a minute to dry

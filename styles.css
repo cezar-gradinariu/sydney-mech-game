@@ -1605,6 +1605,29 @@ h2 {
   font-size: 14px;
   color: var(--grey);
 }
+/* in the cockpit the dashboard says how you are doing, so the page doesn't */
+#dials {
+  display: none;
+  font-size: 13px;
+  line-height: 1;
+  color: #e8dcc0;
+  pointer-events: none;
+}
+#dials span {
+  position: fixed;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+.dials #dials {
+  display: block;
+}
+/* on a touch screen the buttons lie over the dashboard, so the panel stays */
+@media (hover: hover) and (pointer: fine) {
+  .dials :is(#left, #gait p) {
+    display: none;
+  }
+}
 #right {
   right: 16px;
   bottom: 14px;

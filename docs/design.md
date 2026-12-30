@@ -59,6 +59,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Steal the plans:** the one mission where not firing is the best way. Every guard must be possible to walk round, being seen must leave a chance to finish, and the squad never spoils it.
 - **Retreat:** get to the flag. You can't win by fighting, only by leaving.
 - **Through the wire:** over the mines, under the guns, three targets, and out. The guns must be hard to reach and easy to break, and every shell gives a warning you can act on.
+- **Nothing is said twice in a fight.** In the cockpit the dashboard says how your mech is. The page keeps the map, the weapons, the objectives and your target.
 - **Giants:** the Coconut Crab walks, the Flying Fox flies, and the Diprotodon comes right up to you, stands up to strike, and digs itself in when it is hurt. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.

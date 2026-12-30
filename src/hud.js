@@ -17,6 +17,7 @@ import { terrain } from './geography.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
 import { WORDS, danger } from './danger.js';
+import { nameDials } from './cockpit.js';
 
 // how fast you walk, and which way your legs point beside where you look. deg: clockwise from there
 const paintGait = deg => {
@@ -50,6 +51,7 @@ const hud = dt => {
   cam.updateMatrixWorld();
   squadHud(game.hudTime - dt < 0);
   eyeHud();
+  nameDials();
   if (t?.alive) {
     // below a giant's panel where that is at the top
     const top = $('boss').hidden || innerWidth <= 900 ? 8 : 104;

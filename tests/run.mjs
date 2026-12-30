@@ -10852,6 +10852,33 @@ const skies = async () => {
     out.hot = hands[0][1].rotation.z;
     out.lamp = lamps[0][0].material.uniforms.uCol.value.r > 0.5;
     out.cracked = cracks.filter(o => o.visible).length;
+    // the dashboard says it all, so the page doesn't say it again. Zoomed in or from outside there is no dashboard
+    const box = i => document.getElementById(i).getBoundingClientRect(),
+      panel = () => (box('left').width > 0 ? 'panel' : 'dash');
+    out.shows = [panel()];
+    out.named = ['speed', 'heat', 'jets', 'plate'].every(n => {
+      const r = box('d-' + n);
+      return (
+        r.width > 5 && r.left > 0 && r.right < innerWidth && r.top > innerHeight / 2 && r.bottom < innerHeight
+      );
+    });
+    const col = s => {
+      const { r, g, b } = g.dash.figure.children.find(o => o.userData.sec === s).material.uniforms.uCol.value;
+      return r > g && r > b ? 'pink' : 'other';
+    };
+    out.figure = [col('CT'), col('LL')].join();
+    g.setZoom(2);
+    for (let i = 0; i < 20; i++) g.step(1 / 30);
+    out.shows.push(panel());
+    g.setZoom(1);
+    for (let i = 0; i < 40; i++) g.step(1 / 30);
+    out.shows.push(panel());
+    g.setView();
+    g.step(1 / 30);
+    out.shows.push(panel());
+    g.setView();
+    g.step(1 / 30);
+    out.shows = out.shows.join();
     return out;
   });
   await page.screenshot({ path: new URL('cockpit.png', shots).pathname });
@@ -10859,6 +10886,11 @@ const skies = async () => {
     'dials, lamps, scope and glass in the cockpit show how you are doing',
     c.hot < c.cool - 1 && c.lamp && !c.whole && c.cracked === 3 && c.blips === 1 && !errors.length,
     errors[0] || JSON.stringify(c),
+  );
+  check(
+    'in the cockpit the dashboard shows armour, heat, jets and speed, and the page only when it is out of sight',
+    c.shows === 'dash,panel,dash,panel' && c.named && c.figure === 'pink,other',
+    JSON.stringify(c),
   );
 };
 
