@@ -17,6 +17,7 @@ const CUTS = {
   brolga: 'ThhaaaAAAcgggGGG',
   funnelweb: 'ThaAcggggggGGGGGG',
   frilled: 'ThhaaaAAAcgggGGG',
+  wolfspider: 'ThaaaaAAAAAcggggGGGG',
   cockatosaurus: 'ThhhhhhhhhaaaAAAcgggGGG',
   wombat: 'ThhaaaAAAcgggGGG',
   echidna2: 'ThSsSsSsaaaaaAAAAAAAAAAcgggGGG',

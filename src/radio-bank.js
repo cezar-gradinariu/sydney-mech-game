@@ -371,6 +371,8 @@ const BANK = {
   "Koala is doon. I say again, Koala is doon.": [961.172, 2.588],
   "Cassowary, this is Harbour Control. Weapons free. Give them what for, lad.": [963.98, 3.635],
   "Cassowary is doon. I say again, Cassowary is doon.": [967.835, 2.707],
+  "Wolf Spider, this is Harbour Control. Weapons free. Give them what for, lad.": [970.762, 3.692],
+  "Wolf Spider is doon. I say again, Wolf Spider is doon.": [974.674, 3.033],
 };
 
 export { BANK };

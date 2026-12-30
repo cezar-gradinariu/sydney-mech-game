@@ -544,7 +544,7 @@ const bayAndFights = async () => {
   check(
     'the arrows change mech, and bigger ones fill more of the same bay',
     sizes.map(s => s[0]).join() ===
-      'cockatosaurus,wombat,echidna2,cockatoo,pelican,kangaroo,greatwhite,saltie,wren,bilby,lorikeet,stingray,gecko,quoll,possum,wallaby,brolga,funnelweb,frilled' &&
+      'wolfspider,cockatosaurus,wombat,echidna2,cockatoo,pelican,kangaroo,greatwhite,saltie,wren,bilby,lorikeet,stingray,gecko,quoll,possum,wallaby,brolga,funnelweb,frilled' &&
       tall('wren') < tall('bilby') - 10 &&
       tall('bilby') < tall('frilled') - 25 &&
       tall('frilled') < tall('saltie') - 25 &&
@@ -4426,10 +4426,10 @@ const compared = async () => {
   check(
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
-      first.names.join() === 'Frilled Lizard, 55 t,Funnel-Web, 50 t' &&
-      first.options === 19 + 19 + 19 &&
+      first.names.join() === 'Frilled Lizard, 55 t,Wolf Spider, 55 t' &&
+      first.options === 20 + 20 + 19 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
-      /The Frilled Lizard is ahead most in .*\. The Funnel-Web is ahead most/.test(first.says) &&
+      /The Frilled Lizard is ahead most in .*\. The Wolf Spider is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
       /^up:/.test(foe.rows['Top speed'][0]) &&
       /^:–/.test(foe.rows['Cooling, standing'][1]) &&
@@ -11153,10 +11153,13 @@ const modelled = async () => {
           };
         // as it comes, it is the model and nothing else: as many triangles, with one leg drawn twice
         const { parts } = (await import(`${location.origin}/src/models/mechs/${k}.js`)).default,
-          want = Object.entries(parts).reduce(
-            (n, [p, [, , l]]) => n + (l / 3) * (/^(thigh|knee|shin|foot|coxa|femur)\d?\./.test(p) ? 2 : 1),
-            0,
-          );
+          // but a grapple, which is only there while it is thrown
+          want = Object.entries(parts)
+            .filter(([p]) => !/^(hook|prong)\./.test(p))
+            .reduce(
+              (n, [p, [, , l]]) => n + (l / 3) * (/^(thigh|knee|shin|foot|coxa|femur)\d?\./.test(p) ? 2 : 1),
+              0,
+            );
         let have = 0;
         m.root.traverseVisible(o => {
           const q = o.geometry;
@@ -11479,6 +11482,146 @@ const claws = async () => {
   check('no errors in a fight with claws', !errors.length, errors.join(' | '));
 };
 
+// the Wolf Spider, which hauls people in on a hook, or itself to them
+const grapple = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(SOLE => {
+    const g = __g,
+      out = {};
+    g.HG.kind = 'wolfspider';
+    g.setMech();
+    g.paintHangar();
+    out.fit = g.unfit('wolfspider');
+    document.getElementById('go').click();
+    for (const m of g.mechs) if (m !== g.me) g.hurt(m, 'CT', 1e6);
+    g.S.next = 1e9;
+    g.S.cock = false;
+    const m = g.me,
+      step = n => {
+        for (let i = 0; i < n; i++) g.step(1 / 60);
+      },
+      gap = f => Math.hypot(f.p.x - m.p.x, f.p.z - m.p.z),
+      // throws at somebody so many metres in front who takes anything, and holds the key for `n` steps
+      go = (kind, d, n) => {
+        step(60);
+        const f = g.send(kind, 300, 300);
+        for (const s in f.hp) f.hp[s] = f.max[s] = 5000;
+        f.p.set(m.p.x - Math.sin(m.yaw) * d, f.p.y, m.p.z - Math.cos(m.yaw) * d);
+        Object.assign(m.hp, m.max);
+        m.threw = -1e3;
+        g.aim.y = m.yaw;
+        g.aim.p = 0;
+        const from = [m.p.clone(), f.p.clone()],
+          r = { states: [], moves: [], near: 1e3 };
+        g.btn.laser = 1;
+        for (let i = 0; i < n; i++) {
+          step(1);
+          if (m.hook && r.states.at(-1) !== m.hook.state) r.states.push(m.hook.state);
+          if (m.blow && r.moves.at(-1) !== m.blow.move) r.moves.push(m.blow.move);
+          // who moved, by the time it lets go
+          if (m.hook?.state === 'back' && !r.went)
+            r.went = [m.p.distanceTo(from[0]), f.p.distanceTo(from[1])];
+          r.near = Math.min(r.near, gap(f));
+        }
+        g.btn.laser = 0;
+        r.hurt = Object.keys(f.hp).reduce((a, s) => a + f.max[s] - f.hp[s], 0);
+        g.hurt(f, 'CT', 1e6);
+        return r;
+      };
+    step(60);
+    out.stand = m.legs.map(l => (0, eval)(SOLE)(m, l));
+    out.light = go('goanna', 65, 330);
+    out.heavy = go('koala', 65, 330);
+    out.far = go('goanna', 130, 60);
+    // the arm is lost while it hauls
+    m.threw = -1e3;
+    step(60);
+    const f = g.send('goanna', 300, 300);
+    f.p.set(m.p.x - Math.sin(m.yaw) * 60, f.p.y, m.p.z - Math.cos(m.yaw) * 60);
+    g.btn.laser = 1;
+    for (let i = 0; i < 120 && m.hook?.state !== 'haul'; i++) step(1);
+    out.held = m.hook?.state;
+    g.hurt(m, 'LA', 1e6);
+    step(2);
+    g.btn.laser = 0;
+    out.gone = [!!m.hook, !!m.blow, m.line.g.visible];
+    g.hurt(f, 'CT', 1e6);
+    // it looks nearly straight up, and nobody else does
+    g.aim.p = 0;
+    g.keys.ArrowUp = 1;
+    step(200);
+    out.up = [g.aim.p];
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.setMech();
+    document.getElementById('go').click();
+    g.keys.ArrowUp = 1;
+    step(200);
+    g.keys.ArrowUp = 0;
+    out.up.push(g.aim.p);
+    g.draw();
+    return out;
+  }, SOLE);
+  check(
+    'the Wolf Spider stands on the ground, ready to go',
+    !r.fit && r.stand.every(y => Math.abs(y) < 0.15),
+    `${r.fit} ${r.stand}`,
+  );
+  check(
+    'it hauls in somebody lighter, and then uses its claw',
+    r.light.states.slice(0, 4).join() === 'wind,out,haul,back' &&
+      r.light.went[0] < 2 &&
+      r.light.went[1] > 35 &&
+      r.light.moves.slice(0, 4).join() === 'Grapple,ClawStrike,FangRam,Breach' &&
+      r.light.hurt > 50,
+    JSON.stringify(r.light),
+  );
+  check(
+    'it is hauled to somebody heavier',
+    r.heavy.went[0] > 25 && r.heavy.near < 16 && r.heavy.hurt > 20,
+    JSON.stringify(r.heavy),
+  );
+  check('it throws at nobody too far away', !r.far.states.length && r.far.hurt === 0, JSON.stringify(r.far));
+  check(
+    'without the arm there is no hook',
+    r.held === 'haul' && !r.gone.some(Boolean),
+    `${r.held} ${r.gone}`,
+  );
+  check('it can aim nearly straight up, and others can’t', r.up[0] > 1.3 && r.up[1] <= 0.9, r.up.join());
+  // one in your squad
+  const s = await page.evaluate(() => {
+    const g = __g,
+      { S } = g;
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.SQ.n = 1;
+    Object.assign(g.SQ.list[0], { k: 'wolfspider', f: 'std' });
+    g.setMech();
+    g.paintHangar();
+    document.getElementById('go').click();
+    const all = {};
+    let throws = 0;
+    const m = g.mechs.find(x => x.ally);
+    for (let i = 0; i < 60 * 60 && S.mode === 'play'; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      Object.assign(m.hp, m.max);
+      const t = m.threw;
+      g.me.p.x = m.p.x + 40;
+      g.me.p.z = m.p.z;
+      g.step(1 / 30);
+      if (m.threw !== t) throws++;
+      if (m.hook) all[m.hook.state] = 1;
+    }
+    return { throws, all: Object.keys(all), kind: m.kind };
+  });
+  check(
+    'one in your squad throws its hook too',
+    s.kind === 'wolfspider' && s.throws > 1 && s.all.includes('haul'),
+    JSON.stringify(s),
+  );
+  check('no errors in a fight with a hook', !errors.length, errors.join(' | '));
+};
+
 // games nobody would think of, by the bug hunter: always the same few here, each played twice to see that the same seed
 // gives the same game. `npm run hunt` plays others
 // one odd game out of the hunt, played twice
@@ -11627,6 +11770,7 @@ const parts = {
     'funnelweb',
   ]),
   heavy: later([
+    'wolfspider',
     'cockatosaurus',
     'wombat',
     'echidna2',
@@ -11707,6 +11851,7 @@ const parts = {
   lit,
   cockatoo,
   claws,
+  grapple,
   lots,
   compared,
   ewar,

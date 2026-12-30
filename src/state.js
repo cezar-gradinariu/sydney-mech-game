@@ -1,6 +1,7 @@
 // What is happening right now. Anything changed from more than one file lives in `game`.
 import { $ } from './core.js';
 import { mk } from './mechs.js';
+import { STEEP } from './balance.js';
 
 export const game = {
   physics: null,
@@ -86,4 +87,6 @@ const title = (a, b) => {
 };
 /* ---------- frame ---------- */
 
-export { G1, S, aim, btn, foes, keys, mechs, note, ours, title };
+// how far up you can look and shoot
+const steepest = () => game.me.K.up ?? STEEP;
+export { G1, S, aim, btn, foes, keys, mechs, note, ours, steepest, title };

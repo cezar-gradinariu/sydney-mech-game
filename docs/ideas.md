@@ -18,7 +18,7 @@ Next, in this order: 10, 15, then 2. The rest can come at any time.
 
 9. **Campaign pages that look like the game.** Fights look like prints, and these are white pages with small icons. Put the pictures of the 3D mechs on the Mechs page, and the slip behind Headquarters. Effort: medium.
 10. **Enemies that work together.** One pins you down while another comes round the side, some protect a leader, and some pull back when they are hurt. Effort: medium.
-11. **More kinds of enemy.** You can drive 23 mechs, and only seven regular kinds fight you, with two or three load-outs each. Effort: medium for each, with a model.
+11. **More kinds of enemy.** You can drive 24 mechs, and only seven regular kinds fight you, with two or three load-outs each. Effort: medium for each, with a model.
 12. **Fewer and bigger skills for pilots.** There are ten, and several are small percentages that hardly anybody would notice. Five or six would do. Saved campaigns need their points moved over. Effort: medium.
 13. **Gamepad, and keys you can change.** There is neither. Effort: medium.
 14. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.

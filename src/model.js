@@ -31,6 +31,7 @@ import stingray from './models/mechs/stingray.js';
 import tassie from './models/mechs/tassie.js';
 import thylacine from './models/mechs/thylacine.js';
 import wallaby from './models/mechs/wallaby.js';
+import wolfspider from './models/mechs/wolfspider.js';
 import wombat from './models/mechs/wombat.js';
 import wren from './models/mechs/wren.js';
 
@@ -66,6 +67,7 @@ const DATA = {
   tassie,
   thylacine,
   wallaby,
+  wolfspider,
   wombat,
   wren,
 };
@@ -97,8 +99,8 @@ const model = kind => {
     g.computeVertexNormals();
     return (made[key] = g);
   };
-  // which paints a part comes in: plate, drum and dark, or those of a model that came painted
-  const has = name => (D.paints ?? ['plate', 'drum', 'dark']).filter(q => parts[`${name}.${q}`]);
+  // which paints a part comes in: plate, drum, dark and lens, or those of a model that came painted
+  const has = name => (D.paints ?? ['plate', 'drum', 'dark', 'lens']).filter(q => parts[`${name}.${q}`]);
   // every paint of one part, each a mesh
   const all = (put, name, to, at, paints, flip) =>
     has(name).flatMap(k =>

@@ -10,6 +10,7 @@ import { STEEL, chip, emit, fling, smoke } from './effects.js';
 import { model } from './model.js';
 import { snd } from './sound.js';
 import { hitTree, inWay } from './trees.js';
+import { hurl, prey } from './grapple.js';
 
 const at = V(0, 0, 0),
   dir = V(0, 0, 0),
@@ -41,14 +42,22 @@ const before = (m, far) => {
 /* ---------- a blow ---------- */
 // `k`: what the pilot makes of its damage. Says how many seconds longer than usual until the next one
 const swing = (m, w, k) => {
-  const { leap, blows } = MELEE[w],
-    near = before(m, leap.far),
+  const { leap, grab, blows } = MELEE[w],
+    near = before(m, leap?.far ?? MELEE.reach),
     leaps =
+      leap &&
       near?.d > MELEE.reach &&
       !m.air &&
       m.hp.LL > 0 &&
       m.hp.RL > 0 &&
       !((m.leapt ?? -1e3) + leap.every > game.time);
+  // nobody within reach, but somebody within reach of the hook
+  const far = grab && !near && prey(m);
+  if (far) {
+    m.combo = -1;
+    m.blow = { move: grab.move, hook: true, t: 0 };
+    return hurl(m, far, grab.k * k);
+  }
   // one blow after another, for as long as they land
   const n = !leaps && game.time - (m.landed ?? -1e3) < MELEE.keep ? ((m.combo ?? -1) + 1) % blows.length : 0,
     blow = leaps ? leap : blows[n];
@@ -132,6 +141,8 @@ const blowStep = (m, dt) => {
     m.rush = 0;
     return;
   }
+  // grapple.js does the rest of a throw
+  if (b.hook) return;
   // a leap holds its blow back until it is there
   b.t = m.rush > 0 ? Math.min(b.t + dt, b.at * 0.95) : b.t + dt;
   if (!b.done && b.t >= b.at) {

@@ -1,7 +1,7 @@
 // One step of the game: move, aim, fire, camera, waves.
 import { lastAims } from './aims.js';
 import { $, R1, V, clamp, lerp, mdev, tmp, wrap, dice } from './core.js';
-import { G1, S, aim, btn, game, keys, mechs, note, ours } from './state.js';
+import { G1, S, aim, btn, game, keys, mechs, note, ours, steepest } from './state.js';
 import { WRECK, AIM, AMBIENCE, CAMERA, FILM, LOCK, SHELL, USUAL, WP } from './balance.js';
 import { U, cam, sea, sky } from './ink.js';
 import { wheel } from './landmarks.js';
@@ -40,6 +40,7 @@ import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
 import { leafy, lockTime, mounts, stray } from './kit.js';
 import { blowStep } from './melee.js';
+import { cut, hookStep } from './grapple.js';
 import { inView } from './claw.js';
 import { cock, cockStep } from './cockpit.js';
 import { cur, drop, letGo, maxZoom } from './controls.js';
@@ -124,13 +125,13 @@ function step(dt) {
     if (cur.on && !document.pointerLockElement) {
       const e = v => (Math.abs(v) > 0.72 ? (Math.sign(v) * (Math.abs(v) - 0.72)) / 0.28 : 0);
       aim.y -= e(cur.x) * 1.7 * dt;
-      aim.p = clamp(aim.p - e(cur.y) * 0.8 * dt, -0.75, 0.9);
+      aim.p = clamp(aim.p - e(cur.y) * 0.8 * dt, -0.75, steepest());
     }
     aim.y += (((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 1.4 * dt) / cam.zoom;
     aim.p = clamp(
       aim.p + (((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 0.8 * dt) / cam.zoom,
       -0.75,
-      0.9,
+      steepest(),
     );
     const off = game.me.off > 0;
     const r = move(game.me, off ? 0 : th, off ? 0 : tu, !off && (keys.Space || btn.jump), dt);
@@ -152,6 +153,7 @@ function step(dt) {
       if (playing && !m.ship && !m.still) think(m, dt);
     }
     if (m.ship) continue;
+    if (m.hook && !m.alive) cut(m);
     if (m.boss && !m.alive && m.die < 3) dieGiant(m, dt);
     else if (!m.alive && m.die != null && m.die < 3) {
       m.die += dt;
@@ -169,6 +171,7 @@ function step(dt) {
     if (m.alive) {
       if (m.blow) blowStep(m, dt);
       pose(m, dt);
+      if (m.hook) hookStep(m, dt);
       wear(m, dt);
     }
   }
