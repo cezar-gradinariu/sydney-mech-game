@@ -2204,6 +2204,21 @@ h2 {
   background: var(--paper);
   border-radius: 14px 10px 16px 9px;
 }
+/* one row of buttons, down to a window 1200 wide */
+@media (min-width: 1024px) and (max-width: 1320px) {
+  #bc {
+    gap: 8px 6px;
+  }
+  #tog button,
+  #vb,
+  #mv {
+    padding: 0 8px;
+  }
+  #xb {
+    min-width: 0;
+    padding: 0 8px;
+  }
+}
 /* the moves it can show, over the other buttons */
 #moves {
   flex: 1 0 100%;
