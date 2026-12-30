@@ -71,7 +71,7 @@ export const player = () => {
       },
       arms = m.K.slots.map(s => m.sl[s]).filter(w => w !== 'none'),
       tons = arms.reduce((a, w) => a + g.WP[w].t, 0),
-      claw = m.K.built?.LA === 'claw',
+      claw = !!m.K.built,
       // a brawler goes right up to them
       want = claw ? 14 : tons / arms.reduce((a, w) => a + g.WP[w].t / likes[w], 0),
       dt = 1 / 30,

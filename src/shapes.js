@@ -24,7 +24,7 @@ const CUTS = {
   pelican: 'ThaaaAAAcgggGGG',
   kangaroo: 'ThaaAAcgggGGG',
   greatwhite: 'ThhaaaAAAcgggGGG',
-  saltie: 'ThaaaAAAcgggGGG',
+  saltie: 'ThsSaaaaAAAAAAAAcgggGGG',
   thylacine: 'ThhaaaAAAcgggGGG',
   tassie: 'ThaaaAAAcgggGGG',
   redbelly: 'ThaaaAAAcgggGGG',

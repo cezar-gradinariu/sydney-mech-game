@@ -6944,11 +6944,23 @@ const oldSaves = async () => {
     const back = { frilled: 'currawong', bilby: 'wagtail', saltie: 'bunyip' },
       d = JSON.parse(JSON.stringify(c.C.d).replace(/\b(frilled|bilby|saltie)\b/g, k => back[k]));
     const own = c.C.d.mechs.map(m => m.k);
-    d.mechs.push({ ...structuredClone(d.mechs[0]), id: 901, k: 'bunyip' });
+    // it had a gun on each arm then
+    const fit = JSON.parse(c.freshFit('saltie'));
+    fit[0].LA = 'cannon';
+    const cannons = d.store['w:cannon'] ?? 0;
+    d.mechs.push({
+      ...structuredClone(d.mechs[0]),
+      id: 901,
+      k: 'bunyip',
+      fit: JSON.stringify(fit),
+      loan: null,
+    });
     d.going = { id: 'built', kind: 'devil', place: 'outback' };
     out.no = c.restore(JSON.stringify(d));
     out.same = c.C.d.mechs.slice(0, own.length).every((m, i) => m.k === own[i]);
     out.last = c.C.d.mechs.at(-1).k;
+    // where it has a claw now, the gun is in the store
+    out.gun = [JSON.parse(c.C.d.mechs.at(-1).fit)[0].LA ?? 'none', c.C.d.store['w:cannon'] - cannons];
     out.going = [c.C.d.going.id, c.C.d.going.kind];
     // a Bilby that was chosen is the mech, and a mission by that name is the digger
     out.now = [renewed('{"kind":"bilby"}').kind, renewed('{"mission":"bilby"}').mission, renewed('null')];
@@ -6959,6 +6971,7 @@ const oldSaves = async () => {
     r.no === '' &&
       r.same &&
       r.last === 'saltie' &&
+      r.gun.join() === 'none,1' &&
       r.going.join() === 'built,crab' &&
       r.now.join() === 'bilby,diprotodon,' &&
       !errors.length,
@@ -11166,6 +11179,88 @@ const claws = async () => {
   );
   check('its body comes back to where it was', r.drift < 0.05, `${r.drift}`);
   check('a lost arm takes the claw with it', r.gone[0] === 0 && !r.gone[1], r.gone.join());
+  // the Saltie has a bigger one, a belt to its gun, and moves for the whole body
+  const b = await page.evaluate(SOLE => {
+    const g = __g,
+      out = {},
+      foot = (0, eval)(SOLE);
+    g.toHangar();
+    g.HG.kind = 'saltie';
+    g.SQ.n = 0;
+    g.setMech();
+    document.getElementById('go').click();
+    for (const m of g.mechs) if (m !== g.me) g.hurt(m, 'CT', 1e6);
+    g.S.next = 1e9;
+    g.S.cock = false;
+    const m = g.me,
+      step = n => {
+        for (let i = 0; i < n; i++) g.step(1 / 60);
+      },
+      // where the last link of the belt is, beside the end of the gun it runs to
+      gap = () => {
+        const { o, gun, J } = m.belt,
+          at = o.instanceMatrix.array.slice((J.links - 1) * 16 + 12, J.links * 16),
+          p = m.p.clone().set(at[0], at[1], at[2]).applyMatrix4(o.matrixWorld),
+          q = m.p.clone().fromArray(J.to).applyMatrix4(gun.matrixWorld);
+        return p.distanceTo(q);
+      };
+    step(60);
+    out.stand = m.legs.map(l => foot(m, l));
+    out.sl = m.sl.LA;
+    out.gaps = [0, 1.2, -1.2].map(a => {
+      g.aim.y = m.yaw + a;
+      step(120);
+      return gap();
+    });
+    g.aim.y = m.yaw;
+    step(120);
+    // it goes down on its knees with the shot, and comes up again
+    const high = m.hip.position.y;
+    m.cd.RA = 0;
+    g.btn.cannon = 1;
+    step(2);
+    g.btn.cannon = 0;
+    step(8);
+    out.kneel = high - m.hip.position.y;
+    step(120);
+    out.up = Math.abs(high - m.hip.position.y);
+    const f = g.send('goanna', 300, 300),
+      moves = [];
+    f.still = true;
+    for (const s in f.hp) f.hp[s] = f.max[s] = 5000;
+    f.p.set(m.p.x - Math.sin(m.yaw) * 24, f.p.y, m.p.z - Math.cos(m.yaw) * 24);
+    g.aim.p = 0;
+    g.btn.laser = 1;
+    let was = null;
+    for (let i = 0; i < 420; i++) {
+      step(1);
+      if (m.blow && m.blow.t < (was ?? 1e9)) moves.push(m.blow.move);
+      was = m.blow?.t;
+    }
+    g.btn.laser = 0;
+    out.moves = moves;
+    out.hurt = Object.keys(f.hp).reduce((a, s) => a + f.max[s] - f.hp[s], 0);
+    out.blow = g.WP.maul.dmg;
+    // without the gun there is no belt
+    g.hurt(m, 'RA', 1e6);
+    step(2);
+    out.links = m.belt.o.count;
+    g.draw();
+    return out;
+  }, SOLE);
+  check(
+    'the Saltie stands on the ground, and its belt runs to its gun wherever it looks',
+    b.stand.every(y => Math.abs(y) < 0.15) && b.gaps.every(d => d < 0.6) && b.links === 0,
+    JSON.stringify([b.stand, b.gaps, b.links]),
+  );
+  check('it kneels as it fires standing still', b.kneel > 0.2 && b.up < 0.05, `${b.kneel}, ${b.up}`);
+  check(
+    'it lunges, swings twice and shoves',
+    b.sl === 'maul' &&
+      b.moves.slice(0, 4).join() === 'Breach,TwistStrike,TwistStrike,Breach' &&
+      b.hurt > b.blow * 4,
+    JSON.stringify([b.sl, b.moves, b.hurt]),
+  );
   // one in the squad uses its claw too, and a giant feels it
   const s = await page.evaluate(() => {
     const g = __g,

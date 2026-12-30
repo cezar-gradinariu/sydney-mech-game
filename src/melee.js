@@ -41,23 +41,23 @@ const before = (m, far) => {
 /* ---------- a blow ---------- */
 // `k`: what the pilot makes of its damage. Says how many seconds longer than usual until the next one
 const swing = (m, w, k) => {
-  const near = before(m, MELEE.leap.far),
+  const { leap, blows } = MELEE[w],
+    near = before(m, leap.far),
     leaps =
       near?.d > MELEE.reach &&
       !m.air &&
       m.hp.LL > 0 &&
       m.hp.RL > 0 &&
-      !((m.leapt ?? -1e3) + MELEE.leap.every > game.time);
+      !((m.leapt ?? -1e3) + leap.every > game.time);
   // one blow after another, for as long as they land
-  const n =
-      !leaps && game.time - (m.landed ?? -1e3) < MELEE.keep ? ((m.combo ?? -1) + 1) % MELEE.blows.length : 0,
-    blow = leaps ? MELEE.leap : MELEE.blows[n];
+  const n = !leaps && game.time - (m.landed ?? -1e3) < MELEE.keep ? ((m.combo ?? -1) + 1) % blows.length : 0,
+    blow = leaps ? leap : blows[n];
   m.combo = leaps ? -1 : n;
-  m.blow = { ...blow, w, t: 0, long: model(m.kind).joints.claw.moves[blow.move].time, dmg: blow.k * k };
+  m.blow = { ...blow, leap, w, t: 0, long: model(m.kind).joints.claw.moves[blow.move].time, dmg: blow.k * k };
   snd.swing(m);
   if (!leaps) return blow.rest ?? 0;
   m.leapt = game.time;
-  m.rush = clamp((near.d - MELEE.reach * 0.5) / MELEE.leap.v, 0.12, 0.7);
+  m.rush = clamp((near.d - MELEE.reach * 0.5) / leap.v, 0.12, 0.7);
   m.blow.on = near.o;
   return m.rush;
 };
@@ -68,10 +68,11 @@ const charge = (m, dt) => {
     m.rush = 0;
     return;
   }
+  const { turn, v } = m.blow.leap;
   m.rush -= dt;
   const off = wrap(Math.atan2(m.p.x - o.p.x, m.p.z - o.p.z) - m.yaw);
-  m.yaw += clamp(off, -MELEE.leap.turn * dt, MELEE.leap.turn * dt);
-  if (Math.abs(off) < 1) m.v = MELEE.leap.v;
+  m.yaw += clamp(off, -turn * dt, turn * dt);
+  if (Math.abs(off) < 1) m.v = v;
   if (dice() < dt * 40) emit(smoke, m.p.x + R1() * 3, m.p.y + 1, m.p.z + R1() * 3, 6, 2, 1.5, 0.9, 2);
 };
 const land = m => {

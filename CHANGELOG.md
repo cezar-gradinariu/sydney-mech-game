@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Saltie is a new machine.** It looks like a crocodile now, with scales down its back and a heavy jaw. Its left arm is a big claw instead of a mount for a gun: it lunges at anybody within 24 metres, swings twice with its whole body and then shoves them away. A belt of ammunition hangs between its hip and its gun, it kneels when it fires a slow gun standing still, and it throws its arms out when it jumps. It still weighs 100 tonnes. In a campaign, a gun you had on its left arm goes back to the store
 - **A clearer view from the cockpit.** The dashboard now shows your armour section by section, and its dials have names, your speed in figures and yellow, orange and red for heat. The white panels that said the same are gone. They come back when you zoom in or look from outside, where there is no dashboard
 - **You hear the machines and nothing else.** The hum, wind, rain, birds, horns and the shipyard round the bay are silent, unless you press Background off in a fight to turn them on
 - **Salvage comes from what you shot.** Magpies leave pieces of a Magpie and Dingoes pieces of a Dingo. They used to turn into pieces of a Bilby and a Quoll. All seven of the raiders’ mechs can be put together, fitted out in the bay and driven, in your green, but never bought. A rival in an ordinary mech leaves pieces of that one. Pieces you already have still work

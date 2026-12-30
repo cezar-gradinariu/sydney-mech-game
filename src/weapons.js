@@ -32,6 +32,7 @@ import { reveal } from './ewar.js';
 import { launches, release } from './hornets.js';
 import { startle } from './life.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
+import { braced } from './claw.js';
 import { swing } from './melee.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
 
@@ -103,6 +104,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     m.cd[sl] += swing(m, w, D.dmg * k);
     return true;
   }
+  if (m.claw && sl === 'RA') braced(m, D);
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
   d.y += R1() * spread * 0.6;

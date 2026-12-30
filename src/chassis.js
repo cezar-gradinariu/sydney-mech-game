@@ -250,7 +250,7 @@ const CHASSIS = {
     a: 'mineD',
     b: 'mineG',
     mark: 'mineL',
-    own: { R: ['rail', 'cannon'], L: ['cannon', 'laser', 'llaser'] },
+    own: { R: ['rail', 'cannon'], L: [] },
   }),
   tassie: frame('tassie', {
     a: 'mineG',

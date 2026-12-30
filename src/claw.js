@@ -3,6 +3,7 @@ import * as T from 'three';
 import { V, clamp } from './core.js';
 import { MELEE } from './balance.js';
 import { model } from './model.js';
+import { game } from './state.js';
 
 const at = V(0, 0, 0),
   spot = V(0, 0, 0),
@@ -20,6 +21,32 @@ const turn = (l, u) => {
   const [a, b, k] = moment(l, u);
   return turned.fromArray(a).slerp(q1.fromArray(b), k);
 };
+// what the body does when there is no blow, for a claw that came with such moves: the move, and how far into it
+const carriage = (m, moves, dt) => {
+  const c = m.claw,
+    { brace, air, land } = MELEE.body,
+    goes = (move, t) => (moves[move] && t < moves[move].time ? [moves[move], t / moves[move].time] : []);
+  if (m.air) {
+    c.down = 0;
+    c.shot = null;
+    return moves[air] ? goes(air, game.time % moves[air].time) : [];
+  }
+  c.down = (c.down ?? 1e3) + dt;
+  const l = goes(land, c.down);
+  if (l[0]) return l;
+  // it stops bracing as soon as it walks
+  if (c.shot == null || Math.abs(m.v) > brace.slow) {
+    c.shot = null;
+    return [];
+  }
+  c.shot += dt;
+  return goes(brace.move, c.shot);
+};
+// it has fired the gun on its other arm
+const braced = (m, D) => {
+  const { cd, from, slow } = MELEE.body.brace;
+  if (D.cd >= cd && !m.air && Math.abs(m.v) < slow) m.claw.shot = from;
+};
 // after pose() in mechs.js has turned the torso
 const clawPose = (m, dt) => {
   const { bones, body } = m.claw,
@@ -27,10 +54,16 @@ const clawPose = (m, dt) => {
     { moves, wait } = J.claw,
     A = m.arms.LA,
     b = m.blow,
-    M = b && moves[b.move],
-    u = b ? b.t / b.long : 0,
+    [M, u] = b ? [moves[b.move], b.t / b.long] : m.alive ? carriage(m, moves, dt) : [],
     // it eases from one move into the next
     k = dt ? 1 - Math.exp(-dt * MELEE.ease) : 1;
+  // the hips go down with it, and pose() bends the legs. Landing has a crouch of its own there
+  let sink = 0;
+  if (M?.sink && M !== moves[MELEE.body.air] && M !== moves[MELEE.body.land]) {
+    const [a, c, f] = moment(M.sink, u);
+    sink = (a + (c - a) * f) * (b ? 1 : MELEE.body.brace.sink);
+  }
+  m.claw.sink += (sink - m.claw.sink) * k;
   body.slerp(M ? turn(M.body, u) : STILL, k);
   // pose() has set the other two, and this one is left over from the last picture
   m.torso.rotation.x = 0;
@@ -64,4 +97,4 @@ const inView = m => {
   m.arms.LA.g.position.addScaledVector(at.fromArray(MELEE.view), k);
 };
 
-export { clawPose, inView };
+export { braced, clawPose, inView };

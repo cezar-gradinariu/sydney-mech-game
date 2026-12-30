@@ -25,7 +25,7 @@ import {
 import { S, game } from './state.js';
 import { STORY } from './paper.js';
 import { BUILT, HG, MINE, SOLD, bare, plate, setMech, unfit } from './hangar.js';
-import { copy, fitRole, paste } from './layouts.js';
+import { copy, fitRole, paste, trim } from './layouts.js';
 import { WANT, phaseOn, settle, turn } from './weather.js';
 import { reset, tape } from './waves.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
@@ -117,6 +117,23 @@ const unpair = () => {
   if (C.d.counter) C.d.counter = C.d.counter.flatMap(single);
   if (result?.salvage) result.salvage = result.salvage.flatMap(single);
 };
+// a gun where a mech has a claw now goes to the store, and the mech sheds armour if the claw is heavier
+const disarm = () => {
+  for (const m of [...C.d.mechs, ...C.d.yard]) {
+    const all = JSON.parse(m.fit),
+      lost = Object.keys(KIND[m.k].built ?? {}).filter(s => all[0][s]);
+    if (!lost.length) continue;
+    for (const s of lost) {
+      const p = 'w:' + all[0][s];
+      if (all[0][s] !== 'none' && C.d.mechs.includes(m) && !m.loan) C.d.store[p] = (C.d.store[p] || 0) + 1;
+      delete all[0][s];
+    }
+    m.fit = fitted({ ...m, fit: JSON.stringify(all) }, k => {
+      trim(k);
+      return copy(k);
+    });
+  }
+};
 // older saves could have work in a place the campaign doesn't go to any more, and know nothing of factions
 const recall = () => {
   C.d.standing ??= {};
@@ -133,6 +150,7 @@ const load = () => {
     if (d && !wrong(d)) {
       C.d = d;
       unpair();
+      disarm();
       recall();
       catchUp();
     }
@@ -157,6 +175,7 @@ const restore = text => {
   if (no) return no;
   C.d = d;
   unpair();
+  disarm();
   recall();
   catchUp();
   save();

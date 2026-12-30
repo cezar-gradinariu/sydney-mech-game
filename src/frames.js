@@ -1,6 +1,7 @@
 // Puts a mech together out of the parts of its 3D model (model.js), in the way mechs.js asks for.
 import * as T from 'three';
 import { V } from './core.js';
+import { beltOn } from './belt.js';
 import { cyl, mats } from './mechs.js';
 import { model } from './model.js';
 import { gunOn, rackOn } from './weapon-models.js';
@@ -200,7 +201,13 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
           q.position.set(...p);
           q.quaternion.set(...turn);
           (by ? bones[by].n : g).add(q);
-          all(put, n, q, [0, 0, 0], n.startsWith('finger') ? one(mark) : n.startsWith('arm') ? skin2 : skin);
+          all(
+            put,
+            n,
+            q,
+            [0, 0, 0],
+            /^(finger|thumb)/.test(n) ? one(mark) : n.startsWith('arm') ? skin2 : skin,
+          );
           bones[n] = {
             n: q,
             by,
@@ -213,6 +220,7 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
         m.claw = {
           bones,
           body: new T.Quaternion(),
+          sink: 0,
           guard: new T.Quaternion(...joints.claw.wait),
         };
         return hand.toArray();
@@ -220,6 +228,7 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
       const [x, y] = joints[`muzzle${S}`] ?? joints[`tubes${S}`];
       if (does(s, w)) {
         all(put, `gun${S}`, g, [0, 0, 0], skin2);
+        if (joints.belt) beltOn(m, part('link.plate'), mats[b], g);
         // barrels, and the drill beside them
         for (const n of ['turn', 'spin'])
           if (joints[`${n}${S}`]) {

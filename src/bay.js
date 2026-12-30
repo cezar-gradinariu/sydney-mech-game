@@ -272,6 +272,8 @@ const spread = (root, t, solo) =>
     if (u.ex) o.position.copy(u.bp).addScaledVector(u.ex, t * (u.part && !solo ? 0.42 : 1));
     if (u.fx) o.position.addScaledVector(u.fx, 1 - t);
     if (u.within) o.visible = t > 0.1;
+    // a belt hangs only between what is together
+    if (u.belt) o.visible = B.bare && t <= 0.1;
   });
 // in one piece, the limbs and shoulders stand a little apart, so that each is behind its own card
 // `room` is how tall the cards make it
