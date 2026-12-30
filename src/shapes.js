@@ -1,5 +1,6 @@
 // A mech's profile, the one on its tile and on the map, cut into sections. Wherever a mech is drawn by section it has
 // its own shape, never a general one.
+import { KIND } from './balance.js';
 
 // which section each piece of the drawing (`#i-…` in index.html) belongs to, in the order they are drawn there. It is
 // seen from the front, as in the mech bay, so its right side is on the left. Small letters are on the left of the picture.
@@ -36,6 +37,14 @@ const CUTS = {
   koala: 'TShhhaaaAAAcgggGGG',
   cassowary: 'ThhaaaAAAcgggGGG',
 };
+// a raider's mech in your hands is drawn as it was in theirs
+for (const [k, { as }] of Object.entries(KIND))
+  if (as) {
+    const e = document.querySelector(`#i-${as}`).cloneNode(true);
+    e.id = `i-${k}`;
+    document.querySelector(`#i-${as}`).after(e);
+    CUTS[k] = CUTS[as];
+  }
 // giants are drawn from above, nose up, with their own names for their parts
 const PARTS = {
   // the backs of these two lie over their legs

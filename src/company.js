@@ -24,7 +24,7 @@ import {
 } from './balance.js';
 import { S, game } from './state.js';
 import { STORY } from './paper.js';
-import { HG, MINE, SOLD, bare, plate, setMech, unfit } from './hangar.js';
+import { BUILT, HG, MINE, SOLD, bare, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste } from './layouts.js';
 import { WANT, phaseOn, settle, turn } from './weather.js';
 import { reset, tape } from './waves.js';
@@ -322,7 +322,7 @@ const refit = (m, fit) => {
 /* ---------- mechs put together from pieces ---------- */
 // every kind you have a piece of: what is there, what isn't, and what Dot wants for making the rest
 const kits = () =>
-  SOLD.map(k => {
+  BUILT.map(k => {
     const all = Object.keys(FRAME.parts).map(q => `f:${k}:${q}`),
       need = all.filter(p => !C.d.store[p]);
     return {
@@ -572,7 +572,7 @@ const board = () => {
       place: j.here
         ? at()
         : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
-      weather: j.weather ?? any(['clear', 'clear', 'clear', 'rain', 'fog']),
+      weather: j.weather ?? any(['clear', 'clear', 'clear', any(['drizzle', 'rain', 'pour']), 'fog']),
       time: j.time ?? any(['day', 'day', 'dusk', 'night']),
     })),
   };
@@ -805,6 +805,8 @@ const state = m => {
     SEC.map(s => [s, m.alive || s !== 'CT' ? +clamp(m.worst[s], 0, 1).toFixed(3) : 0]),
   );
 };
+// whose pieces a wreck comes apart into: its own kind's. A raider's are those of the same mech in your paint
+const remains = kind => BUILT.find(k => k === kind || KIND[k].as === kind);
 // what can be taken out of the wrecks: guns, flares, engines, extras, and pieces of the mechs themselves
 const pickings = wrecks => {
   const { most, frames, engine, extra, core } = COMPANY.salvage,
@@ -817,7 +819,7 @@ const pickings = wrecks => {
         .filter(x => WP[x]?.t)
         .map(x => 'w:' + x),
     );
-    const k = FRAME.of[w.kind];
+    const k = remains(w.kind);
     if (!k) continue;
     if (CM[w.cm]?.t) things.push(...single('c:' + w.cm));
     if (dice() < engine) things.push('e:' + KIND[k].eng);

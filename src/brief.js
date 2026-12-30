@@ -207,7 +207,6 @@ addEventListener('resize', () => game.front === 'fight' && !$('start').hidden &&
 // once everything is loaded. The files import each other in circles, so nothing above may use them any sooner
 const choices = () => {
   pick.place = MAP.id;
-  $('poster').src = view('poster');
   try {
     const d = stored('sumi-mech-brief') ?? {};
     for (const k in SKY) if (SKY[k].of()[d[k]]) WANT[k] = d[k];

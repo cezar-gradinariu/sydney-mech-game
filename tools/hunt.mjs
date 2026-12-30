@@ -38,7 +38,7 @@ const hunt = ({ mission }) => {
       hand: 0.2,
       safe: true,
     },
-    weather = any(['clear', 'rain', 'fog', 'random']),
+    weather = any(['clear', 'drizzle', 'rain', 'pour', 'fog', 'random']),
     time = any(['day', 'night', 'dark']),
     wander = 30 * (20 + ((dice() * 70) | 0)),
     said = `${g.MAP.id}, ${game.mission}, ${game.kind} +${game.squad}, ${game.level}, ${weather}, ${time}`;

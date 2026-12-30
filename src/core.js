@@ -41,7 +41,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const mdev = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const tmp = V(0, 0, 0);
-/* ---------- Rapier moves the pieces, three-pinata cuts them ---------- */
+/* ---------- Rapier moves the pieces of what breaks ---------- */
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 
 export { $, CDN, J1, R1, V, cap, clamp, dice, dicer, lerp, mdev, ri, rig, rnd, sm, tmp, wrap };

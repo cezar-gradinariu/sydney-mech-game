@@ -21,7 +21,6 @@ fs.mkdirSync(shots, { recursive: true });
 const libs = {
   'three.module.min.js': 'three/build/three.module.min.js',
   'rapier.mjs': '@dimforge/rapier3d-compat/rapier.mjs',
-  'three-pinata.es.js': '@dgreenheck/three-pinata/build/three-pinata.es.js',
 };
 
 // an autopilot with perfect aim, added to every page
@@ -975,8 +974,14 @@ const bayAndFights = async () => {
       stay.push([g.phy.chunks.length, g.phy.bedded.length, g.phy.piles.length, 1 + left - up()]);
       return chunks;
     });
-    return [...chunks, stay];
+    // the ground goes on as far as the city does
+    g.reset();
+    const far = g.solids.filter(t => t.kind === 't' && !t.dead).sort((a, b) => b.z - a.z)[0];
+    g.kill(far);
+    for (let i = 0; i < 600; i++) g.step(1 / 30);
+    return [...chunks, stay, g.phy.bedded.length + g.phy.waiting.length, far.z];
   });
+  check('a building at the edge of the city leaves rubble', tower[3] > 20, tower.slice(3).join(' at z '));
   check(
     'towers break into chunks, and finer ones on a fast computer',
     tower[0] > 10 &&
@@ -1141,6 +1146,29 @@ const ambience = async () => {
   const { page, errors } = await open();
   await page.click('#go');
   await page.waitForFunction("__g.ac?.state === 'running' && __g.ambience");
+  // only the machines are heard until you ask for more
+  const quiet = await page.evaluate(async () => {
+    const g = __g,
+      meter = g.ac.createAnalyser(),
+      wave = new Float32Array((meter.fftSize = 8192)),
+      b = document.getElementById('amb');
+    g.ambience.out.connect(meter);
+    g.S.next = 1e9;
+    let top = 0;
+    for (let i = 0; i < 15; i++) {
+      g.S.hurt = 1;
+      g.step(0.03);
+      await new Promise(r => setTimeout(r, 60));
+      meter.getFloatTimeDomainData(wave);
+      top = Math.max(top, ...wave.map(Math.abs));
+    }
+    g.S.hurt = 0;
+    for (let i = 0; i < 400; i++) g.step(0.03);
+    const was = b.getAttribute('aria-pressed');
+    b.click();
+    return [was, top, b.getAttribute('aria-pressed')];
+  });
+  check('the background is off until you turn it on', quiet.join() === 'false,0,true', quiet.join());
   const r = await page.evaluate(async () => {
     const g = __g,
       A = g.ambience,
@@ -1338,7 +1366,8 @@ const squad = async () => {
       for (let i = 0; i < 6; i++) g.step(0.03);
       return $('hdg').textContent.split(' ')[0];
     });
-    const outlines = [...Object.keys(g.KIND), 'turret'].map(k =>
+    // a raider's that you have put together looks as it did
+    const outlines = [...Object.keys(g.KIND).filter(k => !g.KIND[k].as), 'turret'].map(k =>
       document.querySelector(`#i-${k} path`)?.getAttribute('d'),
     );
     // each cut into sections that can be hit one by one, and yours in the corner has your mech's shape
@@ -1555,6 +1584,7 @@ const single = async () => {
   // the packed game, opened straight from disk with the network cut off
   const single = await open({ url: (await build()).href, offline: true });
   await single.page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  const loader = await single.page.evaluate(() => !document.getElementById('load') && !!window.shown);
   await single.page.click('#go');
   await single.page.waitForFunction("__g.ambience && __g.ac.state === 'running'", null, { timeout: 30000 });
   const alone = await single.page.evaluate(async () => {
@@ -1578,7 +1608,7 @@ const single = async () => {
   await single.page.screenshot({ path: new URL('single.png', shots).pathname });
   check(
     'sumi-mech.html plays from disk, offline',
-    alone.kills >= 2 && alone.chunks > 10 && alone.tape && alone.cast && !single.errors.length,
+    loader && alone.kills >= 2 && alone.chunks > 10 && alone.tape && alone.cast && !single.errors.length,
     single.errors[0] ||
       `${alone.kills} kills, ${alone.chunks} chunks, radio ${alone.tape ? 'loaded' : 'missing'}, voices ${alone.cast ? 'heard' : 'missing'}`,
   );
@@ -2018,6 +2048,7 @@ const sight = async () => {
     out.day = far('clear', 'day', 'plain');
     out.rain = far('rain', 'day', 'plain');
     out.fog = far('fog', 'day', 'plain');
+    out.wet = ['drizzle', 'pour'].map(k => far(k, 'day', 'plain'));
     out.night = far('clear', 'night', 'plain');
     out.black = far('clear', 'dark', 'plain');
     g.step(1 / 30);
@@ -2072,8 +2103,10 @@ const sight = async () => {
   });
   check(
     'weather, dark and sights change how far you see',
-    r.day > r.rain &&
-      r.rain > r.fog &&
+    r.day > r.wet[0] &&
+      r.wet[0] > r.rain &&
+      r.rain > r.wet[1] &&
+      r.wet[1] > r.fog &&
       r.night < r.day * 0.5 &&
       r.black < r.night &&
       r.sun.join() === 'true,0' &&
@@ -4989,7 +5022,7 @@ const jobs =
       },
       [place, own, acts],
     );
-    // out of the wrecks: something of everything, and a mech from its pieces
+    // out of the wrecks: something of everything, pieces of what you shot and of nothing else, and a mech from its pieces
     const w = await page.evaluate(() => {
       const g = __g,
         { C, assemble, grounded, kits, pickings, worth } = g.company,
@@ -5001,6 +5034,27 @@ const jobs =
           head,
           hp: { LT: 1, RT: 1, LA: 0, RA: 0, LL: 1, RL: 0 },
         });
+      // the raiders' own, somebody else's Brolga, a faction's mech and a truck
+      const from = kind => {
+        const l = new Set();
+        for (let i = 0; i < 30; i++)
+          for (const p of pickings([{ ...wreck(true), kind }])) if (p[0] === 'f') l.add(p.split(':')[1]);
+        return [...l].join('+');
+      };
+      const of = [
+        'magpie',
+        'dingo',
+        'goanna',
+        'kookaburra',
+        'redback',
+        'koala',
+        'cassowary',
+        'brolga',
+        'python',
+        'truck',
+      ]
+        .map(from)
+        .join();
       let arms = 0,
         cores = 0;
       for (let i = 0; i < 60; i++)
@@ -5023,7 +5077,7 @@ const jobs =
         salvage: ['w:laser', 'e:wallaby', 'm:sink', 'm:sink', 'c:ams', 'f:frilled:torsos', 'f:brolga:legs'],
       };
       g.openBase();
-      return { got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
+      return { of, got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
     });
     await page.screenshot({ path: new URL(`campaign-salvage-${place}.png`, shots).pathname });
     // a price on everything, and all about a part when you touch it
@@ -5128,6 +5182,7 @@ const jobs =
         // the whole of what there is in the second act, within a month
         r.seen >= 28 &&
         w.got === 'cefmw' &&
+        w.of === 'magpie2,dingo2,goanna2,kookaburra2,redback2,koala2,cassowary2,brolga,,' &&
         priced &&
         gaps[0] === 'got,got,got,got,got,new,new,got,got,new,got,got' &&
         gaps[1] === 'gap,gap,gap,new,new,gap,gap,gap,gap,gap,gap,new' &&
@@ -10467,7 +10522,9 @@ const shadows = async () => {
     out.darker = darker / (lit.length / 4);
     out.lighter = lighter / (lit.length / 4);
     g.step(1 / 60);
+    // without a shadow it is dark under each foot, and there is no disc unless it is in the air
     out.discOff = m.disc.visible;
+    out.feet = [g.darks.count];
     g.shadows.off = false;
     // a spot on the ground keeps its place between the dots of the map, however you move
     const V = g.me.p.constructor,
@@ -10534,7 +10591,8 @@ const shadows = async () => {
       r.darker > 0.01 &&
       r.lighter < 0.004 &&
       !r.disc &&
-      r.discOff &&
+      !r.discOff &&
+      r.feet.join() === '4' &&
       !errors.length &&
       !cave.errors.length,
     errors[0] || cave.errors[0] || JSON.stringify(r),
@@ -10543,6 +10601,114 @@ const shadows = async () => {
     'edges of shadows don’t crawl as you walk',
     r.crawl < 0.02 && r.moved > 5,
     JSON.stringify([r.crawl, r.moved]),
+  );
+};
+
+// rain leaves puddles that show the mechs and dry up slowly, and feet leave prints on soft ground
+const puddles = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      sky = weather => {
+        Object.assign(g.WANT, { weather, time: 'day' });
+        g.turn(true);
+        g.settle();
+        g.step(1 / 30);
+        g.draw();
+        return [g.U.uWet.value > 0.99, g.U.uPondR.value.z];
+      };
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    out.dry = sky('clear').join();
+    out.rain = sky('rain').join();
+    // the rain is long over, and the ground still wet
+    g.WANT.weather = 'clear';
+    g.turn(true);
+    const wet = [];
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 30 * 40; j++) g.step(1 / 30);
+      wet.push(g.U.uWet.value);
+    }
+    out.wet = wet.map(v => +v.toFixed(2));
+    out.over = g.U.uRain.value < 0.05;
+    const was = g.prints.I.count;
+    for (let i = 0; i < 150; i++) {
+      g.keys.KeyW = true;
+      g.step(1 / 30);
+    }
+    g.keys.KeyW = false;
+    out.prints = g.prints.I.count - was;
+    sky('rain');
+    const kids = g.me.root.parent === g.scene;
+    out.kept = kids;
+    // more of the ground is under water the harder it has rained
+    out.pools = ['drizzle', 'rain', 'pour'].map(k => {
+      g.weather.wet = 0;
+      sky(k);
+      let n = 0;
+      for (let x = -600; x < 600; x += 10) for (let z = -600; z < 600; z += 10) n += g.pooled(x, z);
+      return n;
+    });
+    // walk through a wide one
+    sky('rain');
+    const wide = (x, z) => {
+      for (let i = -12; i <= 12; i += 4)
+        for (let j = -12; j <= 12; j += 4) if (!g.pooled(x + i, z + j)) return false;
+      return !g.solids.some(s => Math.hypot(s.x - x, s.z - z) < 40);
+    };
+    find: for (let x = -800; x < 800; x += 6)
+      for (let z = -800; z < 800; z += 6)
+        if (wide(x, z)) {
+          g.me.p.set(x, g.terrain(x, z), z + 8);
+          g.me.yaw = g.me.ty = g.aim.y = 0;
+          break find;
+        }
+    const since = g.game.time,
+      steps = () => g.U.uStep.value.filter(q => q.z > since);
+    for (let i = 0; i < 90 && !steps().length; i++) {
+      g.keys.KeyW = true;
+      g.step(1 / 30);
+    }
+    g.keys.KeyW = false;
+    out.splash = steps().length;
+    g.step(1 / 30);
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('puddles.png', shots).pathname });
+  const gone = await page.evaluate(() => {
+    __g.toHangar();
+    document.getElementById('go').click();
+    return __g.prints.I.count;
+  });
+  // none in the water, and no puddles under a roof
+  const cave = await open({ url: `${url}#opal` }),
+    under = await cave.page.evaluate(() => {
+      __g.weather.rain = __g.weather.wet = 1;
+      __g.step(1 / 30);
+      __g.draw();
+      return __g.U.uWet.value;
+    });
+  check(
+    'rain leaves puddles that dry up slowly, and feet leave prints until the fight is over',
+    r.dry === 'false,0' &&
+      r.rain === 'true,1' &&
+      r.wet[0] > 0.4 &&
+      r.wet[0] > r.wet[1] &&
+      r.wet[3] === 0 &&
+      r.over &&
+      r.prints > 4 &&
+      r.kept &&
+      r.pools[0] * 2 < r.pools[1] &&
+      r.pools[1] < r.pools[2] &&
+      r.splash > 0 &&
+      gone < r.prints &&
+      !under &&
+      !errors.length &&
+      !cave.errors.length,
+    errors[0] || cave.errors[0] || JSON.stringify([r, gone, under]),
   );
 };
 
@@ -11017,7 +11183,7 @@ const odd = seed => async () => {
 const chances = async () => {
   opened.getStore().unsure = true;
   // chance that a seed can't repeat is only for what is seen and heard
-  const free = ['ambience', 'core', 'effects', 'physics', 'sound'].map(f => `${f}.js`),
+  const free = ['ambience', 'core', 'effects', 'physics', 'sound', 'underfoot'].map(f => `${f}.js`),
     loose = fs
       .readdirSync(new URL('src/', root))
       .filter(
@@ -11219,6 +11385,7 @@ const parts = {
   clearFight,
   woodblock,
   shadows,
+  puddles,
   skies,
   suburb,
   modelled,

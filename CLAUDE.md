@@ -23,6 +23,7 @@ A three.js mech game set in Sydney Harbour and twelve wilder ones. Plain JavaScr
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
 - New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials. They cut the flat inks from the object's own colour (`CUT` in `src/ink.js`). A new soft edge in a shader goes through `cut()` or `inlay()`.
 - Everything made with `ink()` throws a shadow and takes one, except smoke, fire, light and marks on the ground (`NONE` in `src/shadows.js`). A small thing in great numbers gets `small = true`, so it throws none.
+- What lies flat on the ground, such as a footprint, gets `trod` in `ink()`, so puddles cover it.
 - The rainbow, only when rain clears by day, is the one thing with all the colours. Its red is a dull one, never pink.
 - No sun in rain or fog: a red sun washed out by mist turns pink, and pink is the enemy.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.
@@ -40,7 +41,7 @@ A three.js mech game set in Sydney Harbour and twelve wilder ones. Plain JavaScr
 - Library versions are pinned in three places that must agree: `index.html` (three), `src/physics.js`, and `package.json` for the tests.
 - Anything new loaded over the network or from `assets` must also be packed by `tools/build.mjs`. The pictures in `assets/views` are made by `npm run views`: take them again when a place changes its look. Never edit or commit `sumi-mech.html`.
 - Physics and voices are optional. The game must still play when they fail to load.
-- There is no music. The ambience is made in code, stays at 15–25% of the guns' loudness and keeps to low pitches, so it never covers weapons, warnings or voices.
+- There is no music. Only the machines are heard until the player turns the background on (`around` in `src/sound.js`). The ambience is made in code, stays at 15–25% of the guns' loudness and keeps to low pitches, so it never covers weapons, warnings or voices.
 - Radio voices stay off until the player turns them on.
 - `src/radio-bank.js`, `assets/radio.mp3`, `src/cast-bank.js` and `assets/cast.mp3` are generated. See `tools/voice/README.md`.
 - Anything that opens the game in a browser by itself must load `tools/no-mouse.mjs` first, or it takes the mouse of whoever is at the computer.

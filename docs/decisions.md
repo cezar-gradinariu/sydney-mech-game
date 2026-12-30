@@ -459,3 +459,17 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-30: each place has eight inks for sunset, and the other eight are worked out.** The sky, the ranges and the haze are chosen by hand. Water keeps some of its own colour, so a brown river stays brown. In fog the air turns the colour of sand, because orange and grey make a pink, and pink is the enemy.
 
 **2026-12-30: metal is whatever is painted grey on a mech.** No model had to be touched. Your own cockpit has none, because there is no sky inside it and the dials would be hard to read. A mech that hides, or is badly burnt, loses its shine.
+
+**2026-12-30: the reflections in puddles are flat dark shapes of mechs only.** The mechs nearby are drawn once more, upside down, in one ink. That fits a print and costs little. Trees and houses aren't in them. The eight nearest within 130 metres are, and only while the ground is wet.
+
+**2026-12-30: puddles are only for the look.** They don't slow or cool anybody. The rain itself already cools you. Where they stand is worked out twice, in the shader and in `pooled()` in `src/underfoot.js`, so a foot knows when to splash. Change one and you have to change the other.
+
+**2026-12-30: ground patches and the long bands of cloud stay as they were.** Rounder patches and clouds that flatten towards the horizon were tried in a demo. The old patches looked better, and nobody saw a difference in the clouds.
+
+**2026-12-30: rubble is cut by `src/shards.js`, and three-pinata is gone.** That library cuts solid blocks, so a building broke into boulders. Hollow walls and floors only have to be cracked as flat shapes, which is little code and quick enough to do while the game loads. A fort's walls are still solid.
+
+**2026-12-30: heavy rain has no thunder or lightning.** A flash would light the whole picture, and in this game a flash means an explosion.
+
+**2026-12-30: a wreck comes apart into pieces of itself.** This replaces the shared frames of 2026-12-27, where a Magpie gave pieces of a Bilby. It saved work, but a player who had only shot Magpies and Dingoes saw Bilbies and Quolls in the wrecks and took it for a bug. Each raider now has a second entry in `KIND` (`magpie2` and so on) with a bay, slots and a weight limit. It copies the looks, size and pace of the raider's own, which stays as it was, so no fight has changed. They can't be bought or picked for an instant fight, or there would be no reason to bring them home in pieces. A faction's own mech gives no pieces, because it is a reward for working for them.
+
+**2026-12-30: everything but the machines is silent to begin with.** The background was meant to be ambience, but a player heard it as music and wanted it gone. What a mech does is still heard: engines, steps, guns, blasts, what falls down, warnings in the cockpit and the horn of a giant about to strike. The button and the layers stay for those who like them.

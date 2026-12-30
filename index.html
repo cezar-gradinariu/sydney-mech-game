@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background: #2b5f86">
   <head>
     <meta charset="utf-8" />
     <title>Sumi mech</title>
@@ -8,16 +8,34 @@
       content="A 3D mech combat game drawn like a Japanese woodblock print. You pilot a walking war machine from its cockpit around Sydney Harbour, the Opera House, the Harbour Bridge, Circular Quay and the city, firing an autocannon, a laser and homing missiles while managing heat and sectional armour. Waves of enemy mechs, collapsing towers, jump jets. Flat inks, a red sun and carved waves. Robot shooter, mech simulator, three.js."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap" />
+    <!-- the page doesn't wait for its lettering -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap"
+      media="print"
+      onload="this.media = 'all'"
+    />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- plain colours, so that it is up before anything has been read. boot() in main.js takes it away -->
+    <div id="load" role="status">
+      <i class="sun"></i><i class="land"></i>
+      <p><b>Sumi mech</b>Loading<span></span></p>
+    </div>
+    <script>
+      // the game keeps the browser busy as it starts, so it waits until this has been drawn. In a hidden tab nothing is
+      window.shown = new Promise(ok => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok)));
+        setTimeout(ok, 400);
+      });
+    </script>
     <canvas id="c" aria-label="View from a mech over Sydney Harbour, drawn as a woodblock print"></canvas>
     <div id="start" data-at="home">
       <section id="home" aria-label="Start">
         <h1>Sumi mech</h1>
         <button class="door" id="camp">
-          <img id="poster" alt="" /><span class="sign"
+          <img id="poster" src="./assets/views/poster.webp" alt="" /><span class="sign"
             ><b>Campaign</b><i>Paper Water</i><small id="campd"></small
             ><em class="go" id="campgo">Begin</em></span
           >
@@ -647,7 +665,7 @@
         <button id="view">View</button><button id="sight">Sight</button><button id="zoom">Zoom</button
         ><button id="snd" class="mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
         ><button id="rad" class="rad" aria-pressed="false">Radio off</button
-        ><button id="amb" aria-pressed="true">Ambience</button
+        ><button id="amb" aria-pressed="false">Background off</button
         ><button id="look" hidden>Wash ink<span class="desk"> (K)</span></button
         ><button id="evac" hidden>Call for a way out (X)</button><button id="hang" hidden>Hangar</button
         ><button id="pause">Pause</button><button class="desk kbd" aria-expanded="false">Controls (H)</button>
@@ -669,9 +687,11 @@
       addEventListener(
         'error',
         e => {
-          if (!window.__ready && (!e.target || e.target === window || e.target.tagName === 'SCRIPT'))
+          if (!window.__ready && (!e.target || e.target === window || e.target.tagName === 'SCRIPT')) {
+            document.getElementById('load')?.remove();
             document.getElementById('msg').textContent =
               'The ink would not flow: this game needs WebGL 2. If you opened index.html from its folder, open sumi-mech.html instead. Otherwise check your connection and reload, or try another browser.';
+          }
         },
         true,
       );

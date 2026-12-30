@@ -771,6 +771,127 @@ const KIND = {
     ],
   },
 };
+// the raiders' mechs once they are yours, put together from what is left of theirs. as: whose looks, size and pace each
+// has. The rest is what a mech of yours needs, as at the top
+const captured = (as, more) => {
+  const { name, t, sc, spd, turn, w, leg, low, fore, stand } = KIND[as];
+  return { as, by: 'raiders', mine: 1, name, t, sc, spd, turn, w, leg, low, fore, stand, ...more };
+};
+Object.assign(KIND, {
+  magpie2: captured('magpie', {
+    hp: 0.62,
+    acc: 3,
+    tors: 6.5,
+    jv: 1.25,
+    burn: 2.4,
+    re: 0.36,
+    base: 4.2,
+    need: 90,
+    room: { HD: 3, CT: 8, LT: 4, RT: 4, LA: 4, RA: 4, HP: 3, LL: 4, RL: 4 },
+    eng: 'possum',
+    mod: { CT: { sink: 1 } },
+    slots: ['RA', 'LA', 'LT'],
+    def: { RA: 'mg', LA: 'laser', LT: 'llaser', CM: 'flare' },
+    desc: 'Light. The raiders’ cheapest. Slower than a Bilby and a little tougher, and every scrapheap has the parts.',
+  }),
+  dingo2: captured('dingo', {
+    hp: 0.62,
+    acc: 3,
+    tors: 6.5,
+    jv: 1.2,
+    burn: 2.3,
+    re: 0.34,
+    base: 5.4,
+    need: 90,
+    room: { HD: 3, CT: 9, LT: 4, RT: 4, LA: 4, RA: 4, HP: 4, LL: 4, RL: 4 },
+    eng: 'possum',
+    mod: { CT: { sink: 1 } },
+    slots: ['RA', 'LA', 'LT'],
+    def: { RA: 'mg', LA: 'llaser', LT: 'missile', CM: 'flare' },
+    desc: 'Light. Long legs and no patience. It gets there before the others, and wishes it had waited.',
+  }),
+  kookaburra2: captured('kookaburra', {
+    hp: 0.8,
+    acc: 2.2,
+    tors: 4.5,
+    jv: 1.05,
+    burn: 1.9,
+    base: 6.4,
+    need: 130,
+    room: { HD: 3, CT: 10, LT: 4, RT: 4, LA: 5, RA: 5, HP: 4, LL: 5, RL: 5 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 } },
+    slots: ['RA', 'LA', 'LT'],
+    def: { RA: 'rail', LA: 'llaser', LT: 'llaser', CM: 'flare' },
+    desc: 'Medium. A sniper that sits on a ridge and laughs. Tougher than a Brolga, slower, and with no long optics of its own.',
+  }),
+  redback2: captured('redback', {
+    hp: 0.82,
+    acc: 2.6,
+    tors: 4.2,
+    jv: 0.85,
+    burn: 1.5,
+    re: 0.24,
+    base: 8.4,
+    need: 130,
+    room: { HD: 3, CT: 10, LT: 5, RT: 5, LA: 4, RA: 4, HP: 4, LL: 5, RL: 5 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 } },
+    slots: ['RA', 'LA', 'LT'],
+    def: { RA: 'mg', LA: 'llaser', LT: 'missile', CM: 'flare' },
+    desc: 'Medium. Six legs and big shoulders, for a jammer or drones. Its old owners’ paint hid it better than ours does.',
+  }),
+  goanna2: captured('goanna', {
+    hp: 1,
+    acc: 2,
+    tors: 4,
+    jv: 0.9,
+    burn: 1.7,
+    base: 8.4,
+    need: 130,
+    room: { HD: 3, CT: 10, LT: 5, RT: 5, LA: 6, RA: 6, HP: 4, LL: 5, RL: 5 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 } },
+    slots: ['RA', 'LA', 'LT'],
+    also: { LA: ['missile', 'swarm'] },
+    def: { RA: 'cannon', LA: 'missile', LT: 'llaser', CM: 'ams' },
+    desc: 'Medium. Slow, steady and full of missiles. It takes more of a beating than a Frilled Lizard and walks away later.',
+  }),
+  koala2: captured('koala', {
+    hp: 1.65,
+    acc: 1.6,
+    tors: 3.4,
+    jv: 0.75,
+    burn: 1.3,
+    re: 0.2,
+    cool: 1.2,
+    base: 14.5,
+    need: 180,
+    room: { HD: 4, CT: 12, LT: 6, RT: 6, LA: 6, RA: 6, HP: 5, LL: 5, RL: 5 },
+    eng: 'brumby',
+    mod: { CT: { sink: 3 } },
+    slots: ['RA', 'LA', 'LT'],
+    def: { RA: 'flak', LA: 'laser', LT: 'missile', CM: 'ams' },
+    desc: 'Heavy. It looks cuddly from a long way off. Bring flak, get close, and don’t stop for anything.',
+  }),
+  cassowary2: captured('cassowary', {
+    hp: 1.85,
+    acc: 1.3,
+    tors: 3,
+    jv: 0.8,
+    burn: 1.4,
+    re: 0.18,
+    cool: 1.4,
+    base: 15,
+    need: 180,
+    room: { HD: 4, CT: 13, LT: 6, RT: 6, LA: 7, RA: 7, HP: 5, LL: 6, RL: 6 },
+    eng: 'brumby',
+    mod: { CT: { sink: 3 } },
+    slots: ['RA', 'LA', 'LT', 'RT'],
+    def: { RA: 'cannon', LA: 'laser', LT: 'missile', RT: 'llaser', CM: 'both' },
+    desc: 'Heavy. The worst thing the raiders have, and now it’s yours. Four mounts, long legs, and slow to turn round.',
+  }),
+});
 // fixed guns on the fortress. armour is for the whole turret
 const TURRET = {
   gun: { name: 'Gun turret', armour: 85, RA: 'cannon', LA: 'cannon' },
@@ -2473,18 +2594,9 @@ const LEVEL = {
     hurt: 1.4,
   },
 };
-// a mech in pieces. of: the raiders' mechs walk on the same frames as yours. price: a whole empty frame, for each tonne,
-// and `made` how much dearer a missing piece is when Dot has to make it. parts: share of the price, and the sections
+// a mech in pieces. price: a whole empty frame, for each tonne, and `made` how much dearer a missing piece is when Dot has
+// to make it. parts: share of the price, and the sections
 const FRAME = {
-  of: {
-    magpie: 'bilby',
-    dingo: 'quoll',
-    kookaburra: 'brolga',
-    redback: 'funnelweb',
-    goanna: 'frilled',
-    koala: 'wombat',
-    cassowary: 'greatwhite',
-  },
   price: 5,
   made: 1.5,
   parts: {
@@ -4258,7 +4370,9 @@ const PILOT = {
 // far: metres at which the view fades. see: share of the usual sight range. cool: how much better mechs cool
 const WEATHER = {
   clear: { n: 'Clear', far: 2500, see: 1, rain: 0, murk: 0, cool: 1 },
+  drizzle: { n: 'Drizzle', far: 1500, see: 0.85, rain: 0.45, murk: 0.35, cool: 1.05 },
   rain: { n: 'Rain', far: 900, see: 0.65, rain: 1, murk: 0.6, cool: 1.12 },
+  pour: { n: 'Heavy rain', far: 480, see: 0.46, rain: 1.5, murk: 0.75, cool: 1.18 },
   fog: { n: 'Fog', far: 230, see: 0.32, rain: 0, murk: 1, cool: 1 },
 };
 // share of sight left in the dark: for you, for you with night vision, and for enemy pilots. gloom: metres at which
@@ -4602,6 +4716,28 @@ const SKIES = {
 // a rainbow, once rain has cleared by day. soaked: how hard it has to have rained. from: how light the rain is by the
 // time it shows. last: seconds it stays, and fade: how long it takes to come and go
 const BOW = { soaked: 0.6, from: 0.5, last: 75, fade: 5 };
+// after rain. dry: seconds until the ground has dried. none, full: where the noise that shapes puddles is cut when it is
+// dry and when it pours, so a lower `full` means more of them. far: metres within which mechs show in them, and most: how
+// many do
+const PUDDLE = {
+  dry: 100,
+  none: 0.82,
+  full: 0.63,
+  // and after heavy rain
+  flood: 0.59,
+  far: 130,
+  most: 8,
+  // a foot pushes the water away over so many metres, for a mech of size 1. It stays away for `open` seconds, and is
+  // back after `fill` more. steps: how many such holes there can be at once
+  hole: 2.9,
+  open: 0.7,
+  fill: 0.9,
+  steps: 12,
+};
+// feet. most: prints kept in a fight. size, dark: how big a print and the dark under a foot are, for a mech of size 1.
+// darks: room for that many. off: metres above the ground from which a mech stands on something else. dry: how high the
+// ground has to be above the water to take a print
+const PRINT = { most: 3000, size: 1.5, dark: 1.7, darks: 200, off: 2.5, dry: 0.4 };
 /* ---------- danger ---------- */
 // how an enemy is judged against you. rest: what armour outside its core counts for. aim: share of your shots that
 // hit. steps: from weak to an even match, to dangerous, to deadly
@@ -4844,15 +4980,30 @@ const VILLAGE = {
 };
 const BUILDING = { house: 10, tower: 70, perMetre: 0.45 };
 // how many pieces a tall tower, a shorter one and a house break into. `rough` is for slower devices, and for
-// when a lot is already falling. `most` is the limit on pieces in play
+// when a lot is already falling. A building is hollow: `walls` pieces of its four sides, and `each` for every floor and the
+// roof. fort: pieces of a fort's wall. wall, thin: how thick walls and floors are, of a tower and of a house. snap: pieces
+// that reach at least so many metres from their middle break in three as they land, but not on a slower device. `most` is the limit on pieces in play
 const RUBBLE = {
-  fine: { tall: 84, mid: 46, house: 15 },
-  rough: { tall: 34, mid: 18, house: 6 },
-  most: { fine: 380, rough: 170, phone: 90 },
+  fine: {
+    tall: { walls: 84, floors: 4, each: 4 },
+    mid: { walls: 48, floors: 2, each: 4 },
+    house: { walls: 18, floors: 0, each: 6 },
+    fort: 15,
+  },
+  rough: {
+    tall: { walls: 28, floors: 2, each: 2 },
+    mid: { walls: 14, floors: 1, each: 2 },
+    house: { walls: 8, floors: 0, each: 2 },
+    fort: 6,
+  },
+  wall: 0.9,
+  thin: 0.5,
+  snap: 5,
+  most: { fine: 460, rough: 190, phone: 90 },
 };
 // falling masonry: damage for size and speed, its limits, and the share that hurts you
 // `fine` is each small piece's share, measured so that a whole fall does the same as one in rough pieces
-const MASONRY = { dmg: 0.12, min: 4, max: 30, mine: 0.3, tower: 0.035, fine: 0.75 };
+const MASONRY = { dmg: 0.12, min: 4, max: 30, mine: 0.3, tower: 0.035, fine: 0.2, rough: 0.22 };
 // range and per-shot figures come from the same numbers the game fires with
 const RNG = {
   mg: [130, '130 m'],
@@ -5019,6 +5170,8 @@ export {
   GROVE,
   PIT,
   PLAIN,
+  PRINT,
+  PUDDLE,
   RAILS,
   PLATE,
   PLATING,

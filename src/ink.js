@@ -3,7 +3,7 @@ import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
 import { G, sd, stony } from './geography.js';
 import { MAP } from './maps.js';
-import { BLIND, OPAL, ROAD, SHADOW, SILT } from './balance.js';
+import { BLIND, OPAL, PUDDLE, ROAD, SHADOW, SILT } from './balance.js';
 import { siltT } from './silt.js';
 
 /* ---------- ink renderer ---------- */
@@ -670,6 +670,15 @@ const U = {
   uMoon: { value: new T.Vector2(0, 0.5) },
   uView: { value: 0 },
   uRain: { value: 0 },
+  // how wet the ground and the mechs are, which lasts longer than the rain. See weather.js
+  uWet: { value: 0 },
+  // how high the noise of the ground must be for water to stand there, and the latest feet to land in it: where, when
+  // and how wide. See underfoot.js
+  uEdge: { value: PUDDLE.none },
+  uStep: { value: Array.from({ length: PUDDLE.steps }, () => new T.Vector4(0, 0, -99, 1)) },
+  // the mechs upside down, for puddles to show, how many dots wide and high the picture is, and 1 if there are any
+  uPond: { value: null },
+  uPondR: { value: V(1, 1, 0) },
   // how high the ranges stand on the horizon
   // how much sun falls through the holes in a roof
   uShaft: { value: 1 },
@@ -740,10 +749,22 @@ const WASH = MAP.id === 'sydney',
   WOOD = `${LOOK}uniform vec3 uInks[${names.length}];\n${names.map((k, i) => `#define i${k} uInks[${i}]\n`).join('')}`;
 const HEAD =
   WOOD +
-  `uniform float uT;uniform float uNight,uDusk,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
+  `uniform float uT;uniform float uNight,uDusk,uRain,uWet,uEdge,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec4 uStep[${PUDDLE.steps}];uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
 float road(vec2 p){return texture2D(uRoad,(p-uRoadG.xy)/uRoadG.z).r*${ROAD.reach.toFixed(1)};}
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` +
   NOISE +
+  `// noise without the squares of ns(), for the edges of puddles
+vec2 way(vec2 i){float a=6.2832*h2(i+17.);return vec2(cos(a),sin(a));}
+float sn(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+ return clamp(.5+.95*mix(mix(dot(way(i),f),dot(way(i+vec2(1,0)),f-vec2(1,0)),u.x),mix(dot(way(i+vec2(0,1)),f-vec2(0,1)),dot(way(i+vec2(1,1)),f-vec2(1,1)),u.x),u.y),0.,1.);}
+float sfb(vec2 p){const mat2 r=mat2(.8,.6,-.6,.8);p=r*p;float a=sn(p)*.6;p=r*p*2.1+7.;a+=sn(p)*.27;p=r*p*2.05+3.;return a+sn(p)*.13;}
+// where drops have just landed: thin rings that grow and fade. px: metres to a dot
+float rings(vec2 p,float px){float o=0.;
+ for(int k=0;k<3;k++){float f=float(k);vec2 q=p/(2.1+f*.6)+f*vec2(3.7,8.1),id=floor(q);float ph=h2(id+f*31.),t=uT*(1.1+.5*ph)+ph*9.,n=floor(t);t=fract(t);
+  vec2 c=.5+(vec2(h2(id+n*1.7),h2(id+n*2.3+40.))-.5)*.36;float w=.010+px*.10;
+  o=max(o,(1.-smoothstep(w,w*1.7,abs(length(fract(q)-c)-t*.30)))*step(t,.8)*step(h2(id+n+5.),.42)*(1.-t));}
+ return o;}
+` +
   // blue, milk and violet, and here and there orange like a coal. It changes as you walk past
   `uniform float uShaft;
 // a soft step in wash ink, a cut in wood
@@ -827,6 +848,45 @@ const CUT = `
   #endif
   #endif
  }`;
+// what rain does: wet armour is darker, with hard white lights where it turns to the sky and water running down it. Wet
+// ground is darker too, and where it is flat water stands on it, shows the sky and the mechs, and has rings where drops land
+const SOAK = MAP.under
+  ? ''
+  : `
+ #if !defined(PUFF)&&!defined(WISP)&&!defined(GLOW)&&!defined(HOLD)&&!defined(SHAFT)&&!defined(SOFT)&&!defined(LEAFY)
+ if(uWet>.01&&uView<.5&&d>3.6){vec3 eye=(vW-cameraPosition)/d;
+  #if MODE==3||MODE==6||defined(TROD)
+  c*=mix(1.,.80,uWet);
+  float near=1.-smoothstep(260.,420.,d),pool=0.;
+  if(N.y>.98&&near>0.&&vW.y<uSnow-14.){
+   float a=sfb(vW.xz*.045+3.)*smoothstep(.985,.993,N.y),w=max(fwidth(a),.002),edge=uEdge,wave=0.;
+   pool=smoothstep(edge-w,edge+w,a)*near;c=mix(c,c*.62,smoothstep(edge-.02-w,edge-.02+w,a)*near);
+   // a foot pushes it aside, and it runs back in at once
+   if(pool>0.&&d<160.)for(int i=0;i<${PUDDLE.steps};i++){vec4 q=uStep[i];float t=uT-q.z;if(t<0.||t>4.)continue;
+    vec2 to=vW.xz-q.xy;float l=length(to)/q.w;if(l>4.)continue;
+    float hole=(1.-smoothstep(${PUDDLE.open.toFixed(2)},${(PUDDLE.open + PUDDLE.fill).toFixed(2)},t))*(1.+(ns(to*1.7+q.xy)-.5)*.5),px=1.5*fwidth(l);
+    pool*=smoothstep(hole-px,hole+px,l+.001);
+    for(int j=0;j<2;j++){float r=1.+(t-float(j)*.35)*1.1;wave=max(wave,(1.-smoothstep(.05,.09+px,abs(l-r)))*step(1.,r)*step(t,1.6+float(j)*.4)*step(.3,ns(to*.9+q.xy+t)));}}
+   #ifdef TROD
+   // water fills a footprint and covers it
+   if(pool>.5)discard;
+   #endif
+   vec3 far=mix(cH,ipale,uWood),high=mix(mix(cH,cZ,.5),imid,uWood);
+   vec3 sky=mix(high,far,step(.55,pow(1.-clamp(-eye.y,0.,1.),2.)+(sfb(vW.xz*.09+uT*.01)-.5)*.5))*.92;
+   if(uPondR.z>.5){vec2 at=gl_FragCoord.xy/uPondR.xy;at.x+=(ns(vW.xz*vec2(.5,2.1)+uT*.6)-.5)*.7/d;
+    sky=mix(sky,vec3(.15,.18,.28),step(.5,texture2D(uPond,at).r)*step(.24,ns(vW.xz*vec2(.35,2.6)+uT*.35))*.78);}
+   c=mix(c,sky,pool*.84);c=mix(c,icloud,wave*pool*.8);}
+  if(uRain>.05&&d<75.&&N.y>.9)c=mix(c,mix(c,icloud,mix(.42,.95,pool)),rings(vW.xz,fwidth(vW.x)+fwidth(vW.z))*uRain*(1.-smoothstep(40.,75.,d)));
+  #else
+  if(uMech>.5){
+   float pink=smoothstep(.18,.34,own.r-own.g)*step(own.g,own.b),run=ns(vec2(dot(vO.xz,vec2(1.,.7))*3.2,vO.y*.28+uT*1.1*step(.05,uRain)));
+   vec3 rf=reflect(eye,N);float a=dot(rf,normalize(vec3(-.45,.80,-.38))),b=dot(rf,normalize(vec3(.62,.62,.48))),wa=.5*fwidth(a)+.004,wb=.5*fwidth(b)+.004;
+   float shine=max(smoothstep(.90-wa,.90+wa,a+(run-.5)*.07)*.9,smoothstep(.95-wb,.95+wb,b+(run-.5)*.05)*.75);
+   shine=max(shine,smoothstep(.80,.83,run)*(1.-abs(N.y))*(1.-smoothstep(40.,90.,d))*.38*uRain);
+   c*=mix(1.,.84,uWet);c=mix(c,mix(vec3(.93,.96,.97),ipale,uDusk*.6),shine*uWet*(1.-.6*pink)*(1.-uHide)*(1.-uBurn*.7));}
+  #endif
+ }
+ #endif`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
 // 8 hazard stripes, 9 deck
 // hold: it stands in the dark of the mech bay, lit only near the lamps
@@ -871,6 +931,8 @@ const ink = (o = {}) => {
       ...(o.hue ? { HUE: 1 } : {}),
       // burnt ground, ragged at the edge
       ...(o.scorch ? { SCORCH: 1 } : {}),
+      // pressed into the ground: no line round it if its id is the ground's, 0.3, and as wet as the ground is
+      ...(o.trod ? { TROD: 1 } : {}),
       // it gives light, so the dark doesn't swallow it
       ...(o.glow ? { GLOW: 1 } : {}),
       // under a roof, a thing made of opal, and light falling through a hole
@@ -913,7 +975,7 @@ void main(){
       HEAD +
       FADE +
       SHADE +
-      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn,uMech;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];
+      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn,uMech;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];uniform sampler2D uPond;uniform vec3 uPondR;
  // a soft edge in wash ink, a cut one in wood
  float cut(float x){if(uWood<.5)return x;float w=max(fwidth(x),.004);return smoothstep(.5-w,.5+w,x);}
  float stroke(float x,float w){float f=fwidth(x);float a=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+f*1.2+.01,a))*(1.-smoothstep(.25,.6,f));}
@@ -1104,6 +1166,7 @@ ${
  vec3 own=c;float mark=dn-mix(uLo,uHi,sh);
  c=mix(mix(cP,c,uTone*(1.-uHold)),c,dn);c=mix(c,mix(cI,vec3(.15,.17,.30),COOL*(1.-uHold)),sh*uInk*(.6+n*.7)*(uMist>0.?mix(.4,1.,smoothstep(2.,uMist,vW.y)):1.));
 ${CUT}
+${SOAK}
 ${DARKEN}
  float lit=0.;
  if(uView>1.5){float k=1.-exp(-pow(d/uFar,1.7));c=uHot>0.&&d>3.6?mix(vec3(.62,.34,.1),vec3(1.,.95,.72),uWood>.5?ceil(clamp(uHot*(.45+.7*l),0.,1.)*4.)/4.:clamp(uHot*(.45+.7*l),0.,1.)):mix(vec3(.1+.26*dot(c,vec3(.333))),vec3(.24),k);}
@@ -1128,6 +1191,10 @@ ${DARKEN}
  gl_FragColor=vec4(c,clamp(uId*.6+.2+.16*dot(N,vec3(.55,.35,.75)),0.02,.96));
  #ifdef SOFT
  gl_FragColor.a=.98;
+ #endif
+ #ifdef TROD
+ // it has the mark of the ground, so no line is drawn round it. Far away it would only shimmer
+ if(d>90.+40.*h2(vW.xz))discard;
  #endif
  #ifdef WISP
  if(old<.3)gl_FragColor.a=1.;
@@ -1241,7 +1308,9 @@ const sea = new T.Mesh(
   c=mix(c,mix(ipath,vec3(.9,.93,1.),uNight),smoothstep(.5,.54,pn+(gl-.5)*.42)*step(.12,gl)*smoothstep(12.,40.,d)*.9*(1.-smoothstep(.05,.3,uMurk)));
   if(uShow.w>.02)c=mix(c,uShowC,step(.4,ga)*.8);
   c=mix(c,c*vec3(.62,.68,.8),shade(vec3(p.x,0.,p.y),vec3(0.,1.,0.)));c=haze(c,d,.35);
- }else c=fade(mix(c,c*vec3(.66,.7,.8),shade(vec3(p.x,0.,p.y),vec3(0.,1.,0.))*.8),d,20.);if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
+ }else c=fade(mix(c,c*vec3(.66,.7,.8),shade(vec3(p.x,0.,p.y),vec3(0.,1.,0.))*.8),d,20.);
+ if(uRain>.05&&d<75.)c=mix(c,icloud,rings(p,px)*uRain*.6*(1.-smoothstep(40.,75.,d)));
+ if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
   }),
 );
 sea.frustumCulled = false;
@@ -1257,7 +1326,7 @@ const sky = new T.Mesh(
     vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:
       HEAD +
-      `varying vec3 vD;uniform float uRain,uRange,uDrift,uBow;uniform vec3 uCloud;
+      `varying vec3 vD;uniform float uRange,uDrift,uBow;uniform vec3 uCloud;
  // how far inside a cloud, and whether that is its shaded foot
  vec2 heaps(float a,float y){float best=-1.,foot=0.;
   for(int r=0;r<3;r++){float f=float(r),n=15.-f*3.,k=.038+f*.02,x=(a/6.28318+.5)*n+uT*.0016*(1.+f)+uDrift*3.,id=mod(floor(x),n)+f*31.+floor(uDrift*50.);
@@ -1289,12 +1358,12 @@ const sky = new T.Mesh(
  }
  // night: stars, fewer beside a bright moon, and the moon as it is on that day. South of the line it grows from the left
  float lamp=0.;if(uNight>.01){
-  c=mix(c,c*vec3(.62,.7,.86),uNight);float open=(1.-cl)*(1.-uRain)*smoothstep(.04,.28,v.y);
+  c=mix(c,c*vec3(.62,.7,.86),uNight);float open=(1.-cl)*(1.-min(uRain,1.))*smoothstep(.04,.28,v.y);
   vec3 g=v*88.,id=floor(g);float h=h2(id.xy+id.z*7.3),big=mix(.16,.34,fract(h*977.));
   float st=step(.985+.009*uMoon.x,h)*step(length(fract(g)-.5),big)*step(.45,open);c=mix(c,vec3(.93,.95,1.),st*uNight);lamp=st*.992;
   if(uMoon.x>0.){vec3 X=normalize(cross(uSun,vec3(0.,1.,0.))),Y=cross(X,uSun);vec2 m=vec2(dot(v,X),dot(v,Y))/.068;float q=near>0.?length(m)+(ns(m*4.)-.5)*.05:9.;
    float on=1.-smoothstep(.95,1.02,q),side=uMoon.y<.5?-m.x:m.x,lit=on*smoothstep(-.05,.07,side-cos(6.2832*uMoon.y)*sqrt(max(0.,1.-m.y*m.y)));
-   float veil=1.-.75*uRain;c=mix(c,vec3(.72,.8,.95),(1.-smoothstep(.9,4.5,q))*.38*uMoon.x*uNight*veil);
+   float veil=1.-.75*min(uRain,1.);c=mix(c,vec3(.72,.8,.95),(1.-smoothstep(.9,4.5,q))*.38*uMoon.x*uNight*veil);
    c=mix(c,vec3(.98,.97,.9)*(1.-.2*smoothstep(.5,.72,fb(m*1.7+3.))),lit*uNight*veil);lamp=max(lamp*(1.-on),lit*veil);}
  }
  // a rainbow stands opposite the sun: six flat inks, red outside
@@ -1383,9 +1452,11 @@ const post = new T.Mesh(
   wo=mix(wo,.4,uHold*.5);col=texture2D(tC,u+px*vec2(1.3,-.9)).rgb;col=mix(col,mix(pa,vec3(.35,.34,.36),uHold),(wo*.34-.06)*mix(.5,.75,smoothstep(150.,500.,dist)))*mix(vec3(1.),pa,.35*uWarm);
   col+=(h2(floor(s*1.5))-.5)*.035;e*=.95-wo*.12;
  }
+ // colours are cooler and quieter in the rain, but for the enemy's pink
+ if(uRain>.02&&dist>4.){float pink=smoothstep(.12,.25,col.r-col.g)*step(col.g,col.b);col=mix(col,mix(vec3(dot(col,vec3(.3,.55,.15))),col,.80)*vec3(.92,.98,1.05),min(uRain,1.)*(1.-pink));}
  // rain falls between you and everything but the cockpit
  float asp=uR.x/uR.y;float rn=0.;
- if(uRain>.02&&dist>5.)for(int i=0;i<3;i++){float f=float(i);vec2 r=vec2((u.x*asp+u.y*.13)*(46.+f*34.),u.y*(1.5+f*.8));float id=floor(r.x);r.y+=uT*(3.4+f*.7)+h2(vec2(id,f))*17.;float o=step(1.-.34*uRain,h2(vec2(id,floor(r.y))+f*3.));rn=max(rn,o*smoothstep(.62,1.,fract(r.y))*(1.-smoothstep(.05,.16,abs(fract(r.x)-.5)))*(.5-.1*f));}
+ if(uRain>.02&&dist>5.)for(int i=0;i<3;i++){float f=float(i);vec2 r=vec2((u.x*asp+u.y*.13)*(46.+f*34.),u.y*(1.5+f*.8));float id=floor(r.x);r.y+=uT*(3.4+f*.7)+h2(vec2(id,f))*17.;float o=step(1.-.34*uRain,h2(vec2(id,floor(r.y))+f*3.));rn=max(rn,o*smoothstep(mix(.8,.5,clamp(uRain-.4,0.,1.)),1.,fract(r.y))*(1.-smoothstep(.05,.16,abs(fract(r.x)-.5)))*(.5-.1*f)*mix(.7,1.25,clamp(uRain-.4,0.,1.)));}
  vec2 q=u-.5;float rim=length(q*vec2(1.,1.05))+(ns(s*.012)-.5)*.12,vg=smoothstep(.42,.78,rim);
  if(uView>1.5){ // thermal: cold things dark, warm things bright
   col=mix(col,vec3(.42),clamp(e,0.,1.)*.5);col=mix(col,vec3(.3),rn*.5);col*=1.-vg*.6;col+=(h2(floor(s)+floor(uT*24.))-.5)*(uWood>.5?.02:.05);

@@ -97,7 +97,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Guns that jam | `JAM` in `src/balance.js`, `src/weapons.js` |
 | Silt and foam on the water | `SILT` in `src/balance.js`, `src/silt.js`, painted by the sea in `src/ink.js` |
 | Rare guns, and what pilots take | `RARE` and `STIM` in `src/balance.js`, sold in `src/deals.js` |
-| Salvage, and mechs from pieces | `salvage` in `COMPANY` and `FRAME` in `src/balance.js`, `src/company.js` |
+| Salvage, and mechs from pieces | `salvage` in `COMPANY`, `FRAME`, and the raiders' mechs as yours (`captured`) in `src/balance.js`, `src/company.js` |
 | The campaign's screens, and everybody's portrait                         | `src/base.js`, `src/faces.js`                                                                        |
 | Roads: where they run, how they are drawn, what they are worth, and the trucks' track | `ROAD` and `WALK` in `src/balance.js`, `src/roads.js`, `src/waves.js` for those who march on them, `road` in `TINT` in `src/ink.js` |
 | Birds, traffic, people and kangaroos                                     | `LIFE` in `src/balance.js`, `src/life.js`                                                            |
@@ -119,6 +119,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The other places: their land, rocks and landmarks                        | `PLACE` in `src/balance.js`, `src/maps.js`, `src/wild.js`                                            |
 | Trees: planting, falling, burning                                        | `src/trees.js`                                                                                       |
 | The moon and stars | `NIGHT` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
+| Footprints, splashes, the dark under feet, and reflections in puddles | `PRINT` and `PUDDLE` in `src/balance.js`, `src/underfoot.js` |
+| Rain on mechs and on the ground, puddles and rings | `SOAK` and `rings()` in `src/ink.js`, `wet` in `src/weather.js` |
 | Sunset | `DUSKS` and `sundown()` in `src/ink.js`, `dusk` in `SHADOW` in `src/balance.js`, `src/weather.js` |
 | New Year's Eve | `SHOW` in `src/balance.js`, `src/fireworks.js` |
 | Weather, night, night vision and thermal sight                           | `src/weather.js`                                                                                     |
@@ -130,7 +132,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Ruins of houses | `ruinG()` in `src/city.js`, `src/demolition.js` |
 | The cockpit | `src/cockpit.js`, `COCKPIT` in `src/balance.js` |
 | Clouds and the rainbow | `SKIES` and `BOW` in `src/balance.js`, `src/weather.js`, and the sky in `src/ink.js` |
-| Breaking towers                                                          | `src/demolition.js`, `src/physics.js`                                                                |
+| Breaking towers                                                          | `src/demolition.js`, `src/physics.js`, and the pieces in `src/shards.js` |
 | Ambience, effects, radio                                                 | `src/ambience.js` (`AMBIENCE` in `src/balance.js`), `src/sound.js`, `src/radio.js`                   |
 | Page layout and styles                                                   | `index.html`, `styles.css`                                                                           |
 | Checking the balance                                                     | `tools/balance.mjs`                                                                                  |

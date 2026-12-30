@@ -89,13 +89,13 @@ const lot = (x, z, w, d) => {
       Z = p[0] * sn + p[1] * cs,
       reach = Math.hypot(...half);
     if (!fits(X, Z, reach + 3)) continue;
-    if (TAKEN.some(([a, b, i, j]) => Math.abs(X - a) < i + reach && Math.abs(Z - b) < j + reach)) continue;
     const cell = p.map(a => Math.floor(a / 60)),
-      hits = q => [0, 1].every(i => Math.abs(q[i] - p[i]) < q[i + 2] + half[i] + 2);
+      hits = q => Math.abs(q[0] - p[0]) < q[2] + half[0] + 2 && Math.abs(q[1] - p[1]) < q[3] + half[1] + 2;
     let full = false;
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) full ||= lots.get(plotKey(cell[0] + i, cell[1] + j))?.some(hits);
     if (full) continue;
+    if (TAKEN.some(q => Math.abs(X - q[0]) < q[2] + reach && Math.abs(Z - q[1]) < q[3] + reach)) continue;
     const box = [X, Z, ...half, -ROAD.askew];
     if (moored(X, Z).some(q => meet(q, box, 2))) continue;
     const key = plotKey(...cell);
