@@ -469,3 +469,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-30: rubble is cut by `src/shards.js`, and three-pinata is gone.** That library cuts solid blocks, so a building broke into boulders. Hollow walls and floors only have to be cracked as flat shapes, which is little code and quick enough to do while the game loads. A fort's walls are still solid.
 
 **2026-12-30: heavy rain has no thunder or lightning.** A flash would light the whole picture, and in this game a flash means an explosion.
+
+**2026-12-30: a wreck comes apart into pieces of itself.** This replaces the shared frames of 2026-12-27, where a Magpie gave pieces of a Bilby. It saved work, but a player who had only shot Magpies and Dingoes saw Bilbies and Quolls in the wrecks and took it for a bug. Each raider now has a second entry in `KIND` (`magpie2` and so on) with a bay, slots and a weight limit. It copies the looks, size and pace of the raider's own, which stays as it was, so no fight has changed. They can't be bought or picked for an instant fight, or there would be no reason to bring them home in pieces. A faction's own mech gives no pieces, because it is a reward for working for them.
+
+**2026-12-30: everything but the machines is silent to begin with.** The background was meant to be ambience, but a player heard it as music and wanted it gone. What a mech does is still heard: engines, steps, guns, blasts, what falls down, warnings in the cockpit and the horn of a giant about to strike. The button and the layers stay for those who like them.

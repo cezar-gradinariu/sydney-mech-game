@@ -17,15 +17,12 @@ import {
   master,
   noise,
   rumble,
+  around,
   through,
   tone,
 } from './sound.js';
 
-let ambience = null,
-  on = true;
-try {
-  on = localStorage.getItem('sumi-mech-ambience') !== 'off';
-} catch {}
+let ambience = null;
 
 /* ---------- layers that never stop ---------- */
 const loop = (buffer, to) => {
@@ -184,11 +181,11 @@ const ambienceTick = () => {
     (A.phase === 'scout' || A.phase === 'fight') &&
     (me.off > 0 || me.heat > AMBIENCE.hot || me.hp.CT < me.max.CT * AMBIENCE.core);
   const dead = me.off > 0,
-    state = [A.phase, A.critical, dead, on, !!VO.cur || talking()].join();
+    state = [A.phase, A.critical, dead, around.on, !!VO.cur || talking()].join();
   if (state !== A.was) {
     A.was = state;
     // the hold has a sound of its own
-    const v = on && A.phase !== 'bay' ? AMBIENCE.loud * (VO.cur || talking() ? AMBIENCE.talk : 1) : 0;
+    const v = around.on && A.phase !== 'bay' ? AMBIENCE.loud * (VO.cur || talking() ? AMBIENCE.talk : 1) : 0;
     A.out.gain.setTargetAtTime(v, now, 0.25);
     const mix = { ...AMBIENCE.mix[A.phase], ...(A.critical && AMBIENCE.mix.critical) };
     // a mech that has shut down goes quiet, apart from its groaning
@@ -200,7 +197,7 @@ const ambienceTick = () => {
     }
     A.mix = mix;
   }
-  if (!on || A.phase === 'bay' || ac.state !== 'running') return;
+  if (!around.on || A.phase === 'bay' || ac.state !== 'running') return;
   for (const k in EVENT) {
     if (!A.mix[k] || now < (A.next[k] || 0)) continue;
     // after a stall it carries on from now, instead of catching up
@@ -213,14 +210,14 @@ const ambienceTick = () => {
 };
 
 const label = () => {
-  $('amb').textContent = on ? 'Ambience' : 'No ambience';
-  $('amb').setAttribute('aria-pressed', on);
+  $('amb').textContent = around.on ? 'Background on' : 'Background off';
+  $('amb').setAttribute('aria-pressed', around.on);
 };
 $('amb').onclick = () => {
   $('amb').blur();
-  on = !on;
+  around.on = !around.on;
   try {
-    localStorage.setItem('sumi-mech-ambience', on ? 'on' : 'off');
+    localStorage.setItem('sumi-mech-ambience', around.on ? 'on' : 'off');
   } catch {}
   label();
 };
@@ -228,7 +225,7 @@ label();
 
 // something far off that belongs to the place, as loud as the rest of it
 const distant = f => {
-  if (ambience && on) through(ambience.out, f);
+  if (ambience && around.on) through(ambience.out, f);
 };
 
 export { distant, ambience, ambienceTick, startAmbience };

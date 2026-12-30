@@ -1474,7 +1474,7 @@ const resultPage = () => {
     ${R.found ? `${speak('sunny', STORY.helpers.sunny.found)}<p class="meta">Rare, and under the counter on the Mechs page: ${part(R.found).n}, ${cash(cheap(R.found))}.</p>` : ''}
     ${
       R.salvage?.length
-        ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'} The raiders’ mechs walk on the same frames as ours. Finish one with a shot to the head, and its core stays whole.</p>
+        ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'} Four pieces of the same mech make a whole one, the raiders’ too. Finish one with a shot to the head, and its core stays whole.</p>
            ${shelf(Object.entries(count(R.salvage)), p => (R.picks ? btn(`save:${p}`, 'Take it', `aria-label="Take the ${part(p).n}, worth ${cash(price(p))}"`) : ''), worthIt)}`
         : ''
     }

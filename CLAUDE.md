@@ -41,7 +41,7 @@ A three.js mech game set in Sydney Harbour and twelve wilder ones. Plain JavaScr
 - Library versions are pinned in three places that must agree: `index.html` (three), `src/physics.js`, and `package.json` for the tests.
 - Anything new loaded over the network or from `assets` must also be packed by `tools/build.mjs`. The pictures in `assets/views` are made by `npm run views`: take them again when a place changes its look. Never edit or commit `sumi-mech.html`.
 - Physics and voices are optional. The game must still play when they fail to load.
-- There is no music. The ambience is made in code, stays at 15–25% of the guns' loudness and keeps to low pitches, so it never covers weapons, warnings or voices.
+- There is no music. Only the machines are heard until the player turns the background on (`around` in `src/sound.js`). The ambience is made in code, stays at 15–25% of the guns' loudness and keeps to low pitches, so it never covers weapons, warnings or voices.
 - Radio voices stay off until the player turns them on.
 - `src/radio-bank.js`, `assets/radio.mp3`, `src/cast-bank.js` and `assets/cast.mp3` are generated. See `tools/voice/README.md`.
 - Anything that opens the game in a browser by itself must load `tools/no-mouse.mjs` first, or it takes the mouse of whoever is at the computer.

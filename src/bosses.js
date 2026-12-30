@@ -300,7 +300,7 @@ const maul = (m, d, rel, T1, dt) => {
     if (!stands || m.cd.maul > 0 || d > Q.near || Math.abs(rel) > 0.7 || !T1.alive) return;
     m.feat = 'up';
     m.cuts = 0;
-    snd.horn();
+    snd.horn(m);
     if (T1 === game.me) note('It’s standing up. Shoot its belly, or get out of reach');
   }
   const under = d < Q.slam.ahead + 3;
@@ -580,7 +580,7 @@ const rush = (m, d, rel, T1, dt) => {
     )
       return;
     m.lunge = 0;
-    snd.horn();
+    snd.horn(m);
     if (T1 === game.me) note('It’s going to rush you. Get out of the way');
   }
   m.lunge += dt;

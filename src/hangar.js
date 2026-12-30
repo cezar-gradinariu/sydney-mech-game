@@ -37,10 +37,12 @@ import { AREA, paintFit } from './fitting.js';
 import { stored } from './saves.js';
 import { stopFilm } from './film.js';
 
-/* ---------- hangar: nineteen machines, lightest first, each with its own mounts and weight limit ---------- */
+/* ---------- hangar: every machine of yours, the ones for sale lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   // the factions' own mechs are only for a campaign that has earned one
   SOLD = MINE.filter(k => !KIND[k].by),
+  // and the raiders' are never for sale, only put together from their wrecks
+  BUILT = MINE.filter(k => !KIND[k].by || KIND[k].as),
   SLOT = {
     RA: 'Right arm',
     LA: 'Left arm',
@@ -361,6 +363,7 @@ export {
   cooling,
   MINE,
   SOLD,
+  BUILT,
   SLOT,
   crammed,
   fits2,

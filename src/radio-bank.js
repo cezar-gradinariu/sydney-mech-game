@@ -357,6 +357,20 @@ const BANK = {
   "They've seen ye! Quick, lad, before they paint them over!": [917.814, 2.528],
   "That's enough. Now get tae the green flag.": [920.562, 2.063],
   "That's the crate gone. Come home, lad.": [922.846, 1.784],
+  "Magpie, this is Harbour Control. Weapons free. Give them what for, lad.": [924.85, 3.578],
+  "Magpie is doon. I say again, Magpie is doon.": [928.648, 2.545],
+  "Dingo, this is Harbour Control. Weapons free. Give them what for, lad.": [931.413, 3.508],
+  "Dingo is doon. I say again, Dingo is doon.": [935.14, 2.119],
+  "Kookaburra, this is Harbour Control. Weapons free. Give them what for, lad.": [937.479, 3.745],
+  "Kookaburra is doon. I say again, Kookaburra is doon.": [941.443, 2.654],
+  "Redback, this is Harbour Control. Weapons free. Give them what for, lad.": [944.318, 3.578],
+  "Redback is doon. I say again, Redback is doon.": [948.116, 2.772],
+  "Goanna, this is Harbour Control. Weapons free. Give them what for, lad.": [951.107, 3.538],
+  "Goanna is doon. I say again, Goanna is doon.": [954.865, 2.452],
+  "Koala, this is Harbour Control. Weapons free. Give them what for, lad.": [957.537, 3.415],
+  "Koala is doon. I say again, Koala is doon.": [961.172, 2.588],
+  "Cassowary, this is Harbour Control. Weapons free. Give them what for, lad.": [963.98, 3.635],
+  "Cassowary is doon. I say again, Cassowary is doon.": [967.835, 2.707],
 };
 
 export { BANK };

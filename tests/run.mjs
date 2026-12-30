@@ -1146,6 +1146,29 @@ const ambience = async () => {
   const { page, errors } = await open();
   await page.click('#go');
   await page.waitForFunction("__g.ac?.state === 'running' && __g.ambience");
+  // only the machines are heard until you ask for more
+  const quiet = await page.evaluate(async () => {
+    const g = __g,
+      meter = g.ac.createAnalyser(),
+      wave = new Float32Array((meter.fftSize = 8192)),
+      b = document.getElementById('amb');
+    g.ambience.out.connect(meter);
+    g.S.next = 1e9;
+    let top = 0;
+    for (let i = 0; i < 15; i++) {
+      g.S.hurt = 1;
+      g.step(0.03);
+      await new Promise(r => setTimeout(r, 60));
+      meter.getFloatTimeDomainData(wave);
+      top = Math.max(top, ...wave.map(Math.abs));
+    }
+    g.S.hurt = 0;
+    for (let i = 0; i < 400; i++) g.step(0.03);
+    const was = b.getAttribute('aria-pressed');
+    b.click();
+    return [was, top, b.getAttribute('aria-pressed')];
+  });
+  check('the background is off until you turn it on', quiet.join() === 'false,0,true', quiet.join());
   const r = await page.evaluate(async () => {
     const g = __g,
       A = g.ambience,
@@ -1343,7 +1366,8 @@ const squad = async () => {
       for (let i = 0; i < 6; i++) g.step(0.03);
       return $('hdg').textContent.split(' ')[0];
     });
-    const outlines = [...Object.keys(g.KIND), 'turret'].map(k =>
+    // a raider's that you have put together looks as it did
+    const outlines = [...Object.keys(g.KIND).filter(k => !g.KIND[k].as), 'turret'].map(k =>
       document.querySelector(`#i-${k} path`)?.getAttribute('d'),
     );
     // each cut into sections that can be hit one by one, and yours in the corner has your mech's shape
@@ -4998,7 +5022,7 @@ const jobs =
       },
       [place, own, acts],
     );
-    // out of the wrecks: something of everything, and a mech from its pieces
+    // out of the wrecks: something of everything, pieces of what you shot and of nothing else, and a mech from its pieces
     const w = await page.evaluate(() => {
       const g = __g,
         { C, assemble, grounded, kits, pickings, worth } = g.company,
@@ -5010,6 +5034,27 @@ const jobs =
           head,
           hp: { LT: 1, RT: 1, LA: 0, RA: 0, LL: 1, RL: 0 },
         });
+      // the raiders' own, somebody else's Brolga, a faction's mech and a truck
+      const from = kind => {
+        const l = new Set();
+        for (let i = 0; i < 30; i++)
+          for (const p of pickings([{ ...wreck(true), kind }])) if (p[0] === 'f') l.add(p.split(':')[1]);
+        return [...l].join('+');
+      };
+      const of = [
+        'magpie',
+        'dingo',
+        'goanna',
+        'kookaburra',
+        'redback',
+        'koala',
+        'cassowary',
+        'brolga',
+        'python',
+        'truck',
+      ]
+        .map(from)
+        .join();
       let arms = 0,
         cores = 0;
       for (let i = 0; i < 60; i++)
@@ -5032,7 +5077,7 @@ const jobs =
         salvage: ['w:laser', 'e:wallaby', 'm:sink', 'm:sink', 'c:ams', 'f:frilled:torsos', 'f:brolga:legs'],
       };
       g.openBase();
-      return { got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
+      return { of, got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
     });
     await page.screenshot({ path: new URL(`campaign-salvage-${place}.png`, shots).pathname });
     // a price on everything, and all about a part when you touch it
@@ -5137,6 +5182,7 @@ const jobs =
         // the whole of what there is in the second act, within a month
         r.seen >= 28 &&
         w.got === 'cefmw' &&
+        w.of === 'magpie2,dingo2,goanna2,kookaburra2,redback2,koala2,cassowary2,brolga,,' &&
         priced &&
         gaps[0] === 'got,got,got,got,got,new,new,got,got,new,got,got' &&
         gaps[1] === 'gap,gap,gap,new,new,gap,gap,gap,gap,gap,gap,new' &&
@@ -11137,7 +11183,7 @@ const odd = seed => async () => {
 const chances = async () => {
   opened.getStore().unsure = true;
   // chance that a seed can't repeat is only for what is seen and heard
-  const free = ['ambience', 'core', 'effects', 'physics', 'sound'].map(f => `${f}.js`),
+  const free = ['ambience', 'core', 'effects', 'physics', 'sound', 'underfoot'].map(f => `${f}.js`),
     loose = fs
       .readdirSync(new URL('src/', root))
       .filter(

@@ -6,6 +6,12 @@ import { SHOP } from './balance.js';
 let ac, master, nb, hum, rain, room;
 // where a sound goes: straight out, or through the mech bay's air
 let bus = null;
+// whether anything but the machines is heard: the hum and wind of the place, rain, birds, horns and the yard round the
+// bay. Off until the player turns it on
+const around = { on: false };
+try {
+  around.on = localStorage.getItem('sumi-mech-ambience') === 'on';
+} catch {}
 const vol = p => {
   const d = Math.hypot((p.x ?? p.p.x) - game.pos.x, (p.z ?? p.p.z) - game.pos.z);
   return Math.exp(-d / 320);
@@ -143,6 +149,7 @@ const snd = {
   },
   // a flock taking off: harsh calls, one over another
   squawk: p => {
+    if (!around.on) return;
     const v = vol(p);
     for (let i = 0; i < 9; i++) {
       const at = i * 0.13 + Math.random() * 0.25,
@@ -186,9 +193,10 @@ const snd = {
     tone('triangle', 520, 520, 0.06, 0.1, 0.06);
     tone('triangle', 660, 660, 0.07, 0.1, 0.15);
   },
-  // a warning horn on a big ship: low, and twice
-  horn: () =>
+  // a warning horn on a big ship: low, and twice. m: the giant that sounds it, if one does
+  horn: m =>
     ac &&
+    (m || around.on) &&
     through(lowpass(620, master), () => {
       for (const at of [0, 0.75]) {
         tone('sawtooth', 87, 84, at ? 1.7 : 0.6, 0.26, at);
@@ -237,7 +245,7 @@ function sound() {
 }
 // steady rain, from 0 to 1
 const hiss = v => {
-  if (rain) rain.gain.value = v * 0.075;
+  if (rain) rain.gain.value = around.on ? v * 0.075 : 0;
 };
 
 /* ---------- the mech bay: a ship's hold, big and mostly quiet ---------- */
@@ -332,12 +340,13 @@ const makeRoom = () => {
   yard.connect(gain(SHOP.yard, hall));
   const own = lowpass(SHOP.dull * 2.5, gain(SHOP.own, out));
   own.connect(gain(SHOP.own * 0.3, hall));
-  return { out, yard, own };
+  return { out, bed, yard, own };
 };
 // the hold's air, on or off. The mech's own reactor is quiet there
 const roomTone = on => {
   if (!ac || (!on && !room)) return;
   room ??= makeRoom();
+  room.bed.gain.value = around.on ? SHOP.bed : 0;
   room.out.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, on ? 0.9 : 0.12);
   hum.gain.value = 0;
 };
@@ -456,7 +465,7 @@ const noise = {
 let last = '',
   next = 0;
 const far = (name, ...a) => {
-  if (!room || ac.currentTime < next || name === last) return false;
+  if (!room || !around.on || ac.currentTime < next || name === last) return false;
   last = name;
   next = ac.currentTime + any(...SHOP.gap);
   through(room.yard, () => noise[name](any(0.5, 1), ...a));
@@ -500,6 +509,7 @@ export {
   noise,
   roomTone,
   rumble,
+  around,
   shop,
   snd,
   sound,

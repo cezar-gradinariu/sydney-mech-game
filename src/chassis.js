@@ -279,55 +279,55 @@ const CHASSIS = {
     own: { R: [], L: ['laser', 'llaser', 'cannon'] },
     tubes: ['missile', 'swarm'],
   }),
-  // the raiders' own. Their marks are pink
-  magpie: frame('magpie', {
-    a: 'foe',
-    b: 'foeL',
-    mark: 'pink',
+};
+// the raiders' own, with pink marks, and each again in your paint for when you have put one together
+const RAIDERS = {
+  magpie: {
+    ours: ['mineL', 'mineD', 'mineG'],
+    back: [4.35, 1.4],
     own: { R: ['mg', 'flak', 'laser'], L: ['laser', 'mg'] },
     tubes: ['missile', 'swarm'],
-  }),
-  goanna: frame('goanna', {
-    a: 'foe',
-    b: 'foeL',
-    mark: 'pink',
+  },
+  goanna: {
+    ours: ['mineG', 'mine', 'mineD'],
     own: { R: ['cannon', 'laser'], L: ['cannon', 'laser'] },
     tubes: ['missile', 'swarm'],
-  }),
-  kookaburra: frame('kookaburra', {
-    a: 'foe',
-    b: 'foeL',
-    mark: 'pink',
+  },
+  kookaburra: {
+    ours: ['mineL', 'mineG', 'mineD'],
+    back: [5.4, 1.4],
     own: { R: ['rail', 'laser'], L: ['llaser', 'laser'] },
-  }),
-  koala: frame('koala', {
-    a: 'foe',
-    b: 'foeL',
-    mark: 'pink',
+  },
+  koala: {
+    ours: ['mineG', 'mineL', 'mineD'],
+    back: [5.6, 1.6],
     own: { R: ['flak', 'cannon'], L: ['flak', 'laser', 'llaser'] },
-  }),
-  redback: frame('redback', {
-    a: 'foe',
-    b: 'foeL',
-    mark: 'pink',
-    mast: 'pink',
+  },
+  redback: {
+    ours: ['mineD', 'mineG', 'mineL'],
+    back: [4.55, 1.8],
+    mast: true,
     own: { R: ['mg'], L: ['llaser'] },
     tubes: ['missile', 'swarm'],
-  }),
-  dingo: frame('dingo', {
-    a: 'foe',
-    b: 'foeL',
-    mark: 'pink',
+  },
+  dingo: {
+    ours: ['mine', 'mineL', 'mineD'],
+    back: [4, 0.5],
     own: { R: ['mg', 'llaser'], L: ['llaser', 'mg'] },
-  }),
-  cassowary: frame('cassowary', {
-    a: 'foe',
-    b: 'foeL',
-    mark: 'pink',
-    mast: 'pink',
+  },
+  cassowary: {
+    ours: ['mineD', 'mine', 'mineL'],
+    back: [5.2, 1.8],
+    mast: true,
     own: { R: ['cannon'], L: ['laser', 'llaser'] },
-  }),
+  },
 };
+for (const [k, { ours, mast, ...more }] of Object.entries(RAIDERS))
+  for (const [name, [a, b, mark]] of [
+    [k, ['foe', 'foeL', 'pink']],
+    [k + '2', ours],
+  ])
+    CHASSIS[name] = frame(k, { a, b, mark, ...(mast && { mast: mark }), ...more });
 // bolts a mech's own trimmings to its torso, each knowing its name and where it goes when exploded
 const trim = (X, mats, torso) =>
   X.trim((g, paint, at, comp, ex, turn) => {

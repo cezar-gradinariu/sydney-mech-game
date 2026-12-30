@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **You hear the machines and nothing else.** The hum, wind, rain, birds, horns and the shipyard round the bay are silent, unless you press Background off in a fight to turn them on
+- **Salvage comes from what you shot.** Magpies leave pieces of a Magpie and Dingoes pieces of a Dingo. They used to turn into pieces of a Bilby and a Quoll. All seven of the raiders’ mechs can be put together, fitted out in the bay and driven, in your green, but never bought. A rival in an ordinary mech leaves pieces of that one. Pieces you already have still work
 - **Rain makes everything wet.** Armour gets darker, with hard white lights on it and water running down. Puddles stand on flat ground and show the sky and the mechs beside them, upside down. Rings spread where drops land, on the sea too, and the colours are cooler. When the rain is over the ground takes more than a minute to dry
 - **Drizzle and heavy rain.** Both can be chosen for an instant fight and turn up in the campaign. You see further in drizzle than in rain, and there are few puddles. Heavy rain floods the ground, cools you more and hides everybody at half the distance you see on a clear day
 - **Puddles splash.** A foot throws the water aside and leaves its print on the bare ground, and a second later the water has run back over it
