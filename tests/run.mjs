@@ -5513,6 +5513,7 @@ const campaign = async () => {
   await press('bok');
   const fitted = await state();
   await page.screenshot({ path: new URL('campaign-store.png', shots).pathname });
+  await act('stall:store');
   // every part there is, sorted into groups with none left out
   const shelf = await page.evaluate(() => {
     const { C } = __g.company,
@@ -6862,9 +6863,17 @@ const slip = async () => {
   await act(`mech:${ids.wreck}`);
   const full = [await text('.bench'), await page.evaluate(() => document.activeElement.dataset.act)];
   const high = [];
+  const does = [];
   for (const s of ['store', 'kits', 'port', 'counter', 'yard']) {
     await act(`stall:${s}`);
     high.push(await tall());
+    // each shelf is under what you do there, and has buttons for nothing else
+    does.push(
+      await page.evaluate(
+        () =>
+          `${document.querySelector('.trade [aria-pressed="true"]').parentNode.querySelector('h3').textContent}:${[...new Set([...document.querySelectorAll('.stock :is(.shelf, .wares) li > button:last-child')].map(b => `${b.textContent.split(',')[0]} ${b.className}`))]}`,
+      ),
+    );
   }
   await act(`mech:${ids.yard}`);
   full.push(await page.evaluate(id => !!document.querySelector(`.bench [data-act="buy:${id}"]`), ids.yard));
@@ -6924,11 +6933,12 @@ const slip = async () => {
       full[1] === `mech:${ids.wreck}` &&
       full[2] &&
       high.every(h => h <= 800) &&
+      does.join() === 'Sell:Sell sell,Build:,Buy:Buy buy,Buy:Buy buy,Buy:' &&
       crew[0] <= 830 &&
       crew.slice(1).join() === 'Macca,Electronics,Macca,1,true' &&
       phone &&
       !errors.length,
-    errors[0] || JSON.stringify([work, says, mended, full, high, crew, phone]),
+    errors[0] || JSON.stringify([work, says, mended, full, high, does, crew, phone]),
   );
 };
 // what was saved before some mechs and giants were renamed or taken out

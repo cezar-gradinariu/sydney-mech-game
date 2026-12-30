@@ -3524,6 +3524,33 @@ h2 {
 .stalls [aria-pressed='true'] small {
   color: inherit;
 }
+/* what you do there over its shelves: buy, sell or build */
+.trade {
+  gap: 0 26px;
+}
+.trade h3 {
+  margin: 0;
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.2;
+}
+/* buying is dark, selling only an outline, so one is never taken for the other */
+#base :is(.buy, .sell) {
+  flex: none;
+  min-height: 30px;
+  padding: 1px 10px;
+  text-decoration: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px 8px 12px 7px;
+}
+#base .buy {
+  color: var(--paper);
+  background: var(--ink);
+}
+#base .slip .stock > .meta b {
+  font-weight: 400;
+  color: var(--ink);
+}
 /* the crew: a face for each, and one of them in full with every skill on a line */
 .slip.crew {
   grid-template-columns: 1fr 660px;
