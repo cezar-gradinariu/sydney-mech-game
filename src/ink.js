@@ -461,6 +461,130 @@ const BLOCKS = {
     haze: '#4a5074',
   },
 }[MAP.id];
+// the same at sunset: the sky from the horizon up, the ranges, and the haze. What clouds and water are printed in follows
+// from these. No pink in any of them. There is none for the caves, which have no sunset
+const DUSKS = {
+  sydney: {
+    glow: '#f0803c',
+    low: '#f29a52',
+    pale: '#e8a07a',
+    mid: '#8a6088',
+    top: '#2b2350',
+    hills: '#6c4c74',
+    hill: '#432b50',
+    haze: '#b8786a',
+  },
+  forest: {
+    glow: '#e8924a',
+    low: '#eeb066',
+    pale: '#e6b48a',
+    mid: '#86788c',
+    top: '#26304c',
+    hills: '#6a6478',
+    hill: '#38384e',
+    haze: '#b09078',
+  },
+  outback: {
+    glow: '#f0702c',
+    low: '#f58c40',
+    pale: '#eea070',
+    mid: '#94607c',
+    top: '#2e1f4a',
+    hills: '#84485a',
+    hill: '#4c2540',
+    haze: '#c4704e',
+  },
+  mountains: {
+    glow: '#f09a66',
+    low: '#f4b888',
+    pale: '#eac4a4',
+    mid: '#8c84ae',
+    top: '#222c5c',
+    hills: '#6e6c94',
+    hill: '#3a3c66',
+    haze: '#ae98a0',
+  },
+  front: {
+    glow: '#dc6c30',
+    low: '#e08c48',
+    pale: '#d8a070',
+    mid: '#7c6674',
+    top: '#2a2638',
+    hills: '#6a5560',
+    hill: '#3c3040',
+    haze: '#a8755a',
+  },
+  reef: {
+    glow: '#f88a4a',
+    low: '#fbac62',
+    pale: '#f4bc8c',
+    mid: '#9474a0',
+    top: '#24285e',
+    hills: '#6a5a8c',
+    hill: '#393868',
+    haze: '#c89484',
+  },
+  yards: {
+    glow: '#d8662c',
+    low: '#e08a44',
+    pale: '#daa070',
+    mid: '#806872',
+    top: '#2c263a',
+    hills: '#6c5058',
+    hill: '#3e2e3c',
+    haze: '#a87258',
+  },
+  menindee: {
+    glow: '#f0843c',
+    low: '#f6a454',
+    pale: '#ecb482',
+    mid: '#8e6e90',
+    top: '#29265a',
+    hills: '#7a5a68',
+    hill: '#48344c',
+    haze: '#c08a68',
+  },
+  plain: {
+    glow: '#f49050',
+    low: '#f8b068',
+    pale: '#f2c494',
+    mid: '#907ca8',
+    top: '#20265c',
+    hills: '#7c6c84',
+    hill: '#484260',
+    haze: '#c49a80',
+  },
+  pit: {
+    glow: '#ee6428',
+    low: '#f48440',
+    pale: '#ec9c70',
+    mid: '#90607e',
+    top: '#2a1e4c',
+    hills: '#824656',
+    hill: '#48243c',
+    haze: '#c06c4c',
+  },
+  jungle: {
+    glow: '#e09450',
+    low: '#e8b070',
+    pale: '#dcb890',
+    mid: '#80808e',
+    top: '#24344a',
+    hills: '#5c6a74',
+    hill: '#303e4a',
+    haze: '#a49484',
+  },
+  gondwana: {
+    glow: '#dca050',
+    low: '#e0bc74',
+    pale: '#d0c094',
+    mid: '#74868a',
+    top: '#1f3440',
+    hills: '#4c6468',
+    hill: '#26383e',
+    haze: '#90907c',
+  },
+};
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(62, 1, 0.6, 9000);
 const lt = new Uint8Array(G.n * G.n * 4);
@@ -491,6 +615,8 @@ const U = {
   uWood: { value: 1 },
   uInks: { value: Object.values(BLOCKS).map(C) },
   uSun: { value: V(-0.83, 0.2, -0.5).normalize() },
+  // how much of the low light of a sunset there is. The inks change with it: see sundown()
+  uDusk: { value: 0 },
   // shadows: how strong, where they are drawn, towards the sun, and metres to a dot. See shadows.js
   uShade: { value: 0 },
   uShMap: { value: null },
@@ -570,6 +696,38 @@ const U = {
   uShowC: { value: C('#ffd27a') },
   uPool: { value: [0, 1, 2].map(() => new T.Vector4(0, -999, 0, 0)) },
 };
+// the inks from day, 0, to sunset, 1
+const DAYS = [...U.uInks.value, U.cZ.value, U.cH.value, U.cU.value].map(c => c.clone()),
+  EVES = (() => {
+    const q = DUSKS[MAP.id];
+    if (!q) return DAYS;
+    const day = Object.fromEntries(Object.entries(BLOCKS).map(([k, c]) => [k, C(c)])),
+      e = Object.fromEntries(Object.entries(q).map(([k, c]) => [k, C(c)])),
+      mix = (a, b, k) => a.clone().lerp(b, k);
+    Object.assign(e, {
+      cloud: mix(e.pale, C('#fbe2b8'), 0.55),
+      sun: C('#d8321f'),
+      shoal: mix(mix(e.mid, e.low, 0.45), day.shoal, 0.2),
+      deep: mix(day.deep, mix(e.top, e.mid, 0.3), 0.7),
+      feet: mix(day.feet, e.top, 0.7),
+      crest: mix(e.pale, e.mid, 0.2),
+      foam: C('#f6dcc0'),
+      path: e.glow,
+    });
+    return [
+      ...Object.keys(BLOCKS).map(k => e[k]),
+      mix(e.mid, e.top, 0.5),
+      mix(e.low, e.pale, 0.4),
+      // sand, not orange: grey and orange make a pink, and pink is the enemy
+      mix(DAYS.at(-1), C('#d9bd84'), 0.6),
+    ];
+  })();
+let sunk = 0;
+const sundown = k => {
+  if (k === sunk) return;
+  sunk = k;
+  [...U.uInks.value, U.cZ.value, U.cH.value, U.cU.value].forEach((c, i) => c.lerpColors(DAYS[i], EVES[i], k));
+};
 const NOISE = `
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -582,7 +740,7 @@ const WASH = MAP.id === 'sydney',
   WOOD = `${LOOK}uniform vec3 uInks[${names.length}];\n${names.map((k, i) => `#define i${k} uInks[${i}]\n`).join('')}`;
 const HEAD =
   WOOD +
-  `uniform float uT;uniform float uNight,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
+  `uniform float uT;uniform float uNight,uDusk,uSnow,uMurk,uFar,uView,uHold,uTone;uniform vec2 uMoon;uniform vec4 uShow;uniform vec3 cU,uShowC,uSun,uGull,cP,cI,cK,cG,cB,cM,cL,cR,cZ,cH,cV,cQ,cD,cW,cS;uniform sampler2D uLand,uRoad;uniform vec4 uG,uRoadG;uniform vec3 cRd;
 float road(vec2 p){return texture2D(uRoad,(p-uRoadG.xy)/uRoadG.z).r*${ROAD.reach.toFixed(1)};}
 vec4 land(vec2 p){return texture2D(uLand,(p-uG.xy)/uG.zw);}` +
   NOISE +
@@ -617,16 +775,19 @@ float shade(vec3 w,vec3 N){
 // what a shadow does to a colour. Pink stays pink, because it says who the enemy is
 const DARKEN = `
  #if !defined(PUFF)&&!defined(WISP)&&!defined(GLOW)&&!defined(HOLD)&&!defined(SHAFT)&&!defined(SOFT)
- if(uView<.5&&d>3.6){float q=shade(vW,normalize(vN)*(gl_FrontFacing?1.:-1.));
+ if(uView<.5&&d>3.6){float q=shade(vW,normalize(vN)*(gl_FrontFacing?1.:-1.)),pk=0.;
   if(uWood<.5)c=mix(c,c*vec3(.60,.64,.76),q*(.7+n*.4));
   else{
   #if MODE==3||MODE==6
   c=mix(c,c*vec3(.55,.50,.64)+vec3(.015,.02,.05),q);
   #else
-  float pk=smoothstep(.18,.34,own.r-own.g)*step(own.g,own.b);
+  pk=smoothstep(.18,.34,own.r-own.g)*step(own.g,own.b);
   c=mix(c,mix(c*vec3(.66,.67,.82)+vec3(.01,.015,.04),c*vec3(.86,.8,.88),pk),q);
   #endif
-  }}
+  }
+  // at sunset whatever faces the sun is warm, and the rest violet
+  if(uDusk>.01){float s=step(.07,dot(N,normalize(uSun*vec3(1.,.6,1.))))*(1.-.85*q);c=mix(c,mix(c*vec3(.70,.66,.92),c*vec3(1.16,.92,.70)+vec3(.05,.015,0.),s),uDusk*(1.-.7*pk));}
+  }
  #endif`;
 // the woodblock look: every thing in two or three flat inks, with hard edges between them
 const CUT = `
@@ -653,6 +814,17 @@ const CUT = `
   c=pow(own,vec3(.82))*(up>-.05?1.:.8)*vec3(1.02,1.,.94);c*=1.-.06*step(.08,mark);mark=0.;
   #endif
   c*=1.-.2*smoothstep(.13,.16,mark)*(1.-smoothstep(250.,600.,d));
+  // bare metal on a mech, which is whatever is painted grey, mirrors its surroundings: a bright band of sky over the
+  // horizon, dark land below, and a hard spot of sun. Inside your own cockpit there is no sky
+  #if !defined(PUFF)&&!defined(WISP)&&!defined(GLOW)&&!defined(UNDER)
+  if(uMech>.5&&lu>.2&&d>3.6){
+   float me=(1.-smoothstep(.10,.16,(hi-min(own.r,min(own.g,own.b)))/max(hi,.01)))*(1.-uHide)*(1.-uBurn);
+   vec3 rf=reflect((vW-cameraPosition)/d,N);float y=rf.y+(ns(vO.xy*.9+vO.z*.7)-.5)*.10,w=.5*fwidth(rf.y)+.004;
+   float band=smoothstep(.02-w,.02+w,y)*(1.-smoothstep(.52-w,.52+w,y)),spot=step(.86,dot(rf,normalize(uSun+vec3(0.,.25,0.))))*(1.-uMurk)*mix(1.,uMoon.x,uNight);
+   c=mix(c,c*vec3(.58,.60,.72),(1.-smoothstep(-.12-w,-.12+w,y))*me);
+   c=mix(c,mix(vec3(.97,.94,.86),ilow,uDusk*.6),max(band*.62,spot*.95)*me);
+  }
+  #endif
   #endif
  }`;
 // mode 0 wash, 1 building, 2 opera sail, 3 city ground, 4 glass, 5 dry-brush ring, 6 wild ground, 7 riveted plate,
@@ -863,6 +1035,16 @@ ${
     : ''
 }
   c=mix(c,cD,cut(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
+${
+  // the Pilbara has its stripes of iron, and the caves their opal
+  MAP.under || MAP.id === 'pit'
+    ? ''
+    : `  // old layers of rock, tilted a little and each its own shade, with a dark line between them
+  float bed=smoothstep(.10,.2,1.-N.y)*(1.-g);
+  if(uWood>.5&&bed>0.){float b=vW.y/8.5+(fb(vW.xz*.012)-.5)*2.2+vW.x*.0012,f=fract(b),t=h2(vec2(floor(b),3.));
+   c=mix(c,t<.33?c*vec3(.76,.72,.78):t<.66?c:mix(c,cD,.38),bed);
+   c=mix(c,c*vec3(.64,.60,.68),bed*(1.-smoothstep(.16,.16+fwidth(vW.y)*1.3,min(f,1.-f)*8.5))*(1.-smoothstep(400.,900.,d)));}`
+}
   c=mix(c,cM,mu);dn+=mu*.32;
   // contour lines on the slopes, and layers of rock where it is steep
   dn+=stroke(vW.y/11.+(n-.5)*.4,.05)*.16*smoothstep(.004,.03,1.-N.y);
@@ -1095,7 +1277,7 @@ const sky = new T.Mesh(
  vec3 cc=mix(vec3(1.,.99,.96),mix(cZ,vec3(.55,.56,.62),.65),smoothstep(.35,.75,n2));cc=mix(cc,vec3(1.,.80,.56),pow(max(0.,near),5.)*.55*day);c=mix(c,cc,cl*.88);
  // sun: one press of a yellow brush
  float sd=acos(clamp(dot(v,uSun),-1.,1.));float r=.105+(ns(vec2(a*30.,v.y*30.))-.5)*.006;
- float dsk=(1.-smoothstep(r-.003,r+.004,sd))*day;c=mix(c,cK,dsk*(.62+.33*fb(v.zy*28.))*(1.-.5*smoothstep(.5,.75,n2)));c=mix(c,cK,(1.-smoothstep(r,r*3.2,sd))*.2*day*(1.-dsk));
+ float dsk=(1.-smoothstep(r-.003,r+.004,sd))*day;vec3 su=mix(cK,isun,uDusk);c=mix(c,su,dsk*(.62+.33*fb(v.zy*28.))*(1.-.5*smoothstep(.5,.75,n2)));c=mix(c,su,(1.-smoothstep(r,r*3.2,sd))*.2*day*(1.-dsk));
  if(uWood>.5){
   c=mix(ilow,ipale,smoothstep(.05,.2,v.y));c=mix(c,imid,smoothstep(.14,.33,v.y));c=mix(c,itop,smoothstep(.33,.5,v.y));
   c=mix(c,iglow,(1.-smoothstep(.02,.11,v.y))*.55*day);
@@ -1287,5 +1469,6 @@ export {
   scene,
   sea,
   sky,
+  sundown,
   waveH,
 };

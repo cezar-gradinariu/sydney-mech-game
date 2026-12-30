@@ -24,3 +24,7 @@ Suggested order: 8 first, then 10, then Paper Water. The rest can come at any ti
 13. **Gamepad, and keys you can change.** There is neither. Effort: medium.
 14. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
 15. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
+
+## Since then
+
+16. **Sydney lit up at night.** Windows in the office towers and houses, street lamps, headlights, the bridge, the Opera House and the ferries, and their light lying on the water. Some windows stay dark, and a building that is hit loses its lights. It is for the look and for the fight: a mech in a lit street is easier to see, yours and theirs, and dark streets and the water are the way round. Windows are only for the look. It has to stay dark enough for tracers, fire and pink trim to stand out. Lit windows are cheap, because the buildings can draw them themselves. Lamps that really light the ground are not, as there are only three such lights today. Effort: medium.

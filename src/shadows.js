@@ -31,10 +31,10 @@ const to = V(0, 1, 0),
   up = V(0, 0, 1);
 let facing = null,
   n = 0;
-const face = s => {
+const face = (s, high) => {
   if (facing === s) return;
   facing = s;
-  const k = (SHADOW.high * Math.PI) / 180,
+  const k = (high * Math.PI) / 180,
     h = Math.hypot(s.x, s.z);
   to.set((s.x / h) * Math.cos(k), Math.sin(k), (s.z / h) * Math.cos(k));
   side.set(0, 1, 0).cross(to).normalize();
@@ -100,7 +100,8 @@ const shadows = () => {
   // mechs stand on a dark disc only where nothing else shows where they stand
   game.shaded = k > 0.3;
   if (k < 0.01) return void (n = 0);
-  face(lamp().from);
+  const { from, high } = lamp();
+  face(from, high);
   scene.traverse(sort);
   // from the cockpit your own mech isn't drawn, but it still throws a shadow
   const { torso, hip, alive } = game.me,

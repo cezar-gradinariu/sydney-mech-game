@@ -451,3 +451,11 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-30: films are played by the game, on the ground you have just fought over.** A video file would always show the same mech, and it would be about 19 MB. This way it is your own mech, with whatever it has lost, and your own squad. Nobody speaks aloud in one. Sunny did at first, with a moving mouth, and the made voice spoiled it, so the lines are subtitles and the faces are still.
 
 **2026-12-30: trees near the camera of a film are taken away.** The reef has a tree almost everywhere, and one shot in ten was the inside of a crown. It happens at a cut, after the fight is over, and the next fight has them back.
+
+**2026-12-30: at sunset you see as far as by day.** It is there for its looks. Nobody would choose it for long if it also cost sight, and night already does that. The sun never goes down during a fight.
+
+**2026-12-30: shadows at sunset fall as if the sun stood at 13 degrees.** It is drawn at 7, and then they would be eight times as long as things are high. By day they fall as from 27.
+
+**2026-12-30: each place has eight inks for sunset, and the other eight are worked out.** The sky, the ranges and the haze are chosen by hand. Water keeps some of its own colour, so a brown river stays brown. In fog the air turns the colour of sand, because orange and grey make a pink, and pink is the enemy.
+
+**2026-12-30: metal is whatever is painted grey on a mech.** No model had to be touched. Your own cockpit has none, because there is no sky inside it and the dials would be hard to read. A mech that hides, or is badly burnt, loses its shine.

@@ -6,7 +6,7 @@ A three.js mech game set in Sydney Harbour and twelve wilder ones. Plain JavaScr
 
 - The world is a Japanese woodblock print: flat inks in two or three steps, hard edges, one dark line round everything, wood grain, a red sun. Nothing soft or blended except the wiped bands of the sky. Colours make sense: blue skies, warm near the horizon, green grass, red sand, deep water with pale shallows.
 - Sydney Harbour, and only the harbour, can also be drawn in wash ink (`src/look.js`). It is the older look: watercolour with ink outlines and paper showing through. Anything seen in the harbour has to work in both, so look at both. In the shaders `uWood` is 1 for a print. Everywhere else it is always 1, and the wash half is left out.
-- Each place has its own colours in `TINT`, at the top of `src/ink.js`. Take ground, water, rock, dirt and leaves from there, so dust and debris match the land they came from. Its sky, water, far hills and haze are printed in the inks of `BLOCKS`, just below. A new place needs both.
+- Each place has its own colours in `TINT`, at the top of `src/ink.js`. Take ground, water, rock, dirt and leaves from there, so dust and debris match the land they came from. Its sky, water, far hills and haze are printed in the inks of `BLOCKS`, just below, and at sunset in those of `DUSKS`. A new place needs all three.
 - Some colours have a job, so nothing else should be mistaken for them:
   - pink: enemies' trim and markings, warnings, their missiles, and blossom. On the map and over your target, darker pink means more dangerous (`INKS` in `src/danger.js`), and grey means harmless
   - green on machines and markings: you, your squad and good news. Your own glass and lenses too (`greens()` in `src/mechs.js`)

@@ -4323,6 +4323,82 @@ const compared = async () => {
   );
 };
 
+// sunset: as far to see as by day, long shadows, inks of its own, and none in the caves
+const sunset = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const inks = () => page.evaluate(() => __g.U.uInks.value.map(c => c.getHexString()).join()),
+    at = time =>
+      page.evaluate(time => {
+        const g = __g;
+        document.querySelector(`#otime [data-time=${time}]`).click();
+        g.step(1 / 30);
+        g.draw();
+        return [g.mySight(), g.U.uDusk.value > 0.9, g.U.uShD.value.y, g.U.uSun.value.y, g.weather.dark];
+      }, time),
+    day = await at('day'),
+    dayInks = await inks(),
+    low = await at('dusk'),
+    lowInks = await inks();
+  // the bay has its own lamps, and rain takes the low light but not the colours
+  const more = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    document.getElementById('go').click();
+    g.S.cock = false;
+    for (let i = 0; i < 60; i++) g.step(1 / 30);
+    g.draw();
+    out.words = document.getElementById('wx').textContent;
+    g.WANT.weather = 'rain';
+    g.turn(true);
+    g.settle();
+    g.step(1 / 30);
+    out.rain = [g.U.uDusk.value, g.weather.dusk > 0.9].join();
+    g.WANT.weather = 'clear';
+    g.turn(true);
+    g.settle();
+    g.step(1 / 30);
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('sunset.png', shots).pathname });
+  const bay = await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.openBay();
+    g.step(1 / 30);
+    return g.U.uDusk.value;
+  });
+  const bayInks = await inks();
+  const cave = await open({ url: `${url}#opal` }),
+    under = await cave.page.evaluate(() => {
+      const g = __g,
+        asked = !!document.querySelector('#otime [data-time=dusk]');
+      g.WANT.time = 'dusk';
+      g.turn(true);
+      g.settle();
+      g.step(1 / 30);
+      return [asked, g.weather.dusk, g.weather.dark].join();
+    });
+  check(
+    'sunset has inks and long shadows of its own, and costs no sight',
+    low[0] === day[0] &&
+      !day[1] &&
+      low[1] &&
+      low[2] < day[2] * 0.6 &&
+      low[3] < day[3] &&
+      !low[4] &&
+      lowInks !== dayInks &&
+      /sunset/.test(more.words) &&
+      more.rain === '0,true' &&
+      bay === 0 &&
+      bayInks === dayInks &&
+      under === 'false,0,false' &&
+      !errors.length &&
+      !cave.errors.length,
+    errors[0] || cave.errors[0] || JSON.stringify([day, low, more, bay, bayInks === dayInks, under]),
+  );
+};
+
 // New Year's Eve: only in the harbour, always clear, and it hurts nobody
 const newYear = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
@@ -11024,7 +11100,7 @@ const startPage = async () => {
   check(
     'the first page leads to the campaign or to the map, and from there to every place',
     !all.length &&
-      dark.join() === 'dark,3' &&
+      dark.join() === 'dark,4' &&
       there.join() === 'ready,Far north,The last one out' &&
       on.join() === 'play,The last one out,fight' &&
       home === 'home' &&
@@ -11108,6 +11184,7 @@ const parts = {
   jobsPit: jobs('pit', true),
   jobsOpal: jobs('opal', true),
   newYear,
+  sunset,
   jobsGrove: jobs('gondwana', true),
   jobsRiver: jobs('menindee', true),
   jobsFront,

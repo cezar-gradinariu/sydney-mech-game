@@ -573,7 +573,7 @@ const board = () => {
         ? at()
         : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
       weather: j.weather ?? any(['clear', 'clear', 'clear', 'rain', 'fog']),
-      time: j.time ?? any(['day', 'day', 'day', 'night']),
+      time: j.time ?? any(['day', 'day', 'dusk', 'night']),
     })),
   };
   save();
