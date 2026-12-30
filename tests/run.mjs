@@ -10863,8 +10863,8 @@ const skies = async () => {
       );
     });
     const col = s => {
-      const { r, g, b } = g.dash.figure.children.find(o => o.userData.sec === s).material.uniforms.uCol.value;
-      return r > g && r > b ? 'pink' : 'other';
+      const c = g.dash.figure.children.find(o => o.userData.sec === s).material.uniforms.uCol.value;
+      return c.r > c.g && c.r > c.b ? 'pink' : 'other';
     };
     out.figure = [col('CT'), col('LL')].join();
     g.setZoom(2);
