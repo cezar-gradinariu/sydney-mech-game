@@ -202,6 +202,37 @@ const MODELS = {
       tusk_L: { ivory: [9] },
     },
   },
+  // the giant crocodile: half animal and half machine, and not the same half on each side. paints: what its materials are
+  // called here. The hide comes in three, by how light it was painted. own: another paint for the same material on one part
+  croc: {
+    second: true,
+    beast: 3,
+    sides: /^(foreleg|forearm|paw|hindleg|shin|foot)_/,
+    paints: {
+      Steel: 'steel',
+      Trim: 'trim',
+      Recess: 'dark',
+      Rubber: 'dark',
+      Pupil: 'dark',
+      Bone: 'bone',
+      Mouth: 'mouth',
+      Eye: 'eye',
+      SporeGlow: 'spore',
+      Glass: 'vial',
+      WeakSpot: 'weak',
+      Hide: [
+        [0.085, 'back'],
+        [0.22, 'hide'],
+        [9, 'belly'],
+      ],
+    },
+    own: { mortar: { Steel: 'polished' } },
+    moves: {
+      ...{ Idle: 9, Crawl: 13, Walk: 13, Trot: 13, Charge: 11, Climb: 13, Swim: 13, Float: 9 },
+      ...{ Bite: 14, Lunge: 15, Thrash: 20, DeathRoll: 24, TailSwing: 16, TailBash: 15, Brake: 11 },
+      ...{ MortarFire: 24, Hit: 8, Collapse: 12, Collapsed: 9, Death: 20 },
+    },
+  },
   cassowary: {
     rack: [1.51, 2.15, 0.9],
     torso: { prow: [2, 6, 7], lid: [3, 4] },
@@ -416,7 +447,7 @@ const convert = kind => {
         );
       }, q);
   };
-  if (M.beast) return beast(kind, M, { gltf, pieces, sort, read, parts });
+  if (M.beast) return beast(kind, M, { gltf, node, pieces, sort, read, parts });
   const from = o => q => sub(q, o),
     limb = M.L?.limb ?? 'arm',
     shoulder = node(`${limb}_L`).translation,
@@ -838,22 +869,46 @@ const brawler = (
 };
 
 // a giant that keeps every joint of its file, and the moves that came with it. Its left side does for both
-const beast = (kind, M, { gltf, pieces, sort, read, parts }) => {
+const beast = (kind, M, { gltf, node, pieces, sort, read, parts }) => {
   const SIZE = M.beast,
     game = ([x, y, z]) => [-x, y, -z].map(n => +(n * SIZE).toFixed(4)),
-    turned = ([x, y, z, w]) => [-x, y, -z, w].map(n => +n.toFixed(4)),
+    turned = ([x, y, z, w] = [0, 0, 0, 1]) => [-x, y, -z, w].map(n => +n.toFixed(4)),
     bones = gltf.nodes.filter(n => n.mesh === undefined && n.translation),
     holds = n => gltf.nodes.find(q => q.children?.includes(gltf.nodes.indexOf(n))),
     joints = { tree: {}, moves: {} },
     own = (n, i, paint) =>
-      (paint !== 'dark' && Object.entries(M.own[n] ?? {}).find(([, l]) => l.includes(i))?.[0]) || n;
+      (paint !== 'dark' && Object.entries(M.own?.[n] ?? {}).find(([, l]) => l.includes(i))?.[0]) || n,
+    // for a model that came painted: every triangle in the paint it was given
+    painted = n =>
+      gltf.meshes[node(`${n}_mesh`).mesh].primitives.flatMap(p => {
+        const { name } = gltf.materials[p.material],
+          paint = M.own?.[n]?.[name] ?? M.paints[name];
+        if (!paint) return [];
+        const P = read(p.attributes.POSITION),
+          tint = Array.isArray(paint) && read(p.attributes.COLOR_0),
+          I = read(p.indices),
+          by = {};
+        for (let i = 0; i < I.length; i += 3) {
+          const l = I.slice(i, i + 3),
+            // how light it is, on average
+            k =
+              tint &&
+              l.reduce((a, q) => a + (tint[q * 4] + tint[q * 4 + 1] * 3 + tint[q * 4 + 2]) / 5, 0) /
+                3 /
+                65535,
+            to = tint ? paint.find(([most]) => k < most)[1] : paint;
+          (by[to] ??= []).push(...l.map(q => P.slice(q * 3, q * 3 + 3)));
+        }
+        return Object.entries(by).map(([paint, l]) => ({ paint, l }));
+      });
   let sole = Infinity;
   // each joint: what holds it, where, and how it is turned at rest. In that order, so the holder is always there
   const add = n => {
     const by = holds(n);
     joints.tree[n.name] = [bones.includes(by) ? by.name : null, game(n.translation), turned(n.rotation)];
-    if (!/_R\d?(_|$)/.test(n.name) && gltf.nodes.some(q => q.name === `${n.name}_mesh`))
-      sort(n.name, ({ i, near, paint }) => own(n.name, near?.i ?? i, paint));
+    if ((!/_R\d?(_|$)/.test(n.name) || M.sides?.test(n.name)) && node(`${n.name}_mesh`))
+      if (M.paints) sort(painted(n.name), n.name);
+      else sort(n.name, ({ i, near, paint }) => own(n.name, near?.i ?? i, paint));
     for (const i of n.children ?? []) if (bones.includes(gltf.nodes[i])) add(gltf.nodes[i]);
   };
   add(bones.find(n => !bones.includes(holds(n))));
@@ -864,23 +919,40 @@ const beast = (kind, M, { gltf, pieces, sort, read, parts }) => {
   for (const [name, n] of Object.entries(M.moves)) {
     const { channels, samplers } = gltf.animations.find(a => a.name === name),
       move = (joints.moves[name] = {});
+    if (M.paints) move.time = +gltf.accessors[samplers[0].input].max[0].toFixed(3);
     for (const { sampler, target } of channels) {
       const at = gltf.nodes[target.node].name,
         turns = target.path === 'rotation';
-      if (at.startsWith('ram_') || (!turns && at !== 'pelvis')) continue;
+      if (at.startsWith('ram_') || (!turns && at !== 'pelvis' && !M.paints)) continue;
       const l = read(samplers[sampler].output),
         w = turns ? 4 : 3,
-        last = l.length / w - 1;
-      move[turns ? at : 'at'] = Array.from({ length: n }, (_, k) => {
+        last = l.length / w - 1,
+        // what stands still through a whole move is said once, and not at all if that is how it rests
+        key = turns ? at : at === 'pelvis' ? 'at' : `${at}@`,
+        same = M.paints && l.every((q, i) => Math.abs(q - l[i % w]) < 1e-3);
+      if (same) {
+        const one = (turns ? turned : game)(l.slice(0, w)),
+          rest = joints.tree[at][turns ? 2 : 1];
+        if (one.some((q, i) => Math.abs(q - rest[i]) > 2e-3)) move[key] = [one];
+        continue;
+      }
+      move[key] = Array.from({ length: n }, (_, k) => {
         const i = Math.round((k * last) / (n - 1)) * w;
         return (turns ? turned : game)(l.slice(i, i + w));
       });
     }
   }
-  write(kind, parts, joints, SIZE, game);
+  write(
+    kind,
+    parts,
+    joints,
+    SIZE,
+    game,
+    M.paints && [...new Set(Object.keys(parts).map(n => n.split('.')[1]))],
+  );
 };
 
-const write = (kind, parts, joints, SIZE, game) => {
+const write = (kind, parts, joints, SIZE, game, paints) => {
   // the furthest any corner is, which is what the largest number stands for
   const far =
     Object.values(parts)
@@ -921,7 +993,7 @@ const write = (kind, parts, joints, SIZE, game) => {
 // joints: where each limb is held by the one before. box: the lowest and highest corner of each part. far: what the
 // largest number stands for. spots: how many numbers are corners, three to a corner. parts: first corner, first index,
 // how many indices
-export default ${JSON.stringify({ joints, box, far: +far.toFixed(5), spots: spots.length, parts: list, data: data.toString('base64') })};
+export default ${JSON.stringify({ joints, box, ...(paints && { paints }), far: +far.toFixed(5), spots: spots.length, parts: list, data: data.toString('base64') })};
 `,
   );
   if (process.env.LIST) for (const n in list) console.log(`  ${n}: ${list[n][2] / 3}`);

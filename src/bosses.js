@@ -9,7 +9,7 @@ import { mesh } from './geometry.js';
 import { cast, near, terrain } from './collision.js';
 import { walled } from './geography.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot, sparks } from './effects.js';
-import { GIANT, hot, poseGiant } from './giants.js';
+import { GIANT, act, hot, poseGiant, vat } from './giants.js';
 import { free } from './mechs.js';
 import { clearTo, guess } from './contacts.js';
 import { theirSight } from './weather.js';
@@ -249,6 +249,7 @@ const stamp = (m, dt) => {
     z = m.p.z - Math.cos(m.yaw) * by;
   slam(m, x, z, m.p, Q);
 };
+const BITES = [['Bite', { rate: 1.2, again: 1 }], ['Thrash'], ['DeathRoll']];
 // what tears at whoever is in front of it: a drill, jaws, or tusks
 const grind = (m, dt) => {
   const Q = m.boss.wheel;
@@ -265,6 +266,8 @@ const grind = (m, dt) => {
     // jaws let go after a bite, and need a moment before the next
     if (Q.bite) {
       if (m.cd.bite > 0) continue;
+      // it bites twice, shakes what it has, or rolls over with it
+      if (!m.bitten && m.bones) act(m, ...ri(BITES));
       m.bitten = (m.bitten || 0) + 0.25;
       if (m.bitten >= Q.bite[0]) {
         m.bitten = 0;
@@ -391,15 +394,35 @@ const sling = (m, T1, d) => {
   const Q = m.boss.sling;
   if (m.hp.SLING <= 0 || m.cd.sling > 0 || d > Q.far || d < Q.near) return;
   m.cd.sling = Q.every * (0.85 + dice() * 0.3);
-  const from = m.at.SLING.getWorldPosition(V(0, 0, 0)),
-    to = lead(T1, d, d / Q.fly);
-  from.y += 5;
+  const to = lead(T1, d, d / Q.fly);
+  // one with several barrels fires them one after the other
+  if (Q.at) m.volley = { t: 0, n: 0, to };
+  else lob(m, to, Q.n);
+  if (T1 === game.me) note(m.boss.sling.say ?? 'Rocks coming down');
+};
+const volley = (m, dt) => {
+  const q = m.volley,
+    Q = m.boss.sling;
+  if (!q) return;
+  q.t += dt;
+  if (m.hp.SLING <= 0 || m.down || q.t > Q.last) return void (m.volley = null);
+  if (q.t >= Q.at[q.n]) lob(m, q.to, 1, q.n++);
+};
+// `barrel`: which one it leaves, if it has any
+const lob = (m, to, n, barrel) => {
+  const Q = m.boss.sling,
+    from = V(0, 0, 0);
+  if (barrel == null) m.at.SLING.getWorldPosition(from).y += 5;
+  else {
+    m.bones.mortar.n.localToWorld(from.set(...Q.muzzles[barrel]));
+    boom(from, 0.5);
+  }
   snd.boom(from, 0.5);
-  for (let i = 0; i < Q.n; i++) {
+  for (let i = 0; i < n; i++) {
     const x = to.x + R1() * Q.stray,
       z = to.z + R1() * Q.stray,
       t = Q.fly * (0.92 + dice() * 0.2),
-      o = mesh(rockG, rock, from.toArray());
+      o = mesh(rockG, barrel == null ? rock : vat, from.toArray());
     o.scale.setScalar(1.2 + dice() * 1.1);
     bombs.push({
       m,
@@ -408,7 +431,6 @@ const sling = (m, T1, d) => {
       v: V((x - from.x) / t, (terrain(x, z) - from.y) / t + 15 * MAP.grav * t, (z - from.z) / t),
     });
   }
-  if (T1 === game.me) note(m.boss.sling.say ?? 'Rocks coming down');
 };
 // what it can't knock down it goes round: along it, until the way to you is clear, and the other way if that leads
 // nowhere. The way to walk
@@ -590,6 +612,8 @@ const rush = (m, d, rel, T1, dt) => {
   if (dice() < dt * 40) emit(smoke, m.p.x + R1() * 8, m.p.y + 2, m.p.z + R1() * 8, 8, 4, 2.6, 1.4, 2.2);
   if (m.lunge < Q.warn + Q.last && d > 16) return;
   m.lunge = null;
+  // it snaps at whoever it has reached, and slides to a stop if there is nobody
+  if (m.bones) act(m, d < Q.near ? 'Lunge' : 'Brake');
   m.v = m.K.spd * 0.5;
   m.cd.lunge = Q.every * (0.8 + dice() * 0.5);
 };
@@ -607,8 +631,9 @@ const walk = (m, dt) => {
     rel = wrap(skirt(m, want, d, dt) - m.yaw);
   // each leg it loses slows it down. With no guns left it comes for you
   m.bonus = (legs / m.legs.length) * (armed || K.swim ? 1 : 1.5);
-  if (K.swim && m.p.y < -3) m.bonus *= K.swim;
+  if (K.swim && m.p.y < -3) m.bonus *= K.swim.k;
   if (K.lunge && !m.down) rush(m, d, rel, T1, dt);
+  volley(m, dt);
   if (K.maul && !m.down) maul(m, d, wrap(want - m.yaw), T1, dt);
   if (!m.down) {
     const keep = armed && A.see ? K.range : 0,

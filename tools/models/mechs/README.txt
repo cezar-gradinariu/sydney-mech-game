@@ -31,3 +31,8 @@ SALTIE (saltie.glb) - came later, and replaced the first one
 Its left arm is a claw with fingers (finger_L1 to finger_L4, thumb_L) and its right one a gun (barrel_R).
 link_1 to link_20 are a belt of ammunition from the hip to the gun. calf and waist rams have a sleeve, a mid and a rod.
 19 moves are baked in. saltie-moves.js shows how they were meant to be used. The game doesn't load it.
+
+LANDLORD (croc.glb) - a giant, not to be mixed up with the Saltie, which is a mech you drive
+A crocodile on four legs, half animal and half machine, and not the same half on each side. It came painted: the game
+sorts its materials into its own inks, and the hide into three by how light it is. ram_jaw rams have a sleeve, a mid and a rod.
+24 moves are baked in. croc-moves.js shows how they were meant to be used. The game doesn't load it.

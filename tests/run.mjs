@@ -3830,6 +3830,99 @@ const giant = (kind, place) => async () => {
   check(`${kind}: can be hunted down`, hunt[0] && !errors.length, errors[0] || `${hunt[1]} s`);
 };
 
+// the Landlord: its moves, its throat, three bombs from three barrels, and the river
+const landlord = async () => {
+  const { page, errors } = await open({ url: `${url}#jungle` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    Object.assign(g.WANT, { mission: 'croc', weather: 'clear', time: 'day' });
+    g.setMech();
+    document.getElementById('go').click();
+    for (let i = 0; i < 20; i++) g.step(1 / 30);
+    const { m } = g.S.boss,
+      seen = new Set(),
+      // `f`: what to watch for
+      run = (n, f = () => false) => {
+        for (let i = 0; i < n; i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          g.step(1 / 30);
+          seen.add(m.now);
+          if (f()) return true;
+        }
+        return false;
+      },
+      ahead = d => {
+        g.me.p.x = m.p.x - Math.sin(m.yaw) * d;
+        g.me.p.z = m.p.z - Math.cos(m.yaw) * d;
+        g.me.p.y = g.terrain(g.me.p.x, g.me.p.z);
+      };
+    for (const q of g.mechs) if (q !== g.me && q !== m) g.hurt(q, 'CT', 1e6);
+    // its mouth is shut while it walks, and open before it rushes
+    m.cd.lunge = 99;
+    ahead(200);
+    run(20);
+    out.shut = m.throat.r;
+    m.cd.lunge = 0;
+    m.cd.stomp = 99;
+    ahead(70);
+    out.open = run(300, () => m.lunge > 0.8) && m.throat.r;
+    run(90, () => m.lunge == null);
+    out.rushed = [...seen];
+    // whoever it reaches it bites, shakes or rolls over
+    seen.clear();
+    m.cd.lunge = 99;
+    m.cd.stomp = 99;
+    for (let i = 0; i < 30 && !['Bite', 'Thrash', 'DeathRoll'].every(n => seen.has(n)); i++) {
+      m.cd.bite = 0;
+      ahead(24);
+      run(75);
+    }
+    out.holds = ['Bite', 'Thrash', 'DeathRoll'].filter(n => seen.has(n));
+    // one bomb after the other
+    ahead(150);
+    m.cd.sling = 0;
+    out.fires = run(200, () => m.volley);
+    out.bombs = [];
+    while (m.volley) {
+      out.bombs.push(m.volley.n);
+      run(1);
+    }
+    out.bombs = [...new Set(out.bombs)].join('');
+    // in the deepest water there is it swims, with its back out
+    let deep = [0, 0, 0];
+    for (let x = -500; x <= 500; x += 10)
+      for (let z = -500; z <= 500; z += 10) if (g.terrain(x, z) < deep[2]) deep = [x, z, g.terrain(x, z)];
+    [m.p.x, m.p.z] = deep;
+    m.p.y = deep[2];
+    m.does = null;
+    m.pose(m, 1 / 30);
+    out.swims = [m.now, m.bones.mortar.n.getWorldPosition(m.p.clone()).y > 2];
+    // without its lower jaw it can't hide its throat
+    g.hurt(m, 'WHEEL', 1e6, g.me);
+    run(40);
+    out.bared = m.throat.r;
+    for (const s of ['L1', 'L2']) g.hurt(m, s, 1e6, g.me);
+    run(60);
+    out.down = m.now;
+    return out;
+  });
+  check(
+    'the Landlord rushes with its throat open, holds you three ways, fires three bombs, swims and goes down',
+    r.shut < 1 &&
+      r.open > 2 &&
+      r.rushed.includes('Charge') &&
+      r.holds.length === 3 &&
+      r.bombs === '0123' &&
+      /Swim|Float/.test(r.swims[0]) &&
+      r.swims[1] &&
+      r.bared > 2 &&
+      r.down === 'Collapsed' &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
 // the Diprotodon: a cannon from far off, claws up close on two legs, a drop on whoever is under it, and two holes in the
 // ground
 const digger = async () => {
@@ -11472,6 +11565,7 @@ const parts = {
   diprotodon: giant('diprotodon', 'pit'),
   mole: giant('mole', 'opal'),
   croc: giant('croc', 'jungle'),
+  landlord,
   newMissions,
   lesson,
   levels,
