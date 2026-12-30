@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **A new campaign: Paper Water.** It replaces The Long Tide. Twenty missions in four acts, five endings. Clients who can't pay give you claims on other people's water. Each can be collected, sold to Adelaide Voss against your debt, or left in Sunny's biscuit tin, which earns nothing. An Auditor comes for the payments. If you can't pay, you choose what goes instead. All of it is voiced, with fifteen new voices. A campaign of the old story can't go on, but it can be saved to a file
+- **A new campaign opens with a page of comic** that tells you how the world got this way. Press for the next panel, or skip it. You can see it again under Books
+- **The whole campaign is told as a comic.** Before and after every mission, and in the scenes between them, there is a picture of the place, a panel for whoever is talking and speech bubbles. What you answer is on the page too, and each ending has a picture. Everybody has a new face in four moods. What they say has been rewritten to sound more like people, and recorded again
+- **Start a new campaign** from the start page. It says what would be deleted and asks first, and you can save the old one to a file there
+- **The map in the corner is topographic.** Brown lines join ground of the same height, every fifth is thicker, high ground is darker and hilltops say how high they are. Lines close together mean a steep slope
+- **A new place: Menindee**, in the far west of New South Wales, with a brown river, red gums, a weir you can walk over and a town. You can fight there in an instant fight too. In the campaign you come back when the river is gone
+- **Two new kinds of mission, in the campaign only.** A night raid on a camp with three lamps, and a last fight among ten great pumps that have to be left standing
+- **People turn up for you, or against you.** Whoever you helped sends a pilot to the last fight, and whoever you didn't sends the same one
+- **Unit Nine** learns from you. It comes in the mech you have driven most, with guns against the way you fight
+- **More goes on in a fight.** People talk about what happens, wrecks and camps can be found, and there are tankers, water gauges, a crate worth guarding and a water tank on the harbour
 - **More of the fight to see.** With a mouse, the row of buttons under the cockpit is only there while the game is paused, and the dial with your legs and speed has moved down into its place. The keys do all of it in a fight, but for the radio and the ambience: press P first. On a phone nothing has moved
 - **Pink on the screen means the enemy or a warning.** The keys of your weapons, and whatever you choose or point at, are green now. The heat bar is yellow, then orange, then red
 - **The Pelican and the Red-bellied Black are worth driving.** Both have more armour, stay cooler and come with an autocannon on the right arm. The Pelican has a light laser on the left instead of its machine gun. Mechs you have already fitted out keep their guns

@@ -18,10 +18,11 @@
         <h1>Sumi mech</h1>
         <button class="door" id="camp">
           <img id="poster" alt="" /><span class="sign"
-            ><b>Campaign</b><i>The Long Tide</i><small id="campd"></small
+            ><b>Campaign</b><i>Paper Water</i><small id="campd"></small
             ><em class="go" id="campgo">Begin</em></span
           >
         </button>
+        <button class="ln" id="anew" hidden>Start a new campaign</button>
         <button class="door" id="fight">
           <span class="sign"
             ><b>Instant fight</b><i>Straight into it</i
@@ -103,6 +104,22 @@
       <p id="aarp"></p>
       <div id="aarb"></div>
       <button class="go" id="aarx">Go on</button>
+    </dialog>
+    <dialog id="intro" aria-label="How things stand">
+      <div id="ipage" aria-live="polite"></div>
+      <footer>
+        <button class="ln" id="iskip">Skip the intro</button><button class="go" id="inext">Next</button>
+      </footer>
+    </dialog>
+    <dialog id="wipe" aria-labelledby="wipeh" aria-describedby="wipep">
+      <h2 id="wipeh">Start a new campaign?</h2>
+      <p id="wipep"></p>
+      <div class="foot">
+        <button class="go" id="wipeno">No, keep it</button
+        ><button class="go alt" id="wipesave">Save it to a file</button
+        ><button class="go alt warn" id="wipeyes">Yes, delete it</button>
+      </div>
+      <p id="wiped" role="status"></p>
     </dialog>
     <section id="base" aria-label="Campaign" hidden>
       <header id="bhead">

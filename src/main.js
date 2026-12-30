@@ -6,6 +6,7 @@ import { showNow, showSites } from './fireworks.js';
 import { $, dicer, rig } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
 import {
+  CLAIMS,
   ATLAS,
   BOSS,
   CROWD,
@@ -41,7 +42,10 @@ import { samplesGoal } from './samples.js';
 import { clouds, crocs, rain, roosts, tanks as vats } from './jungle.js';
 import { trunks } from './gondwana.js';
 import { roof } from './geography.js';
-import { MAP } from './maps.js';
+import { MAP, inBed, mid } from './maps.js';
+import * as claims from './claims.js';
+import { keeps, quake } from './props.js';
+import { hall as tallwood } from './hall.js';
 import { fortStep, startFort } from './fort.js';
 import { MISSIONS, mission } from './missions.js';
 import { bare, lost } from './bosses.js';
@@ -96,7 +100,7 @@ import { clods, wood } from './effects.js';
 import { hulks } from './litter.js';
 import { choices, front } from './brief.js';
 import { closeBase, openBase, resume } from './base.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { BIN } from './fitting.js';
 import { callEvac, evacGoal } from './evac.js';
 import { airship, airshipStep } from './airship.js';
@@ -186,6 +190,13 @@ window.__g = {
   mission,
   plan: () => game.plan,
   company,
+  claims,
+  CLAIMS,
+  // for the campaign’s own things on the battlefield
+  keeps: () => keeps,
+  quake,
+  town: () => tallwood,
+  river: { mid, inBed },
   STORY,
   U,
   crew,

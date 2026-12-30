@@ -1,7 +1,7 @@
 // The map of the country: the coast, where the airship is, and the way to the place you are looking at. The campaign's
 // Work page colours it by whose land it is, the instant fight by what the land is like. The numbers are ATLAS in balance.js.
 import { ATLAS, PLACE } from './balance.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { clamp } from './core.js';
 
 const [W, H] = ATLAS.size,

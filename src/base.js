@@ -1,5 +1,6 @@
 // The company's own screens: who offers work, who mends the mechs, and what everybody has to say. What the buttons do
 // to the company is in company.js.
+import { showIntro } from './intro.js';
 import { $, cap, clamp } from './core.js';
 import {
   ATLAS,
@@ -16,7 +17,6 @@ import {
   LEVEL,
   SPY,
   PLACE,
-  SQUAD,
   STIM,
   TRADE,
   WEATHER,
@@ -24,12 +24,17 @@ import {
 } from './balance.js';
 import { S, game } from './state.js';
 import { phaseOn, shine, skyName } from './weather.js';
-import { STORY } from './tide.js';
-import { MAP, goTo } from './maps.js';
+import { STORY } from './paper.js';
+import { goTo, here as standing } from './maps.js';
 import { MISSIONS } from './missions.js';
 import {
   C,
   act,
+  scene,
+  heard as passed,
+  person,
+  older,
+  room,
   begin,
   asked,
   assemble,
@@ -51,6 +56,7 @@ import {
   grounded,
   has,
   health,
+  forget,
   launch,
   leave,
   load,
@@ -60,6 +66,7 @@ import {
   offers,
   owned,
   part,
+  pay,
   price,
   rare,
   refit,
@@ -90,6 +97,22 @@ import {
   trip,
   worth as built,
 } from './home.js';
+import {
+  backPrice,
+  cross,
+  debt,
+  due as owing,
+  held,
+  lost as gone,
+  next as payday,
+  payment,
+  putBack,
+  quarrels,
+  settle,
+  state as claim,
+  table,
+  value,
+} from './claims.js';
 import { ground, key, spot, untangle } from './atlas.js';
 import { dropOff } from './airship.js';
 import {
@@ -132,6 +155,7 @@ import {
   sign,
   rivalsMet,
 } from './deals.js';
+import { picture, strip } from './comic.js';
 import { face } from './faces.js';
 import { HG, setMech, toHangar } from './hangar.js';
 import { copy, paste } from './layouts.js';
@@ -182,44 +206,84 @@ const recite = () => {
 };
 
 /* ---------- people ---------- */
+// the answers there are to a question: [what you say, what it sets, the reply, what else it does]. A claim and a payment
+// make their own, out of what there is
+const answers = q => {
+  if (q.claim) {
+    const { says } = STORY.claims[q.claim],
+      n = cash(value(q.claim));
+    return [
+      [`Collect it. ${n}, today.`, {}, says.cashed, () => settle(q.claim, 'cashed')],
+      [`Let Voss have it. ${n} off what we owe.`, {}, says.sold, () => settle(q.claim, 'sold')],
+      ['Put it in the tin.', {}, says.kept, () => settle(q.claim, 'kept')],
+    ];
+  }
+  if (q.due) return payment(q.due);
+  return q.ask
+    .filter(a => has(a[3]?.if))
+    .map(a => {
+      const { pays, sets } = a[3] ?? {};
+      return pays
+        ? [
+            a[0],
+            { [sets]: 1 },
+            a[2],
+            { cost: owing(pays), why: 'Southern Cross Surety: what was left', does: () => cross(pays) },
+          ]
+        : a;
+    });
+};
 // what they say, down to the first question that has no answer yet. The answers are kept with the campaign
 const talk = (l, key) => {
-  let out = '',
-    open = null,
-    last = null;
-  const said = (C.d.said ??= {});
+  const page = [],
+    said = (C.d.said ??= {});
+  let open = null;
+  const says = ([who, text, o]) => {
+    if (o && !has(o.if)) return;
+    lineup.push([who, text]);
+    // somebody who goes on talking stays in the same panel, as long as there is room
+    const last = page.at(-1),
+      line = [esc(text), o?.mood];
+    if (last?.who === who) last.lines.push(line);
+    else page.push({ who, p: person(who), lines: [line] });
+  };
   l.some((q, i) => {
-    if (!Array.isArray(q) && q.if && !has(q.if)) return false;
     if (Array.isArray(q)) {
-      const [who, text, o] = q;
-      if (o && !has(o.if)) return false;
-      const p = STORY.people[who];
-      lineup.push([who, text]);
-      // somebody who goes on talking needs no second introduction
-      if (last === who) {
-        out = out.replace(/<\/p><\/div>$/, `<br>${esc(text)}</p></div>`);
-        return false;
-      }
-      last = who;
-      out += `<div class="say${p.foe ? ' foe' : ''}">${face(p)}<p><b>${p.n}</b> <small>${p.job}</small><br>${esc(text)}</p></div>`;
+      says(q);
       return false;
     }
-    last = null;
+    if (q.if && !has(q.if)) return false;
+    if (q.chairs) {
+      page.push({ html: `<div class="room">${chairs()}</div>` });
+      return false;
+    }
     const a = said[`${key}.${i}`];
     if (a == null) {
       open = i;
-      out += `<div class="ask">${q.ask.map(([t], n) => btn(`say:${key}:${i}:${n}`, `“${esc(t)}”`, 'class="go alt"')).join('')}</div>`;
+      page.push({
+        html: `<div class="ask">${answers(q)
+          .map(([t, , , o], n) =>
+            btn(
+              `say:${key}:${i}:${n}`,
+              `“${esc(t)}”${o?.cost ? `, ${cash(o.cost)}` : ''}`,
+              `class="go alt"${o?.cost > C.d.money ? ' disabled' : ''}`,
+            ),
+          )
+          .join('')}</div>`,
+      });
       return true;
     }
-    const [mine, , back] = q.ask[a];
-    out += `<div class="say me"><p>${esc(mine)}</p></div>`;
-    if (back) out += talk([back], key).out;
+    // what was said, word for word, since what could be said may be gone by now
+    const [mine, back] = a;
+    page.push({ html: `<div class="say me"><p>${esc(mine)}</p></div>` });
+    if (back) says(back);
     return false;
   });
-  return { out, open };
+  return { out: strip(key, page, who => (who === 'nine' ? icon(myMech().k) : face(person(who)))), open };
 };
 const lines = key => {
   const [id, part] = key.split('/');
+  if (part === 'scene') return STORY.scenes.find(q => q.id === id)?.talk || [];
   return STORY.missions.find(m => m.id === id)?.[part] || [];
 };
 
@@ -242,7 +306,8 @@ const enemy = m => {
       for (let i = 0; i < 12; i++) n += muster(line, k).f.length;
       return Math.round(n / 12);
     },
-    text = { ...MISSIONS[m.kind], ...m.with }.foes?.(count) ?? '';
+    { foes } = { ...MISSIONS[m.kind], ...m.with },
+    text = typeof foes === 'string' ? foes : (foes?.(count) ?? '');
   [game.plan, game.team] = was;
   return cap(text);
 };
@@ -281,7 +346,7 @@ const poster = (m, acts) => {
   <p class="sort">${drawing(sort(m))}<b>${M.type}</b><span>${cash(m.pay)}</span></p>
   <h4>${esc(m.n)}</h4>
   <p class="brief">${esc(m.brief)}</p>
-  <p class="task"><b>To do:</b> ${M.task(M)}</p>
+  <p class="task"><b>To do:</b> ${typeof M.task === 'string' ? M.task : M.task(M)}</p>
   ${facts(m)}${client(m)}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
 </section>`;
 };
@@ -300,8 +365,14 @@ const chart = (all, on) =>
       return `<div class="spot${way < 0 ? ' west' : ''}${up ? ' up' : ''}" style="left:${left}%;top:${top}%"><small>${PLACE[p].n}</small>${here.length ? `<div class="pins">${here.map(m => pin(m, on)).join('')}</div>` : ''}</div>`;
     })
     .join('')}${key()}</div>`;
+// what happens between two missions, before there is any more work
+const scenePage = q => {
+  const t = talk(q.talk, `${q.id}/scene`);
+  return `<h3>${esc(q.n)}</h3>${t.out}${t.open == null ? `<div class="foot">${btn(`passed:${q.id}`, 'Go on', 'class="go"')}</div>` : ''}`;
+};
 const workPage = () => {
   if (C.d.over) return endPage();
+  if (scene()) return scenePage(scene());
   if (C.d.going) return readyPage();
   const l = offers(),
     side = chores(at()),
@@ -366,8 +437,74 @@ const spying = J => {
         : `<ul class="counter favours">${l.map(k => `<li><span>${btn(`wren:${k}`, `${H.asks[k].n}, ${price(SPY[k])}`, SPY[k].cost > C.d.money ? 'disabled' : '')}<small>${does(J, k)}</small></span></li>`).join('')}</ul>`
     }</section>`;
 };
+/* ---------- the tin ---------- */
+const STANDING = {
+  held: ['Not settled', 'You have the paper. You haven’t been there with it yet.'],
+  kept: ['In the tin', ''],
+  cashed: ['Collected', 'You turned the wheel yourself.'],
+  sold: ['Voss has it', 'She turned the wheel. They know who sold it.'],
+};
+const PAYS = { first: 'After the bridge', second: 'At the end of act 2', rest: 'What is left' };
+// who would sit down today, and who can’t sit down together
+const chairs = () => {
+  const here2 = table(),
+    all = Object.entries(STORY.chairs),
+    q = quarrels();
+  return `<div class="chairs"><p><b>${here2.length} of ${all.length}</b> would sit down today. It takes four to make a table.</p><ul>${all
+    .map(
+      ([k, { n, who }]) =>
+        `<li class="${here2.includes(k) ? 'on' : ''}">${drawing('c:chair')}<b>${n}</b><small>${who}</small></li>`,
+    )
+    .join('')}</ul>${STORY.quarrels
+    .map(o => {
+      const done = has(o.settled);
+      return `<p class="quarrel${done ? ' done' : q.includes(o) ? ' now' : ''}"><b>${o.pair
+        .map(w => STORY.chairs[w].n)
+        .join(' and ')
+        .replace(
+          ' and The ',
+          ' and the ',
+        )}.</b> ${done ? o.after : o.about}${q.includes(o) ? ` <em>Both would come, and ${STORY.chairs[o.pair[1]].n.replace(/^The /, 'the ')} would walk out.</em>` : ''}</p>`;
+    })
+    .join('')}</div>`;
+};
+const tinPage = () => {
+  const l = held(),
+    on = l.includes(open.tin) ? open.tin : l.at(-1),
+    K = STORY.claims[on],
+    how = claim(on),
+    pay2 = payday(),
+    D = debt(),
+    nine2 = !!C.d.flags.pageNine,
+    back = gone();
+  return `${speak('sunny', esc(nine2 ? STORY.tin.after : STORY.tin.before))}
+  <div class="slip things"><div class="stock"><div class="bots">${l
+    .map(k =>
+      thing(
+        'tin',
+        k,
+        k === on,
+        drawing(`c:${claim(k) === 'kept' ? 'tin' : claim(k) === 'held' ? 'paper' : 'wheel'}`),
+        STORY.claims[k].s,
+        STANDING[claim(k)][0],
+        `<span>${cash(value(k))}</span>`,
+        claim(k) === 'kept' ? 'made' : '',
+      ),
+    )
+    .join('')}</div>
+  ${nine2 ? `<h3>The table</h3>${chairs()}` : ''}</div>
+  <section class="bench" aria-label="${K.n}"><div class="who-is">${drawing(how === 'kept' ? 'c:tin' : 'c:paper')}<div><h4>${cap(K.n)}</h4><p class="trade">${STANDING[how][0]}, ${cash(value(on))}</p></div></div>
+    <p>${K.d}</p><p class="meta">${how === 'kept' ? K.drinks : STANDING[how][1]}</p>
+    ${
+      nine2 && back.includes(on) && act() < STORY.acts
+        ? `<div class="foot">${btn(`putback:${on}`, `Put it back, ${cash(backPrice(on))}`, `class="go"${backPrice(on) > C.d.money ? ' disabled' : ''}`)}</div><p class="meta">You can do that for one claim, before act ${STORY.acts}. They will come, but they won’t pretend to like it.</p>`
+        : ''
+    }
+    <h4>What we owe Voss</h4>
+    <ul class="facts"><li>${drawing('q:days')}${pay2 ? `${PAYS[pay2]}: ${cash(owing(pay2))}` : 'Nothing more. We have done paying her.'}</li>${D.credit ? `<li>${drawing('c:paper')}She has had ${cash(D.credit)} in claims towards it</li>` : ''}${D.over ? `<li>${drawing('q:foe')}${cash(D.over)} of that stood over from last time</li>` : ''}</ul></section></div>`;
+};
 // what is shown in full on the pages below, by page
-const open = { lab: null, home: null, factions: null, books: 'sums' };
+const open = { tin: null, lab: null, home: null, factions: null, books: 'sums' };
 // a tile with a drawing, for anything that isn't a mech, a pilot or a job
 const thing = (at, k, on, art, name, small, more = '', cls = '') =>
   `<button class="bot thing ${cls}" data-act="pick:${at}:${k}" aria-pressed="${on}">${art}<b>${name}</b>${more}<small>${small}</small></button>`;
@@ -435,14 +572,14 @@ const inTin = () =>
     .join(', ');
 const readyPage = () => {
   const m = C.d.going,
-    far = m.place !== MAP.id,
+    far = !standing(m.place, m.dry),
     t = m.talk && !C.d.told ? talk(m.talk, `${m.id}/talk`) : null;
   if (t)
     return `<h3>${esc(m.n)}</h3>${t.out}${t.open == null ? `<div class="foot">${btn('told', 'Get ready', 'class="go"')}</div>` : ''}`;
   const mine = myMech(),
     stop = grounded(mine),
-    going = C.d.pilots.filter(p => p.in && ready(p)),
-    full = going.length >= SQUAD.most,
+    going = m.alone ? [] : C.d.pilots.filter(p => p.in && ready(p)),
+    full = going.length >= room(),
     used = [mine.id, ...going.map(p => p.mech)],
     twice = going.filter(p => p.mech != null && used.filter(i => i === p.mech).length > 1),
     bad = going
@@ -487,6 +624,7 @@ const readyPage = () => {
     }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div></div></div>
     <div class="stock">${spying(m)}
     <h3>Who goes <small>The more you bring, the more the enemy sends.</small></h3>
+    ${m.alone ? `<p class="meta">${esc(m.alone)}</p>` : ''}
     <div class="hands">${row(
       'You',
       'mine',
@@ -499,7 +637,7 @@ const readyPage = () => {
       '',
       C.d,
     )}
-    ${C.d.pilots
+    ${(m.alone ? [] : C.d.pilots)
       .filter(ready)
       .map(p =>
         row(
@@ -516,7 +654,7 @@ const readyPage = () => {
         ),
       )
       .join('')}</div>
-    ${absent.length ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${how(p)}`).join(' ')}</p>` : ''}
+    ${absent.length && !m.alone ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${how(p)}`).join(' ')}</p>` : ''}
     ${tin()}
     ${m.teach ? `<label class="tick teach"><input type="checkbox" data-teach="1"${(C.d.teach ?? !wasTaught()) ? ' checked' : ''}> Nan teaches me the ropes on the radio. She can be skipped at any time.</label>` : ''}
     </div></div>`;
@@ -1156,7 +1294,7 @@ const PAPERS = {
     C.d.level ?? 'normal',
   )}</select>
   <p class="meta">The campaign saves itself in this browser. A file keeps it if the browser forgets, or takes it to another computer.</p>
-  <div class="foot">${btn('file', 'Save to a file', 'class="go alt"')}${btn('open', 'Load a file', 'class="go alt"')}${btn('again', sure === 'again' ? 'Really? This one will be gone' : 'Start again from day one', 'class="ln"')}</div>`,
+  <div class="foot">${btn('file', 'Save to a file', 'class="go alt"')}${btn('open', 'Load a file', 'class="go alt"')}${btn('again', 'Start a new campaign', 'class="ln"')}${btn('intro', 'See the intro again', 'class="ln"')}</div>`,
   ],
 };
 const bookPage = () => {
@@ -1172,6 +1310,8 @@ const bookPage = () => {
 };
 
 /* ---------- headquarters and the airship ---------- */
+// Sunny, Wren and Priya aren't here until you have found them
+const met = who => !STORY.helpers[who] || here(who);
 const homePage = () => {
   const H = building(),
     here2 = k => !HOME.rooms[k]?.from || here(HOME.rooms[k].from),
@@ -1208,7 +1348,7 @@ const homePage = () => {
   <div class="slip things"><div class="stock"><h3>The slip <small>Cockatoo Island, Sydney</small></h3>${tiles(rooms)}
   <h3>${STORY.ship.n} <small>${STORY.ship.d}</small></h3>${tiles(ship)}
   <p class="meta">One thing is built at a time, while days go by.</p></div>
-  <section class="bench room" aria-label="${R.n}"><div class="who-is">${drawing(`r:${on}`)}<div><h4>${R.n}</h4><p class="trade">${who.n}’s</p></div></div>
+  <section class="bench room" aria-label="${R.n}"><div class="who-is">${drawing(`r:${on}`)}<div><h4>${R.n}</h4>${met(R.who) ? `<p class="trade">${who.n}’s</p>` : ''}</div></div>
     <p>${R.d}</p>
     <ul class="ladder">${[1, 2].map(i => `<li class="${i <= n ? 'on' : ''}"><b>${i <= n ? 'Built' : i === n + 1 ? 'Next' : 'Then'}</b><span>${brings(on, i)}</span></li>`).join('')}</ul>
     ${
@@ -1323,15 +1463,15 @@ const resultPage = () => {
            ${shelf(Object.entries(count(R.salvage)), p => (R.picks ? btn(`save:${p}`, 'Take it', `aria-label="Take the ${part(p).n}, worth ${cash(price(p))}"`) : ''), worthIt)}`
         : ''
     }
-    ${t.out ? `<hr>${t.out}` : ''}
+    ${t.out}
     ${t.open == null ? `<div class="foot">${btn('on', C.d.over ? 'How it ends' : 'Back to the slip', 'class="go"')}</div>` : ''}`;
 };
 const endPage = () => {
   const e = ending();
-  return `<h3>${esc(e.n)}</h3>${[...e.text, ...epilogue().map(q => q.text)].map(q => `<p>${esc(q)}</p>`).join('')}
+  return `<h3>${esc(e.n)}</h3><div class="comic">${picture(e.pic)}</div>${[...e.text, ...epilogue().map(q => q.text)].map(q => `<p>${esc(q)}</p>`).join('')}
     ${C.d.fallen.length ? `<p>Not here to see it: ${C.d.fallen.map(p => p.n).join(', ')}.</p>` : ''}
     <p class="meta">${STORY.n}. ${days(C.d.day)}, ${Object.values(C.d.done).filter(q => q === 'won').length} of ${Object.keys(C.d.done).length} missions won, ${cash(C.d.money)} in the bank.</p>
-    <div class="foot">${btn('rewind', e.again ? 'Go back and try' : 'Fight the last one again', 'class="go"')}${btn('again', sure === 'again' ? 'Really? This one will be gone' : 'A new campaign', 'class="go alt"')}</div>`;
+    <div class="foot">${btn('rewind', e.again ? 'Go back and try' : 'Fight the last one again', 'class="go"')}${btn('again', 'Start a new campaign', 'class="go alt"')}</div>`;
 };
 const newPage = () => `<p>${esc(STORY.about)}</p>
   <p class="meta">It saves itself as you go. The single missions stay as they are.</p>
@@ -1343,12 +1483,14 @@ const newPage = () => `<p>${esc(STORY.about)}</p>
     )
     .join('')}</div>
   <p class="meta">You can change your mind later, under Books.</p>
+  ${older() ? `<p class="meta">You have begun a campaign of an older story, The Long Tide, which can’t go on here. Nothing has happened to it. ${btn('oldfile', 'Save it to a file', 'class="ln"')}</p>` : ''}
   <p class="warn" role="status">${word}</p>
   <div class="foot">${btn('new', 'Begin', 'class="go"')}${btn('open', 'Load a file', 'class="go alt"')}</div>`;
 
 /* ---------- drawing it ---------- */
 const TABS = {
   work: ['fergus', 'Work'],
+  tin: ['sunny', 'The tin'],
   mechs: ['dot', 'Mechs'],
   crew: ['nan', 'Crew'],
   sick: ['pham', 'Sick bay'],
@@ -1363,12 +1505,12 @@ const paint = top => {
     waiting = d?.pilots.filter(p => p.ill === 'grave').length,
     better = d?.pilots.filter(p => due(p)).length;
   $('bname').textContent = d ? STORY.company : STORY.n;
-  $('bday').textContent = d ? `Day ${d.day}, act ${act()} of 3` : 'A campaign';
+  $('bday').textContent = d ? `Day ${d.day}, act ${act()} of ${STORY.acts}` : 'A campaign';
   $('bcash').textContent = d ? cash(d.money) : '';
   $('bcash').classList.toggle('low', !!d && d.money < 0);
   $('btabs').hidden = !d || !!d.result;
   $('btabs').innerHTML = Object.entries(TABS)
-    .filter(([k]) => k !== 'lab' || here('priya'))
+    .filter(([k]) => (k !== 'lab' || here('priya')) && (k !== 'tin' || (here('sunny') && held().length)))
     .map(([k, [, n]]) =>
       btn(
         `page:${k}`,
@@ -1383,7 +1525,7 @@ const paint = top => {
   // side by side where there is room for it
   $('base').classList.toggle(
     'boards',
-    !!d && !d.result && !d.over && (page !== 'work' || !(d.going?.talk && !d.told)),
+    !!d && !d.result && !d.over && (page !== 'work' || !(scene() || (d.going?.talk && !d.told))),
   );
   $('bbody').innerHTML = !d
     ? newPage()
@@ -1393,6 +1535,7 @@ const paint = top => {
         : resultPage()
       : {
           work: workPage,
+          tin: tinPage,
           mechs: mechPage,
           crew: crewPage,
           sick: sickPage,
@@ -1434,6 +1577,34 @@ const closeBase = () => {
 
 /* ---------- buttons ---------- */
 let fitting = null;
+const saveFile = (text, name) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+const saveIt = () => saveFile(JSON.stringify(C.d), `sumi-mech-day-${C.d.day}.json`);
+// a new campaign takes the place of the old one, so it says what would be lost, and waits for a yes
+const askWipe = () => {
+  $('wipep').textContent =
+    `This deletes the campaign you have: day ${C.d.day}, act ${act()} of ${STORY.acts}, ${cash(C.d.money)} in the bank and ${C.d.mechs.length} mechs. You can’t get it back, unless you save it to a file first.`;
+  $('wiped').textContent = '';
+  $('wipe').showModal();
+};
+$('wipeno').onclick = () => $('wipe').close();
+$('wipesave').onclick = () => {
+  saveIt();
+  $('wiped').textContent = 'Saved to your downloads.';
+};
+$('wipeyes').onclick = () => {
+  $('wipe').close();
+  forget();
+  page = 'work';
+  // on to how hard it should be
+  openBase();
+};
+$('anew').onclick = askWipe;
 const go = {
   page: k => {
     page = k;
@@ -1443,13 +1614,16 @@ const go = {
   new: () => {
     begin(document.querySelector('#bbody [name=level]:checked')?.value);
     page = 'work';
+    showIntro(STORY.intro);
     return true;
   },
+  intro: () => {
+    showIntro(STORY.intro);
+    return null;
+  },
   again: () => {
-    if (sure !== 'again') return void (sure = 'again');
-    begin(C.d.level);
-    page = 'work';
-    return true;
+    askWipe();
+    return null;
   },
   take: id => {
     take(offers().find(m => m.id === id));
@@ -1458,6 +1632,15 @@ const go = {
   chore: id => {
     take(chores(at()).find(m => m.id === id));
     return true;
+  },
+  passed: id => {
+    passed(id);
+    return true;
+  },
+  putback: id => void putBack(id),
+  oldfile: () => {
+    saveFile(older(), 'sumi-mech-the-long-tide.json');
+    word = 'Saved to your downloads. It opens in the version of the game it came from.';
   },
   told: () => {
     C.d.told = true;
@@ -1469,9 +1652,12 @@ const go = {
     return true;
   },
   say: (id, i, n) => {
-    const q = lines(id)[i].ask[n];
-    (C.d.said ??= {})[`${id}.${i}`] = +n;
-    Object.assign(C.d.flags, q[1]);
+    const [mine, sets, back, more] = answers(lines(id)[i])[n];
+    (C.d.said ??= {})[`${id}.${i}`] = [mine, back];
+    Object.assign(C.d.flags, sets);
+    if (more?.cost) pay(-more.cost, more.why);
+    if (typeof more === 'function') more();
+    more?.does?.();
     save();
   },
   travel: () => {
@@ -1481,7 +1667,7 @@ const go = {
       sessionStorage.setItem('sumi-mech-base', '1');
     } catch {}
     $('bbody').innerHTML = '<h3>Grinding the ink…</h3>';
-    setTimeout(() => goTo(C.d.going.place), 30);
+    setTimeout(() => goTo(C.d.going.place, C.d.going.dry), 30);
     return null;
   },
   launch: () => {
@@ -1509,7 +1695,7 @@ const go = {
     open[at] = k;
   },
   raise: k => {
-    if (raise(k)) word = STORY.rooms[k].say;
+    if (raise(k)) word = met(STORY.rooms[k].who) ? STORY.rooms[k].say : '';
   },
   deal: (f, what) => void buyGear(f, what),
   sorry: f => void sorry(f),
@@ -1613,11 +1799,7 @@ const go = {
     return true;
   },
   file: () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(C.d)], { type: 'application/json' }));
-    a.download = `sumi-mech-day-${C.d.day}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    saveIt();
     word = 'Saved to your downloads.';
   },
   open: () => $('bfile').click(),
@@ -1632,7 +1814,7 @@ $('base').addEventListener('click', e => {
   word = '';
   if (act !== 'spec') shown = null;
   if (!['learn', 'unlearn', 'train', 'hire', 'letgo', 'spec', 'mate'].includes(act)) used = {};
-  if (!['sell', 'again', 'letgo'].includes(act)) sure = '';
+  if (!['sell', 'letgo'].includes(act)) sure = '';
   // parts have a colon in their names
   const top = go[act](
     ...(['part', 'order', 'save', 'counter', 'spec'].includes(act) ? [rest.join(':')] : rest),
@@ -1693,7 +1875,7 @@ $('base').addEventListener('change', e => {
   else if (sel) {
     const p = C.d.pilots.find(q => `p${q.id}` === sel);
     p.mech = v;
-    p.in = v != null && ready(p) && C.d.pilots.filter(q => q !== p && q.in && ready(q)).length < SQUAD.most;
+    p.in = v != null && ready(p) && C.d.pilots.filter(q => q !== p && q.in && ready(q)).length < room();
   } else if (id) C.d.pilots.find(q => q.id === +id).in = e.target.checked;
   else return;
   save();
@@ -1784,7 +1966,7 @@ const fromBay = keep => {
 };
 // the end of a fight in the campaign
 const report = w => {
-  const how = !w ? (S.quit ? 'left' : 'lost') : S.fort?.state === 'cleared' ? 'cleared' : 'won';
+  const how = !w ? (S.quit ? 'left' : 'lost') : S.fort?.state === 'cleared' ? 'cleared' : (S.how ?? 'won');
   S.quit = false;
   debrief(how);
   $('again').hidden = $('chg').hidden = $('more').hidden = $('squadrep').hidden = true;

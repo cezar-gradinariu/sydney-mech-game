@@ -1,13 +1,15 @@
 // The campaign: the company's money, mechs and pilots, what it has been through, and saving all that. Nothing here
-// draws anything (see base.js), and nothing here knows the story (see tide.js).
+// draws anything (see base.js), and nothing here knows the story (see paper.js).
 import { clamp, dice } from './core.js';
 import {
+  CLAIMS,
   COMPANY,
   CREW,
   FRAME,
   LAB,
   LEVEL,
   PLACE,
+  PUMPS,
   WET,
   RIVAL,
   SQUAD,
@@ -21,7 +23,7 @@ import {
   WP,
 } from './balance.js';
 import { S, game } from './state.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { HG, MINE, SOLD, bare, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste } from './layouts.js';
 import { WANT, phaseOn, settle, turn } from './weather.js';
@@ -33,6 +35,7 @@ import { wasTaught } from './lesson.js';
 import { cripple } from './damage.js';
 import { morePicks, smuggle, tinker, tougher, wages } from './deals.js';
 import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
+import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
 import { renewed, stored } from './saves.js';
 import {
@@ -49,13 +52,34 @@ import {
   wounds,
 } from './crew.js';
 
-const KEY = 'sumi-mech-campaign';
+const KEY = 'sumi-mech-campaign',
+  // a campaign of an older story, which can't go on in this one
+  OLD = 'sumi-mech-campaign-old';
 // on: the campaign is what is being played. d: everything that is saved
 const C = { on: false, d: null };
 const whole = () => Object.fromEntries(SEC.map(s => [s, 1]));
 const mission = id => STORY.missions.find(m => m.id === id);
-const has = f =>
-  !f || (Array.isArray(f) ? f.every(has) : f[0] === '!' ? !C.d.flags[f.slice(1)] : !!C.d.flags[f]);
+// is it so? A flag, `!flag` for one that isn't set, `a|b` for either, `pumps>=6` for a number, `chair:river` for somebody
+// who would come to the table, or a list that all has to be so
+const has = f => {
+  if (!f) return true;
+  if (Array.isArray(f)) return f.every(has);
+  if (f.includes('|')) return f.split('|').some(has);
+  if (f[0] === '!') return !has(f.slice(1));
+  if (f.startsWith('chair:')) return table().includes(f.slice(6));
+  const [, name, how, n] = /^(\w+)(>=|<)(\d+)$/.exec(f) ?? [];
+  if (!name) return !!C.d.flags[f];
+  const is = name === 'chairs' ? table().length : (C.d.flags[name] ?? 0);
+  return how === '<' ? is < n : is >= n;
+};
+
+// the slip is on the bottom, unless it was yours by then
+const sunk = () => has(['waterLost', '!paidOff']);
+// somebody in the story. For some of them you find out later whose side they are on
+const person = id => {
+  const p = STORY.people[id];
+  return typeof p.foe === 'string' ? { ...p, foe: has(p.foe) } : p;
+};
 
 /* ---------- saving ---------- */
 const save = () => {
@@ -63,9 +87,17 @@ const save = () => {
     localStorage.setItem(KEY, JSON.stringify(C.d));
   } catch {}
 };
+// there is only one, so a new one can't begin before the old one is gone
+const forget = () => {
+  C.d = null;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+};
 // what is wrong with a saved campaign, or nothing
 const wrong = d => {
-  if (!d || typeof d !== 'object' || d.story !== STORY.id) return 'This is not a saved campaign.';
+  if (!d || typeof d !== 'object' || !d.story) return 'This is not a saved campaign.';
+  if (d.story !== STORY.id) return `This is a campaign of an older story, and can’t go on in ${STORY.n}.`;
   if (d.v !== 1) return 'This was saved by another version of the game.';
   const good =
     Number.isFinite(d.money) &&
@@ -96,6 +128,8 @@ const recall = () => {
 const load = () => {
   try {
     const d = stored(KEY);
+    // put away before anything is written over it
+    if (d?.story && d.story !== STORY.id) localStorage.setItem(OLD, localStorage.getItem(KEY));
     if (d && !wrong(d)) {
       C.d = d;
       unpair();
@@ -104,6 +138,14 @@ const load = () => {
     }
   } catch {}
   return !!C.d;
+};
+// the text of a campaign that was put away, or nothing
+const older = () => {
+  try {
+    return localStorage.getItem(OLD);
+  } catch {
+    return null;
+  }
 };
 // the text of a file somebody saved. Says what is wrong, or nothing
 const restore = text => {
@@ -227,7 +269,9 @@ const mending = m => {
       (m.hp.CT > 0 ? 0 : KIND[m.k].t * COMPANY.repair.wreck)) *
       (LEVEL[C.d.level] ?? LEVEL.normal).repair *
       built('shop') *
-      cut('mine'),
+      cut('mine') *
+      (has('gateOpen') ? CLAIMS.guests : 1) *
+      (sunk() ? CLAIMS.sunk : 1),
   );
 };
 // how much of it is left, from 0 to 1
@@ -435,14 +479,30 @@ const begin = (level = 'normal') => {
 
 /* ---------- work ---------- */
 const act = () => {
-  const open = STORY.missions.filter(m => !m.side && !C.d.done[m.id]);
-  return open.length ? Math.min(...open.map(m => m.act)) : 3;
+  const open = STORY.missions.filter(m => !m.side && !C.d.done[m.id] && has(m.if));
+  return open.length ? Math.min(...open.map(m => m.act)) : STORY.acts;
 };
+// odd jobs are written for the first three
+const stage = () => Math.min(3, act());
+// what is said between two missions, and has to be heard before anything else
+const scene = () =>
+  STORY.scenes.find(q => !C.d.scenes?.[q.id] && C.d.done[q.after] && has(q.if) && !C.d.over);
+const heard = id => {
+  const { sets, gift } = STORY.scenes.find(q => q.id === id);
+  (C.d.scenes ??= {})[id] = 1;
+  Object.assign(C.d.flags, sets);
+  if (gift) C.d.store[gift] = (C.d.store[gift] || 0) + 1;
+  save();
+};
+// some missions go another way, depending on what you did before
+const shaped = m => ({ ...m, ...m.either?.find(q => has(q.if)), if: m.if });
 // story missions that can be taken now. One that won't wait is the only one
 const offers = () => {
-  const l = STORY.missions.filter(
-      m => !C.d.done[m.id] && !C.d.done[m.until] && (m.after || []).every(id => C.d.done[id]) && has(m.if),
-    ),
+  const l = STORY.missions
+      .filter(
+        m => !C.d.done[m.id] && !C.d.done[m.until] && (m.after || []).every(id => C.d.done[id]) && has(m.if),
+      )
+      .map(shaped),
     now = l.find(m => m.now);
   return now ? [now] : l;
 };
@@ -459,6 +519,8 @@ const acquaintance = () => {
     ? [{ id: l[(C.d.day / RIVAL.often) % l.length], at: 3 }]
     : null;
 };
+// is there no river at Menindee? Not until somebody has brought it back
+const parched = () => has(['clientMet', '!bedWon|!menindeeKept']);
 // what is on the board today. It is kept, so looking away doesn't change it. The first is an easy one, close by
 const board = () => {
   const B = C.d.board;
@@ -469,7 +531,7 @@ const board = () => {
     seen = (C.d.seen ??= {}),
     turn = l =>
       l
-        .filter(j => act() >= (j.from ?? 1))
+        .filter(j => stage() >= (j.from ?? 1))
         .map(j => [j, (seen[j.id] ?? -9) + dice() * 2])
         .sort((a, b) => a[1] - b[1])
         .map(q => q[0]),
@@ -521,9 +583,10 @@ const chores = place => {
         pay: Math.round((j.pay * rate(j.by)) / 5) * 5,
         job: true,
         place: j.here ? place : b.place,
+        ...((j.here ? place : b.place) === 'menindee' && parched() && { dry: 1 }),
         kind: j.kind ?? 'waves',
         act: act(),
-        with: j.waves ? { waves: j.waves[act()].map(f => [{ f }]) } : j.with[act()],
+        with: j.waves ? { waves: j.waves[stage()].map(f => [{ f }]) } : j.with[stage()],
         rivals: j.known ? acquaintance() : null,
         weather: b.weather,
         time: b.time,
@@ -541,11 +604,13 @@ const drop = () => {
   save();
 };
 const myMech = () => byId(C.d.mine) ?? C.d.mechs[0];
+// how many can come along. The airship has to carry the workshop too, once the slip has gone
+const room = () => (C.d.going?.alone ? 0 : SQUAD.most - (sunk() ? 1 : 0));
 // pilots who come along, with the mech each of them drives
 const crew = () =>
   C.d.pilots
     .filter(p => p.in && ready(p) && byId(p.mech) && p.mech !== C.d.mine)
-    .slice(0, SQUAD.most)
+    .slice(0, room())
     .map(p => ({ p, m: byId(p.mech) }));
 
 // the enemy pilots with a name who will be there, and what they have made of you so far
@@ -556,6 +621,46 @@ const greeting = (R, q, r, leaves) => {
   if (pair && C.d.flags[pair + 'Down']) return lines.grudge;
   return (r.fresh && lines[r.style]) || lines[r.last] || lines.again;
 };
+// the mech you have been out in most, which is the one they have watched
+const favourite = () => Object.entries(C.d.flown ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0] ?? C.d.mechs[0].k;
+// guns for a pilot without a taste of their own: `near` against somebody who likes to get close, or `far`. short: one
+// gun less, because somebody saw to it
+const mirror = (k, style, short) => {
+  const G = RIVAL.mirror[style] ?? RIVAL.mirror.far,
+    slots = [...KIND[k].slots];
+  if (short) slots.splice(0, 1);
+  return { ...G, ...Object.fromEntries(slots.map(s => [s, G[s]])) };
+};
+// how you like to fight, over all of them
+const habit = () => {
+  const l = Object.values(C.d.rivals ?? {}).map(r => r.style);
+  return l.filter(s => s === 'near').length > l.filter(s => s === 'far').length ? 'near' : 'far';
+};
+// one of them, as they are today
+const foe = q => {
+  const R = STORY.rivals[q.id],
+    r = (C.d.rivals ??= {})[q.id] ?? { met: 0 },
+    grudge = R.pair && C.d.flags[R.pair + 'Down'],
+    k = R.yours ? favourite() : R.k;
+  return {
+    id: q.id,
+    n: STORY.people[q.id].n,
+    p: { ...STORY.people[q.id], foe: 1 },
+    at: q.at,
+    leaves: q.leaves,
+    wait: q.wait,
+    also: q.also,
+    k,
+    fit: R.yours ? mirror(k, habit(), has('spoilt')) : (R.fits[r.style] ?? R.fits.first),
+    armour: R.armour * (1 + RIVAL.grow * r.met) * (grudge ? 1 + RIVAL.grow : 1),
+    // somebody who knows it is telling you what it does next
+    skill: R.skill * (R.yours && has('jossHome') ? RIVAL.told : 1),
+    breaks: !R.breaks || grudge ? 0 : r.last === 'spared' ? RIVAL.tired : R.breaks,
+    hold: R.hold && !r.held,
+    pair: R.pair,
+    lines: { ...R.lines, in: greeting(R, q, r, q.leaves) },
+  };
+};
 const rivals = J => {
   C.d.rivals ??= {};
   return (
@@ -563,27 +668,19 @@ const rivals = J => {
       // Wren sent them somewhere else
       .filter(q => q.leaves || J.wren?.what !== 'trail' || !C.d.rivals[q.id]?.met)
       .filter(q => has(q.if) && !C.d.flags[q.id + 'Down'])
-      .map(q => {
-        const R = STORY.rivals[q.id],
-          r = C.d.rivals[q.id] ?? { met: 0 },
-          grudge = R.pair && C.d.flags[R.pair + 'Down'];
-        return {
-          id: q.id,
-          n: STORY.people[q.id].n,
-          p: STORY.people[q.id],
-          at: q.at,
-          leaves: q.leaves,
-          k: R.k,
-          fit: R.fits[r.style] ?? R.fits.first,
-          armour: R.armour * (1 + RIVAL.grow * r.met) * (grudge ? 1 + RIVAL.grow : 1),
-          skill: R.skill,
-          breaks: !R.breaks || grudge ? 0 : r.last === 'spared' ? RIVAL.tired : R.breaks,
-          hold: R.hold && !r.held,
-          pair: R.pair,
-          lines: { ...R.lines, in: greeting(R, q, r, q.leaves) },
-        };
-      })
+      .map(foe)
   );
+};
+// everybody at the long table sends a pilot to the pumps. The same one comes against you for an empty chair. Those who
+// are on your side come first
+const comers = () => {
+  const sat = table();
+  return Object.keys(STORY.chairs)
+    .map(chair => {
+      const id = Object.keys(STORY.rivals).find(q => STORY.rivals[q].by === chair);
+      return { ...foe({ id, at: 'chair' }), chair, of: STORY.chairs[chair].n, friend: sat.includes(chair) };
+    })
+    .sort((a, b) => b.friend - a.friend);
 };
 // somebody else's pilot, for one fight. They cost nothing and bring no more enemies
 const guests = J =>
@@ -613,13 +710,15 @@ const remember = R => {
     C.d.flags[f.id + 'Met'] = 1;
     if (how !== 'again') C.d.flags[f.id + how[0].toUpperCase() + how.slice(1)] = 1;
     R.rivals.push({ id: f.id, how, held: f.held });
-    // a faction's own pilot walks home, and nobody pays for that
-    if (STORY.rivals[f.id].by) {
+    // a faction's own pilot walks home, and nobody pays for that. What learns from you is only a machine: it is built
+    // again, and remembers
+    if (STORY.rivals[f.id].by || STORY.rivals[f.id].yours) {
       delete C.d.flags[f.id + 'Down'];
       R.rivals.at(-1).by = 1;
       continue;
     }
-    if (how === 'down') R.lines.push([`The price on ${f.n}’s head`, RIVAL.bounty]);
+    if (how === 'down' && !STORY.rivals[f.id].free)
+      R.lines.push([`The price on ${f.n}’s head`, RIVAL.bounty]);
   }
   const n = R.rivals.filter(q => q.how === 'down' && !q.by).length;
   if (n) pay(n * RIVAL.bounty, 'Bounty on Surety pilots');
@@ -635,9 +734,21 @@ const launch = () => {
   WANT.weather = J.weather || 'clear';
   WANT.time = J.time || 'day';
   WANT.moon = phaseOn(C.d.day);
+  const chairs = J.kind === 'pumps' ? comers() : [];
   game.plan = {
     kind: J.kind,
-    with: J.with,
+    with: J.with && {
+      ...J.with,
+      ...(J.less && { less: J.less }),
+      ...(J.with.beside && { beside: J.with.beside.filter(q => has(q.if)) }),
+      // only what is true this time is said
+      says: Object.fromEntries(
+        Object.entries(J.with.says ?? {}).map(([k, l]) => [
+          k,
+          l.filter(q => has(q[2]?.if)).map(([who, text]) => ({ who, text, p: person(who) })),
+        ]),
+      ),
+    },
     level: C.d.level,
     teach: J.teach && (C.d.teach ?? !wasTaught()),
     // what you did before may have made this one easier
@@ -646,7 +757,12 @@ const launch = () => {
       (J.armour ?? 1) * tougher(J),
     ),
     bare: J.bare,
-    foes: rivals(J),
+    foes: [...rivals(J), ...chairs.filter(r => !r.friend)],
+    ...(J.kind === 'pumps' && {
+      comers: chairs,
+      // some were left running to death, or have been looked after
+      pumps: { calm: has('lenCame'), gone: has('elevenLost') ? PUMPS.gone : 0 },
+    }),
   };
   game.team = [
     ...team.map(({ p, m }) => ({
@@ -762,8 +878,18 @@ const debrief = how => {
     R.lines.push([why, n]);
     pay(n, why);
   };
+  // some ways of winning aren't what the client had in mind
+  if (J.pays?.[how] != null) J.pay = J.pays[how];
   for (const [why, n] of wages(J, won || (how === 'lost' ? false : null), team.length)) earn(n, why);
-  if (J.kind === 'samples' && won) earn(tanksLeft() * WET.buyer, 'Tanks, to a buyer who gave no name');
+  if (J.kind === 'samples' && won && !J.moss)
+    earn(tanksLeft() * WET.buyer, 'Tanks, to a buyer who gave no name');
+  if (J.moss && won) {
+    const all = tanksLeft() >= WET.tanks.length * CLAIMS.whole;
+    C.d.flags[all ? 'tanksWhole' : 'tanksBurnt'] = 1;
+    if (!all) earn(CLAIMS.burnt, 'Red Range, for the tanks');
+  }
+  // what the fight counted: pumps still standing, townspeople shot
+  Object.assign(C.d.flags, S.tally);
   if (J.kind === 'ferries') earn(convoyThrough() * COMPANY.ferry, 'Ferries that got through');
   if (won) {
     const l = S.wrecks.map(w => KIND[w.kind]).filter(Boolean);
@@ -809,7 +935,7 @@ const stand = () => {
   if (was) Object.assign(WANT, was);
   was = null;
 };
-const ending = () => STORY.endings.find(e => has(e.if)),
+const ending = () => STORY.endings.find(e => has(e.if)) ?? STORY.endings.at(-1),
   epilogue = () => (STORY.epilogue || []).filter(e => has(e.if));
 // the last mission once more
 const rewind = () => {
@@ -842,6 +968,12 @@ const leave = () => {
 export {
   C,
   act,
+  scene,
+  heard,
+  person,
+  older,
+  room,
+  shaped,
   addMech,
   asked,
   tag,
@@ -850,6 +982,7 @@ export {
   kits,
   pickings,
   begin,
+  forget,
   bill,
   count,
   parts,

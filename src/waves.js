@@ -28,7 +28,8 @@ import { bits, skulls } from './damage.js';
 import { muster } from './squad.js';
 import { clearMissions, lines, mission } from './missions.js';
 import { rebuild } from './hazards.js';
-import { bring, clearRivals, coming, instead } from './rivals.js';
+import { bring, clearRivals, coming, instead, moment } from './rivals.js';
+import { buildGate, clearProps, startBoats, startTank, tankAims } from './props.js';
 import { mendHouses } from './demolition.js';
 import { calm } from './life.js';
 import { beamsL, msl, shots } from './weapons.js';
@@ -129,6 +130,7 @@ const wreck = m => {
     }
   }
 };
+let gate = null;
 const startWave = () => {
   S.wave++;
   const plan = lines(),
@@ -145,7 +147,8 @@ const startWave = () => {
   for (let i = 0; i < Math.min(ENDLESS.maxExtra, Math.ceil(extra / ENDLESS.wavesPerMech)); i++)
     line.push(ENDLESS.extra[i % ENDLESS.extra.length]);
   const named = coming(S.wave),
-    { f, armour } = muster(line),
+    // nobody brings friends to a fight for two
+    { f, armour } = mission().isle ? { f: line, armour: 1 } : muster(line),
     more = f.length > line.length;
   const way = dice() < ROAD.march && byRoad(),
     from = way ? [came] : sides(S.wave >= ATTACK.splitFrom && dice() < ATTACK.split);
@@ -166,6 +169,17 @@ const startWave = () => {
     say('ctl', 'They are coming down the road, lad. Ye can be waiting for them.', 1, 'road', 60, 10);
   }
   named.forEach((r, i) => bring(r, ...whence(i)));
+  moment(`wave:${S.wave}`);
+  if (mission().tank === S.wave) startTank();
+  if (mission().boats === S.wave) startBoats();
+  if (mission().isle && S.wave === 1) {
+    // she is there already, and has no intention of coming to you
+    const [x, z, a] = gate,
+      r = named[0]?.m ?? foes()[0];
+    r.p.set(x, ground(x, z, 60), z);
+    r.yaw = r.ty = a;
+    [r.ai.kx, r.ai.kz] = [x, z];
+  }
   guess(foes()[0]);
   if (S.wave > 1) turn();
   title(`Wave ${S.wave}`, `From the ${S.from.join(' and the ')}`);
@@ -254,6 +268,9 @@ const reset = () => {
     fin: 0,
     wrecks: [],
     reach: [0, 0],
+    // a way of winning the mission has of its own, and what the campaign should remember of it
+    how: null,
+    tally: null,
     spied: false,
     // what has been done to the hut that steers the trucks in the Pilbara
     hut: 0,
@@ -269,6 +286,7 @@ const reset = () => {
   Object.assign(G1, { kills: 0, squad: 0, felled: 0, crushed: 0, heads: 0 });
   skulls();
   clearMissions();
+  clearProps();
   clearEvac();
   clearAirship();
   clearSilt();
@@ -291,6 +309,7 @@ const reset = () => {
   aim.p = 0.04;
   Object.assign(game.me, { jam: {}, v: 0, vy: 0, air: false, heat: 0, off: 0, fuel: 1 });
   for (const k in game.me.cd) game.me.cd[k] = 0;
+  gate = mission().isle ? buildGate() : null;
 };
 
 // a place to come from, `k` times as far as a wave's furthest, and what that direction is called
@@ -323,7 +342,8 @@ const waveStep = dt => {
 const waveAims = () => {
   const n = lines().length,
     beaten = S.wave - (S.wave && foes().length ? 1 : 0);
-  return [[`Beat ${n} waves: ${Math.min(n, beaten)} of ${n}`, beaten >= n ? 'done' : 'now']];
+  if (gate) return [['Move whoever stands in the gate', beaten >= n ? 'done' : 'now']];
+  return [[`Beat ${n} waves: ${Math.min(n, beaten)} of ${n}`, beaten >= n ? 'done' : 'now'], ...tankAims()];
 };
 
 export { waveAims, tape, approach, place, repair, reset, send, startWave, wakeUp, waveStep };

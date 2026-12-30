@@ -4,14 +4,14 @@ import { $ } from './core.js';
 import { BOSS, LEVEL, PLACE, WEATHER } from './balance.js';
 import { S, game } from './state.js';
 import { WANT, settle, skyName, turn } from './weather.js';
-import { MAP, goTo } from './maps.js';
+import { MAP, goTo, here } from './maps.js';
 import { MISSIONS, fits, job } from './missions.js';
 import { TINTS } from './ink.js';
 import { ground, spot, untangle } from './atlas.js';
 import { icon } from './icons.js';
 import { C, act } from './company.js';
 import { stored } from './saves.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 
 const view = k => `assets/views/${k}.webp`;
 const FRONT = 'sumi-mech-front',
@@ -21,7 +21,7 @@ const missions = () => Object.keys(MISSIONS).filter(k => fits(k, pick.place));
 // the mission asked for, or the waves where it can't happen
 const wanted = () => (fits(WANT.mission, pick.place) ? WANT.mission : 'waves');
 // what most of the ground looks like in every place
-const BARE = ['outback', 'pit', 'yards', 'plain', 'opal', 'front'],
+const BARE = ['outback', 'menindee', 'pit', 'yards', 'plain', 'opal', 'front'],
   land = () =>
     Object.fromEntries(Object.keys(PLACE).map(k => [k, TINTS[k][BARE.includes(k) ? 'ground' : 'grass']]));
 
@@ -128,7 +128,7 @@ const paintPlan = () => {
 };
 // what the big buttons do: start, or go there first
 const paintGo = () => {
-  const far = pick.place !== MAP.id;
+  const far = !here(pick.place);
   for (const i of ['go', 'go2', 'bgo'])
     $(i).textContent = !window.__ready
       ? 'Grinding the ink…'
@@ -143,7 +143,7 @@ const paintGo = () => {
 };
 // true when the place has to be loaded first: the land is made while the page loads
 const fly = () => {
-  if (pick.place === MAP.id) return false;
+  if (here(pick.place)) return false;
   for (const i of ['go', 'go2', 'bgo']) {
     $(i).disabled = true;
     $(i).textContent = 'Flying…';
@@ -172,9 +172,10 @@ $('plan').addEventListener('click', e => {
 const paintHome = () => {
   const { d } = C;
   $('campd').textContent = d
-    ? `Day ${d.day}, act ${act()} of 3. $${d.money.toLocaleString('en-AU')}k in the bank.`
-    : 'You run a mech company that owes money. Three acts, four endings, and what you break stays broken.';
+    ? `Day ${d.day}, act ${act()} of ${STORY.acts}. $${d.money.toLocaleString('en-AU')}k in the bank.`
+    : 'You run a mech company that owes money, and hold a piece of paper that says somebody else’s water is yours. Four acts, five endings.';
   $('campgo').textContent = d ? 'Carry on' : 'Begin';
+  $('anew').hidden = !d;
 };
 // quiet: nobody pressed anything, so nothing gets the ring round it
 const front = (at = game.front, quiet = false) => {

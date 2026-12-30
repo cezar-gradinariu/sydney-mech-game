@@ -1,7 +1,7 @@
 // Ground, rocks and landmarks outside the city.
 import * as T from 'three';
 import { V, rnd } from './core.js';
-import { MAP } from './maps.js';
+import { MAP, inBed } from './maps.js';
 import { G, H, sd } from './geography.js';
 import { C, TINT, ink, scene } from './ink.js';
 import { beams, block, boxG, mesh, solid } from './geometry.js';
@@ -14,6 +14,8 @@ import { buildPit } from './pit.js';
 import { buildOpal } from './opal.js';
 import { buildJungle } from './jungle.js';
 import { buildGrove } from './gondwana.js';
+import { buildWeir } from './weir.js';
+import { buildHall } from './hall.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
 
 // boulders match the ground they came from: rusty sandstone, mossy river stone, or bare granite
@@ -23,6 +25,7 @@ const ROCK = {
   mountains: ['#8b8b8b', '#77797a', '#9b968e'],
   front: ['#7c7264', '#8b8172', '#69614f'],
   reef: ['#8d877a', '#6f7470', '#a99d86'],
+  menindee: ['#b08860', '#9c7452', '#c4a076'],
   plain: ['#d8c09a', '#c9a678', '#b9875c'],
   pit: ['#a4482c', '#7c3428', '#bf6a42'],
   opal: ['#c99a70', '#d8b088', '#a87552'],
@@ -63,6 +66,7 @@ if (!MAP.city) {
         s = 4 + Math.pow(rnd(), 2) * 11;
       if (
         sd(x, z) < 12 ||
+        inBed(x, z) ||
         byBridge(x, z, s) ||
         paved(x, z, s * 1.6) ||
         Math.hypot(x - MAP.start[0], z - MAP.start[1]) < 50 ||
@@ -148,6 +152,7 @@ if (!MAP.city) {
     block(mWhite, hx, y + 35, hz, 9, 5, 9, 0, false);
     mesh(new T.ConeGeometry(9, 4, 4).rotateY(Math.PI / 4), mDark, [hx, y + 42, hz]);
     solid(hx, hz, 12, 12, 0, y - 2, y + 40);
+    buildHall();
   } else if (MAP.id === 'front') digIn();
   else if (MAP.id === 'yards') buildYards();
   else if (MAP.id === 'plain') buildPlain();
@@ -155,6 +160,7 @@ if (!MAP.city) {
   else if (MAP.id === 'opal') buildOpal();
   else if (MAP.id === 'jungle') buildJungle();
   else if (MAP.id === 'gondwana') buildGrove();
+  else if (MAP.id === 'menindee') buildWeir();
   else if (MAP.light) {
     // a lighthouse on the cape, and a jetty out over the lagoon
     const [lx, lz] = MAP.light,

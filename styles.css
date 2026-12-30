@@ -2787,6 +2787,9 @@ h2 {
   font-weight: 400;
   color: var(--pink);
 }
+#hail.friend b {
+  color: var(--green);
+}
 @media (max-width: 700px) {
   #squad::before {
     background: #f5f5f4eb;
@@ -2945,6 +2948,234 @@ h2 {
   padding: 12px 16px;
   margin: 12px 0;
 }
+/* what people say, as a page of comic, wider than the page it is on */
+.comic {
+  --out: calc((100% - min(1120px, 92vw)) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px var(--out);
+}
+.comic figure {
+  position: relative;
+  flex: 1 1 100%;
+  height: clamp(190px, 27vw, 340px);
+  margin: 0;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+}
+.comic figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.comic figcaption {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 52px);
+  padding: 5px 12px 7px;
+  font-size: clamp(16px, 1.5vw, 20px);
+  line-height: 1.25;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+}
+/* two to a row, three when they are short, and one left over has the row to itself */
+.comic .say {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  flex: 1 1 42%;
+  grid-template-columns: 196px 1fr;
+  gap: 0;
+  align-items: stretch;
+  min-height: 220px;
+  margin: 0;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+}
+.comic .few {
+  flex-basis: 27%;
+  grid-template-columns: 172px 1fr;
+}
+.comic .lot {
+  flex-basis: 48%;
+}
+.comic .in-teal {
+  background: #8fd0d2;
+}
+.comic .in-gold {
+  background: #f5cc62;
+}
+.comic .in-orange {
+  background: #f2935f;
+}
+.comic .in-sage {
+  background: #a9c79a;
+}
+.comic .in-sand {
+  background: #ecd3a0;
+}
+.comic .in-deep {
+  background: #5f9db1;
+}
+.comic .say > img.place {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  object-fit: cover;
+}
+.comic .in-place .said p {
+  max-width: 520px;
+}
+/* the faces look left, so whoever stands on the left is turned round */
+.comic .say > img,
+.comic .say > svg {
+  position: absolute;
+  bottom: -14px;
+  left: -26px;
+  width: 226px;
+  height: auto;
+  transform: scaleX(-1);
+}
+.comic .say > svg {
+  bottom: 10px;
+  left: 14px;
+  width: 170px;
+  height: 200px;
+  color: var(--ink);
+}
+.comic .right > img {
+  right: -26px;
+  left: auto;
+  transform: none;
+}
+.comic .right > svg {
+  right: 14px;
+  left: auto;
+}
+.comic .said {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 12px 10px 0;
+}
+.comic .right .said {
+  grid-row: 1;
+  grid-column: 1;
+  align-items: flex-end;
+  padding: 12px 0 10px 12px;
+}
+.comic .right {
+  grid-template-columns: 1fr 196px;
+}
+.comic .right.few {
+  grid-template-columns: 1fr 172px;
+}
+.comic .say p {
+  position: relative;
+  max-width: 440px;
+  margin: 0;
+  padding: 8px 16px 10px;
+  font-size: 18px;
+  line-height: 1.28;
+  text-align: center;
+  text-wrap: pretty;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+}
+/* the point of the bubble, towards whoever says it */
+.comic .said p:first-child::before,
+.comic .said p:first-child::after {
+  position: absolute;
+  bottom: -20px;
+  left: 14px;
+  width: 26px;
+  height: 22px;
+  background: var(--ink);
+  clip-path: polygon(20% 0, 100% 0, 0 100%);
+  content: '';
+}
+.comic .said p:first-child::after {
+  bottom: -12px;
+  left: 18px;
+  width: 19px;
+  height: 16px;
+  background: var(--paper);
+}
+.comic .right .said p:first-child::before,
+.comic .right .said p:first-child::after {
+  right: 14px;
+  left: auto;
+  clip-path: polygon(0 0, 80% 0, 100% 100%);
+}
+.comic .right .said p:first-child::after {
+  right: 18px;
+}
+.comic .who {
+  margin-top: auto;
+  padding: 2px 9px 3px;
+  font-size: 15px;
+  line-height: 1.2;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+.comic .who b {
+  font-size: 16px;
+}
+.comic .who small {
+  margin-left: 4px;
+  font-size: 13.5px;
+}
+/* what you say yourself */
+.comic .me {
+  display: block;
+  flex: 1 1 100%;
+  min-height: 0;
+  overflow: visible;
+  border: 0;
+}
+.comic .me p {
+  width: fit-content;
+  margin-left: auto;
+  border-color: var(--green);
+}
+#base .comic .ask {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+  justify-content: center;
+  margin: 0;
+  padding: 14px;
+  border: 4px solid var(--ink);
+}
+.comic .room {
+  flex: 1 1 100%;
+}
+@media (max-width: 760px) {
+  .comic .say,
+  .comic .few,
+  .comic .lot {
+    flex-basis: 100%;
+  }
+  .comic .say {
+    grid-template-columns: 140px 1fr;
+  }
+  .comic .right {
+    grid-template-columns: 1fr 140px;
+  }
+  .comic .say > img {
+    width: 186px;
+  }
+  .comic .me {
+    display: block;
+  }
+}
 /* a job: what sort it is and what it pays, then what the client says, then what there is to do */
 #base .sort {
   display: flex;
@@ -3056,6 +3287,51 @@ h2 {
   margin: 4px 0;
   font-size: 15px;
   line-height: 1.3;
+}
+/* who would sit down at the long table: taken chairs are green */
+.chairs ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.chairs li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 7px 9px;
+  border: 2px dashed #18181855;
+  border-radius: 10px;
+  color: #181818aa;
+}
+.chairs li svg {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+}
+.chairs li small {
+  font-size: 13px;
+}
+.chairs li.on {
+  border: 2px solid var(--green);
+  background: #4c76571a;
+  color: #181818;
+}
+.chairs li.on svg {
+  color: var(--green);
+}
+.chairs .quarrel {
+  margin: 0 0 6px;
+}
+.chairs .quarrel em {
+  color: #b03a62;
+  font-style: normal;
+}
+.chairs .quarrel.done b {
+  color: var(--green);
 }
 .bots {
   display: grid;
@@ -4969,6 +5245,144 @@ em.bad {
 #camp:is(:hover, :focus-visible) #poster {
   transform: scale(1.03);
 }
+/* beside the button that carries on */
+#anew {
+  position: absolute;
+  z-index: 1;
+  left: calc(clamp(18px, 3vw, 44px) + 172px);
+  bottom: calc(52px + clamp(14px, 3.4vh, 34px) + 27px);
+  pointer-events: auto;
+}
+/* room for both on the one line */
+#camp:has(+ #anew:not([hidden])) .sign {
+  width: 384px;
+}
+/* the page of comic a new campaign opens with */
+#intro {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: clamp(10px, 1.6vw, 24px);
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+}
+#intro[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+#ipage {
+  display: grid;
+  grid-template: 1fr 1fr / repeat(3, 1fr);
+  gap: clamp(8px, 1vw, 16px);
+  min-height: 0;
+  cursor: pointer;
+}
+#ipage figure {
+  position: relative;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  animation: panel 0.35s ease-out;
+}
+@keyframes panel {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+#ipage img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#ipage figure:last-child img {
+  object-position: 100% 100%;
+}
+#ipage figcaption {
+  position: absolute;
+  inset: auto 10px 10px;
+  width: fit-content;
+  text-wrap: balance;
+  padding: 5px 11px 7px;
+  font-size: clamp(15px, 1.25vw, 20px);
+  line-height: 1.3;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+}
+#ipage p {
+  position: absolute;
+  left: 12px;
+  bottom: 12%;
+  width: 40%;
+  margin: 0;
+  padding: 8px 14px 10px;
+  font-size: clamp(15px, 1.25vw, 20px);
+  line-height: 1.25;
+  text-align: center;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 22px;
+}
+/* Fergus fills the bottom of the last one */
+#ipage figure:last-child figcaption {
+  inset: 10px 10px auto;
+}
+/* towards whoever says it */
+#ipage p::after {
+  position: absolute;
+  top: 42%;
+  right: -23px;
+  width: 24px;
+  height: 18px;
+  background: linear-gradient(to top right, var(--paper) 50%, transparent 50%);
+  clip-path: polygon(0 0, 100% 20%, 0 100%);
+  content: '';
+}
+#intro footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 760px) {
+  #ipage {
+    grid-template: none / 1fr;
+    grid-auto-rows: 62vw;
+    overflow: auto;
+  }
+}
+#wipe {
+  max-width: 520px;
+  padding: 20px 26px 16px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 22px 14px 26px 12px;
+}
+#wipe::backdrop {
+  background: #181818a0;
+}
+#wipe h2 {
+  margin: 0 0 8px;
+}
+#wipe .foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#wipe .warn {
+  color: var(--pink);
+  border-color: var(--pink);
+}
+#wiped {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+}
 #split {
   position: absolute;
   inset: 0 0 52px;
@@ -5390,6 +5804,9 @@ body:has(#start:not([hidden]):not([data-at='home'])) #cred {
   }
   #camp .sign {
     bottom: calc(54% + 8px);
+  }
+  #anew {
+    bottom: calc(54% + 52px * 0.46 + 24px);
   }
   #row2 {
     gap: 0 14px;

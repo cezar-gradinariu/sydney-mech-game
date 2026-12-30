@@ -1,11 +1,12 @@
 // The map in the corner: square, north up, with you in the middle and a compass round the edge.
 import { $, clamp, lerp, dice } from './core.js';
 import { TINT } from './ink.js';
-import { EWAR, RADAR } from './balance.js';
+import { EWAR, RADAR, TOPO } from './balance.js';
+import { survey } from './topo.js';
 import { droneMap } from './ewar.js';
 import { hornetMap } from './hornets.js';
 import { evacMap } from './evac.js';
-import { S, aim, game } from './state.js';
+import { S, aim, game, mechs } from './state.js';
 import { MAP, haul } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
@@ -14,6 +15,7 @@ import { plainMap } from './plain.js';
 import { pitMap, pitMarks } from './pit.js';
 import { echoes, opalMap } from './opal.js';
 import { jungleMap } from './jungle.js';
+import { weirMap } from './weir.js';
 import { groveMap } from './gondwana.js';
 import { roads } from './roads.js';
 import { hint } from './contacts.js';
@@ -28,49 +30,86 @@ import { INKS, danger } from './danger.js';
 // a square round the whole playing area. The harbour is drawn from its outlines, the wild places dot by dot
 const HALF = MAP.edge * 1.2,
   MID = [-50, 100],
-  N = MAP.city ? 1600 : ['yards', 'jungle', 'gondwana'].includes(MAP.id) ? 1000 : 640,
+  // as fine as the panel shows it, where the place is small enough
+  N = Math.min(TOPO.dots, Math.round((HALF * 2 * ($('map').width / 2 - 32)) / RADAR.range)),
   // dots to the metre
   K = N / (HALF * 2),
   X = x => (x - MID[0] + HALF) * K,
-  Y = z => (z - MID[1] + HALF) * K;
+  Y = z => (z - MID[1] + HALF) * K,
+  // dots of the panel to the metre
+  PANEL = ($('map').width / 2 - 32) / RADAR.range;
 // the colours of the place, paler, so the marks on top stand out
 const dots = (c, k) => [1, 3, 5].map(i => lerp(parseInt(c.slice(i, i + 2), 16), 255, k)),
   pale = (c, k) => `rgb(${dots(c, k).map(Math.round)})`;
 const land = document.createElement('canvas');
 land.width = land.height = N;
+const wetAt = (x, z) => sd(x, z) < 0,
+  relief = survey(terrain, wetAt, [MID[0] - HALF, MID[1] - HALF, HALF * 2]);
+// lines of height over whatever is there, in a darker ink of the ground itself
+const contours = c => {
+  const dark = (h, k) => `rgb(${dots(h, 0).map(v => Math.round(v * k))})`;
+  c.save();
+  c.setTransform(K, 0, 0, K, X(0), Y(0));
+  c.lineCap = 'round';
+  for (const [path, colour, px] of [
+    [relief.deep, pale(TINT.deep, 0.1), 1.3],
+    [relief.thin, dark(TINT.dirt, 0.95), 1.3],
+    [relief.thick, dark(TINT.dirt, 0.7), 2.8],
+  ]) {
+    c.strokeStyle = colour;
+    // as wide on the panel whatever the size of the place
+    c.lineWidth = px / PANEL;
+    c.stroke(path);
+  }
+  c.restore();
+};
 {
   const c = land.getContext('2d');
   c.fillStyle = pale(TINT.deep, 0.45);
   c.fillRect(0, 0, N, N);
   if (!MAP.city) {
-    // land lit from the north-west, with water, mud and green washed in
-    const im = c.getImageData(0, 0, N, N),
+    // flat inks: darker with every thick line, and a step lighter or darker on slopes to and from the north-west
+    const M = Math.round((HALF * 2) / 4),
+      small = document.createElement('canvas');
+    small.width = small.height = M;
+    const b = small.getContext('2d'),
+      im = b.createImageData(M, M),
       WATER = dots(TINT.deep, 0.35),
       SHOAL = dots(TINT.shallow, 0.3),
       SOFT = dots(TINT.mud, 0.3),
-      GRASS = dots(TINT.grass, 0.35),
-      BARE = dots(TINT.ground, 0.4);
-    for (let j = 0; j < N; j++)
-      for (let i = 0; i < N; i++) {
-        const k = (j * N + i) * 4,
-          x = MID[0] - HALF + i / K,
-          z = MID[1] - HALF + j / K,
-          wet = sd(x, z) < 0,
-          q = wet ? 0 : clamp((terrain(x + 12, z + 12) - terrain(x - 12, z - 12)) * 5, -70, 40),
+      GRASS = dots(TINT.grass, 0.42),
+      BARE = dots(TINT.ground, 0.56),
+      HIGH = dots(TINT.rock, 0.1),
+      band = relief.step * TOPO.thick,
+      span = Math.max(1, Math.floor(relief.top / band) - Math.floor(relief.low / band));
+    for (let j = 0; j < M; j++)
+      for (let i = 0; i < M; i++) {
+        const k = (j * M + i) * 4,
+          x = MID[0] - HALF + ((i + 0.5) / M) * HALF * 2,
+          z = MID[1] - HALF + ((j + 0.5) / M) * HALF * 2,
+          h = terrain(x, z),
+          wet = wetAt(x, z),
+          slope = wet ? 0 : terrain(x + 12, z + 12) - terrain(x - 12, z - 12),
+          q = slope > 5 ? 9 : slope < -5 ? -16 : 0,
+          up = wet ? 0 : ((Math.floor(h / band) - Math.floor(relief.low / band)) / span) * TOPO.tint,
           base = wet
-            ? MAP.beach && terrain(x, z) > -4
+            ? MAP.beach && h > -4
               ? SHOAL
               : WATER
-            : MAP.snow && terrain(x, z) > MAP.snow
+            : MAP.snow && h > MAP.snow
               ? [244, 244, 244]
               : mud(x, z) > 0.5
                 ? SOFT
                 : park(x, z) > 0.55
                   ? GRASS
                   : BARE;
-        for (let n = 0; n < 3; n++) im.data[k + n] = clamp(base[n] + q, 0, 255);
+        for (let n = 0; n < 3; n++)
+          im.data[k + n] = clamp((base[0] === 244 ? base[n] : lerp(base[n], HIGH[n], up)) + q, 0, 255);
+        im.data[k + 3] = 255;
       }
-    c.putImageData(im, 0, 0);
+    b.putImageData(im, 0, 0);
+    c.drawImage(small, 0, 0, N, N);
+    contours(c);
   } else {
     const path = p => {
       c.beginPath();
@@ -86,6 +125,7 @@ land.width = land.height = N;
     };
     wash(LANDS, pale(TINT.grass, 0.68));
     wash(GREEN, pale(TINT.grass, 0.3));
+    contours(c);
     c.strokeStyle = '#222';
     c.lineWidth = 2;
     for (const p of LANDS) {
@@ -130,6 +170,7 @@ land.width = land.height = N;
     ...opalMap(),
     ...jungleMap(),
     ...groveMap(),
+    ...weirMap(),
   ]) {
     c.fillStyle = colour;
     c.fillRect(X(x - w / 2), Y(z - d / 2), Math.max(1, w * K), Math.max(1, d * K));
@@ -288,6 +329,30 @@ const paintMap = (seen, lost) => {
     mc.fill();
     mc.stroke();
   }
+  // hilltops and how high they are
+  mc.font = `${13 * unit}px Georgia, serif`;
+  mc.textAlign = 'left';
+  mc.textBaseline = 'middle';
+  mc.lineJoin = 'round';
+  for (const [x, z, h] of relief.tops) {
+    const a = at(x),
+      b = to(z);
+    // only where there is room for the figure as well
+    if (Math.abs(b - C) > C - BAND - 14 || a < BAND + 8 || a + 14 + mc.measureText(h).width > SIZE - BAND)
+      continue;
+    mc.beginPath();
+    mc.moveTo(a, b - 7);
+    mc.lineTo(a + 6, b + 4);
+    mc.lineTo(a - 6, b + 4);
+    mc.closePath();
+    mc.strokeStyle = '#f5f5f4';
+    mc.lineWidth = 5;
+    mc.stroke();
+    mc.strokeText(h, a + 10, b);
+    mc.fillStyle = '#3a3229';
+    mc.fill();
+    mc.fillText(h, a + 10, b);
+  }
   shellMap(mc, at, to, Z);
   mineMap(mc, at, to);
   pitMarks(mc, at, to, Z);
@@ -338,6 +403,7 @@ const paintMap = (seen, lost) => {
   // paler than any enemy, and gone in a few seconds
   for (const { m } of echoes) mark(m, '#f3cdd9', size, (m.p.x - px) * Z, (m.p.z - pz) * Z);
   for (const { m } of mates) if (m.alive) put(m, '#4c7657');
+  for (const m of mechs) if (m.town && m.alive && !m.still) put(m, '#8fb09a');
   mark(game.me, '#181818', size * 1.15, 0, 0);
   const deg = Math.round(((((way * 180) / Math.PI) % 360) + 360) % 360) % 360,
     words = `${NAMES[Math.round(deg / 45) % 8]} ${deg}°${S.bats ? ', bats' : fuzzy ? ', jammed' : ''}`;

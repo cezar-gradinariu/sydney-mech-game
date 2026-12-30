@@ -45,7 +45,7 @@ The Port Trust has lost a small boat on the reef, and is oddly keen to have it b
 
 | | Place | Sort | What happens |
 | --- | --- | --- | --- |
-| 6 | Rust yards | Assault | **Lost property.** The raiders are put together in a dead mech works. The Ironmongers let the hall to somebody who paid cash. *Proof: a crate with a filed-off number* |
+| 6 | Rust yards | Assault | **Lost property.** The raiders are put together in a dead mech works. The Ironmongers let the hall to somebody who paid cash. _Proof: a crate with a filed-off number_ |
 | 7 | Coral coast, night | Stealth | **Room service.** The crates were ordered from Voss's hotel. Somebody is already in there, copying the same letters: **Wren**, who leaves with you |
 | 8 | Far north | Rescue | **The last one out.** The letters pay for a laboratory. One engineer won't leave without her samples: **Priya**. You meet the Understorey, who are moving in |
 | 9, if you like | Red centre | Convoy raid | **Nine days of fuel.** Voss's next raid comes thin |
@@ -133,7 +133,7 @@ Lose the last mission, and you can go back and try again. What became of Hallora
 
 ## Told as a comic
 
-Wanted: every mission begins and ends with a page of a comic book. Noted, not started.
+Done on 30 December 2026: see [comic](comic/README.md). What follows is how it was planned.
 
 **How a page works**
 

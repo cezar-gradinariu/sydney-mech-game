@@ -2,7 +2,7 @@
 // The pictures are in pictures.js.
 import { $ } from './core.js';
 import { KIND, SEC } from './balance.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { face, helmet } from './faces.js';
 import { picture } from './pictures.js';
 import { roster } from './squad.js';

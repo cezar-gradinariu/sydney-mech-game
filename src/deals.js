@@ -1,13 +1,13 @@
 // What Wren, Sunny and Priya do for the company: finding out, contracts with a catch, and prototypes. Nothing here
-// draws anything (see base.js). The words are in tide.js, and the numbers are SPY, DEAL and LAB in balance.js.
+// draws anything (see base.js). The words are in paper.js, and the numbers are SPY, DEAL and LAB in balance.js.
 import { dice } from './core.js';
-import { BOSS, COMPANY, DEAL, KIND, LAB, SPY, STIM, WP } from './balance.js';
+import { BOSS, CLAIMS, COMPANY, DEAL, KIND, LAB, SPY, STIM, WP } from './balance.js';
 import { G1, S } from './state.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { MISSIONS } from './missions.js';
 import { cut } from './factions.js';
 import { protoCost, protoDays } from './home.js';
-import { C, has, part, pay, price, rare, save, oneOff } from './company.js';
+import { C, act, has, part, pay, price, rare, save, oneOff } from './company.js';
 
 const about = id => STORY.helpers[id];
 // have you met them yet?
@@ -83,7 +83,12 @@ const smuggle = () => {
 // nobody gives a rare gun away. Sunny gets parts from the Stragglers and pick-me-ups from the Understorey, and passes on
 // what they think of you
 const cheap = p =>
-  Math.round(price(p) * (p[0] === 's' || rare(p) ? 1 : DEAL.counter.k) * cut(p[0] === 's' ? 'root' : 'raid'));
+  Math.round(
+    price(p) *
+      (p[0] === 's' || rare(p) ? 1 : DEAL.counter.k) *
+      cut(p[0] === 's' ? 'root' : 'raid') *
+      (C.d.flags.boatLost && act() < 3 ? CLAIMS.shoe : 1),
+  );
 const buyPart = p => {
   const i = C.d.counter.indexOf(p);
   if (i < 0 || cheap(p) > C.d.money) return false;

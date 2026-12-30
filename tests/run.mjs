@@ -1569,7 +1569,7 @@ const single = async () => {
     const end = Math.max(...Object.values(g.BANK).map(([from, long]) => from + long));
     // somebody else's voice, out of the same file
     g.setRadio(true);
-    const secs = g.voice('nan', 'Alive, then.');
+    const secs = g.voice('nan', 'They’re poor shots, for raiders.');
     for (let i = 0; i < 100 && g.talking(); i++) await new Promise(r => setTimeout(r, 100));
     const cast = secs > 0.4 && !g.talking();
     return { cast, kills: g.G1.kills, chunks, tape: g.tape?.duration >= end };
@@ -1709,6 +1709,7 @@ const wild = where => async () => {
     opal: [14, 18],
     jungle: [10, 14],
     gondwana: [9, 13],
+    menindee: [11, 15],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -3259,6 +3260,7 @@ const aftermath = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
   await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
+  await page.click('#iskip');
   const rules = await page.evaluate(() => {
     const { crew, company } = __g,
       S = crew.SKILLS,
@@ -4689,7 +4691,8 @@ const lesson = async () => {
     act = a => page.click(`[data-act="${a}"]`);
   await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
-  await act('take:raid');
+  await page.click('#iskip');
+  await act('take:markings');
   await act('told');
   const ticked = await page.isChecked('[data-teach]');
   await act('launch');
@@ -4804,7 +4807,7 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,gondwana,jungle,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
+    r.places === 'forest,gondwana,jungle,menindee,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -4836,7 +4839,7 @@ const jobs =
         for (const k of ['id', 'n'])
           if (new Set(STORY.jobs.map(j => j[k])).size < STORY.jobs.length) bad.push(`two jobs with one ${k}`);
         for (const a of acts) {
-          C.d.done = { ...done(a), ...(a === 3 && { strike: 'won' }) };
+          C.d.done = done(a);
           if (act() !== a) bad.push(`act ${a}`);
           for (const j of STORY.jobs) {
             const at = j.here ? all : (j.in ?? (j.wild ? all.slice(1) : all));
@@ -5077,7 +5080,10 @@ const fresh = page =>
   page.evaluate(() => {
     document.getElementById('camp').click();
     document.querySelector('[data-act=new]').click();
+    document.querySelector('#iskip').click();
     __g.company.C.d.teach = false;
+    // and nobody waiting to say something first
+    for (const q of __g.STORY.scenes) (__g.company.C.d.scenes ??= {})[q.id] = 1;
   });
 
 const levels = async () => {
@@ -5107,6 +5113,7 @@ const levels = async () => {
   await page.check('#bbody [value=easy]');
   await page.screenshot({ path: new URL('campaign-level.png', shots).pathname });
   await page.click('[data-act=new]');
+  await page.click('#iskip');
   const c = await page.evaluate(() => {
     const { C, mending } = __g.company,
       m = C.d.mechs[0],
@@ -5226,7 +5233,15 @@ const campaign = async () => {
               if (S.fort?.state === 'home') g.me.p.set(S.fort.at[0], g.terrain(...S.fort.at), S.fort.at[1]);
               if (i % 30 === 0)
                 for (const m of g.mechs)
-                  if (m !== g.me && !m.ally && !m.ship && m.alive && !(S.fort && m.K.fixed)) {
+                  if (
+                    m !== g.me &&
+                    !m.ally &&
+                    !m.ship &&
+                    !m.town &&
+                    !m.leave &&
+                    m.alive &&
+                    !(S.fort && m.K.fixed)
+                  ) {
                     for (const s in m.hp) if (m.boss && m.alive) g.hurt(m, s, 1e6, g.me);
                     g.hurt(m, 'CT', 1e6, g.me);
                   }
@@ -5237,16 +5252,30 @@ const campaign = async () => {
         },
         [how, harm],
       ),
-    // answers whatever is asked with the first answer
+    // answers whatever is asked: the last answer keeps every claim, signs nothing and burns no letters
     answer = async () => {
-      while (await page.$('#base [data-act^="say:"]')) await page.click('#base [data-act^="say:"]');
-    };
+      while (await page.$('#base [data-act^="say:"]'))
+        await page.locator('#base [data-act^="say:"]').last().click();
+    },
+    // what is said between two missions
+    listen = async () => {
+      for (;;) {
+        await answer();
+        const b = await page.$('#base [data-act^="passed:"]');
+        if (!b) return;
+        scenes.push((await b.getAttribute('data-act')).slice(7));
+        await b.click();
+      }
+    },
+    scenes = [];
   await page.evaluate(() => document.getElementById('camp').click());
   await page.screenshot({ path: new URL('campaign-new.png', shots).pathname });
   await act('new');
+  await page.click('#iskip');
   const first = await state();
   await page.screenshot({ path: new URL('campaign-work.png', shots).pathname });
-  await act('take:raid');
+  await act('take:markings');
+  await answer();
   await act('told');
   await page.screenshot({ path: new URL('campaign-ready.png', shots).pathname });
   await act('launch');
@@ -5256,6 +5285,7 @@ const campaign = async () => {
   await page.screenshot({ path: new URL('campaign-result.png', shots).pathname });
   const paid = await state();
   await act('looked');
+  await answer();
   await page.click('[data-act^="save:"]');
   await act('on');
   await act('page:mechs');
@@ -5374,8 +5404,30 @@ const campaign = async () => {
   await act('pick:books:safe');
   const [file] = await Promise.all([page.waitForEvent('download'), act('file')]);
   const kept = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+  // a new campaign asks first, says what would go, and only a yes deletes it
+  const wipe = [];
   await act('again');
-  await act('again');
+  wipe.push(await page.isVisible('#wipe'), /day \d+, act 1/.test(await text('#wipep')));
+  await page.click('#wipeno');
+  wipe.push((await state()).day === kept.day);
+  await page.click('#bleave');
+  await page.click('#anew');
+  await page.screenshot({ path: new URL('campaign-wipe.png', shots).pathname });
+  await page.keyboard.press('Escape');
+  wipe.push(!(await page.isVisible('#wipe')), (await state()).day === kept.day);
+  await page.click('#anew');
+  await page.click('#wipeyes');
+  wipe.push((await state()) === null);
+  await act('new');
+  // the intro: a press for each panel, and the last one closes it
+  const panels = () => page.locator('#ipage figure:visible').count(),
+    intro = [await panels()];
+  for (let i = 0; i < 5; i++) await page.click('#inext');
+  await page.waitForFunction(() => [...document.querySelectorAll('#ipage img')].every(i => i.naturalWidth));
+  await page.screenshot({ path: new URL('campaign-intro.png', shots).pathname });
+  intro.push(await panels(), await text('#inext'));
+  await page.click('#inext');
+  intro.push(await page.isVisible('#intro'));
   const fresh = await state();
   await act('page:books');
   await page.setInputFiles('#bfile', {
@@ -5398,7 +5450,7 @@ const campaign = async () => {
       team === 'Bluey Bilby' &&
       one[1] &&
       paid.money > first.money &&
-      paid.done.raid === 'won' &&
+      paid.done.markings === 'won' &&
       broken.LA === 0 &&
       armless[0] === 0 &&
       !armless[1] &&
@@ -5423,6 +5475,8 @@ const campaign = async () => {
       Object.keys(fitted.store).length > 0 &&
       kept.money === fitted.money &&
       fresh.day === 1 &&
+      wipe.every(Boolean) &&
+      intro.join() === '1,6,Get to work,false' &&
       !errors.length,
     errors[0] ||
       JSON.stringify([
@@ -5446,6 +5500,8 @@ const campaign = async () => {
         fitted.money,
         fitted.store,
         fresh.day,
+        wipe,
+        intro,
       ]),
   );
   // the rest of it, place after place
@@ -5455,9 +5511,10 @@ const campaign = async () => {
     __g.company.save();
   });
   const went = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 24; i++) {
     const d = await state();
     if (d.over) break;
+    await listen();
     await act('page:mechs');
     await page.evaluate(() => __g.company.C.d.mechs.forEach(__g.company.mend));
     await act('page:work');
@@ -5467,6 +5524,7 @@ const campaign = async () => {
     });
     await act(`job:${id}`);
     await act(`take:${id}`);
+    await answer();
     if (await page.$('[data-act="told"]')) await act('told');
     if (await page.$('[data-act="travel"]')) {
       await act('travel');
@@ -5484,6 +5542,10 @@ const campaign = async () => {
   const end = await state();
   await page.screenshot({ path: new URL('campaign-end.png', shots).pathname });
   const title = await page.textContent('#bbody h3');
+  const { STORY } = await import('../src/paper.js'),
+    at = await page.evaluate(() =>
+      ['chair:river', 'chairs>=4', 'chairs>=5', 'sat', 'raided', 'turned'].filter(__g.company.has),
+    );
   // and out again: the start screen is as it was
   await page.click('#bleave');
   const out = await page.evaluate(() => [
@@ -5494,30 +5556,114 @@ const campaign = async () => {
   check(
     'the campaign can be played to its end, in every place',
     end.over &&
-      went.length === 14 &&
+      // all but the first, which is behind you, and the one for those who take the desk
+      went.length === STORY.missions.length - 2 &&
+      scenes.join() === STORY.scenes.map(q => q.id).join() &&
+      ['chair:river', 'chairs>=4', 'sat'].every(f => at.includes(f)) &&
       !went.some(w => w.includes('LOST')) &&
       title.length > 3 &&
       out.join() === 'frilled,false,false' &&
       !errors.length,
-    errors[0] || JSON.stringify([went, title, end.flags, end.money, out]),
+    errors[0] || JSON.stringify([went, scenes, title, at, end.flags, end.money, out]),
   );
   // no words missing: everybody who talks exists, and so does every mission that is waited for
-  const { STORY } = await import('../src/tide.js');
   const ids = STORY.missions.map(m => m.id),
+    // lines are [who, words, if], and between them stand questions, claims, payments and the chairs
+    strangers = (l, where) =>
+      l
+        .flatMap(q => (Array.isArray(q) ? [q] : q.ask ? q.ask.map(a => a[2]) : []))
+        // the pilots of the factions come from factions.js
+        .filter(q => q && !STORY.people[q[0]] && !STORY.factions[q[0].replace(/Ace$/, '')])
+        .map(q => `${where}: ${q[0]}`),
     odd = STORY.missions.flatMap(m => [
       ...(m.after || []).filter(a => !ids.includes(a)),
-      ...['talk', 'won', 'lost'].flatMap(k =>
-        m[k]
-          .flatMap(q => (Array.isArray(q) ? [q] : q.ask.map(a => a[2])))
-          .filter(q => !STORY.people[q[0]])
-          .map(q => q[0]),
+      ...['talk', 'won', 'lost'].flatMap(k => strangers(m[k], `${m.id} ${k}`)),
+      ...[m, ...(m.either || [])].flatMap(q =>
+        Object.entries(q.with?.says ?? {}).flatMap(([k, l]) => strangers(l, `${m.id} ${k}`)),
       ),
+      ...(m.either || []).flatMap(q => ['talk', 'won', 'lost'].flatMap(k => strangers(q[k] ?? [], m.id))),
+      // what is saved can't hold a function
+      ...(JSON.stringify(m.with ?? {}).length < 3 && m.with ? [`${m.id}: with`] : []),
     ]);
+  for (const q of STORY.scenes) {
+    if (!ids.includes(q.after)) odd.push(`${q.id}: ${q.after}`);
+    odd.push(...strangers(q.talk, q.id));
+  }
+  // every page of talk has a picture and a line on it, every ending a picture, and everybody who talks a face for each mood
+  const drawn = (dir, k) => fs.existsSync(new URL(`../assets/${dir}/${k}.webp`, import.meta.url)),
+    pages = [
+      ...STORY.missions.flatMap(m =>
+        ['talk', 'won', 'lost']
+          .filter(k => m[k])
+          .map(k => [m.id, k, `${m.id}-${k === 'talk' ? 'before' : k}`, m[k]]),
+      ),
+      ...STORY.scenes.map(q => [q.id, 'scene', `town-${q.id}`, q.talk]),
+    ],
+    talks = l => l.flatMap(q => (Array.isArray(q) ? [q] : (q.ask?.map(a => a[2]) ?? []))).filter(Boolean);
+  for (const [id, k, pic, l] of pages) {
+    if (!STORY.captions[id]?.[k]) odd.push(`${id} ${k}: no line on the picture`);
+    if (!drawn('comic', pic)) odd.push(`${pic}: no picture`);
+    for (const [who, text, o] of talks(l)) {
+      const f = who === 'oldhand' ? 'nan' : who;
+      // Unit Nine has none
+      if (f !== 'nine' && !['plain', 'glad', 'low', 'sharp'].every(q => drawn('faces', `${f}-${q}`)))
+        odd.push(`${who}: no face`);
+      if (o?.mood && !['plain', 'glad', 'low', 'sharp'].includes(o.mood)) odd.push(`${text}: ${o.mood}`);
+    }
+  }
+  for (const q of STORY.endings) if (!drawn('comic', q.pic)) odd.push(`${q.n}: no picture`);
+  // every condition is about something that can happen
+  const sets = new Set([
+      'pumps',
+      'raided',
+      'turned',
+      'atDoor',
+      'harm',
+      'burnt',
+      'tanksWhole',
+      'tanksBurnt',
+      'leaked',
+      'bought',
+    ]),
+    asks = new Set();
+  JSON.stringify(STORY, (k, v) => {
+    if (k === 'if' || k === 'never' || k === 'settled')
+      for (const f of [v].flat())
+        for (const q of typeof f === 'string' ? f.split('|') : [])
+          asks.add(q.replace(/^!/, '').replace(/(>=|<).*/, ''));
+    if (k === 'sets' || k === 'flags') {
+      const add = o => {
+        for (const [a, b] of Object.entries(o)) b && typeof b === 'object' ? add(b) : sets.add(a);
+      };
+      if (typeof v === 'string') sets.add(v);
+      else add(v);
+    }
+    if (k === 'ask') for (const a of v) for (const f in a[1]) sets.add(f);
+    return v;
+  });
+  for (const f of asks) {
+    const known =
+      sets.has(f) ||
+      f === 'chairs' ||
+      (f.startsWith('chair:') && STORY.chairs[f.slice(6)]) ||
+      [
+        [ids, 'Met|Won|Lost'],
+        [Object.keys(STORY.rivals), 'Met|Down|Spared|Chased'],
+        [Object.keys(STORY.claims), 'Kept|Cashed|Sold'],
+      ].some(([l, e]) => l.some(id => new RegExp(`^${id}(${e})$`).test(f)));
+    if (!known) odd.push(`nothing sets ${f}`);
+  }
   for (const m of STORY.missions)
     for (const q of [...(m.rivals || []), ...(m.guests || [])])
       if (!STORY.rivals[q.id] || !STORY.people[q.id]) odd.push(`${m.id}: ${q.id}`);
   for (const [id, R] of Object.entries(STORY.rivals))
-    for (const k of ['first', 'again', 'jab', 'down', ...(R.breaks ? ['breaks', 'spared', 'chased'] : [])])
+    for (const k of [
+      'first',
+      'again',
+      'jab',
+      'down',
+      ...(R.breaks ? ['breaks', ...(R.by ? [] : ['spared', 'chased'])] : []),
+    ])
       if (!R.lines[k]) odd.push(`${id} has no ${k}`);
   // everything with a number has words, and the other way round
   const B = await import('../src/balance.js'),
@@ -5544,6 +5690,7 @@ const pilots = async () => {
     id = n => page.evaluate(n => __g.company.C.d.pilots.find(p => p.name === n).id, n);
   await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
+  await page.click('#iskip');
   const r = await page.evaluate(() => {
     const g = __g,
       { C } = g.company,
@@ -6093,9 +6240,11 @@ const atlas = async () => {
       }, where);
   await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
+  await page.click('#iskip');
   await act('page:work');
   await page.evaluate(() => {
-    for (const m of ['raid', 'ferries']) __g.company.C.d.done[m] = 'won';
+    for (const m of ['markings', 'ferries']) __g.company.C.d.done[m] = 'won';
+    for (const q of __g.STORY.scenes) (__g.company.C.d.scenes ??= {})[q.id] = 1;
     __g.company.C.d.money = 2000;
   });
   // every pin can be pressed where it is, and none leaves the map
@@ -6260,6 +6409,7 @@ const slipway = async () => {
     act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a);
   await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
+  await page.click('#iskip');
   await page.evaluate(() => {
     __g.company.C.d.money = 9000;
     __g.openBase();
@@ -6396,6 +6546,7 @@ const shop = async () => {
     act = a => page.click(`[data-act="${a}"]`);
   await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
+  await page.click('#iskip');
   const odds = await page.evaluate(() => {
     const { C, restock, rare } = __g.company,
       n = 4000,
@@ -6510,6 +6661,7 @@ const slip = async () => {
     text = q => page.textContent(q);
   await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
+  await page.click('#iskip');
   // seven mechs, three of them hurt, and money for the first two
   const ids = await page.evaluate(() => {
     const { C, freshFit, mending } = __g.company,
@@ -6530,7 +6682,7 @@ const slip = async () => {
     d.money = mending(mine) + mending(crew) + 1;
     d.store = { 'w:laser': 2, 'm:sink': 4, 'f:brolga:legs': 1 };
     d.counter = ['s:ice'];
-    d.flags.raidMet = 1;
+    d.flags.sunny = 1;
     __g.openBase();
     return { mine: mine.id, crew: crew.id, wreck: wreck.id, yard: d.yard[0].id };
   });
@@ -6642,7 +6794,7 @@ const oldSaves = async () => {
       d = JSON.parse(JSON.stringify(c.C.d).replace(/\b(frilled|bilby|saltie)\b/g, k => back[k]));
     const own = c.C.d.mechs.map(m => m.k);
     d.mechs.push({ ...structuredClone(d.mechs[0]), id: 901, k: 'bunyip' });
-    d.going = { id: 'devil', kind: 'devil', place: 'outback' };
+    d.going = { id: 'built', kind: 'devil', place: 'outback' };
     out.no = c.restore(JSON.stringify(d));
     out.same = c.C.d.mechs.slice(0, own.length).every((m, i) => m.k === own[i]);
     out.last = c.C.d.mechs.at(-1).k;
@@ -6656,7 +6808,7 @@ const oldSaves = async () => {
     r.no === '' &&
       r.same &&
       r.last === 'saltie' &&
-      r.going.join() === 'devil,crab' &&
+      r.going.join() === 'built,crab' &&
       r.now.join() === 'bilby,diprotodon,' &&
       !errors.length,
     errors[0] || JSON.stringify(r),
@@ -6672,9 +6824,10 @@ const counter = async () => {
   await page.evaluate(() => __g.closeBay());
   await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
+  await page.click('#iskip');
   await page.evaluate(() => {
     const { C } = __g.company;
-    C.d.flags.raidMet = 1;
+    C.d.flags.sunny = 1;
     C.d.money = 2000;
     C.d.counter = ['w:longarm', 'w:shearer', 's:ice', 's:bushfire', 's:drops'];
     // now and then the ordinary store has a rare gun too, which would be counted with these
@@ -6830,6 +6983,7 @@ const biscuits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
   await page.evaluate(() => document.getElementById('camp').click());
   await page.click('[data-act=new]');
+  await page.click('#iskip');
   const ids = await page.evaluate(() => {
     const { C, freshFit, offers, take } = __g.company,
       { d } = C;
@@ -6952,6 +7106,7 @@ const deals = async () => {
     act = a => page.click(`[data-act="${a}"]`);
   await page.evaluate(() => document.getElementById('camp').click());
   await act('new');
+  await page.click('#iskip');
   const early = await page.evaluate(() => {
     const { C, offers, take } = __g.company;
     take(offers()[0]);
@@ -6964,10 +7119,13 @@ const deals = async () => {
   await page.evaluate(() => {
     const g = __g,
       { d } = g.company.C;
-    for (const id of ['raid', 'ferries', 'timber', 'bridge', 'depot', 'devil', 'twins']) {
-      d.done[id] = 'won';
-      d.flags[`${id}Met`] = 1;
+    for (const m of g.STORY.missions.filter(m => m.act < 3 || m.id === 'lastout')) {
+      // the far north is only met, or the next one wouldn't wait and there would be no odd jobs
+      if (m.act < 3) d.done[m.id] = 'won';
+      d.flags[`${m.id}Met`] = 1;
     }
+    d.flags.sunny = 1;
+    d.scenes = Object.fromEntries(g.STORY.scenes.map(q => [q.id, 1]));
     d.money = 900;
     d.going = null;
     d.rivals = { halloran: { met: 1, last: 'chased' } };
@@ -7073,11 +7231,14 @@ const endings = async () => {
         const g = __g,
           c = g.company;
         c.begin();
-        const { d } = c.C;
-        for (const m of 'raid ferries timber bridge depot trucks twins devil missing strike leaving fox records'.split(
-          ' ',
-        ))
-          d.done[m] = 'won';
+        const { d } = c.C,
+          desk = flags.desk;
+        for (const m of g.STORY.missions)
+          if (!m.last && (!desk || m.act < 4)) {
+            d.done[m.id] = 'won';
+            d.flags[`${m.id}Met`] = 1;
+          }
+        d.scenes = Object.fromEntries(g.STORY.scenes.map(q => [q.id, 1]));
         Object.assign(d.flags, flags);
         g.openBase();
       }, flags);
@@ -7088,6 +7249,10 @@ const endings = async () => {
       await act(`job:${id}`);
       await act(`take:${id}`);
       await act('told');
+      if (await page.$('[data-act="travel"]')) {
+        await act('travel');
+        await page.waitForFunction(() => window.__ready && __g.MAP.id === 'outback');
+      }
       await act('launch');
       await page.evaluate(how => {
         const g = __g;
@@ -7097,7 +7262,13 @@ const endings = async () => {
             Object.assign(g.me.hp, g.me.max);
             g.me.heat = 0;
             if (i % 30 === 0)
-              for (const m of g.mechs) if (m !== g.me && !m.ally && m.alive) g.hurt(m, 'CT', 1e6, g.me);
+              for (const m of g.mechs)
+                if (m !== g.me && !m.ally && !m.town && m.alive) {
+                  for (const s in m.hp) if (m.boss && m.alive) g.hurt(m, s, 1e6, g.me);
+                  g.hurt(m, 'CT', 1e6, g.me);
+                }
+            // nobody's water: it takes the pumps with it
+            if (how === 'dry' && i === 20) for (const k of g.keeps().slice(0, 5)) k.s.hit(1e6);
           }
           g.step(1 / 30);
         }
@@ -7107,31 +7278,351 @@ const endings = async () => {
       await act('on');
       return title();
     };
-  const offers = [await night({}), await night({ card: 1 })],
-    bought = await fight('turncoat', 'won');
-  await night({ records: 1 });
-  const fell = await fight('stand', 'lost');
+  const claims = 'menindee tanks quench cutler spring harbour'.split(' '),
+    kept = n => Object.fromEntries(claims.map((id, i) => [`${id}${i < n ? 'Kept' : 'Cashed'}`, 1])),
+    offers = [await night({}), await night({ desk: 1 })],
+    bought = await fight('cockatoo', 'won');
+  await night(kept(6));
+  const fell = await fight('sum', 'lost');
   await act('rewind');
-  const again = await page.$$eval('[data-act^="take:"]', l => l.map(b => b.dataset.act).join());
-  const won = await (async () => {
-    await page.evaluate(() => {
-      const { d } = __g.company.C;
-      d.mechs.forEach(m => Object.keys(m.hp).forEach(s => (m.hp[s] = 1)));
-      delete d.flags.records;
-      d.flags.flattened = 1;
-    });
-    return fight('stand', 'won');
-  })();
+  const again = await page.$$eval('[data-act^="job:"].main', l => l.map(b => b.dataset.act).join());
+  const again2 = async (flags, how = 'won') => {
+      await night(flags);
+      return fight('sum', how);
+    },
+    dry = await again2(kept(6), 'dry'),
+    short = await again2(kept(0)),
+    table = await again2({ ...kept(6), tanksWhole: 1, published: 1 });
+  await page.screenshot({ path: new URL('campaign-table.png', shots).pathname, fullPage: true });
   check(
-    'the campaign can end badly, wrongly or only half well, and the last night fought again',
-    offers[0] === 'stand' &&
-      offers[1] === 'stand,turncoat' &&
+    'the campaign can end in five ways, and the last day be fought again',
+    offers.join() === 'sum,cockatoo' &&
       bought === 'A window that opens' &&
-      fell === 'Low water' &&
-      again === 'take:stand' &&
-      won === 'Gone by teatime' &&
+      fell === 'Half' &&
+      again.includes('job:sum') &&
+      dry === 'Nobody’s water' &&
+      short === 'A short table' &&
+      table === 'Page nine' &&
       !errors.length,
-    errors[0] || JSON.stringify([offers, bought, fell, again, won]),
+    errors[0] || JSON.stringify([offers, bought, fell, again, dry, short, table]),
+  );
+};
+
+// what a claim is worth and who gets it, what is owed, and who sits down with whom
+const claims = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      k = g.claims,
+      { STORY, CLAIMS } = g,
+      out = {},
+      begin = flags => {
+        c.begin();
+        Object.assign(c.C.d.flags, flags);
+        c.C.d.money = 1000;
+      },
+      met = Object.fromEntries(Object.values(STORY.claims).map(q => [q.from, 1])),
+      all = how => k.IDS.forEach(id => k.settle(id, how));
+    // the first claim is yours before Sunny is found, and nobody you haven't met has anything to say yet
+    const press = a => document.querySelector(`#base [data-act="${a}"]`)?.click(),
+      named = flags => {
+        begin(flags);
+        g.openBase();
+        return ['page:work', 'page:home', 'pick:home:store', 'pick:home:radio', 'pick:home:hold'].map(a => {
+          press(a);
+          const words = document.querySelector('#base').textContent;
+          return (
+            +/Sunny|Marchetti|Wren’s/.test(words) + document.querySelectorAll('[data-act="page:tin"]').length
+          );
+        });
+      };
+    out.early = named({ markingsMet: 1 }).join();
+    out.found = named({ markingsMet: 1, sunny: 1 }).join();
+    press('page:work');
+    g.closeBase();
+    // one of each: into the tin, into the till, and off the debt
+    begin(met);
+    out.held = k.held().length;
+    k.settle('menindee', 'kept');
+    k.settle('tanks', 'cashed');
+    k.settle('quench', 'sold');
+    out.money = c.C.d.money - 1000 === CLAIMS.worth.tanks;
+    out.off = k.due('first') === Math.max(0, CLAIMS.due.first - CLAIMS.worth.quench);
+    out.states = ['menindee', 'tanks', 'quench', 'cutler'].map(k.state).join();
+    // a claim from a mission that went wrong is worth less
+    const full = k.value('cutler');
+    c.C.d.done[STORY.claims.cutler.at] = 'lost';
+    out.less = k.value('cutler') < full;
+    // paid with money, and what can't be paid is taken in things or stands over, but you are never stopped
+    begin(met);
+    c.C.d.money = CLAIMS.due.first + 10;
+    let [[, , , pays]] = k.payment('first');
+    pays();
+    out.paid = [c.C.d.money, k.next()].join();
+    begin(met);
+    c.C.d.money = 20;
+    out.poor = k.payment('first').length > 0;
+    k.payment('first')[0][3]();
+    out.on = [k.next(), c.C.d.money >= 0, c.C.d.mechs.length > 0].join();
+    // the table: nobody for nothing, a quarrel empties a chair, and settling it fills it again
+    begin(met);
+    out.none = k.table().length;
+    all('kept');
+    const q = k.quarrels();
+    out.quarrels = q.length;
+    out.some = k.table().length;
+    for (const o of q) for (const f of [o.settled].flat()) c.C.d.flags[f.split('|')[0]] = 1;
+    out.all = [k.table().length, k.quarrels().length].join();
+    c.C.d.flags.raided = 1;
+    out.burnt = k.table().includes('raid');
+    // one claim comes back, once, for more than it was worth
+    k.settle('menindee', 'sold');
+    k.settle('tanks', 'sold');
+    c.C.d.money = 5000;
+    out.back = [k.putBack('menindee'), k.state('menindee'), k.putBack('tanks')].join();
+    out.dear = 5000 - c.C.d.money > k.value('menindee');
+    return out;
+  });
+  check(
+    'a claim is kept, collected or sold, a payment always finds an answer, and quarrels empty chairs',
+    r.held === 6 &&
+      r.early === '0,0,0,0,0' &&
+      r.found === '1,2,2,1,2' &&
+      r.money &&
+      r.off &&
+      r.states === 'kept,cashed,sold,held' &&
+      r.less &&
+      r.paid === '10,second' &&
+      r.poor &&
+      r.on === 'second,true,true' &&
+      r.none === 0 &&
+      r.quarrels > 0 &&
+      r.some < 6 &&
+      r.all === '6,0' &&
+      !r.burnt &&
+      r.back === 'true,kept,false' &&
+      r.dear &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// the lamps of Tallwood: put out, the hall is burnt by somebody else. Stood under, everything turns round
+const tallwood = async () => {
+  const { page, errors } = await open({ url: `${url}#forest` });
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { S } = g,
+      go = how => {
+        c.begin();
+        c.C.d.teach = false;
+        c.C.d.going = c.storyMission('client');
+        c.C.d.told = true;
+        g.openBase();
+        // nothing gives it away
+        const page = document.getElementById('bbody').textContent,
+          { door, hp } = g.town();
+        document.querySelector('[data-act=launch]').click();
+        let words = '';
+        for (let i = 0; i < 30 * 500 && S.mode === 'play'; i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          if (how === 'door' && i > 30 && !g.mechs.some(m => m.town)) {
+            g.me.p.set(door[0], g.terrain(...door), door[1]);
+            g.me.v = 0;
+          }
+          if (i % 20 === 0)
+            for (const m of g.mechs)
+              if (
+                m !== g.me &&
+                !m.ally &&
+                !m.town &&
+                m.alive &&
+                (how === 'lamps' || g.mechs.some(q => q.town))
+              )
+                g.hurt(m, 'CT', 1e6, g.me);
+          g.step(1 / 30);
+          if (i === 20) words = [...g.mission().aims()].join() + document.getElementById('hud').textContent;
+        }
+        const { flags } = c.C.d;
+        return {
+          won: S.won,
+          flags: ['raided', 'turned', 'hallGone'].filter(f => flags[f]).join(),
+          hint: /door|hall|stand|Tallwood/i.test(words) || /the door|Tallwood/i.test(page),
+          friends: g.mechs.filter(m => m.town).length > 0,
+          hall: g.town().hp / hp,
+          money: c.C.d.result.lines.some(([, n]) => n === c.storyMission('client').pay),
+        };
+      };
+    return { lamps: go('lamps'), door: go('door') };
+  });
+  check(
+    'the lamps of Tallwood can be put out, or stood under, and nobody says so',
+    r.lamps.won &&
+      r.lamps.flags === 'raided' &&
+      r.lamps.money &&
+      !r.lamps.hint &&
+      r.door.won &&
+      r.door.flags === 'turned' &&
+      !r.door.money &&
+      r.door.friends &&
+      r.door.hall > 0 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// ten pumps and a digger: what comes down beside a pump hurts it, and every chair sends somebody
+const pumping = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { S } = g,
+      go = flags => {
+        c.begin();
+        Object.assign(c.C.d.flags, flags);
+        c.C.d.teach = false;
+        c.C.d.going = c.storyMission('sum');
+        c.C.d.told = true;
+        g.openBase();
+        document.querySelector('[data-act=launch]').click();
+        for (let i = 0; i < 60; i++) g.step(1 / 30);
+      },
+      up = () => g.keeps().filter(k => !k.dead).length,
+      out = {};
+    go({});
+    out.whole = up();
+    // away from them it does no harm, and beside one it does
+    const [k] = g.keeps(),
+      hp = k.hp;
+    g.quake(k.x + 400, k.z, 'slam');
+    out.far = k.hp === hp;
+    g.quake(k.x + 6, k.z, 'slam');
+    out.near = k.hp < hp;
+    // they stand on flat, dry ground, and not in one another
+    out.apart = g.keeps().every(a => g.keeps().every(b => a === b || Math.hypot(a.x - b.x, a.z - b.z) > 40));
+    for (let i = 0; i < 30 * 260 && S.mode === 'play'; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      g.step(1 / 30);
+    }
+    out.against = g.plan().foes.filter(f => f.m && f.at === 'chair').length;
+    out.friends = g.mechs.filter(m => m.town).length;
+    g.closeBase();
+    g.toHangar();
+    const all = Object.fromEntries(
+      'menindee tanks quench cutler spring harbour'.split(' ').map(q => [q + 'Kept', 1]),
+    );
+    go({ ...all, published: 1, tanksWhole: 1, elevenLost: 1 });
+    out.fewer = up();
+    const sat = g.claims.table().length;
+    for (let i = 0; i < 30 * 260 && S.mode === 'play'; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      g.step(1 / 30);
+    }
+    out.beside = [sat, g.plan().comers.filter(f => f.friend).length].join();
+    out.town = g.mechs.some(m => m.town);
+    return out;
+  });
+  check(
+    'the pumps can be hurt by what lands beside them, and an empty chair sends somebody against you',
+    r.whole === 10 &&
+      r.far &&
+      r.near &&
+      r.apart &&
+      r.against >= 4 &&
+      r.friends === 0 &&
+      r.fewer === 8 &&
+      r.beside.split(',')[0] === r.beside.split(',')[1] &&
+      +r.beside[0] >= 4 &&
+      r.town &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+
+// the river at Menindee, with water in it and without
+// the map in the corner: lines where the land has them, and hilltops with their true height
+const heights = async () => {
+  const { page, errors } = await open({ url: `${url}#forest` });
+  const r = await page.evaluate(async () => {
+    const { survey } = await import(`${location.origin}/src/topo.js`),
+      // a round hill of 100 metres with a lake round it, and flat land
+      hill = survey(
+        (x, z) => Math.max(-20, 100 - Math.hypot(x, z) / 4),
+        (x, z) => Math.hypot(x, z) > 400,
+        [-600, -600, 1200],
+      ),
+      flat = survey(
+        () => 9,
+        () => false,
+        [-600, -600, 1200],
+      ),
+      c = document.createElement('canvas').getContext('2d'),
+      on = (p, x) => {
+        c.lineWidth = 3;
+        return c.isPointInStroke(p, x, 3);
+      };
+    document.getElementById('go').click();
+    __g.step(1 / 30);
+    __g.draw();
+    return {
+      step: hill.step,
+      top: hill.tops.map(t => t[2]).join(),
+      // 75 metres up is a thick line, 80 a thin one, and between them there is none
+      at: [on(hill.thick, 100), on(hill.thin, 80), on(hill.thin, 90), on(hill.deep, 412)],
+      flat: flat.tops.length,
+    };
+  });
+  await page.screenshot({ path: new URL('map-heights.png', shots).pathname });
+  check(
+    'the map in the corner has lines of height, and the heights of the hilltops',
+    r.step === 5 && r.top === '100' && r.at.join() === 'true,true,false,true' && !r.flat && !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+};
+const river = async () => {
+  const out = [];
+  let bad;
+  for (const at of ['menindee', 'menindee.dry']) {
+    const { page, errors } = await open({ url: `${url}#${at}` });
+    out.push(
+      await page.evaluate(() => {
+        const g = __g,
+          { mid, inBed } = g.river,
+          x = 400,
+          z = mid(x);
+        // nobody can pick the dry river for a fight of its own, so the button would soon fly somewhere else
+        const later = window.setTimeout;
+        window.setTimeout = () => 0;
+        document.getElementById('go').click();
+        window.setTimeout = later;
+        g.me.p.set(x, g.terrain(x, z) + 1, z);
+        for (let i = 0; i < 60; i++) g.step(1 / 30);
+        const seen = new Set();
+        for (const t of g.trees) if (inBed(t.x ?? t[0], t.z ?? t[1])) seen.add('tree');
+        for (const h of g.houses) if (inBed(h.x, h.z)) seen.add('house');
+        return {
+          dry: !!g.MAP.dry,
+          wet: g.me.p.y < 0 || !!g.me.wet,
+          floor: g.terrain(x, z) < 0,
+          in: [...seen].join(),
+        };
+      }),
+    );
+    await page.evaluate(() => __g.draw());
+    await page.screenshot({ path: new URL(`${at.replace('.', '-')}.png`, shots).pathname });
+    bad ??= errors[0];
+  }
+  check(
+    'the river at Menindee can be full or dry, and nothing is built or grows in it',
+    !out[0].dry && out[1].dry && out[0].floor && !out[0].in && !out[1].in && !bad,
+    bad || JSON.stringify(out),
   );
 };
 
@@ -7170,6 +7661,7 @@ const rivals = async () => {
         c.C.d.result = null;
         c.C.d.going = J;
         c.C.d.told = true;
+        c.C.d.scenes = Object.fromEntries(g.STORY.scenes.map(q => [q.id, 1]));
         // a mate's mech wrecked last time would keep everybody at home
         for (const m of c.C.d.mechs) for (const q in m.hp) m.hp[q] = 1;
         g.openBase();
@@ -7202,7 +7694,7 @@ const rivals = async () => {
     out.said = heard.slice();
     home();
     // this one is shot in the back, and the next time comes with something else
-    go('strike', { halloranSpared: 0 });
+    go('water', { halloranSpared: 0 });
     run(200, () => named('halloran'));
     out.held = named('halloran').rival.hold;
     out.fit = named('halloran').fit.n;
@@ -7215,7 +7707,7 @@ const rivals = async () => {
     out.chased = know('halloran');
     home();
     // twins: one down, and the other goes home, to come back with a score to settle
-    go('twins');
+    go('bed');
     run(200, () => named('mai'));
     g.hurt(named('mai'), 'CT', 1e6, g.me);
     run(1);
@@ -7223,21 +7715,30 @@ const rivals = async () => {
     run(90);
     out.bounty = c.C.d.log.some(l => l[1].includes('Bounty'));
     home();
-    // the last stand: no Mai, an angry Minh, Voss herself, and Sparrow on your side
-    go('stand', { sparrowDoubt: 1, sparrowSpared: 1 });
-    out.guest = g.mates.map(q => q.name).includes('Sparrow');
+    // what learns from you comes back, and brings what beats you
+    c.C.d.flags.sparrowMet = 1;
+    go('joss');
+    out.nine = g.plan().foes.find(f => f.id === 'nine').k === g.me.kind;
+    home();
+    // the twins again, on an odd job: no Mai, and an angry Minh
+    const angry = {
+      ...c.storyMission('water'),
+      rivals: [
+        { id: 'mai', at: 1 },
+        { id: 'minh', at: 1 },
+      ],
+      place: 'sydney',
+    };
+    c.C.d.result = null;
+    c.C.d.going = angry;
+    c.C.d.told = true;
+    g.openBase();
+    document.querySelector('[data-act=launch]').click();
     out.foes = g
       .plan()
       .foes.map(f => f.id)
       .join();
     out.grudge = g.plan().foes.find(f => f.id === 'minh').breaks;
-    run(400, () => {
-      for (const m of g.mechs) if (m.rival && m.alive && m.rival.t > 1) g.hurt(m, 'CT', 1e6, g.me);
-      return false;
-    });
-    out.end = [S.won, c.epilogue().length > 1, c.C.d.flags.vossDown];
-    home();
-    for (const a of ['looked', 'on']) document.querySelector(`[data-act="${a}"]`)?.click();
     return out;
   });
   check(
@@ -7253,10 +7754,9 @@ const rivals = async () => {
       r.chased.met === 2 &&
       r.alone &&
       r.bounty &&
-      r.guest &&
-      r.foes === 'halloran,minh,voss' &&
+      r.nine &&
+      r.foes === 'minh' &&
       r.grudge === 0 &&
-      r.end.every(Boolean) &&
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
@@ -9288,6 +9788,8 @@ const lots = async () => {
     'opal',
     'jungle',
     'gondwana',
+    'menindee',
+    'menindee.dry',
   ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(place => {
@@ -10123,6 +10625,7 @@ const parts = {
   jobsOpal: jobs('opal', true),
   newYear,
   jobsGrove: jobs('gondwana', true),
+  jobsRiver: jobs('menindee', true),
   jobsFront,
   bridge: harbour('bridge'),
   ferries: harbour('ferries'),
@@ -10140,6 +10643,11 @@ const parts = {
   biscuits,
   wayOut,
   endings,
+  claims,
+  tallwood,
+  pumping,
+  river,
+  heights,
   fullGame,
   front,
   objectives,
@@ -10169,6 +10677,7 @@ const parts = {
   opal: wild('opal'),
   jungle: wild('jungle'),
   gondwana: wild('gondwana'),
+  menindee: wild('menindee'),
   grove,
   wet,
   caves,
@@ -10183,7 +10692,7 @@ const parts = {
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
-  roadsNorth: traffic('jungle', 'gondwana'),
+  roadsNorth: traffic('jungle', 'gondwana', 'menindee'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

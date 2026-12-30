@@ -1428,6 +1428,31 @@ const PLACE = {
     huts: [-340, 1010],
     fort: [-700, -1080],
   },
+  menindee: {
+    n: 'Menindee',
+    d: 'Flat country to the horizon, and one wide brown river through it, with red gums along the banks. A weir holds the water up, and a small town signs for it. Some years there is no river.',
+    start: [-230, 330],
+    level: 14,
+    edge: 1350,
+    dust: true,
+    // it can run dry: see RIVER
+    river: true,
+    soft: 'River mud. It slows you',
+    bridges: [[-640, 36]],
+    flat: true,
+    cool: 0.8,
+    grav: 1,
+    trees: 1500,
+    scrub: 2200,
+    rocks: 12,
+    huts: [90, 176],
+    // behind the town, and by the bridge
+    fuel: [
+      [208, 262],
+      [-590, 128],
+    ],
+    fort: [-180, -640],
+  },
   gondwana: {
     n: 'Gondwana',
     d: 'The oldest rainforest there is. Trunks as wide as houses, leaves far over your head, marsh, vines and showers. In the middle stands a biolab big enough to fight in.',
@@ -2272,6 +2297,71 @@ const RAILS = {
 // `pool` how far of that you can see is lit. lit and dark: what that does to how far the guards
 // see you. nerve: seconds they must see you before they raise the alarm. more: who comes then, a group for each lamp
 // still lit. away: metres from the camp at which you are gone
+// what the story puts into a fight. tank: the one on the slip, metres from where you begin, and what it takes. crate:
+// what the last dry crate takes. hall: where Tallwood's stands, from the middle of the village. boats: how many come in
+// from the heads, from where and to where. gate: where the slip's stands
+// seconds until the next lot comes to stand beside a giant, when a story sends them one after the other
+const ESCORT = 30;
+const PROPS = {
+  tank: { at: [70, 190], hp: 230 },
+  crate: 420,
+  hall: { at: [142, 43] },
+  boats: { n: 34, from: [1150, -420], to: [430, -60] },
+  gate: [-60, 260],
+};
+// the raid on Tallwood. lamps: where the first two stand, from the middle of the village; the third is over the door of
+// the hall. post: how far from one its guards wait. blind: how much worse they shoot than anybody. sight and near: how
+// close to the hall you are when they notice you, and seconds until they say so. door and stand: how near the door, and
+// for how long, before it is clear that you won't. gap: seconds between those who come to finish it. hall: what it takes
+const RAID = {
+  lamps: [
+    [-190, 60],
+    [-20, 170],
+  ],
+  hp: 110,
+  post: 34,
+  blind: 2.4,
+  sight: 170,
+  near: 7,
+  door: 17,
+  stand: 2.5,
+  gap: 9,
+  hall: 1500,
+  share: 0.5,
+  far: 330,
+  last: 7,
+};
+// the ten pumps in the Red centre. at: where they stand. need: how many make any answer possible at all. gone: how many
+// are dead already when the caves went wrong. hp: what each takes, and `calm` how much more when somebody tells you how
+// to stand near one. slam and up: what the digger does to those within so many metres when it lands, and when it comes
+// up. Its claws and tusks do to them what they do to a wall. late: when somebody comes in person
+const PUMPS = {
+  at: [
+    [40, 330],
+    [130, 370],
+    [230, 350],
+    [320, 390],
+    [10, 440],
+    [110, 480],
+    [220, 460],
+    [330, 500],
+    [60, 570],
+    [200, 580],
+  ],
+  // where the digger stands when you come
+  den: [170, 425],
+  need: 6,
+  gone: 2,
+  hp: 340,
+  calm: 1.35,
+  slam: [30, 230],
+  up: [28, 300],
+  // seconds until the first of those with a chair, or without one, turns up, and between one and the next
+  first: 28,
+  every: 34,
+  foes: 65,
+  late: 200,
+};
 const LAMPS = {
   hp: 110,
   wide: 120,
@@ -2499,6 +2589,7 @@ const ATLAS = {
     reef: [145.9, 17],
     outback: [132.6, 24.2],
     yards: [137.5, 32.6],
+    menindee: [142.4, 32.4],
     plain: [128.9, 31.7],
     pit: [118.6, 22.4],
     opal: [134.7, 29],
@@ -2512,6 +2603,7 @@ const ATLAS = {
     reef: [1, -10],
     outback: [-1, -8],
     yards: [-1, 18],
+    menindee: [1, -8],
     plain: [-1, 14],
     pit: [1, 14],
     opal: [1, -6],
@@ -2522,6 +2614,7 @@ const ATLAS = {
   apart: { front: { at: [122.6, 27.6], side: [1, 0] } },
   holds: {
     sydney: 'port',
+    menindee: 'port',
     reef: 'port',
     yards: 'rust',
     outback: 'mine',
@@ -2858,6 +2951,26 @@ const LAB = {
   shy: { cost: 100, days: 5, aim: 1.5, lock: 2 },
   ward: { cost: 80, days: 4, flag: 'ward' },
 };
+/* ---------- claims on water, and what you owe ---------- */
+const CLAIMS = {
+  // what each is worth, in thousands, the share of that when its mission was lost, and what one costs to put back
+  worth: { menindee: 400, tanks: 350, quench: 300, cutler: 450, spring: 350, harbour: 500 },
+  lost: 0.5,
+  back: 1.5,
+  // what has to be paid: at the end of the first act, at the end of the second, and when Voss makes her offer
+  due: { first: 300, second: 500, rest: 500 },
+  // what the Auditor leaves in the till when there isn't enough
+  leave: 60,
+  // repairs with four hundred people living in your sheds, and once the slip is on the bottom
+  guests: 1.1,
+  sunk: 1.25,
+  // what Red Range pays for burning the tanks, and the share of them that has to stand for the moss to live
+  burnt: 200,
+  whole: 0.5,
+  // Sunny's prices while he won't discuss the shoe, and days more for a job outside Sydney without the bridge
+  shoe: 1.25,
+  detour: 1,
+};
 // enemy pilots with a name. mercy: share of your core left when a gentleman holds fire, and for how many seconds.
 // Breaking off: how much faster they run, seconds before a hit counts as shooting them in the back, metres at which
 // they are away, and seconds after which they are if nobody sees them. talk: seconds a line stays, and more a letter.
@@ -2877,8 +2990,36 @@ const RIVAL = {
   tired: 0.6,
   style: [210, 120],
   bounty: 120,
+  // your heat when they mention it, the share of armour at which they are nearly beaten, and seconds after which a line
+  // on the radio isn't worth saying any more
+  hot: 88,
+  low: 0.3,
+  stale: 40,
   // on odd jobs: days between chances to meet one you know
   often: 3,
+  // share more of the usual error for one whose moves somebody tells you
+  told: 1.35,
+  // for one who has watched you: what beats somebody who fights from close, and from far. Each mech has some of the slots
+  mirror: {
+    near: {
+      n: 'what keeps you away',
+      RA: 'rail',
+      LA: 'llaser',
+      LT: 'missile',
+      RT: 'missile',
+      range: 330,
+      role: 'standoff',
+    },
+    far: {
+      n: 'what gets under your guns',
+      RA: 'cannon',
+      LA: 'flak',
+      LT: 'llaser',
+      RT: 'llaser',
+      range: 60,
+      role: 'brawl',
+    },
+  },
 };
 // what Sunny sells pilots, for one fight. up: points of skill, beyond the usual top if need be. risk: the chance of
 // paying for it. bad: how. sick: out of sorts for a few days. fog: they remember nothing, and so learn nothing
@@ -2985,6 +3126,22 @@ const ADVICE = {
 const EVAC = { far: 420, looks: 16, zone: 16, hold: 8 };
 // the map in the corner: metres from you to its edge, and the size of a mech on it, in pixels
 const RADAR = { range: 280, icon: 21 };
+// its lines of height. grid: metres between the points they are drawn from. steps: metres of height between two lines,
+// the first that needs no more than `most` of them. thick: every how many is a thick one. deep: metres between
+// those under water. apart: metres between two lines, below which only thick ones are drawn. tint: how much darker the
+// ground gets from the lowest to the highest. most dots: the longest side of the picture. top: hilltops with their
+// height, the highest for `near` metres and `over` lines above the land there
+const TOPO = {
+  grid: 8,
+  steps: [1, 2, 5, 10, 20, 50],
+  most: 24,
+  thick: 5,
+  deep: 3,
+  apart: 5,
+  tint: 0.34,
+  dots: 2400,
+  top: { near: 90, over: 1.5 },
+};
 /* ---------- giants ---------- */
 // machines too big for one weapon. hp: armour of each part, before the squad's share. gun: the weapon in it, `k` the
 // share of that weapon's damage it does and `every` the seconds between shots. plate: the share of damage that gets
@@ -4086,12 +4243,46 @@ const SIGHT = {
 // out: how many leave the huts for the edge of the map. wide: metres from the middle to the edge. steep: metres up for
 // each one along that they can climb. grid: metres from street to street in Sydney, which run askew, `askew` radians. step: metres between their points. lane: metres from the middle that cars keep
 // to. The picture of them covers `span` times the playing area, is `dots` wide, and knows distances up to `reach`
+// the Darling at Menindee. weir: where the weir stands, along the river. swing and z: how far the river wanders, and
+// where its middle lies. half: half its width, in metres. pool: the last water there is once it has gone: x, z and how
+// far across. deck: how high the walkway is. gates: how many, and which of them stand open once there is nothing behind them.
+// gauges: along the river, and which bank, 1 being the town's. bed: where the tankers drive, along the river
+const RIVER = {
+  weir: -60,
+  swing: [-120, 30],
+  z: 60,
+  half: 50,
+  pool: [-150, -26, 13],
+  deck: 18.4,
+  gates: 8,
+  open: [2, 5],
+  gauges: [
+    [-300, 1],
+    [-24, -1],
+    [250, 1],
+  ],
+  // one more, far down, for whoever walks along the bottom
+  post: 540,
+  bed: [20, 1290],
+};
 const ROAD = {
-  out: { forest: 5, outback: 5, mountains: 5, reef: 8, yards: 6, pit: 5, opal: 5, jungle: 5, gondwana: 4 },
+  out: {
+    menindee: 5,
+    forest: 5,
+    outback: 5,
+    mountains: 5,
+    reef: 8,
+    yards: 6,
+    pit: 5,
+    opal: 5,
+    jungle: 5,
+    gondwana: 4,
+  },
   wide: {
     sydney: 5,
     forest: 4.2,
     outback: 5.2,
+    menindee: 5,
     mountains: 4.4,
     front: 4,
     reef: 4.4,
@@ -4123,6 +4314,7 @@ const LIFE = {
   birdsGone: 16,
   cars: {
     sydney: 64,
+    menindee: 6,
     forest: 6,
     outback: 9,
     mountains: 9,
@@ -4138,6 +4330,7 @@ const LIFE = {
   carFlee: 30,
   people: {
     sydney: 90,
+    menindee: 14,
     forest: 12,
     outback: 12,
     mountains: 22,
@@ -4151,6 +4344,7 @@ const LIFE = {
     gondwana: 12,
   },
   roos: {
+    menindee: 9,
     forest: 4,
     outback: 7,
     mountains: 3,
@@ -4270,6 +4464,7 @@ const SKIES = {
   at: {
     outback: ['bare', 'streaks', 'rows', 'heaps'],
     pit: ['bare', 'streaks', 'rows', 'bands'],
+    menindee: ['bare', 'streaks', 'rows', 'heaps'],
     plain: ['bare', 'streaks', 'bands', 'heaps'],
     jungle: ['heaps', 'towers', 'mixed'],
     gondwana: ['heaps', 'towers', 'mixed'],
@@ -4386,6 +4581,19 @@ const SUBURB = {
 // far from the middle stand alone on the map. Left out are the last colours of the cottages and the fifth of the
 // Queenslanders: they print as pink, and pink is the enemy's.
 const VILLAGE = {
+  // a river town: one street, set back from the bank because the river used to come up it, and a station out on the flat
+  menindee: [
+    ['cottage_03', -104, 16, 0, 1],
+    ['cottage_06', -58, 16, 0, 4],
+    ['cottage_01', -12, 16, 0, 2],
+    ['cottage_02', 36, 16, 0, 0],
+    ['cottage_07', 82, 16, 0, 3],
+    ['cottage_01', -84, 64, 3.14, 4],
+    ['cottage_07', -36, 64, 3.14, 2],
+    ['cottage_08', 12, 64, 3.14, 0],
+    ['cottage_06', 60, 64, 3.14, 1],
+    ['station_04', -620, 420, 2.4, 1],
+  ],
   // a timber town: one street, the houses on both sides of it, and huts in the bush
   forest: [
     ['cottage_01', -92, 20, 0, 0],
@@ -4570,6 +4778,7 @@ const AMBIENCE = {
   wind: {
     sydney: [260, 0.7, 1, 13],
     forest: [420, 0.5, 1.2, 19],
+    menindee: [280, 1.4, 1.6, 12],
     outback: [330, 1.6, 1.8, 11],
     mountains: [300, 2.6, 2.4, 9],
     front: [240, 1.8, 1.6, 12],
@@ -4588,6 +4797,7 @@ const AMBIENCE = {
 };
 
 export {
+  CLAIMS,
   SUBURB,
   VILLAGE,
   BOW,
@@ -4610,6 +4820,10 @@ export {
   JAM,
   SILT,
   STIM,
+  ESCORT,
+  PROPS,
+  PUMPS,
+  RAID,
   LAMPS,
   PLANS,
   LESSON,
@@ -4619,6 +4833,7 @@ export {
   BLAST,
   FUEL,
   RIM,
+  RIVER,
   ROAD,
   SPAN,
   BOSS,
@@ -4680,6 +4895,7 @@ export {
   PLATING,
   PUSH,
   RADAR,
+  TOPO,
   REPAIR,
   RNG,
   ROLE,

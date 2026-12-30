@@ -10,6 +10,7 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { send, wakeUp } from './waves.js';
 import { muster, strength } from './squad.js';
+import { moment } from './rivals.js';
 import { mission } from './missions.js';
 import { mkTurret, pose } from './mechs.js';
 import { engine, van } from './still.js';
@@ -59,6 +60,7 @@ const begin = () => {
   put();
   for (const m of [Q.m, ...Q.on]) m.pose();
   for (const m of Q.on) if (m.gun) pose(m.gun, 0);
+  moment('start');
   title('Armoured train', 'Wreck the engine');
   snd.horn();
   say(
@@ -150,6 +152,7 @@ const railsStep = dt => {
   }
   if ((Q.x + 50) * Q.way < RAILS.from + Q.on.length * RAILS.gap) return;
   // off the edge of the paper
+  moment(`pass:${Q.pass}`);
   if (Q.pass === RAILS.passes) {
     S.failed = true;
     S.fin = 3;

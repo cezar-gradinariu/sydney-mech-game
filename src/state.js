@@ -69,7 +69,8 @@ const mechs = [],
   aim = { y: 0, p: 0 };
 mechs.push(game.me);
 // you, your squad and ferries on one side, everybody else on the other
-const ours = m => m === game.me || !!m.ally || !!m.ship,
+// town: people of the place, who fight for themselves and beside you
+const ours = m => m === game.me || !!m.ally || !!m.ship || !!m.town,
   foes = () => mechs.filter(m => !ours(m) && m.alive);
 const keys = {},
   btn = {};

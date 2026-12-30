@@ -1,8 +1,8 @@
 // The giants: how they fight, how they come apart, and the missions to hunt them. Their shapes are in giants.js.
 import * as T from 'three';
 import { $, R1, V, clamp, lerp, tmp, wrap, dice, ri } from './core.js';
-import { BOSS, PILOT, SEC, WP } from './balance.js';
-import { S, game, mechs, note, ours, title } from './state.js';
+import { BOSS, ESCORT, PILOT, SEC, WP } from './balance.js';
+import { S, foes, game, mechs, note, ours, title } from './state.js';
 import { MAP } from './maps.js';
 import { C, TINT, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
@@ -22,6 +22,9 @@ import { muster, strength } from './squad.js';
 import { approach, place, send, tape } from './waves.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
+import { mission } from './missions.js';
+import { moment } from './rivals.js';
+import { quake } from './props.js';
 
 const rock = ink({ c: C(TINT.rock), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 });
 const giants = Object.keys(BOSS),
@@ -99,6 +102,7 @@ const breakPart = (m, sec) => {
     m.vy = 4;
     note('Both engines gone. Look out below');
   }
+  moment(`part:${lost(m)}`);
   if (was < 1 && bare(m) >= 1 && !m.down) {
     note('Its hull is bare');
     say('ctl', 'Its hull is bare! Hit it with everything!', 3, 'bare', 30);
@@ -228,6 +232,7 @@ const slam = (m, x, z, from, Q) => {
     o.v *= 0.2;
   }
   game.shake = Math.max(game.shake, clamp(1.3 - m.p.distanceTo(game.pos) / 120, 0, 1));
+  quake(x, z, 'slam');
 };
 const stamp = (m, dt) => {
   const Q = m.boss.stomp;
@@ -541,6 +546,7 @@ const burrow = (m, dt) => {
       boom(at, 3);
       fling(at, 40, 26, 1, [C(TINT.ground), C(TINT.rock)], 0);
       snd.boom(m.p, 2);
+      quake(m.p.x, m.p.z, 'up');
       dust(30, 14, 16);
       for (const o of mechs) {
         const far = Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z);
@@ -865,14 +871,17 @@ const startBoss = kind => {
   const m = GIANT[kind](),
     k = strength(),
     // the side whose ground is nearest in height to yours, so it doesn't start on top of a cliff
-    { x, z, from } = Array.from({ length: 8 }, () => approach(0.8))
-      .map(q => [
-        Math.abs(terrain(q.x, q.z) - Math.max(0, game.pos.y)) +
-          (terrain(q.x, q.z) < -2 ? 40 : 0) +
-          dice() * 12,
-        q,
-      ])
-      .sort((a, b) => a[0] - b[0])[0][1];
+    { den } = mission(),
+    { x, z, from } = den
+      ? { x: den[0], z: den[1], from: 'middle of the pumps' }
+      : Array.from({ length: 8 }, () => approach(0.8))
+          .map(q => [
+            Math.abs(terrain(q.x, q.z) - Math.max(0, game.pos.y)) +
+              (terrain(q.x, q.z) < -2 ? 40 : 0) +
+              dice() * 12,
+            q,
+          ])
+          .sort((a, b) => a[0] - b[0])[0][1];
   m.pose = poseGiant;
   // tougher for a squad, and for a heavy mech
   const hard = (1 + (k - 1) * m.boss.each) * (game.me.K.t / 55) ** m.boss.mass;
@@ -889,10 +898,17 @@ const startBoss = kind => {
   guess(m);
   title(m.K.name, `From the ${from}. Take it apart`);
   snd.horn();
+  moment('start');
   say('ctl', COMES[kind], 2, 'boss', 1, 14);
 };
+// who comes with it. A story can send its own, one lot after the other: the first beside it, and the next when nobody is
+// left of the last
 const escort = m => {
-  const { f, armour } = muster(m.boss.with.map(ri));
+  const l = mission().beside;
+  if (l && S.boss.sent >= l.length) return;
+  const q = l?.[S.boss.sent ?? 0],
+    { f, armour } = muster(q ? (q.f ?? q) : m.boss.with.map(ri));
+  S.boss.sent = (S.boss.sent ?? 0) + 1;
   for (const k of f) {
     const a = dice() * 6.283;
     send(k, m.p.x + Math.cos(a) * 45, m.p.z + Math.sin(a) * 45, armour);
@@ -902,6 +918,12 @@ const bossStep = (dt, kind) => {
   if (!S.boss) startBoss(kind);
   const { m } = S.boss;
   bombStep(dt);
+  if (m.alive && mission().beside && !m.dig && !foes().some(o => o !== m && !o.rival)) {
+    if ((S.boss.rest = (S.boss.rest ?? ESCORT) - dt) <= 0) {
+      S.boss.rest = ESCORT;
+      escort(m);
+    }
+  }
   if (m.alive || S.won) return;
   S.won = true;
   S.fin = 5.5;

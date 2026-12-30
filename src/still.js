@@ -63,8 +63,9 @@ const thing = (kind, name, t, hp, hs) => {
   return m;
 };
 const wheel = new T.CylinderGeometry(1.15, 1.15, 0.9, 12).rotateZ(Math.PI / 2);
-const truck = hp => {
-  const m = thing('truck', 'Truck', 12, hp, [
+// tanker: with water on its back, in a drum
+const truck = (hp, tanker) => {
+  const m = thing('truck', tanker ? 'Tanker' : 'Truck', 12, hp, [
     [0, 3.4, -4.6, 2.9],
     [0, 3.8, 0.5, 3.1],
     [0, 3.8, 5, 2.9],
@@ -73,7 +74,25 @@ const truck = hp => {
   mesh(tg(3.8, 0.7, 14, 1, 1), mats.frame, [0, 1.7, 0], 0, null, torso);
   mesh(tg(4, 3.4, 3.4, 0.9, 0.75, 0.3), mats.foe, [0, 3.6, -5], 0, null, torso);
   mesh(tg(3.4, 1.2, 0.3, 0.95), mats.frame, [0, 4.3, -6.5], 0, null, torso);
-  mesh(tg(4.4, 4.4, 9, 0.8, 0.98), mCover, [0, 4.2, 2.2], 0, null, torso);
+  if (tanker) {
+    mesh(
+      new T.CylinderGeometry(2.2, 2.2, 9.4, 16).rotateX(Math.PI / 2),
+      mSteel,
+      [0, 4.6, 2.2],
+      0,
+      null,
+      torso,
+    );
+    for (const z of [-1.6, 2.2, 6])
+      mesh(
+        new T.CylinderGeometry(2.3, 2.3, 0.4, 16).rotateX(Math.PI / 2),
+        mats.frame,
+        [0, 4.6, z],
+        0,
+        null,
+        torso,
+      );
+  } else mesh(tg(4.4, 4.4, 9, 0.8, 0.98), mCover, [0, 4.2, 2.2], 0, null, torso);
   mesh(tg(4.5, 0.7, 9.1, 1, 1), mats.pink, [0, 2.4, 2.2], 0, null, torso);
   for (const z of [-4.8, 1.2, 4.6])
     for (const x of [-1.9, 1.9]) mesh(wheel, mTyre, [x, 1.15, z], 0, null, torso);
@@ -326,4 +345,20 @@ const van = (hp, flat) => {
   return m;
 };
 
-export { dump, engine, howitzer, lamp, mast, post, truck, van };
+// a lamp that hangs on something else: only a place to hit
+const bulb = (hp, at) => {
+  const m = thing('lamp', 'Lamp', 6, hp, [[0, 0, 0, 2.7]]);
+  m.p.copy(at);
+  m.g = m.p.y;
+  m.pose();
+  return m;
+};
+// a gauge: a post with marks on it. The post itself is made in weir.js
+const gauge = hp =>
+  thing('mast', 'Gauge', 4, hp, [
+    [0, 3, 0, 1.6],
+    [0, 9, 0, 1.6],
+    [0, 14, 0, 1.6],
+  ]);
+
+export { bulb, gauge, dump, engine, howitzer, lamp, mast, post, truck, van };

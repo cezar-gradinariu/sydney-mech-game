@@ -1,13 +1,14 @@
 // Enemy pilots with a name. They come instead of somebody in a wave, talk to you, break off when they have had enough,
-// and may be let go. Who they are is in tide.js, what they remember in company.js; here they are only `game.plan.foes`:
+// and may be let go. Who they are is in paper.js, what they remember in company.js; here they are only `game.plan.foes`:
 //
 //   id, n, p    their name twice, and what they look like
 //   at          when they come: the number of a wave or a group, or `flag` when you have the fort's
 //   k, fit      their mech and what is on it. armour, skill: share of the usual, and of the usual error
 //   breaks      share of armour left when they break off. 0: never
 //   pair        who they won't fight on without
-//   leaves      seconds until they go of their own accord, without a shot
-//   lines       what they say, by moment: in, jab, breaks, hold, alone, down
+//   leaves      seconds until they go of their own accord, without a shot. wait: seconds until they come at all
+//   also        they come beside everybody else, and take nobody's place
+//   lines       what they say, by moment: in, jab, hot, low, breaks, hold, alone, down
 // How it went is written on the same entry, as `how`: down, spared or chased.
 import { $, tmp } from './core.js';
 import { KIND, RIVAL } from './balance.js';
@@ -36,9 +37,21 @@ const hail = (r, what) => {
     queue.push([r, text]);
   }
 };
+// something has happened in the fight, and somebody in the story has a word to say about it: `says` in paper.js. Each is
+// said once. Gives back whether there was anything to say
+const moment = name => {
+  const l = game.plan?.with?.says?.[name];
+  if (!l || game.plan.told?.has(name)) return false;
+  (game.plan.told ??= new Set()).add(name);
+  for (const { who, text, p } of l) queue.push([{ id: who, n: p.n, p }, text, game.time]);
+  return l.length > 0;
+};
 const hailStep = dt => {
-  // not on top of a title
+  // what was worth saying half a minute ago no longer is
+  while (queue[0]?.[2] < game.time - RIVAL.stale) queue.shift();
+  // not on top of a title, or of Nan's lesson
   if (
+    !$('lesson').hidden ||
     (talking -= dt) > 0 ||
     game.titleTime > 0 ||
     (VO.on && VO.cur && queue.length && talking > -RIVAL.wait) ||
@@ -51,6 +64,7 @@ const hailStep = dt => {
   const [r, text] = next;
   speaker = r;
   $('hail').innerHTML = `${face(r.p)}<p><b></b><br><span></span></p>`;
+  $('hail').classList.toggle('friend', !r.p.foe);
   $('hail').querySelector('b').textContent = r.n;
   $('hail').querySelector('span').textContent = text;
   // as long as it takes to read, or to say
@@ -62,7 +76,7 @@ const coming = at => all().filter(r => r.at === at && !r.m);
 // they take the place of whoever weighs about as much, so a named pilot makes a wave better, not longer
 const instead = (f, l) => {
   const left = [...f];
-  for (const r of l) {
+  for (const r of l.filter(q => !q.also)) {
     const near = left.reduce(
       (a, k, i) =>
         a < 0 || Math.abs(KIND[k].t - KIND[r.k].t) < Math.abs(KIND[left[a]].t - KIND[r.k].t) ? i : a,
@@ -74,10 +88,11 @@ const instead = (f, l) => {
 };
 // the enemy's colours, on a mech that was built in ours
 const theirs = { mine: 'foe', mineD: 'foe', mineL: 'foeL', mineG: 'foeL' };
-const repaint = m =>
+// back: into ours, for somebody who has changed sides
+const repaint = (m, back) =>
   m.root.traverse(o => {
-    const k = Object.keys(theirs).find(q => mats[q] === o.material);
-    if (k) o.material = mats[theirs[k]];
+    const k = Object.keys(theirs).find(q => mats[back ? theirs[q] : q] === o.material);
+    if (k) o.material = mats[back ? k : theirs[k]];
   });
 const bring = (r, x, z) => {
   const m = send(r.k, x, z, r.armour, r.fit);
@@ -87,6 +102,7 @@ const bring = (r, x, z) => {
   m.ai.skill = r.skill;
   if (r.leaves) m.ai.calm = 1e9;
   hail(r, 'in');
+  moment(`rival:${r.id}`);
   if (!r.leaves) say('ctl', "That's no ordinary raider. Watch that one.", 2, 'rival', 60, 10);
   return m;
 };
@@ -99,7 +115,7 @@ const strengthOf = m => {
 const breakOff = (r, why) => {
   const { m } = r;
   if (m.ai.flee) return;
-  Object.assign(m.ai, { flee: true, calm: 0, prey: null });
+  Object.assign(m.ai, { flee: true, calm: 0, prey: null, home: null });
   m.bonus = RIVAL.run;
   r.t = 0;
   hail(r, why);
@@ -164,6 +180,8 @@ const rivalStep = dt => {
       } else if (r.t > r.leaves) breakOff(r);
       continue;
     }
+    if (strengthOf(m) < RIVAL.low) hail(r, 'low');
+    if (me.heat > RIVAL.hot) hail(r, 'hot');
     if (r.breaks && strengthOf(m) < r.breaks) {
       breakOff(r, 'breaks');
       continue;
@@ -215,4 +233,4 @@ const clearRivals = () => {
   $('names').innerHTML = '';
 };
 
-export { rivalAims, bring, clearRivals, coming, instead, rivalStep };
+export { moment, repaint, rivalAims, bring, clearRivals, coming, instead, rivalStep };

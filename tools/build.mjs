@@ -32,17 +32,29 @@ const packed = {
   'radio.js': [[`fetch('assets/radio.mp3')`, `fetch(TAPE)`]],
   'voices.js': [[`fetch('assets/cast.mp3')`, `fetch(CAST_TAPE)`]],
   'brief.js': [['const view = k => `assets/views/${k}.webp`;', 'const view = k => VIEWS[k];']],
+  'comic.js': [
+    ['const art = k => `assets/comic/${k}.webp`;', 'const art = k => SCENES[k];'],
+    ['const head = k => `assets/faces/${k}.webp`;', 'const head = k => FACES[k];'],
+  ],
+  'intro.js': [['const art = k => `assets/intro/${k}.webp`;', 'const art = k => PICS[k];']],
 };
-const views = fs
-  .readdirSync(at('assets/views'))
-  .filter(f => f.endsWith('.webp'))
-  .map(f => f.slice(0, -5));
+// a folder of pictures, as something to import
+const pictures = (folder, name) => {
+  const all = fs
+    .readdirSync(at(`assets/${folder}`))
+    .filter(f => f.endsWith('.webp'))
+    .map(f => f.slice(0, -5));
+  return (
+    all.map((k, i) => `import ${name}${i} from '../assets/${folder}/${k}.webp';\n`).join('') +
+    `const ${name} = { ${all.map((k, i) => `'${k}': ${name}${i}`).join(', ')} };\n`
+  );
+};
 const imports = {
   'radio.js': `import TAPE from '../assets/radio.mp3';\n`,
   'voices.js': `import CAST_TAPE from '../assets/cast.mp3';\n`,
-  'brief.js':
-    views.map(k => `import v_${k} from '../assets/views/${k}.webp';\n`).join('') +
-    `const VIEWS = { ${views.map(k => `${k}: v_${k}`).join(', ')} };\n`,
+  'brief.js': pictures('views', 'VIEWS'),
+  'comic.js': pictures('comic', 'SCENES') + pictures('faces', 'FACES'),
+  'intro.js': pictures('intro', 'PICS'),
 };
 
 const pack = {
@@ -50,7 +62,7 @@ const pack = {
   setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: at(`node_modules/${three}`) }));
     b.onResolve({ filter: /^packed:/ }, a => ({ path: at(`node_modules/${a.path.slice(7)}`) }));
-    b.onLoad({ filter: /[\\/]src[\\/](brief|physics|radio|voices)\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](brief|comic|intro|physics|radio|voices)\.js$/ }, a => {
       const name = a.path.split(/[\\/]/).pop();
       const code = packed[name].reduce(
         (text, [from, to]) => swap(text, from, to, `src/${name}`),

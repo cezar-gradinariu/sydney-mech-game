@@ -51,7 +51,13 @@ const nm=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'#include <common>
 let cur;const S=new T.Scene(),cam=new T.PerspectiveCamera(22,W/H,.05,10);
 const key=new T.DirectionalLight(0xffffff,3);key.castShadow=true;key.shadow.mapSize.set(4096,4096);Object.assign(key.shadow.camera,{left:-.35,right:.35,top:.35,bottom:-.35,near:.1,far:4});key.shadow.radius=2;key.shadow.normalBias=.002;
 const amb=new T.HemisphereLight(0xffffff,0x99887a,.9),fill=new T.DirectionalLight(0xffffff,.8);fill.position.set(2,1,2);S.add(key,key.target,amb,fill);
-window.load=async f=>{if(cur)S.remove(cur);cur=(await new GLTFLoader().loadAsync('/f/'+f)).scene;S.add(cur);cur.updateMatrixWorld(true);
+// somebody made out of others. of: whose head. off: what of theirs to leave out. add: [who, which parts]. tint: colours, by
+// part; bleach: parts that lose their own colour first. size: how wide, high and deep
+const get=async f=>(await new GLTFLoader().loadAsync('/f/'+f)).scene;
+window.load=async f=>{if(cur)S.remove(cur);if(typeof f=='string')cur=await get(f);else{cur=await get(f.of+'.glb');const no=new RegExp('^('+(f.off||'-')+')$'),go=[];cur.traverse(o=>no.test(o.name)&&go.push(o));go.forEach(o=>o.removeFromParent());
+ for(const [who,parts,at] of f.add||[]){const g=await get(who+'.glb'),yes=new RegExp('^('+parts+')$'),b=[];g.traverse(o=>o.isMesh&&yes.test(o.name)&&b.push(o));for(const o of b){if(at)o.position.add(new T.Vector3(...at.slice(0,3))),o.scale.multiplyScalar(at[3]||1);cur.add(o);}}
+ cur.traverse(o=>{if(!o.isMesh)return;const t=(f.tint||{})[o.name];if(t){o.material=o.material.clone();o.material.color.set(t);if((f.bleach||[]).includes(o.name)){o.material.map=null;o.geometry.deleteAttribute('color');}}});
+ if(f.size)cur.scale.set(...f.size);const wrap=new T.Group();wrap.add(cur);cur=wrap;}S.add(cur);cur.updateMatrixWorld(true);
  const b=new T.Box3().setFromObject(cur);cur.position.set(-(b.min.x+b.max.x)/2,-b.max.y,0);
  cur.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.transparent&&m.opacity<.6){o.userData.clear=true;o.visible=false;return;}o.userData.std=m;o.userData.nor=/Teeth/.test(o.name)?nt:nm;
   const t={vertexColors:!!o.geometry.attributes.color,side:T.DoubleSide};

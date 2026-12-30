@@ -333,7 +333,8 @@ const threat = () => {
     for (let i = 0; i < 20; i++) n += muster(line, k).f.length;
     return Math.round(n / 20);
   };
-  return [k, mission().foes(count)];
+  const { foes: text } = mission();
+  return [k, typeof text === 'string' ? text : text(count)];
 };
 const paintSquad = () => {
   const team = chosen();

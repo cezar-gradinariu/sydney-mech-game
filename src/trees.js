@@ -1,7 +1,7 @@
 // Trees: where they stand, and how they splinter, fall and burn.
 import * as T from 'three';
 import { R1, V, rnd, dice } from './core.js';
-import { MAP, fb } from './maps.js';
+import { MAP, darling, fb, inBed } from './maps.js';
 import { G, H, mud, park, sd, stony } from './geography.js';
 import { ROAD, SUBURB, TREES, WET } from './balance.js';
 import { C, OCHRE, TINT, VIOLET, ink, scene } from './ink.js';
@@ -257,12 +257,15 @@ if (MAP.city) {
     // what grows in the shade of the great trunks, which are in gondwana.js
     under = MAP.id === 'gondwana',
     dry = ['outback', 'plain', 'pit'].includes(MAP.id),
+    // red gums stand along the river, and hardly anything stands anywhere else
+    gums = MAP.id === 'menindee',
     warm = MAP.id === 'reef',
     small = matchMedia('(pointer:coarse)').matches ? 0.45 : 1,
     reach = MAP.edge + 260,
     far = Math.hypot;
   const clear = (x, z, r) =>
     sd(x, z) > 9 &&
+    !inBed(x, z) &&
     !byBridge(x, z, r) &&
     !paved(x, z, r / 2) &&
     toRoad(x, z) > ROAD.wide[MAP.id] + r / 3 &&
@@ -278,7 +281,8 @@ if (MAP.city) {
       x = -50 + Math.cos(a) * r,
       z = 100 + Math.sin(a) * r,
       // stands and clearings
-      thick = fb(x * 0.006 + 60, z * 0.006 + 8);
+      thick = fb(x * 0.006 + 60, z * 0.006 + 8),
+      bank = gums && darling(x, z) < 78;
     if (
       rnd() >
       (jungle || under
@@ -287,7 +291,9 @@ if (MAP.city) {
           ? (thick - 0.4) * 6
           : dry
             ? (thick - 0.45) * 5
-            : (thick - 0.36) * 4.5)
+            : gums
+              ? bank || (thick - 0.56) * 2
+              : (thick - 0.36) * 4.5)
     )
       continue;
     if (!clear(x, z, 8) || slope(x, z) > (dry ? 0.3 : 0.75) || mud(x, z) > 0.8) continue;
@@ -321,7 +327,13 @@ if (MAP.city) {
       else if (d < 22) continue;
       else if (rnd() < 0.4) fig(x, z, c, 6 + rnd() * 4);
       else gum(x, z, 12 + rnd() * 11, c);
-    } else gum(x, z, forest ? 13 + rnd() * 15 : dry ? 4 + rnd() * 4 : 7 + rnd() * 9, LEAF[(rnd() * 3) | 0]);
+    } else
+      gum(
+        x,
+        z,
+        forest ? 13 + rnd() * 15 : bank ? 13 + rnd() * 9 : dry || gums ? 4 + rnd() * 4 : 7 + rnd() * 9,
+        LEAF[(rnd() * 3) | 0],
+      );
     n++;
   }
   for (let i = 0, n = 0; i < 20000 && n < MAP.scrub * small; i++) {
@@ -332,8 +344,8 @@ if (MAP.city) {
     bush(
       x,
       z,
-      dry && rnd() < 0.6 ? OCHRE : LEAF[(rnd() * 3) | 0],
-      (dry ? 0.9 : jungle || under ? 2 + rnd() * 2 : 1.2) + rnd() * 1.6,
+      (dry || gums) && rnd() < 0.6 ? OCHRE : LEAF[(rnd() * 3) | 0],
+      (dry || gums ? 0.9 : jungle || under ? 2 + rnd() * 2 : 1.2) + rnd() * 1.6,
     );
     n++;
   }

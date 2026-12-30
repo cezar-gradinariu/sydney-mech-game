@@ -3,7 +3,7 @@
     python tools/voice/cast.py            only the lines that are new
     python tools/voice/cast.py sunny      everything Sunny says, again
 
-Reads the lines from src/tide.js, so change them there. Lines already recorded are taken from the old file. Needs the
+Reads the lines from src/paper.js, so change them there. Lines already recorded are taken from the old file. Needs the
 same things as record.py, and Node.js. It uses several cores: `--jobs 2` for fewer.
 """
 
@@ -42,6 +42,22 @@ CAST = {
     "mai": (49, 1.05, 1.06),  # p335, New Zealand
     "sparrow": (67, 1.05, 1.04),  # p229, southern England
     "mayor": (28, 0.9, 0.95),  # p326, Sydney
+    "pham": (87, 0.97, 0.98),  # p268, southern England
+    "auditor": (7, 0.96, 0.9),  # p259, Nottingham
+    "nine": (96, 0.88, 0.88),  # p232, southern England
+    "oldhand": (95, 0.88, 0.93),  # p283, Cork. It is Nan
+    "guard": (28, 1.03, 1.02),  # p326, Sydney
+    "kaye": (49, 0.96, 0.92),  # p335, New Zealand
+    "tyson": (11, 1.05, 1.05),  # p374, Australia
+    "nora": (84, 0.94, 0.95),  # p233, Staffordshire
+    "bess": (89, 0.95, 0.96),  # p277, Stockton
+    "len": (59, 0.92, 0.9),  # p245, Dublin
+    "joss": (41, 1.0, 0.97),  # p254, Surrey
+    "iris": (101, 0.96, 0.92),  # p225, southern England
+    "gus": (30, 0.92, 0.96),  # p302, Montreal
+    "celia": (98, 0.96, 0.96),  # p336, Johannesburg
+    "kit": (88, 1.0, 0.97),  # p364, Donegal
+    "hallam": (106, 0.92, 0.88),  # p276, Oxford
     # the pilots of the factions
     "portAce": (11, 0.9, 0.92),  # p374, Australia
     "rustAce": (92, 1.03, 1.06),  # p295, Dublin
@@ -54,6 +70,25 @@ record.SAY.update({
     "joss's": "d ʒ ˈ ɔ s ɪ z",
     "tallwood's": "t ˈ ɔ ː l w ʊ d z",
     "shan't": "ʃ ˈ ɑ ː n t",
+    "coober": "k ˈ u ː b ə",
+    "pedy": "p ˈ i ː d i",
+    "menindee": "m ə n ˈ ɪ n d i",
+    "menindee's": "m ə n ˈ ɪ n d i z",
+    "44": "f ˌ ɔ ː ɹ t i f ˈ ɔ ː ɹ",
+    "them's": "ð ˈ ɛ m z",
+    "kettle's": "k ˈ ɛ t ə l z",
+    "column's": "k ˈ ɔ l ə m z",
+    "slip's": "s l ˈ ɪ p s",
+    "dot's": "d ˈ ɔ t s",
+    "bore's": "b ˈ ɔ ː ɹ z",
+    "rest's": "ɹ ˈ ɛ s t s",
+    "206": "t ˈ u ː h ˈ ʌ n d ɹ ɪ d æ n d s ˈ ɪ k s",
+    "roof's": "ɹ ˈ u ː f s",
+    "pipe's": "p ˈ a ɪ p s",
+    "crate's": "k ɹ ˈ e ɪ t s",
+    "tap's": "t ˈ æ p s",
+    "somebody'll": "s ˈ ʌ m b ɑ ː d i ə l",
+    "kellehers": "k ˈ ɛ l ɛ h ɚ z",
 })
 
 
@@ -127,7 +162,13 @@ def main():
         jobs = int(args[i + 1])
         del args[i : i + 2]
     lines = json.loads(subprocess.run(["node", str(HERE / "cast.mjs")], check=True, capture_output=True, text=True).stdout)
-    have = {k: v for k, v in old().items() if k.split("|", 1)[0] not in args}
+    # a name records all that person's lines again, and with:word every line with that word in it
+    words = [a[5:] for a in args if a.startswith("with:")]
+    have = {
+        k: v
+        for k, v in old().items()
+        if k.split("|", 1)[0] not in args and not any(re.search(rf"\b{re.escape(w)}\b", spoken(k).lower()) for w in words)
+    }
     todo = [q for q in lines if "|".join(q) not in have]
     record.lexicon()
     unsure = []

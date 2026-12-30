@@ -1,0 +1,375 @@
+{
+ "markings": {
+  "place": "sydney",
+  "pics": {
+   "before": {
+    "as": "foes"
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "ferries": {
+  "place": "sydney",
+  "pics": {
+   "before": {
+    "as": "there",
+    "far": 75,
+    "up": 6
+   },
+   "won": {
+    "as": "there",
+    "far": 60,
+    "up": 5,
+    "sun": -1
+   },
+   "lost": {
+    "as": "foes"
+   }
+  }
+ },
+ "boat": {
+  "place": "reef",
+  "pics": {
+   "before": {
+    "as": "there",
+    "far": 42
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "gauges": {
+  "place": "menindee",
+  "pics": {
+   "before": {
+    "as": "there",
+    "far": 90,
+    "up": 8
+   },
+   "lost": {
+    "as": "foes"
+   }
+  }
+ },
+ "bridge": {
+  "place": "sydney",
+  "pics": {
+   "before": {
+    "from": [
+     -140,
+     8,
+     60
+    ],
+    "to": [
+     -420,
+     45,
+     -150
+    ],
+    "fov": 46
+   },
+   "won": 1,
+   "lost": {
+    "as": "foes"
+   }
+  }
+ },
+ "railway": {
+  "place": "plain",
+  "pics": {
+   "before": {
+    "as": "there",
+    "kind": "engine",
+    "far": 60,
+    "up": 5
+   },
+   "won": 1,
+   "lost": {
+    "as": "there",
+    "kind": "engine",
+    "far": 34,
+    "up": 4,
+    "sun": -1
+   }
+  }
+ },
+ "property": {
+  "place": "yards",
+  "pics": {
+   "before": {
+    "as": "go"
+   },
+   "won": 1,
+   "lost": {
+    "as": "foes"
+   }
+  }
+ },
+ "client": {
+  "place": "forest",
+  "pics": {
+   "before": {
+    "as": "there",
+    "kind": "lamp",
+    "far": 55,
+    "at": 11
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "bed": {
+  "place": "menindee.dry",
+  "pics": {
+   "before": {
+    "as": "there",
+    "kind": "truck",
+    "far": 45,
+    "up": 4
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "built": {
+  "place": "outback",
+  "pics": {
+   "before": {
+    "as": "go"
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "joss": {
+  "place": "mountains",
+  "pics": {
+   "before": {
+    "as": "there",
+    "far": 42
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "lastout": {
+  "place": "jungle",
+  "pics": {
+   "before": {
+    "as": "there",
+    "far": 60
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "water": {
+  "place": "sydney",
+  "pics": {
+   "before": {
+    "as": "foes"
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "cockatoo": {
+  "place": "sydney",
+  "pics": {
+   "before": {
+    "as": "foes"
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "wings": {
+  "place": "mountains",
+  "pics": {
+   "before": {
+    "as": "foes"
+   },
+   "won": 1,
+   "lost": {
+    "as": "go"
+   }
+  }
+ },
+ "weir": {
+  "place": "menindee",
+  "pics": {
+   "before": {
+    "as": "go"
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "blind": {
+  "place": "opal",
+  "pics": {
+   "before": {
+    "as": "foes"
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "eleven": {
+  "place": "opal",
+  "pics": {
+   "before": {
+    "as": "go"
+   },
+   "won": 1,
+   "lost": 1
+  }
+ },
+ "sum": {
+  "place": "outback",
+  "pics": {
+   "before": {
+    "as": "go"
+   },
+   "lost": 1,
+   "won": 1,
+   "pumps": {
+    "as": "go",
+    "empty": 1,
+    "round": 0.5
+   }
+  }
+ },
+ "gauges2": {
+  "place": "menindee",
+  "mission": "weir",
+  "pics": {
+   "won": {
+    "from": [
+     -210,
+     7
+    ],
+    "to": [
+     -330,
+     9
+    ],
+    "fov": 46,
+    "empty": 1
+   },
+   "river": {
+    "from": [
+     -330,
+     7
+    ],
+    "to": [
+     -200,
+     9
+    ],
+    "fov": 46,
+    "empty": 1
+   }
+  }
+ },
+ "town": {
+  "place": "sydney",
+  "mission": "ferries",
+  "pics": {
+   "crate": {
+    "from": [
+     -690,
+     30,
+     220
+    ],
+    "to": [
+     -520,
+     30,
+     -230
+    ],
+    "fov": 42,
+    "empty": 1
+   },
+   "first": {
+    "from": [
+     -150,
+     6,
+     -250
+    ],
+    "to": [
+     -420,
+     40,
+     -150
+    ],
+    "fov": 46,
+    "empty": 1,
+    "sky": [
+     "rain",
+     "day"
+    ]
+   },
+   "second": {
+    "from": [
+     260,
+     8,
+     -260
+    ],
+    "to": [
+     -20,
+     26,
+     -20
+    ],
+    "fov": 40,
+    "empty": 1,
+    "sky": [
+     "rain",
+     "day"
+    ]
+   },
+   "nine": {
+    "from": [
+     260,
+     8,
+     -260
+    ],
+    "to": [
+     -20,
+     26,
+     -20
+    ],
+    "fov": 40,
+    "empty": 1,
+    "sky": [
+     "clear",
+     "night"
+    ]
+   },
+   "desk": {
+    "from": [
+     120,
+     95,
+     240
+    ],
+    "to": [
+     -300,
+     10,
+     -240
+    ],
+    "fov": 50,
+    "empty": 1
+   },
+   "short": {
+    "from": [
+     420,
+     20,
+     -120
+    ],
+    "to": [
+     -60,
+     22,
+     0
+    ],
+    "fov": 36,
+    "empty": 1
+   }
+  }
+ }
+}

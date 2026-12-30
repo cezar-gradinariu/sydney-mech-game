@@ -223,6 +223,7 @@ const wound = (m, sec, d, by, head) => {
     m.disc.visible = false;
     game.shake = Math.max(game.shake, m.ally ? 0.3 : 0.6);
     if (m.ally) squadLoss(m);
+    else if (m.town) note(`${m.pilot ?? 'Somebody'} is out of the fight`);
     else if (m !== game.me) {
       score(by, m, head);
       const skull = head && by === game.me;

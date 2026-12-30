@@ -9,6 +9,7 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { approach, place, send } from './waves.js';
 import { muster } from './squad.js';
+import { moment } from './rivals.js';
 import { mission } from './missions.js';
 import { openGround } from './search.js';
 import { raise } from './breach.js';
@@ -36,6 +37,7 @@ const begin = () => {
       [e.ai.kx, e.ai.kz] = e.ai.home = [e.p.x, e.p.z];
     });
   });
+  moment('start');
   title('The last one out', 'Collect her samples, then fetch her');
   snd.horn();
   say(
@@ -69,6 +71,7 @@ const samplesStep = dt => {
       scene.remove(t.flag);
       snd.order();
       const left = Q.traps.length - got();
+      moment(`sample:${got()}`);
       note(left ? `Sample aboard. ${left} to go` : 'That is all of them. Fetch her from the tower');
       if (left) continue;
       Q.door = { at: door(), k: 0 };
@@ -84,6 +87,7 @@ const samplesStep = dt => {
     Q.flag = raise(Q.out, SAMPLES.reach);
     Q.left = SAMPLES.ramp;
     title('Get out', 'Get her to the green flag');
+    moment('aboard');
     say(
       'ctl',
       'Got her. Now, those tanks: break them on the way out, or leave them for somebody with money. Yer choice, lad.',

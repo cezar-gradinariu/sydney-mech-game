@@ -2,8 +2,8 @@
 export const player = () => {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   // aims late and not quite right, keeps the distance its weapons like, watches its heat and goes round things
-  // `safe`: it cannot die. `watch` is called before every step, and ends the game when it gives back anything
-  window.playGame = ({ kind, squad, mission, hand, level, safe, watch }) => {
+  // `safe`: it cannot die. `flags`: what has happened in the campaign so far. `watch` is called before every step, and ends the game when it gives back anything
+  window.playGame = ({ kind, squad, mission, hand, level, safe, watch, flags }) => {
     const g = __g,
       { S, me } = g;
     g.WANT.mission = mission;
@@ -23,6 +23,7 @@ export const player = () => {
       // no lessons
       c.C.d.teach = false;
       const { d } = c.C;
+      Object.assign(d.flags, flags);
       const add = k => {
         const m = { ...structuredClone(d.mechs[0]), id: 100 + d.mechs.length, k };
         g.HG.lo[k] = { ...g.KIND[k].def };
@@ -47,7 +48,7 @@ export const player = () => {
           jobs: [{ id, place, weather: 'clear', time: id === 'dark' ? 'dark' : 'day' }],
         };
         d.going = c.chores(place)[0];
-      } else d.going = c.storyMission(id);
+      } else d.going = c.shaped(c.storyMission(id));
       d.told = true;
       g.openBase();
       document.querySelector('[data-act=launch]').click();

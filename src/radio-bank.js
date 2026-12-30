@@ -349,6 +349,14 @@ const BANK = {
   "It's gone to ground! It'll come up close by. Get yer breath back, lad.": [899.647, 3.231],
   "Echidna, this is Harbour Control. Weapons free. Give them what for, lad.": [903.097, 3.362],
   "Echidna is doon. I say again, Echidna is doon.": [906.679, 2.275],
+  "Nobody else is coming.": [909.173, 1.197],
+  "Lights oot.": [910.59, 0.622],
+  "Come home, lad.": [911.432, 0.698],
+  "Everybody stand still.": [912.35, 1.142],
+  "Quiet as a mouse, lad. Stand by a gauge, and I can read it from here.": [913.711, 3.883],
+  "They've seen ye! Quick, lad, before they paint them over!": [917.814, 2.528],
+  "That's enough. Now get tae the green flag.": [920.562, 2.063],
+  "That's the crate gone. Come home, lad.": [922.846, 1.784],
 };
 
 export { BANK };

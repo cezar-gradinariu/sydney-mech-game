@@ -1,4 +1,4 @@
-// Portraits of the people in the story: a few brush strokes each, put together from what tide.js says they look like.
+// Portraits of the people in the story: a few brush strokes each, put together from what paper.js says they look like.
 const INK = '#181818',
   WASH = '#c9c9c7',
   DARK = '#4a4a4a';

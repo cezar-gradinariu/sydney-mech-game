@@ -29,6 +29,7 @@ import {
 import { fallStep } from './demolition.js';
 import { hazardStep } from './hazards.js';
 import { hum, snd } from './sound.js';
+import { propStep } from './props.js';
 import { pose } from './mechs.js';
 import { ambienceTick } from './ambience.js';
 import { radioTick, say } from './radio.js';
@@ -295,6 +296,7 @@ function step(dt) {
     rivalStep(dt);
     lessonStep(dt);
     mission().step(dt);
+    propStep(dt);
     if (evacStep(dt)) {
       S.quit = true;
       return finish(false);

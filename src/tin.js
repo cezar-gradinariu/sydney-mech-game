@@ -2,7 +2,7 @@
 // pilot, or pick one and then the pilot. What the things do is STIM in balance.js.
 import { $, cap, clamp } from './core.js';
 import { ADVICE, CREW, JOB, KIND, STIM } from './balance.js';
-import { STORY } from './tide.js';
+import { STORY } from './paper.js';
 import { C, byId } from './company.js';
 import { SKILLS, dose, doses, due, full, inFight, ready } from './crew.js';
 import { figures } from './compare.js';

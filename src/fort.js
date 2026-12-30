@@ -15,6 +15,7 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { send, wakeUp } from './waves.js';
 import { muster } from './squad.js';
+import { moment } from './rivals.js';
 import { guess } from './contacts.js';
 import { mission } from './missions.js';
 
@@ -152,6 +153,7 @@ const startFort = () => {
   F.home.position.set(LZ[0], Math.max(terrain(LZ[0], LZ[1]), 0) + 0.9, LZ[1]);
   scene.add(F.home);
   guess({ p: { x: FX, z: FZ } });
+  moment('start');
   title('Storm the fort', 'Take the flag, or leave nobody to guard it');
   snd.horn();
   say('ctl', 'Fortress ahead. Flatten it, or pinch their flag and bring it home.', 2, 'fort', 1, 12);
@@ -230,6 +232,7 @@ const fortStep = dt => {
       note('You have the flag');
       snd.horn();
       say('ctl', "You've got the flag! Back to the landing zone!", 3, 'flag', 30);
+      moment('flag');
     }
   } else if (F.state === 'carried' && near(LZ, FORT.reach.zone)) return win('won');
   if (S.won) return;
