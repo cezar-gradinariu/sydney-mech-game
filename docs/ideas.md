@@ -14,7 +14,7 @@ Rough thoughts, not planned yet and in no order. When one is picked up, it gets 
 
 The game has plenty of content. What it lacks is a clearer fight and better enemies, so no more mechs or places for a while. Everything here carries over to the next campaign, [Paper Water](campaign-v4.md).
 
-Next, in this order: 10, 15, 16, then 2. The rest can come at any time.
+Next, in this order: 10, 15, then 2. The rest can come at any time.
 
 9. **Campaign pages that look like the game.** Fights look like prints, and these are white pages with small icons. Put the pictures of the 3D mechs on the Mechs page, and the slip behind Headquarters. Effort: medium.
 10. **Enemies that work together.** One pins you down while another comes round the side, some protect a leader, and some pull back when they are hurt. Effort: medium.
@@ -23,7 +23,3 @@ Next, in this order: 10, 15, 16, then 2. The rest can come at any time.
 13. **Gamepad, and keys you can change.** There is neither. Effort: medium.
 14. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
 15. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
-
-## Since then
-
-16. **Sydney lit up at night.** Windows in the office towers and houses, street lamps, headlights, the bridge, the Opera House and the ferries, and their light lying on the water. Some windows stay dark, and a building that is hit loses its lights. It is for the look and for the fight: a mech in a lit street is easier to see, yours and theirs, and dark streets and the water are the way round. Windows are only for the look. It has to stay dark enough for tracers, fire and pink trim to stand out. Lit windows are cheap, because the buildings can draw them themselves. Lamps that really light the ground are not, as there are only three such lights today. Effort: medium.

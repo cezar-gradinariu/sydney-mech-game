@@ -11,6 +11,7 @@ import { breeze } from './plain.js';
 import { oven } from './pit.js';
 import { ground, near } from './collision.js';
 import { toRoad } from './roads.js';
+import { treadLamps } from './streets.js';
 import { emit, fire, smoke, splash } from './effects.js';
 import { cooling, weather } from './weather.js';
 import { kill } from './demolition.js';
@@ -189,6 +190,7 @@ const move = (m, th, turn, jump, dt) => {
     hit = true;
   }
   if (hit) m.v *= Math.exp(-dt * 2.5);
+  if (!m.air) treadLamps(m.p.x, m.p.z, 2.4 * sc);
   if (!m.air)
     for (const t of [...treesNear(m.p.x, m.p.z)])
       if (!t.down && Math.hypot(t.x - m.p.x, t.z - m.p.z) < (t.h ? 2.6 : 4.5) * sc) {

@@ -8,6 +8,7 @@ import { sd, terrain } from './geography.js';
 import { enter, leave, near } from './collision.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot, splash } from './effects.js';
 import { hitSolid } from './demolition.js';
+import { blastLamps } from './streets.js';
 import { blastTrees } from './trees.js';
 import { hurt } from './damage.js';
 import { snd } from './sound.js';
@@ -150,6 +151,7 @@ const shock = (t, D, by, skip) => {
     m.heat = Math.min(99, m.heat + D.heat * k);
     mine = true;
   }
+  blastLamps(V(t.x, t.y ?? terrain(t.x, t.z), t.z));
   blastTrees(V(t.x, (t.y ?? terrain(t.x, t.z)) + 2, t.z), D.trees, 'missile');
   for (const o of [...near(t.x, t.z)]) {
     const d = Math.hypot(o.x - t.x, o.z - t.z);

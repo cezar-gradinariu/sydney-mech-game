@@ -31,6 +31,7 @@ import { heard } from './enemies.js';
 import { reveal } from './ewar.js';
 import { launches, release } from './hornets.js';
 import { startle } from './life.js';
+import { blastLamps, snuff } from './streets.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
 import { braced } from './claw.js';
 import { swing } from './melee.js';
@@ -201,6 +202,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     const t = q ? q.t : h.t,
       e = from.clone().addScaledVector(d, t);
     k *= left;
+    snuff(from, d, t);
     beamsL.push({ a: from, b: e, l: 0.26, m, w: (D.bw || 1) * left });
     if (q) {
       hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m), m, q.h.head);
@@ -260,6 +262,7 @@ const shotStep = dt => {
     }
     const q = struck(s.p, s.d, h, s.m),
       t = q ? q.t : h.t;
+    snuff(s.p, s.d, t);
     s.p.addScaledVector(s.d, t);
     s.l -= dt;
     s.r = (s.r || 0) + t;
@@ -341,6 +344,7 @@ const shotStep = dt => {
       snd.pop(s.p);
       setOff(s.p, 5, s.m);
       blastTrees(s.p, s.dmg * 1.5, 'missile');
+      blastLamps(s.p);
       waterBlast(s.p, s.dmg * WATER.missile, s.m);
       msl.splice(i, 1);
     }

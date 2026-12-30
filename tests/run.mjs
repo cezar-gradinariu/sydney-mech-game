@@ -11023,6 +11023,90 @@ const SOLE = `(m, l) => {
   return y - m.p.y;
 }`;
 
+// Sydney by night: lamps stand on dry ground beside the streets, light whoever is under them, and break
+const lit = async () => {
+  const { page, errors } = await open();
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { streets: s, me } = g,
+      out = {},
+      go = time => {
+        g.toHangar();
+        Object.assign(g.WANT, { mission: 'waves', time, weather: 'clear' });
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.step(1 / 60);
+      },
+      under = l => Object.assign(me.p, { x: l.hx, y: l.y, z: l.hz });
+    go('dark');
+    const on = s.lamps.filter(l => l.on);
+    out.n = [s.lamps.length > 800, on.length > s.lamps.length / 2, on.length < s.lamps.length];
+    out.wet = s.lamps.filter(l => g.sd(l.x, l.z) < 4).length;
+    out.inside = s.lamps.filter(l =>
+      g.solids.some(q => {
+        const a = l.x - q.x,
+          b = l.z - q.z;
+        return (
+          !q.dead &&
+          !q.deck &&
+          q.y1 > l.y + 3 &&
+          Math.abs(a * q.c - b * q.s) < q.w &&
+          Math.abs(a * q.s + b * q.c) < q.d
+        );
+      }),
+    ).length;
+    // seen from further off in the light, and not on the water
+    const l = on.find(l => l.x < -500 && l.z > 600);
+    under(l);
+    out.shown = +s.shown(me).toFixed(2);
+    Object.assign(me.p, { x: 150, y: 0, z: -420 });
+    out.water = s.shown(me);
+    // an explosion takes the lamp, and the light with it
+    s.blastLamps({ x: l.x, y: l.y, z: l.z });
+    under(l);
+    out.broken = [l.on, l.down, s.lampAt(l.hx, l.hz, l.y) < 0.6];
+    // so does a shot through the lantern, which leaves the post
+    const k = on.find(q => q.on && q.x > 300),
+      V = me.p.constructor;
+    s.snuff(new V(k.hx - 50, k.y + 8.7, k.hz), new V(1, 0, 0), 100);
+    out.shot = [k.on, k.down];
+    // and a foot
+    const f = on.find(q => q.on && q.z < -900);
+    s.treadLamps(f.x + 0.5, f.z, 2);
+    out.trodden = [f.on, f.down];
+    // a tower that is badly hit goes dark before it falls
+    const t = g.solids.find(q => q.kind === 't' && !q.dead && q.h > 100);
+    g.hitSolid(t, 45);
+    out.tower = [!!t.out, !!t.dead];
+    // all of it is mended for the next fight, and by day nobody minds a lamp
+    go('day');
+    under(l);
+    out.mended = [l.on, l.down, k.on, f.on, !!t.out];
+    out.day = s.shown(me);
+    return out;
+  });
+  check(
+    'the lamps of Sydney stand beside dry streets, show who is under them, break, and are mended',
+    JSON.stringify(r) ===
+      JSON.stringify({
+        n: [true, true, true],
+        wet: 0,
+        inside: 0,
+        shown: 1.45,
+        water: 1,
+        broken: [false, true, true],
+        shot: [false, false],
+        trodden: [false, true],
+        tower: [true, false],
+        mended: [true, false, true, true, false],
+        day: 1,
+      }),
+    JSON.stringify(r),
+  );
+  check('no errors among the street lamps', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 // every mech that comes as a 3D model, yours and theirs: feet on the ground, guns pointing ahead, all its sections there
 const modelled = async () => {
   const kinds = fs
@@ -11620,6 +11704,7 @@ const parts = {
   skies,
   suburb,
   modelled,
+  lit,
   cockatoo,
   claws,
   lots,

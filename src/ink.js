@@ -3,7 +3,7 @@ import * as T from 'three';
 import { $, V, clamp, lerp, sm } from './core.js';
 import { G, sd, stony } from './geography.js';
 import { MAP } from './maps.js';
-import { BLIND, OPAL, PUDDLE, ROAD, SHADOW, SILT } from './balance.js';
+import { BLIND, OPAL, PUDDLE, ROAD, SHADOW, SILT, STREET } from './balance.js';
 import { siltT } from './silt.js';
 
 /* ---------- ink renderer ---------- */
@@ -609,7 +609,24 @@ const dots = matchMedia('(pointer:coarse)').matches ? ROAD.dots / 2 : ROAD.dots,
   roadT = new T.DataTexture(new Uint8Array(dots * dots).fill(255), dots, dots, T.RedFormat);
 roadT.magFilter = roadT.minFilter = T.LinearFilter;
 roadT.needsUpdate = true;
+// which lamps of the streets are lit, a dot for each, and which buildings have power. Filled in by streets.js
+const near = t => {
+    t.magFilter = t.minFilter = T.NearestFilter;
+    t.needsUpdate = true;
+    return t;
+  },
+  LIT = MAP.city,
+  [lw, lh] = LIT ? STREET.rows : [4, 4],
+  pw = LIT ? STREET.dots : 1,
+  lampT = near(new T.DataTexture(new Uint8Array(lw * lh * 4), lw, lh)),
+  powerT = near(new T.DataTexture(new Uint8Array(pw * pw * 4), pw, pw));
 const U = {
+  uLampT: { value: lampT },
+  uPower: { value: powerT },
+  // 1 where there are streets with lamps
+  uStreet: { value: 0 },
+  // from the picture back to the world
+  uBack: { value: new T.Matrix4() },
   uT: { value: 0 },
   // 1 is a woodblock print, 0 wash ink, which only the harbour still has. See look.js
   uWood: { value: 1 },
@@ -946,6 +963,16 @@ const ink = (o = {}) => {
       // metal showing through worn paint, and metal somebody polishes
       ...(o.glint ? { GLINT: 1 } : {}),
       ...(o.gloss ? { GLOSS: 1 } : {}),
+      // windows with light in them after dark, so many metres wide and high. 1: those of a house, marked in its uv
+      ...(o.panes && MAP.city
+        ? {
+            PANES: 1,
+            ...(o.panes === 1 ? { HOUSE: 1 } : { PANE: `vec2(${o.panes.map(q => q.toFixed(2))})` }),
+          }
+        : {}),
+      // a lamp that comes on at night, and a thing with lamps pointed at it
+      ...(o.bulb ? { BULB: 1 } : {}),
+      ...(o.flood && MAP.city ? { FLOOD: 1 } : {}),
       // it gives light, so the dark doesn't swallow it
       ...(o.glow ? { GLOW: 1 } : {}),
       // under a roof, a thing made of opal, and light falling through a hole
@@ -979,7 +1006,12 @@ void main(){
  #ifdef USE_INSTANCING_COLOR
  vC*=instanceColor;
  #endif
- vec4 w=modelMatrix*p;vW=w.xyz;vN=mat3(modelMatrix)*n;vU=uv;vM=normal;vO=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
+ vec4 w=modelMatrix*p;vW=w.xyz;vN=mat3(modelMatrix)*n;vU=uv;vM=normal;
+ #if defined(HOUSE)&&defined(USE_INSTANCING)
+ // every house has other rooms lit
+ if(uv.x>1.5)vU.y=fract(uv.y+fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5));
+ #endif
+ vO=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
  #ifdef BAKED
  vO=aO;vM=aM;
  #endif
@@ -988,7 +1020,7 @@ void main(){
       HEAD +
       FADE +
       SHADE +
-      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn,uMech;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];uniform sampler2D uPond;uniform vec3 uPondR;
+      `varying vec3 vW,vN,vC,vO,vM;varying vec2 vU;varying float vS;uniform float uId,uLo,uHi,uInk,uMist,uHot,uHide,uBurn,uMech;uniform vec4 uArc,uBlast;uniform vec3 uLamp,uHaze;uniform float uDim;uniform vec4 uPool[3];uniform sampler2D uPond,uPower;uniform vec3 uPondR;
  // a soft edge in wash ink, a cut one in wood
  float cut(float x){if(uWood<.5)return x;float w=max(fwidth(x),.004);return smoothstep(.5-w,.5+w,x);}
  float stroke(float x,float w){float f=fwidth(x);float a=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+f*1.2+.01,a))*(1.-smoothstep(.25,.6,f));}
@@ -1215,6 +1247,43 @@ ${DARKEN}
  #ifdef GLOW
  gl_FragColor.a=1.;
  #endif
+ #ifdef PANES
+ {float ev=max(uNight,uDusk*.62),pane=0.;if(ev>.02&&uView<1.5){
+  vec3 pw=texture2D(uPower,(vW.xz-N.xz*4.-uG.xy)/uG.zw).rgb;float r1=0.,r2=0.;
+  #ifdef HOUSE
+  if(vU.x>1.5){pane=1.;r1=vU.y;r2=fract(vU.y*7.3);}
+  // from far away a house is a box, with a window or two in each wall
+  else if(vU.x>0.&&abs(N.y)<.4){vec2 f=fract(vU*vec2(3.,1.));r1=h2(floor(vW.xz*.12)+floor(vU.x*3.)*5.);r2=fract(r1*7.3);r1=r1*.6+.4;pane=step(.3,f.x)*step(f.x,.7)*step(.3,f.y)*step(f.y,.62);}
+  pane*=step(r1,.58*ev);
+  #else
+  if(abs(N.y)<.4){
+   #ifdef LOCAL
+   vec2 q=vec2(abs(vM.x)>abs(vM.z)?vO.z:vO.x,vO.y)/PANE;pw=vec3(1.,1.,.8);
+   #else
+   vec2 k=vec2(dot(vW.xz,vec2(.98,.2)),dot(vW.xz,vec2(-.2,.98))),q=vec2(abs(dot(N.xz,vec2(.98,.2)))>.7?k.y:k.x,vW.y)/PANE;
+   #endif
+   vec2 id=floor(q),f=fract(q),px=max(fwidth(q),1e-4);
+   // here and there a whole floor is lit, and next to it one with nobody in
+   float fl=h2(vec2(id.y,floor(pw.b*97.)+3.)),face=floor(N.x*2.+.5)*3.+floor(N.z*2.+.5)*7.;r1=h2(id+face);r2=h2(id*1.7+face+9.);
+   float many=fl>.87?.94:fl<.3?.08:.2+.36*pw.b;
+   // further off they are printed larger than they are, or they would be lost
+   vec2 e0=mix(vec2(.13,.24),vec2(.02,.08),smoothstep(.12,.4,px)),e=smoothstep(e0-px*.5,e0+px*.5,f)*(1.-smoothstep(1.-e0-px*.5,1.-e0+px*.5,f));
+   // too small to tell apart, they run together
+   pane=mix(e.x*e.y*step(r1,many*ev),many*.6*ev,smoothstep(.45,1.1,max(px.x,px.y)));}
+  #endif
+  pane*=step(.5,pw.r);
+  vec3 glowing=r2<.2?vec3(.82,.90,.92):r2<.62?vec3(1.,.88,.58):vec3(.96,.70,.34);
+  if(uView>.5)glowing*=.75;
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,haze(glowing,d,.12),pane*.96);
+  if(pane>.3&&uNight>.3)gl_FragColor.a=mix(.9900,1.,smoothstep(.3,.7,pane));}}
+ #endif
+ #ifdef BULB
+ if(uView<1.5){gl_FragColor.rgb=mix(gl_FragColor.rgb,own,uNight);if(uNight>.4)gl_FragColor.a=1.;}
+ #endif
+ #ifdef FLOOD
+ // lit from its feet: brightest there, in three steps
+ if(uNight>.3&&uView<1.5){float up=clamp(1.-(vW.y-12.)/62.+(n-.5)*.16,0.,1.),k=uWood>.5?ceil(up*3.)/3.:up;gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*mix(vec3(.62,.62,.72),vec3(1.02,.95,.80),k),uNight);gl_FragColor.a=max(gl_FragColor.a,.9924);}
+ #endif
  if(lit>.3)gl_FragColor.a=1.;
  #ifdef UNDER
  if(uView<.5){
@@ -1261,7 +1330,7 @@ const sea = new T.Mesh(
   new T.ShaderMaterial({
     blending: T.NoBlending,
     // only the harbour runs to the horizon. Elsewhere water keeps to its banks
-    defines: MAP.city ? {} : { INLAND: 1 },
+    defines: MAP.city ? { CITY: 1 } : { INLAND: 1 },
     uniforms: U,
     vertexShader:
       HEAD +
@@ -1273,7 +1342,7 @@ const sea = new T.Mesh(
       WAVE +
       FADE +
       SHADE +
-      `varying vec3 vW;uniform sampler2D uSilt;uniform float uSiltW;
+      `varying vec3 vW;uniform sampler2D uSilt,uPower;uniform float uSiltW;
  void main(){vec2 p=vW.xz;float d=distance(cameraPosition,vW);float px=max(length(dFdx(p)),length(dFdy(p)));
  float s=-(land(p).r-.5)*400.;
  #ifdef INLAND
@@ -1308,6 +1377,16 @@ const sea = new T.Mesh(
  // a burst of fireworks lies on the water in a broken path towards you
  if(uShow.w>.02){vec2 fd=normalize(uShow.xz-cameraPosition.xz);float fa=smoothstep(.955,1.,dot(normalize(v.xz),fd))*smoothstep(.42,.66,ns(vec2(dot(p,fd)*.06,dot(p,vec2(-fd.y,fd.x))*.014)+uT*.2))*smoothstep(8.,60.,d)*uShow.w*uNight;
   c=mix(c,uShowC,fa*.8);ga=max(ga,fa);}
+ // the lights of the city lie on the water in long broken strokes, each under what it comes from
+ float cl=0.;vec3 cw=vec3(0.);
+ #ifdef CITY
+ if(uNight>.4&&uView<1.5){float az=atan(v.z,v.x)*130.,lane=floor(az),lh=h2(vec2(lane,5.)),fy=max(cameraPosition.y,2.)/d;
+  for(int i=0;i<9;i++){float m=22.*pow(1.62,float(i))*(.85+.3*lh);vec2 q=(p+normalize(v.xz)*m-uG.xy)/uG.zw;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)break;
+   vec3 pw=texture2D(uPower,q).rgb;float hi=pw.g*${STREET.top.toFixed(1)};if(hi>1.){cl=step(m*fy,hi)*step(1.-pw.b*.72,h2(vec2(lane,17.)));break;}}
+  // ripples cut it up, finer further off
+  float rp=ns(vec2(az*.4,d*fy*9.+d*.05+uT*.9))*.65+ns(vec2(lane*3.,d*.35-uT*.7))*.35,ed=abs(fract(az)-.5);
+  cl*=step(.40+.08*min(uRain,1.),rp)*step(ed,.30+.12*rp)*step(uMurk,.55);cw=lh>.8?vec3(.72,.82,.88):lh>.55?vec3(.97,.86,.6):vec3(.93,.68,.32);}
+ #endif
  // the gull's own shadow
  vec2 g=(p-uGull.xz);float gr=length(g)+(ns(p*2.)-.5)*1.2;float sz=6.;c=mix(c,cI,(1.-smoothstep(sz*.5,sz,gr))*.55*exp(-uGull.y/70.));
  if(uWood>.5){
@@ -1322,6 +1401,7 @@ const sea = new T.Mesh(
   if(uShow.w>.02)c=mix(c,uShowC,step(.4,ga)*.8);
   c=mix(c,c*vec3(.62,.68,.8),shade(vec3(p.x,0.,p.y),vec3(0.,1.,0.)));c=haze(c,d,.35);
  }else c=fade(mix(c,c*vec3(.66,.7,.8),shade(vec3(p.x,0.,p.y),vec3(0.,1.,0.))*.8),d,20.);
+ if(cl>.5){c=mix(c,cw,.8*uNight);ga=max(ga,.72*uNight);}
  if(uRain>.05&&d<75.)c=mix(c,icloud,rings(p,px)*uRain*.6*(1.-smoothstep(40.,75.,d)));
  if(uView>1.5)c=vec3(.07+.06*dot(c,vec3(.333)));gl_FragColor=vec4(c,ga>.3?.986+.008*ga:.12);}`,
   }),
@@ -1431,7 +1511,11 @@ const post = new T.Mesh(
       // how far the view has turned, in dots, so that the grain of the wood turns with it
       uTurn: { value: new T.Vector2() },
       uSmear: { value: new T.Vector2(BLIND.blur, BLIND.left) },
+      uLampT: U.uLampT,
+      uStreet: U.uStreet,
+      uBack: U.uBack,
     },
+    defines: LIT ? { CITY: 1 } : {},
     vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:
       `varying vec2 u;uniform sampler2D tC,tD;uniform vec2 uR;uniform float uS,uT,uNight,uView,uRain,uDark,uFar,uHold,uBlind;uniform float uWarm;uniform vec2 uSmear,uMoon,uTurn;uniform vec4 uShow;uniform vec3 uShowC,cI,cP;\n` +
@@ -1439,6 +1523,19 @@ const post = new T.Mesh(
       NOISE +
       `
  float iz(vec2 p){float z=texture2D(tD,p).x;return mix(1./.6,1./9000.,z);}
+ #ifdef CITY
+ // the light of the street lamps at a place in the world. Each of the two directions of streets has a lamp to every so
+ // many metres, so there are only two to look at. The same sum is in streets.js
+ uniform highp sampler2D uLampT;uniform float uStreet;uniform highp mat4 uBack;
+ float street(highp vec3 w){highp vec2 r=vec2(dot(w.xz,vec2(${Math.cos(ROAD.askew).toFixed(6)},${Math.sin(ROAD.askew).toFixed(6)})),dot(w.xz,vec2(${(-Math.sin(ROAD.askew)).toFixed(6)},${Math.cos(ROAD.askew).toFixed(6)})));float o=0.;
+  for(int f=0;f<2;f++){highp vec2 q=f==0?r:r.yx;float gap=f==0?${ROAD.grid[0].toFixed(1)}:${ROAD.grid[1].toFixed(1)},by=f==0?${STREET.apart[0].toFixed(1)}:${STREET.apart[1].toFixed(1)};
+   float k=floor(q.x/gap+.5),j=floor(q.y/by);if(abs(k)>${(lh / 4 - 1).toFixed(1)}||abs(j)>${(lw / 2 - 1).toFixed(1)})continue;
+   vec4 t=texelFetch(uLampT,ivec2(int(j)+${lw / 2},int(k)+${lh / 4}+f*${lh / 2}),0);if(t.r<.5)continue;
+   float s=mod(k+j,2.)>.5?1.:-1.,y=w.y-(t.g*${STREET.range.toFixed(1)}+${STREET.low.toFixed(1)});
+   float a=length(q-vec2(k*gap+s*${STREET.in.toFixed(1)},(j+.5)*by))/${STREET.pool.toFixed(1)};
+   o=max(o,1.-max(a,(y-4.)/${STREET.tall.toFixed(1)}));}
+  return o;}
+ #endif
  void main(){vec2 px=uS/uR,s=u*uR/uS;
  vec2 wb=(vec2(ns(s*.045),ns(s*.045+50.))-.5)*(uWood>.5?1.:2.4)*px;
  float w0=iz(u+wb);float near=exp(-1./w0/60.);
@@ -1488,7 +1585,15 @@ const post = new T.Mesh(
     vec3 n=col*vec3(.27,.31,.41)*mix(.78,1.4,uMoon.x);n+=col*vec3(.3,.29,.25)*exp(-dist/60.)*smoothstep(.6,.05,length(q*vec2(asp*.62,1.)))*step(5.,dist);
     n+=col*.3*mix(vec3(.8),uShowC,.6)*uShow.w;
     n=mix(n,vec3(.1,.115,.155)*mix(.8,1.5,uMoon.x),far*.93);n=mix(n,vec3(.5,.55,.62),rn*.55);n*=1.-vg*.5;
-    col=mix(col,mix(n,col,glow*(1.-far*.4)),uNight);
+    float li=0.;
+    #ifdef CITY
+    if(uStreet>.5&&dist>4.5&&dist<1600.){highp vec4 q4=uBack*vec4(vec3(u,texture2D(tD,u).x)*2.-1.,1.);
+     float o=street(q4.xyz/q4.w),w=.003+dist*.00012;if(uWood>.5)o+=(ns(s*.05)-.5)*.02;
+     // three flat steps in a print, with hard edges
+     li=uWood>.5?.36*smoothstep(-w,w,o-.03)+.30*smoothstep(-w,w,o-.34)+.28*smoothstep(-w,w,o-.68):smoothstep(0.,.8,o)*.9;}
+    #endif
+    n=mix(n,col*vec3(1.06,.93,.68),li*(1.-far*.45)*(1.-rn*.5));
+    col=mix(col,mix(n,col,glow*(1.-far*.22)),uNight);
    }
   }
  }
@@ -1524,6 +1629,8 @@ const own = (m, more) => {
 
 export {
   ARC,
+  lampT,
+  powerT,
   WASH,
   RUST,
   SIGNAL,

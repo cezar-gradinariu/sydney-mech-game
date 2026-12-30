@@ -32,6 +32,7 @@ import { bring, clearRivals, coming, instead, moment } from './rivals.js';
 import { buildGate, clearProps, startBoats, startTank, tankAims } from './props.js';
 import { mendHouses } from './demolition.js';
 import { calm } from './life.js';
+import { mendStreets } from './streets.js';
 import { beamsL, msl, shots } from './weapons.js';
 
 // nobody starts out in the sea under a cliff, or inside a wall
@@ -297,6 +298,7 @@ const reset = () => {
   putAway();
   rebuild();
   mendHouses();
+  mendStreets();
   calm();
   game.me.alive = true;
   game.me.die = null;

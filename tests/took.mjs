@@ -103,5 +103,6 @@ export const TOOK = {
   lie: 5,
   mine: 5,
   modelled: 4,
+  lit: 5,
   chances: 0,
 };

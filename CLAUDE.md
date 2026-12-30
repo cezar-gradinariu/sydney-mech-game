@@ -20,7 +20,7 @@ A three.js mech game set in Sydney Harbour and twelve wilder ones. Plain JavaScr
 - The page itself stays paper, ink, pink and green. What is chosen or pointed at, and the keys of your own weapons, are green. Pink on a page is a warning or the enemy. Only the heat bar has colours of its own: yellow, orange, red.
 - A mech drawn by section, on a card or in a fight, has its own profile, the one on its tile, never a general figure. `src/shapes.js` cuts the drawings in `index.html` into sections, and a new mech needs a line in its `CUTS`, and a new giant one in `PARTS`.
 - What is destroyed stays until the fight is over. Debris that has come to rest goes into a `bed()` or through `bake()` in `src/litter.js`, so it costs next to nothing. Only smoke and fire may die down.
-- What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
+- What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it. What only comes on after dark is marked `bulb`, walls with lit windows `panes`, and what lamps are pointed at `flood`. City light is yellow, amber or a cool white, never pink or green.
 - New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials. They cut the flat inks from the object's own colour (`CUT` in `src/ink.js`). A new soft edge in a shader goes through `cut()` or `inlay()`.
 - Everything made with `ink()` throws a shadow and takes one, except smoke, fire, light and marks on the ground (`NONE` in `src/shadows.js`). A small thing in great numbers gets `small = true`, so it throws none.
 - What lies flat on the ground, such as a footprint, gets `trod` in `ink()`, so puddles cover it.

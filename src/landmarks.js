@@ -19,7 +19,7 @@ if (MAP.city) {
   opera.position.set(-2, 0, -14);
   opera.rotation.y = -0.1;
   scene.add(opera);
-  const mSail = ink({ mode: 2, c: C('#efe4cc'), id: 0.42, lo: 0.0, hi: 0.4, ink: 0.05, two: 1 }),
+  const mSail = ink({ mode: 2, flood: 1, c: C('#efe4cc'), id: 0.42, lo: 0.0, hi: 0.4, ink: 0.05, two: 1 }),
     mGlass = ink({ mode: 4, c: C('#2c2c2c'), id: 0.98, ink: 0.1, two: 1 }),
     mPod = ink({ c: C('#c2a088'), id: 0.7, lo: 0.18, hi: 0.62, ink: 0.18 });
   const RAD = 75;
@@ -265,7 +265,7 @@ if (MAP.city) {
     mesh(hull, mWhite, null, 0, null, g);
     for (let k = 0; k < 5; k++)
       block(
-        ink({ mode: 1, c: C('#8c8c8c'), id: 0.45, lo: 0.05, hi: 0.5, ink: 0.1 }),
+        ink({ mode: 1, panes: [3.2, 4.4], c: C('#8c8c8c'), id: 0.45, lo: 0.05, hi: 0.5, ink: 0.1 }),
         0,
         14 + k * 4.4,
         8 + k * 3,
@@ -355,7 +355,16 @@ if (MAP.city) {
       null,
       g,
     );
-    const mw = ink({ mode: 1, c: C('#e3c47c'), id: 0.35, lo: 0.06, hi: 0.45, ink: 0.08 });
+    const mw = ink({
+      mode: 1,
+      local: 1,
+      panes: [2.4, 3.6],
+      c: C('#e3c47c'),
+      id: 0.35,
+      lo: 0.06,
+      hi: 0.45,
+      ink: 0.08,
+    });
     block(mw, 0, 3.4, 0, 9.4, 3.6, 34, 0, false, g);
     block(mGreen, 0, 7, 0, 10, 0.6, 36, 0, false, g);
     block(mw, 0, 7.6, 0, 8.4, 3, 24, 0, false, g);

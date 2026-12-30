@@ -12,7 +12,7 @@ import terrace from './models/houses/terrace.js';
 const FAMILY = { cottage, harbour, queenslander, station, terrace },
   HOMES = {};
 for (const f in FAMILY) for (const q of FAMILY[f].homes) HOMES[q.n] = { ...q, of: FAMILY[f] };
-const mHome = ink({ c: C('#ffffff'), vc: 1, id: 0.65, lo: 0.4, hi: 0.85, ink: 0.3, two: 1 });
+const mHome = ink({ c: C('#ffffff'), vc: 1, panes: 1, id: 0.65, lo: 0.4, hi: 0.85, ink: 0.3, two: 1 });
 
 // unpacked when somebody first needs it
 const unpack = q => {
@@ -22,6 +22,28 @@ const unpack = q => {
     q.tris = new Uint16Array(bytes.buffer, q.spots * 2);
   }
   return q;
+};
+// what to write beside the corners of its glass: that it is glass, and a number that every corner of one window shares
+const rooms = (q, from, count) => {
+  const of = new Map(),
+    top = k => {
+      while (of.get(k) !== k) k = of.get(k);
+      return k;
+    },
+    key = i => [0, 1, 2].map(a => q.at[q.tris[i] * 3 + a]).join();
+  for (let i = from; i < from + count; i += 3) {
+    const l = [key(i), key(i + 1), key(i + 2)];
+    for (const k of l) if (!of.has(k)) of.set(k, k);
+    for (const k of l) of.set(top(k), top(l[0]));
+  }
+  const out = [];
+  for (let i = from; i < from + count; i++) {
+    const n = top(key(i))
+      .split(',')
+      .reduce((a, v, c) => a + v * [12.7, 78.2, 37.7][c], 0);
+    out.push(2, Math.abs(Math.sin(n) * 437.5) % 1);
+  }
+  return out;
 };
 // one house as a single shape. tint: which of its family's sets of colours. want: whether a run of a sort is in it, and
 // far: only what can be seen from a long way off. lift: how much higher the ground is at x, z than under the house, for
@@ -33,10 +55,13 @@ const homeShape = (n, { tint = 0, want = () => true, far = false, lift } = {}) =
     runs = q.runs.filter(([, sort, large]) => want(sort) && (!far || large)),
     size = runs.reduce((a, r) => a + r[4], 0),
     p = new Float32Array(size * 3),
-    c = new Float32Array(size * 3);
+    c = new Float32Array(size * 3),
+    // glass is marked, with a number for each window, so that light can come on behind it
+    uv = new Float32Array(size * 2);
   let k = 0;
   for (const [slot, , , from, count] of runs) {
     const { r, g, b } = C(set[slot] ?? '#999999');
+    if (slot === 'windows') uv.set(rooms(q, from, count), (k / 3) * 2);
     for (let i = from; i < from + count; i++, k += 3) {
       const at = q.tris[i] * 3,
         [x, y, z] = [q.at[at] / 100, q.at[at + 1] / 100, q.at[at + 2] / 100];
@@ -51,7 +76,7 @@ const homeShape = (n, { tint = 0, want = () => true, far = false, lift } = {}) =
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(p, 3));
   g.setAttribute('color', new T.BufferAttribute(c, 3));
-  g.setAttribute('uv', new T.BufferAttribute(new Float32Array(size * 2), 2));
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
 };
