@@ -6012,7 +6012,7 @@ const pilots = async () => {
       /With Bluey/.test(list.find(t => /Saltie/.test(t))) &&
       /Taken: Bluey has it/.test(busy.t) &&
       /Free to use/.test(free.t) &&
-      /Long range/.test(busy.t) &&
+      /Brawler/.test(busy.t) &&
       busy.drawn > 1 &&
       !busy.gone &&
       free.gone === 1 &&
