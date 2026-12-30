@@ -137,6 +137,7 @@ const boot = d => {
   requestAnimationFrame(loop);
   resume();
   if ($('base').hidden) front(S.keep ? 'ready' : game.front, true);
+  $('load')?.remove();
 };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.

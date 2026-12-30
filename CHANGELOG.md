@@ -7,7 +7,7 @@
 - **Puddles splash.** A foot throws the water aside and leaves its print on the bare ground, and a second later the water has run back over it
 - **Buildings break into thin slabs, not boulders.** Towers and houses are hollow now, with walls, floors and a roof, and the big slabs snap when they hit the ground. A falling tower hurts about as much as before
 - Buildings at the edge of Sydney leave rubble too. It used to fall through the ground
-- **The start page is there at once.** It no longer waits for its lettering or for the world: the picture on the left comes first, and a picture of the place stands in until the world is drawn
+- **A loading screen instead of a white page.** The page no longer waits for its lettering from the internet, and Sydney is ready sooner
 - **Mechs leave footprints** on soft ground until the fight is over. Puddles cover them, and steps on wet ground raise no dust
 - **No more dark disc under a mech in the rain, in fog or on a dark night.** It is dark under each foot instead. The disc is still there in the air, to show where you will land
 - **You can fight at sunset.** It is a new time of day for an instant fight, and some odd jobs in the campaign have it too. The sun is half down, shadows are long, and what faces the sun is warm while the rest turns violet. Every place with a sky has sunset colours of its own, and the harbour has them in wash ink too. You see as far as by day

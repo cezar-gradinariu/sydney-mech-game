@@ -1560,6 +1560,7 @@ const single = async () => {
   // the packed game, opened straight from disk with the network cut off
   const single = await open({ url: (await build()).href, offline: true });
   await single.page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  const loader = await single.page.evaluate(() => !document.getElementById('load') && !!window.shown);
   await single.page.click('#go');
   await single.page.waitForFunction("__g.ambience && __g.ac.state === 'running'", null, { timeout: 30000 });
   const alone = await single.page.evaluate(async () => {
@@ -1583,7 +1584,7 @@ const single = async () => {
   await single.page.screenshot({ path: new URL('single.png', shots).pathname });
   check(
     'sumi-mech.html plays from disk, offline',
-    alone.kills >= 2 && alone.chunks > 10 && alone.tape && alone.cast && !single.errors.length,
+    loader && alone.kills >= 2 && alone.chunks > 10 && alone.tape && alone.cast && !single.errors.length,
     single.errors[0] ||
       `${alone.kills} kills, ${alone.chunks} chunks, radio ${alone.tape ? 'loaded' : 'missing'}, voices ${alone.cast ? 'heard' : 'missing'}`,
   );

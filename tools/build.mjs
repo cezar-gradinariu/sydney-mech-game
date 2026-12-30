@@ -26,7 +26,7 @@ const packed = {
   ],
   'radio.js': [[`fetch('assets/radio.mp3')`, `fetch(TAPE)`]],
   'voices.js': [[`fetch('assets/cast.mp3')`, `fetch(CAST_TAPE)`]],
-  'brief.js': [['const view = k => `assets/views/${k}.webp`;', 'const view = k => window.VIEWS[k];']],
+  'brief.js': [['const view = k => `assets/views/${k}.webp`;', 'const view = k => VIEWS[k];']],
   'comic.js': [
     ['const art = k => `assets/comic/${k}.webp`;', 'const art = k => SCENES[k];'],
     ['const head = k => `assets/faces/${k}.webp`;', 'const head = k => FACES[k];'],
@@ -46,14 +46,8 @@ const pictures = (folder, name) => {
   );
 };
 const dataUrl = p => `data:image/webp;base64,${fs.readFileSync(at(p), 'base64')}`;
-const views = () =>
-  Object.fromEntries(
-    fs
-      .readdirSync(at('assets/views'))
-      .filter(f => f.endsWith('.webp') && f !== 'poster.webp')
-      .map(f => [f.slice(0, -5), dataUrl(`assets/views/${f}`)]),
-  );
 const imports = {
+  'brief.js': pictures('views', 'VIEWS'),
   'radio.js': `import TAPE from '../assets/radio.mp3';\n`,
   'voices.js': `import CAST_TAPE from '../assets/cast.mp3';\n`,
   'comic.js': pictures('comic', 'SCENES') + pictures('faces', 'FACES'),
@@ -112,20 +106,7 @@ export const build = async () => {
   html = swap(
     html,
     '<script type="module" src="./src/main.js"></script>',
-    `<script type="module">\n${js}</script>`,
-    page,
-  );
-  // the pictures of the places come first, so that one of them can be shown at once
-  html = swap(
-    html,
-    '      <script>\n        // the page is up',
-    `      <script>window.VIEWS = ${JSON.stringify(views())};</script>\n      <script>\n        // the page is up`,
-    page,
-  );
-  html = swap(
-    html,
-    'const view = k => `./assets/views/${k}.webp`;',
-    'const view = k => window.VIEWS[k];',
+    `<script type="module">\nawait window.shown;\n${js}</script>`,
     page,
   );
   // the picture on the start page is up before the script has been read

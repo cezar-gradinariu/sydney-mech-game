@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background: #2b5f86">
   <head>
     <meta charset="utf-8" />
     <title>Sumi mech</title>
@@ -18,22 +18,20 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- plain colours, so that it is up before anything has been read. boot() in main.js takes it away -->
+    <div id="load" role="status">
+      <i class="sun"></i><i class="land"></i>
+      <p><b>Sumi mech</b>Loading<span></span></p>
+    </div>
+    <script>
+      // the game keeps the browser busy as it starts, so it waits until this has been drawn. In a hidden tab nothing is
+      window.shown = new Promise(ok => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok)));
+        setTimeout(ok, 400);
+      });
+    </script>
     <canvas id="c" aria-label="View from a mech over Sydney Harbour, drawn as a woodblock print"></canvas>
     <div id="start" data-at="home">
-      <script>
-        // the page is up long before the world is. Until then its place is a picture. See maps.js and brief.js
-        {
-          const view = k => `./assets/views/${k}.webp`;
-          let at = location.hash.slice(1);
-          try {
-            at ||= localStorage.getItem('sumi-mech-place');
-            if (sessionStorage.getItem('sumi-mech-front'))
-              document.getElementById('start').dataset.at = 'ready';
-          } catch {}
-          at = /^[a-z]+/.exec(at ?? '')?.[0] ?? 'sydney';
-          document.getElementById('c').style.background = `center / cover url(${view(at)}), var(--paper)`;
-        }
-      </script>
       <section id="home" aria-label="Start">
         <h1>Sumi mech</h1>
         <button class="door" id="camp">
@@ -689,9 +687,11 @@
       addEventListener(
         'error',
         e => {
-          if (!window.__ready && (!e.target || e.target === window || e.target.tagName === 'SCRIPT'))
+          if (!window.__ready && (!e.target || e.target === window || e.target.tagName === 'SCRIPT')) {
+            document.getElementById('load')?.remove();
             document.getElementById('msg').textContent =
               'The ink would not flow: this game needs WebGL 2. If you opened index.html from its folder, open sumi-mech.html instead. Otherwise check your connection and reload, or try another browser.';
+          }
         },
         true,
       );
