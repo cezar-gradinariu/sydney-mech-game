@@ -2,7 +2,7 @@
 import { $, V, clamp, lerp, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { BLIND, BOW, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, SMOKE, WEATHER } from './balance.js';
+import { BLIND, BOW, PUDDLE, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, SMOKE, WEATHER } from './balance.js';
 import { glass } from './kit.js';
 import { mission } from './missions.js';
 import { U, sundown } from './ink.js';
@@ -21,6 +21,8 @@ const sky = {
   // fireworks: see fireworks.js
   show: false,
   rain: 0,
+  // the ground stays wet for a while
+  wet: 0,
   murk: 0,
   night: 0,
   moon: 0,
@@ -96,6 +98,7 @@ const ease = dt => {
   const w = WEATHER[sky.kind],
     k = 1 - Math.exp(-dt / 6);
   sky.rain = lerp(sky.rain, w.rain, k);
+  sky.wet = Math.max(sky.rain, sky.wet - dt / PUDDLE.dry);
   sky.murk = lerp(sky.murk, w.murk, k);
   // distances are eased by their inverse, so fog rolls in evenly
   sky.far = 1 / lerp(1 / sky.far, 1 / (w.far * (MAP.haze ?? 1)), k);
@@ -203,6 +206,7 @@ const weatherStep = dt => {
   U.uCover.value = sky.cloud.shade;
   U.uBow.value = inBay ? 0 : sky.bow;
   U.uRain.value = inBay ? 0 : sky.rain;
+  U.uWet.value = inBay || MAP.under ? 0 : sky.wet;
   U.uMurk.value = inBay ? 0 : v === 'heat' ? sky.murk * 0.3 : sky.murk / (g.murk ?? 1);
   U.uFar.value = inBay ? 2500 : v === 'heat' ? 1500 : Math.min(2500, sky.far * (g.murk ?? 1));
   U.uDark.value =

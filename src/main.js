@@ -26,6 +26,7 @@ import {
 import { heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
+import { darks, prints } from './underfoot.js';
 import { R, U, cam, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { HS, houses, models, ruins, showHomes, towers } from './city.js';
@@ -298,6 +299,8 @@ window.__g = {
   ferries,
   flocks,
   noise,
+  darks,
+  prints,
   walkers,
   WANT,
   contactStep,

@@ -8,6 +8,7 @@ import { look } from './look.js';
 import { drop, shadows } from './shadows.js';
 import { showHomes } from './city.js';
 import { showTrees } from './trees.js';
+import { reflect, underfoot } from './underfoot.js';
 
 let q = Math.min(devicePixelRatio || 1, 1.5);
 const size = () => {
@@ -29,6 +30,8 @@ const draw = () => {
   showHomes(cam.position, game.time);
   showTrees(cam.position);
   shadows();
+  underfoot();
+  reflect();
   R.setRenderTarget(rt);
   R.render(S.mode === 'bay' ? bay : scene, cam);
   // the bay and the pictures of mechs have a light of their own

@@ -10467,7 +10467,9 @@ const shadows = async () => {
     out.darker = darker / (lit.length / 4);
     out.lighter = lighter / (lit.length / 4);
     g.step(1 / 60);
+    // without a shadow it is dark under each foot, and there is no disc unless it is in the air
     out.discOff = m.disc.visible;
+    out.feet = [g.darks.count];
     g.shadows.off = false;
     // a spot on the ground keeps its place between the dots of the map, however you move
     const V = g.me.p.constructor,
@@ -10534,7 +10536,8 @@ const shadows = async () => {
       r.darker > 0.01 &&
       r.lighter < 0.004 &&
       !r.disc &&
-      r.discOff &&
+      !r.discOff &&
+      r.feet.join() === '4' &&
       !errors.length &&
       !cave.errors.length,
     errors[0] || cave.errors[0] || JSON.stringify(r),
@@ -10543,6 +10546,79 @@ const shadows = async () => {
     'edges of shadows don’t crawl as you walk',
     r.crawl < 0.02 && r.moved > 5,
     JSON.stringify([r.crawl, r.moved]),
+  );
+};
+
+// rain leaves puddles that show the mechs and dry up slowly, and feet leave prints on soft ground
+const puddles = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      sky = weather => {
+        Object.assign(g.WANT, { weather, time: 'day' });
+        g.turn(true);
+        g.settle();
+        g.step(1 / 30);
+        g.draw();
+        return [g.U.uWet.value > 0.99, g.U.uPondR.value.z];
+      };
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    out.dry = sky('clear').join();
+    out.rain = sky('rain').join();
+    // the rain is long over, and the ground still wet
+    g.WANT.weather = 'clear';
+    g.turn(true);
+    const wet = [];
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 30 * 40; j++) g.step(1 / 30);
+      wet.push(g.U.uWet.value);
+    }
+    out.wet = wet.map(v => +v.toFixed(2));
+    out.over = g.U.uRain.value < 0.05;
+    const was = g.prints.I.count;
+    for (let i = 0; i < 150; i++) {
+      g.keys.KeyW = true;
+      g.step(1 / 30);
+    }
+    g.keys.KeyW = false;
+    out.prints = g.prints.I.count - was;
+    sky('rain');
+    const kids = g.me.root.parent === g.scene;
+    out.kept = kids;
+    return out;
+  });
+  await page.screenshot({ path: new URL('puddles.png', shots).pathname });
+  const gone = await page.evaluate(() => {
+    __g.toHangar();
+    document.getElementById('go').click();
+    return __g.prints.I.count;
+  });
+  // none in the water, and no puddles under a roof
+  const cave = await open({ url: `${url}#opal` }),
+    under = await cave.page.evaluate(() => {
+      __g.weather.rain = __g.weather.wet = 1;
+      __g.step(1 / 30);
+      __g.draw();
+      return __g.U.uWet.value;
+    });
+  check(
+    'rain leaves puddles that dry up slowly, and feet leave prints until the fight is over',
+    r.dry === 'false,0' &&
+      r.rain === 'true,1' &&
+      r.wet[0] > 0.4 &&
+      r.wet[0] > r.wet[1] &&
+      r.wet[3] === 0 &&
+      r.over &&
+      r.prints > 4 &&
+      r.kept &&
+      gone < r.prints &&
+      !under &&
+      !errors.length &&
+      !cave.errors.length,
+    errors[0] || cave.errors[0] || JSON.stringify([r, gone, under]),
   );
 };
 
@@ -11219,6 +11295,7 @@ const parts = {
   clearFight,
   woodblock,
   shadows,
+  puddles,
   skies,
   suburb,
   modelled,

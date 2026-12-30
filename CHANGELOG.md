@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Rain makes everything wet.** Armour gets darker, with hard white lights on it and water running down. Puddles stand on flat ground and show the sky and the mechs beside them, upside down. Rings spread where drops land, on the sea too, and the colours are cooler. When the rain is over the ground takes more than a minute to dry
+- **Mechs leave footprints** on soft ground until the fight is over. Puddles cover them, and steps on wet ground raise no dust
+- **No more dark disc under a mech in the rain, in fog or on a dark night.** It is dark under each foot instead. The disc is still there in the air, to show where you will land
 - **You can fight at sunset.** It is a new time of day for an instant fight, and some odd jobs in the campaign have it too. The sun is half down, shadows are long, and what faces the sun is warm while the rest turns violet. Every place with a sky has sunset colours of its own, and the harbour has them in wash ink too. You see as far as by day
 - **Bare metal shines.** The grey parts of a mech mirror a bright band of sky, dark land and a spot of sun, all in flat ink. Wash ink doesn't have this
 - **Steep slopes show layers of old rock**, each in its own shade, in every place outside Sydney. The Pilbara keeps its stripes of iron and the caves their opal

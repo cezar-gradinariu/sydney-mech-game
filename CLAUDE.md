@@ -23,6 +23,7 @@ A three.js mech game set in Sydney Harbour and twelve wilder ones. Plain JavaScr
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it.
 - New 3D objects use the `ink()` or `FL()` materials, never stock three.js materials. They cut the flat inks from the object's own colour (`CUT` in `src/ink.js`). A new soft edge in a shader goes through `cut()` or `inlay()`.
 - Everything made with `ink()` throws a shadow and takes one, except smoke, fire, light and marks on the ground (`NONE` in `src/shadows.js`). A small thing in great numbers gets `small = true`, so it throws none.
+- What lies flat on the ground, such as a footprint, gets `trod` in `ink()`, so puddles cover it.
 - The rainbow, only when rain clears by day, is the one thing with all the colours. Its red is a dull one, never pink.
 - No sun in rain or fog: a red sun washed out by mist turns pink, and pink is the enemy.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.

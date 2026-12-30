@@ -3,13 +3,14 @@ import * as T from 'three';
 import { R1, V, clamp, wrap } from './core.js';
 import { game } from './state.js';
 import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TAIL, TURRET, WP } from './balance.js';
-import { C, ink, own, scene } from './ink.js';
+import { C, U, ink, own, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
 import { counterOn, gunOn, rackOn } from './weapon-models.js';
 import { clawPose } from './claw.js';
+import { print } from './underfoot.js';
 
 /* ---------- building a mech: original machines, named for the locals ---------- */
 const FL = (c, id, lo = 0.5, hi = 0.92, i = 0.34) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1, mech: 1 });
@@ -464,8 +465,8 @@ const pose = (m, dt) => {
   // a tail swings with the walk, each piece a little after the one before
   m.tail.forEach((g, i) => (g.rotation.y = Math.sin(m.ph - i * TAIL.lag) * TAIL.sway * stp));
   const wet = m.p.y < -0.6;
-  // where shadows show where it stands, only for one in the air, to see where it will land
-  m.disc.visible = !wet && m.alive && (!!m.air || !game.shaded);
+  // only for one in the air, to see where it will land. See underfoot.js for one on the ground
+  m.disc.visible = !wet && m.alive && !!m.air;
   m.disc.position.set(m.p.x, (m.g ?? m.p.y) + 0.3, m.p.z);
   m.disc.scale.setScalar(5 * sc * (m.air ? 0.7 : 1));
   m.root.updateMatrixWorld(true);
@@ -475,8 +476,11 @@ const foot = (m, l) => {
   const s = l.s * (l.six ? 5 : 2) * m.K.sc,
     x = m.p.x + Math.cos(m.yaw) * s,
     z = m.p.z - Math.sin(m.yaw) * s;
+  print(m, l);
   if (m.p.y < -0.6) splash(x, z, 1.1 * m.K.sc);
-  else for (let i = 0; i < 2; i++) emit(smoke, x + R1(), m.p.y + 0.5, z + R1(), 5, 1, 0.8 * m.K.sc, 0.7, 1);
+  // wet ground gives no dust
+  else if (U.uWet.value < 0.4)
+    for (let i = 0; i < 2; i++) emit(smoke, x + R1(), m.p.y + 0.5, z + R1(), 5, 1, 0.8 * m.K.sc, 0.7, 1);
   const d = Math.hypot(m.p.x - game.pos.x, m.p.z - game.pos.z);
   if (m === game.me) game.shake = Math.max(game.shake, 0.13);
   snd.step(m, d);

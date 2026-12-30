@@ -459,3 +459,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-30: each place has eight inks for sunset, and the other eight are worked out.** The sky, the ranges and the haze are chosen by hand. Water keeps some of its own colour, so a brown river stays brown. In fog the air turns the colour of sand, because orange and grey make a pink, and pink is the enemy.
 
 **2026-12-30: metal is whatever is painted grey on a mech.** No model had to be touched. Your own cockpit has none, because there is no sky inside it and the dials would be hard to read. A mech that hides, or is badly burnt, loses its shine.
+
+**2026-12-30: the reflections in puddles are flat dark shapes of mechs only.** The mechs nearby are drawn once more, upside down, in one ink. That fits a print and costs little. Trees and houses aren't in them. The eight nearest within 130 metres are, and only while the ground is wet.
+
+**2026-12-30: puddles are only for the look.** They don't slow or cool anybody. The rain itself already cools you.
+
+**2026-12-30: ground patches and the long bands of cloud stay as they were.** Rounder patches and clouds that flatten towards the horizon were tried in a demo. The old patches looked better, and nobody saw a difference in the clouds.

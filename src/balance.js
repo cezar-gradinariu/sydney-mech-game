@@ -4602,6 +4602,14 @@ const SKIES = {
 // a rainbow, once rain has cleared by day. soaked: how hard it has to have rained. from: how light the rain is by the
 // time it shows. last: seconds it stays, and fade: how long it takes to come and go
 const BOW = { soaked: 0.6, from: 0.5, last: 75, fade: 5 };
+// after rain. dry: seconds until the ground has dried. none, full: where the noise that shapes puddles is cut when it is
+// dry and when it pours, so a lower `full` means more of them. far: metres within which mechs show in them, and most: how
+// many do
+const PUDDLE = { dry: 100, none: 0.82, full: 0.63, far: 130, most: 8 };
+// feet. most: prints kept in a fight. size, dark: how big a print and the dark under a foot are, for a mech of size 1.
+// darks: room for that many. off: metres above the ground from which a mech stands on something else. dry: how high the
+// ground has to be above the water to take a print
+const PRINT = { most: 3000, size: 1.5, dark: 1.7, darks: 200, off: 2.5, dry: 0.4 };
 /* ---------- danger ---------- */
 // how an enemy is judged against you. rest: what armour outside its core counts for. aim: share of your shots that
 // hit. steps: from weak to an even match, to dangerous, to deadly
@@ -5019,6 +5027,8 @@ export {
   GROVE,
   PIT,
   PLAIN,
+  PRINT,
+  PUDDLE,
   RAILS,
   PLATE,
   PLATING,
