@@ -102,6 +102,12 @@ const snd = {
     tone('square', 330, 120, 0.1, 0.16 * v);
     blast(2200, 120, 0.3, 0.8 * v);
   },
+  // a cable runs off its drum
+  cable: m => {
+    const v = vol(m.p);
+    blast(1400, 3200, 0.5, 0.35 * v, 3, 'bandpass');
+    tone('square', 120, 60, 0.12, 0.2 * v);
+  },
   // a lantern breaks
   glass: p => blast(5200, 2100, 0.16, 0.22 * vol(p)),
   crunch: p => blast(1500, 120, 0.4, 0.5 * vol(p)),

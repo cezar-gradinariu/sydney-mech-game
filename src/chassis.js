@@ -252,6 +252,14 @@ const CHASSIS = {
     mark: 'mineL',
     own: { R: ['rail', 'cannon'], L: [] },
   }),
+  // round, on two legs, with a row of eyes and two fangs. Its left arm is a claw with a grapple in it, see grapple.js
+  wolfspider: frame('wolfspider', {
+    a: 'mineG',
+    b: 'mine',
+    mark: 'mineL',
+    mast: 'mineD',
+    own: { R: ['cannon', 'flak', 'rail'], L: [] },
+  }),
   tassie: frame('tassie', {
     a: 'mineG',
     b: 'mineD',

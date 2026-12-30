@@ -1,6 +1,6 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm, dice } from './core.js';
-import { S, game, note, ours } from './state.js';
+import { S, game, note, ours, steepest } from './state.js';
 import { CREW, BLAST, HEAT, HOMING, JAM, OPAL, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
 import { setOff } from './mines.js';
@@ -132,7 +132,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     if (m === game.me) {
       game.shake = Math.max(game.shake, 0.9);
       m.v -= 4;
-      aim.p = Math.min(0.9, aim.p + 0.018);
+      aim.p = Math.min(steepest(), aim.p + 0.018);
     }
   } else if (like === 'mg') {
     shots.push({ p: o, d, v: D.v, l: 0.5, m, dmg: D.dmg * k, fa: D.fa, mg: 1 });
@@ -176,7 +176,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     if (m === game.me) {
       game.shake = Math.max(game.shake, 0.75);
       m.v -= 5;
-      aim.p = Math.min(0.9, aim.p + 0.022);
+      aim.p = Math.min(steepest(), aim.p + 0.022);
     }
   } else if (D.ty === 'laser') {
     let h = cast(o, d, 900),

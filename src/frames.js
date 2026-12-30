@@ -170,6 +170,9 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
         ['prow', rest(skin2, 'plate'), 'core', [0, 0.4, -4.4]],
         ['lid', rest(skin, 'plate'), 'cockpit', [0, 5.6, -3]],
         ['mast', rest(one(mast), 'plate'), 'aerial', [0, 5.6, 1.6]],
+        // eyes of glass, and fangs
+        ['eye', { lens: 'glass' }, 'cockpit', [0, 0.4, -5.4]],
+        ['fang', one(mark), 'core', [0, 0.4, -4.4]],
       ])
         for (const k of has(n)) if (paints[k]) add(part(`${n}.${k}`), paints[k], [0, 0, 0], comp, ex);
     },

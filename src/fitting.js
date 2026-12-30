@@ -109,7 +109,7 @@ const BIN = [
   ['x', 'Support', ['c:flare', 'c:ams', 'm:loader', 'm:jammer', 'm:hush', 'm:drone', 'm:smoke'], 'c:flare'],
 ];
 const GROUP = Object.fromEntries(BIN.flatMap(([l, , its]) => its.map(it => [it, l])));
-GROUP['w:claw'] = GROUP['w:maul'] = 'w';
+GROUP['w:claw'] = GROUP['w:maul'] = GROUP['w:hook'] = 'w';
 const TABLE = { w: WP, c: CM, e: ENGINE, p: PLATING, m: MOD };
 const id = it => it.slice(2),
   what = it => TABLE[it[0]][id(it)],

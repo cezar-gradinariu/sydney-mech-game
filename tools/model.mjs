@@ -148,6 +148,37 @@ const MODELS = {
       sink: true,
     },
   }),
+  // the hunter. Its bolts are left out, or they would be noise from any distance. Its eight eyes are of glass. wide: how far
+  // from the middle its flanks begin. as: what the game calls a move that has another name in the file. hook: what its
+  // grapple is made of, and the two moments of a move when its prongs are open and shut
+  wolfspider: second({
+    bolts: false,
+    jaw: -0.3,
+    lamp: [1.62, 1.1, 1.8],
+    rack: [1.9, 3.2, 0.1],
+    torso: {
+      prow: [...run(8, 11), 18, 19, ...run(26, 49)],
+      mast: run(189, 191),
+      jets: [...run(139, 145), ...run(172, 178)],
+    },
+    more: {
+      fang_L: 'fang',
+      fang_R: 'fang',
+      ...Object.fromEntries(
+        ['L', 'R'].flatMap(S => ['sleeve', 'mid', 'rod'].map(n => [`waist_${S}_${n}`, 'core'])),
+      ),
+    },
+    rams: ['calf'],
+    claw: {
+      moves: { ClawStrike: 14, FangRam: 11, Breach: 14, Grapple: 18, BraceFire: 13, Air: 5, Land: 8 },
+      as: { Air: 'Leap' },
+      house: [0, 1, 2, 4, 6, 7, 8, 9, 20, 23],
+      barrel: 'barrel_R',
+      muzzle: 3.64,
+      sink: true,
+      hook: { parts: ['grapple_L', 'prong_1', 'prong_2', 'prong_3', 'prong_4'], open: 0.62, shut: 2.6 },
+    },
+  }),
   tassie: second({
     torso: { prow: [2, 16, 17, 18, 19, 20, 21, 22], lid: [3, 4, 12, 13, 14, 15] },
     L: hand('a', [16, 18], { muzzle: 19 }),
@@ -382,13 +413,20 @@ const convert = kind => {
       for (const l of by.values()) {
         const lo = [0, 1, 2].map(a => l.reduce((m, q) => Math.min(m, q[a]), Infinity)),
           hi = [0, 1, 2].map(a => l.reduce((m, q) => Math.max(m, q[a]), -Infinity)),
-          armour = gltf.materials[p.material].name === 'armor';
-        const paint = !armour
-          ? 'dark'
-          : round.has(l.length / 3) && (kind !== 'cockatoo' || !PLAIN.has(l.length / 3))
-            ? 'drum'
-            : 'plate';
+          what = gltf.materials[p.material].name,
+          armour = what === 'armor';
+        const paint =
+          what === 'optic'
+            ? 'lens'
+            : !armour
+              ? 'dark'
+              : round.has(l.length / 3) && (kind !== 'cockatoo' || !PLAIN.has(l.length / 3))
+                ? 'drum'
+                : 'plate';
         const speck = armour && Math.max(...sub(hi, lo)) < BOLT;
+        // or a hole or a hinge hardly bigger than one
+        if (M.bolts === false && what !== 'optic' && Math.max(...sub(hi, lo)) < BOLT * (armour ? 1.2 : 2))
+          continue;
         (speck ? specks : out).push({
           i: out.length,
           l,
@@ -590,7 +628,13 @@ const convert = kind => {
       sort(
         n,
         ({ paint, mid }) =>
-          n !== 'head' ? 'mast' : paint === 'dark' ? 'eye' : M.jaw && mid[1] < M.jaw ? 'prow' : 'lid',
+          n !== 'head'
+            ? 'mast'
+            : paint === 'dark' || paint === 'lens'
+              ? 'eye'
+              : M.jaw && mid[1] < M.jaw
+                ? 'prow'
+                : 'lid',
         q => plus(q, at),
       );
     }
@@ -749,7 +793,7 @@ const first = ({ pieces, sort, add, from, node, game, joints }) => {
 
 // one arm that is a gun, and one that is a claw. Its shoulder plates turn with the arm
 const brawler = (
-  { moves, house, barrel, muzzle, sink },
+  { moves, as = {}, house, barrel, muzzle, sink, hook },
   { gltf, read, pieces, sort, node, place, game, joints, SIZE, hip, turn },
 ) => {
   const turned = ([x, y, z, w]) => [-x, y, -z, w].map(n => +n.toFixed(4)),
@@ -814,7 +858,8 @@ const brawler = (
         .filter(q => q.mesh === undefined)
         .flatMap(below),
     ],
-    bones = below(node('arm_L')),
+    // a grapple flies off, and is no part of the arm
+    bones = below(node('arm_L')).filter(n => !hook || !/^(grapple|prong|cable)/.test(n)),
     holds = n => gltf.nodes.find(q => q.children?.includes(gltf.nodes.indexOf(node(n)))).name,
     // one joint through a whole move
     track = (move, n, path) => {
@@ -831,6 +876,12 @@ const brawler = (
         return l.slice(i * w, i * w + w);
       });
     },
+    // and at one moment of it
+    when = (move, n, t) => {
+      const l = track(move, n, 'rotation'),
+        long = gltf.accessors[gltf.animations.find(a => a.name === move).samplers[0].input].max[0];
+      return turned(l[Math.round((t / long) * (l.length - 1))]);
+    },
     few = (l, n) => Array.from({ length: n }, (_, k) => l[Math.round((k * (l.length - 1)) / (n - 1))]);
   joints.claw = { bones: {}, moves: {}, wait: turned(track('Idle', 'pauldron_L', 'rotation')[0]) };
   for (const n of bones) {
@@ -841,6 +892,19 @@ const brawler = (
       turned(track('Idle', n, 'rotation')?.[0] ?? node(n).rotation),
     ];
   }
+  if (hook) {
+    const [base, ...prongs] = hook.parts;
+    sort(base, 'hook');
+    // the prongs are all alike
+    sort(prongs[0], 'prong');
+    joints.hook = {
+      // where the two cables leave the forearm
+      from: ['cable_L1', 'cable_L2'].map(n => game(node(n).translation)),
+      prongs: prongs.map(n => game(node(n).translation)),
+      open: prongs.map(n => when('Grapple', n, hook.open)),
+      shut: prongs.map(n => when('Grapple', n, hook.shut)),
+    };
+  }
   // the whole body turns with a blow: hips and torso together, from how they stand while they wait
   const body = move => {
       const [a, b] = ['pelvis', 'torso'].map(n => track(move, n, 'rotation'));
@@ -849,7 +913,7 @@ const brawler = (
     [rest] = body('Idle');
   for (const [name, n] of Object.entries(moves)) {
     const { samplers } = gltf.animations.find(a => a.name === name),
-      move = (joints.claw.moves[name] = {
+      move = (joints.claw.moves[as[name] ?? name] = {
         time: +gltf.accessors[samplers[0].input].max[0].toFixed(3),
         body: few(body(name), n).map(q => turned(after(back(rest), q))),
         guard: few(track(name, 'pauldron_L', 'rotation'), n).map(turned),

@@ -1,7 +1,7 @@
 // Keyboard, mouse, touch, pause and the buttons.
 import { foldAims } from './aims.js';
 import { $, clamp } from './core.js';
-import { S, aim, btn, game, keys, note } from './state.js';
+import { S, aim, btn, game, keys, note, steepest } from './state.js';
 import { GAP, REPAIR } from './balance.js';
 import { reach } from './kit.js';
 import { cam } from './ink.js';
@@ -151,7 +151,7 @@ document.addEventListener('mousemove', e => {
     return;
   const k = 0.0021 / cam.zoom;
   aim.y -= clamp(e.movementX, -120, 120) * k;
-  aim.p = clamp(aim.p - clamp(e.movementY, -120, 120) * k, -0.75, 0.9);
+  aim.p = clamp(aim.p - clamp(e.movementY, -120, 120) * k, -0.75, steepest());
   cur.x = (e.clientX / innerWidth) * 2 - 1;
   cur.y = (e.clientY / innerHeight) * 2 - 1;
   cur.on = !document.pointerLockElement;
@@ -182,7 +182,7 @@ cv.addEventListener('pointermove', e => {
     game.stick.dy = clamp((e.clientY - game.stick.y) / 65, -1, 1);
   } else if (game.look?.id === e.pointerId) {
     aim.y -= ((e.clientX - game.look.x) * 0.0062) / cam.zoom;
-    aim.p = clamp(aim.p - ((e.clientY - game.look.y) * 0.005) / cam.zoom, -0.75, 0.9);
+    aim.p = clamp(aim.p - ((e.clientY - game.look.y) * 0.005) / cam.zoom, -0.75, steepest());
     game.look.x = e.clientX;
     game.look.y = e.clientY;
   }

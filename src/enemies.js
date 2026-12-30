@@ -12,6 +12,7 @@ import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
+import { longest } from './grapple.js';
 import { faint, jammed, misled, sport } from './ewar.js';
 
 /* ---------- enemy pilots ---------- */
@@ -279,7 +280,7 @@ const think = (m, dt) => {
   m.ty += clamp(te, -1.5 * dt, 1.5 * dt);
   const tw = wrap(m.ty - m.yaw);
   if (!fixed && Math.abs(tw) > 2.2) m.ty = m.yaw + Math.sign(tw) * 2.2;
-  m.pitch = A.mem > 0 || up ? clamp(Math.atan2(T.hs[0].w.y - o.y, gap), -0.6, 0.6) : 0;
+  m.pitch = A.mem > 0 || up ? clamp(Math.atan2(T.hs[0].w.y - o.y, gap), -0.6, m.K.up ?? 0.6) : 0;
   if (!T.alive || !game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
   // running, or holding fire out of good manners
   if (A.flee || A.calm > 0) return;
@@ -289,7 +290,8 @@ const think = (m, dt) => {
   if (shy(m) && !near) return;
   if (!(A.sore > 0) && (hushed(m) || (scouting(m) && !near))) return;
   // a claw needs no careful aim
-  const claw = m.K.built && A.see && !up && gap < PILOT.range[m.K.built.LA] && Math.abs(te) < MELEE.arc;
+  const claw =
+    m.K.built && A.see && !up && gap < (longest(m) ?? PILOT.range[m.K.built.LA]) && Math.abs(te) < MELEE.arc;
   if ((claw || ((A.see || up) && Math.abs(te) < 0.14)) && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       // somebody's jammer, if they are near enough to it
@@ -308,7 +310,13 @@ const think = (m, dt) => {
         homing = D.ty === 'missile';
       // guns do need it
       if (D.ty !== 'claw' && Math.abs(te) >= 0.14) continue;
-      if (w === 'none' || gap > PILOT.range[w] || (up && (homing || D.uses)) || !can(m, w, sl)) continue;
+      if (
+        w === 'none' ||
+        gap > ((D.ty === 'claw' && longest(m)) || PILOT.range[w]) ||
+        (up && (homing || D.uses)) ||
+        !can(m, w, sl)
+      )
+        continue;
       const a = e.clone();
       if (D.v) {
         // lead the target

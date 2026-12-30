@@ -36,3 +36,7 @@ LANDLORD (croc.glb) - a giant, not to be mixed up with the Saltie, which is a me
 A crocodile on four legs, half animal and half machine, and not the same half on each side. It came painted: the game
 sorts its materials into its own inks, and the hide into three by how light it is. ram_jaw rams have a sleeve, a mid and a rod.
 24 moves are baked in.
+
+WOLF SPIDER (wolfspider.glb)
+Its left arm is a claw with a grapple in it (grapple_L, prong_1 to prong_4, cable_L1, cable_L2) and its right one a gun
+(barrel_R). 27 moves are baked in. Its drawn lines were taken out of the file, so it has no _ink nodes.

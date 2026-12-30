@@ -21,6 +21,7 @@ Yours come in three classes. No two should win the same way.
 - **Brolga** (48 t) stands tall, sees far and snipes. It loses a brawl.
 - **Funnel-Web** (50 t) walks on six legs, so it is low, steady and quick to turn. It jumps worse than the others, and its wide legs are easy to hit.
 - **Frilled Lizard** (55 t) is the all-rounder, and the one a new player starts with.
+- **Wolf Spider** (55 t) decides how far away a fight is. Its hook drags anybody no heavier than itself to its claw, and drags it to anybody heavier. That empties a hiding place, and it can also land it in the middle of a pack. Its gun points nearly straight up, for drones. It has only two guns.
 - **Cockatosaurus** (60 t) does a bit of everything at once: missiles, six barrels and two light lasers. It stays cool and never hits very hard.
 - **Wombat** (65 t) is low, wide and thickly armoured, and walks right up to them.
 - **Echidna** (65 t) runs in, leaps and fights with its claw. It has only two guns for everything out of reach.

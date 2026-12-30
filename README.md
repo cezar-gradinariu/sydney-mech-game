@@ -104,7 +104,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Two mechs side by side | `src/compare.js` |
 | The mech bay                                                             | `src/bay.js`, `src/fitting.js`, `src/layouts.js`, `src/icons.js`, `src/workshop.js`, `src/hangar.js` |
 | What each mech is painted with, and its guns                                      | `src/chassis.js`                                                                                     |
-| Fighting with a claw | `MELEE`, `claw` and `maul` in `WP` and `built` in `KIND` in `src/balance.js`, `src/melee.js` for the blows, `src/claw.js` for how the arm and the body move, `src/belt.js` for the belt to the Saltie's gun |
+| Fighting with a claw | `MELEE`, `claw` and `maul` in `WP` and `built` in `KIND` in `src/balance.js`, `src/melee.js` for the blows, `src/claw.js` for how the arm and the body move, `src/belt.js` for the belt to the Saltie's gun, `src/grapple.js` for the Wolf Spider's hook (`grab` in `MELEE`) |
 | Mechs that come as 3D models | `tools/models/mechs/*.glb`, made into `src/models/mechs/*.js` by `node tools/model.mjs`, read by `src/model.js` and put together by `src/frames.js` |
 | Sydney's street lamps, power and lit windows | `src/streets.js`, `STREET` in `src/balance.js`, and `PANES` and `street()` in `src/ink.js` |
 | Houses | `tools/models/houses`, made into `src/models/houses/*.js` by `node tools/house.mjs`, read by `src/homes.js` and put in their places by `src/city.js`. Where they stand outside Sydney is `VILLAGE` in `src/balance.js` |
@@ -169,7 +169,7 @@ npx playwright install chromium     # once
 npm test
 ```
 
-An autopilot plays all nineteen mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
+An autopilot plays all twenty mechs, opens the bay, knocks down a tower, checks the voice lines, and plays a freshly packed `sumi-mech.html` from disk. It never takes your mouse, so you can go on working. Pictures land in `tests/shots`. To use a browser you already have, set `CHROME_PATH`. To run one part, name it: `npm test -- phone`.
 
 `npm test -- --changed` leaves out whatever your changes can't have touched since it last passed. Run everything once before you finish.
 

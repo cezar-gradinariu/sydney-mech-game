@@ -95,6 +95,11 @@ const move = (m, th, turn, jump, dt) => {
     m.shove.z *= 1 - k;
     if (Math.hypot(m.shove.x, m.shove.z) < 0.1) m.shove = null;
   }
+  if (m.tow?.till > game.time) {
+    // on a cable, at one end or the other. See grapple.js
+    m.p.x += m.tow.x * dt;
+    m.p.z += m.tow.z * dt;
+  }
   let hit = false;
   const r = 3.4 * sc,
     ht = 13 * sc;

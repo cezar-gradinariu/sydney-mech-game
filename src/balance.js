@@ -299,6 +299,35 @@ const KIND = {
     def: { RA: 'cannon', LA: 'laser', LT: 'missile', CM: 'flare' },
     desc: 'Medium. Slower, but it can trade blows and carry a proper gun. The frill is an aerial, and it makes people step back.',
   },
+  // up: how far up it can look and shoot, in radians. Everybody else has STEEP
+  wolfspider: {
+    name: 'Wolf Spider',
+    t: 55,
+    sc: 1,
+    hp: 0.95,
+    spd: 23,
+    turn: 1.25,
+    w: 1.062,
+    leg: 0.902,
+    low: 3.6,
+    fore: 0.5,
+    mine: 1,
+    acc: 2.7,
+    tors: 4.4,
+    up: 1.35,
+    jv: 1,
+    burn: 1.7,
+    cool: 1.1,
+    base: 13,
+    need: 130,
+    room: { HD: 3, CT: 10, LT: 5, RT: 5, LA: 5, RA: 6, HP: 4, LL: 4, RL: 4 },
+    eng: 'wallaby',
+    mod: { CT: { sink: 2 } },
+    built: { LA: 'hook' },
+    slots: ['RA', 'LT'],
+    def: { RA: 'cannon', LT: 'laser', CM: 'flare' },
+    desc: 'Medium. A hunter with a hook on a cable. It drags light mechs to its claw, and drags itself to heavy ones. Its gun points nearly straight up, for drones. It has only two mounts for guns.',
+  },
   cockatosaurus: {
     name: 'Cockatosaurus',
     // where it breaks when there is no room for it
@@ -1082,7 +1111,22 @@ const WP = {
     heat: 0,
     d: 'Big claw, part of the mech. Lunges at anybody within 24 metres, then swings and shoves. Slow, hits very hard and makes no heat.',
   },
+  // the Wolf Spider's
+  hook: {
+    n: 'Grapple claw',
+    s: 'Grapple',
+    slots: 2,
+    t: 0,
+    built: 1,
+    ty: 'claw',
+    dmg: 18,
+    cd: 0.9,
+    heat: 0,
+    d: 'Grapple claw, part of the mech. The hook flies 90 metres. It hauls in anybody no heavier than you, and hauls you to anybody heavier. Then the claw, the fangs and a shove. Makes no heat.',
+  },
 };
+// how far up most mechs can look and shoot, in radians
+const STEEP = 0.9;
 // fighting with a claw. reach: metres from the middle of the mech to the nearest part of somebody else. high: how far
 // up and down. arc: radians to each side. keep: seconds within which the next blow follows the last. run: how much
 // harder it hits at a full run. reel: seconds the guns of somebody who reels are silent. walls: what it does to
@@ -1139,6 +1183,37 @@ const MELEE = {
       v: 38,
       every: 8,
       turn: 3,
+    },
+  },
+  // a claw, a butt with the fangs, and a shove
+  hook: {
+    blows: [
+      { move: 'ClawStrike', at: 0.3, k: 1, goes: ['LT', 'RT', 'LA', 'RA'] },
+      { move: 'FangRam', at: 0.26, k: 1.2, goes: ['CT', 'LT', 'RT'] },
+      { move: 'Breach', at: 0.34, k: 1.5, goes: ['CT'], push: 5, rest: 0.6 },
+    ],
+    // the hook, for somebody out of reach. far, high: metres it goes, and up or down. arc: radians to each side. at:
+    // seconds until it leaves the arm. v: its speed. late: seconds before it gives up. k: times the damage of the claw.
+    // haul: metres a second. near: how near they are when it lets go, as a share of `reach`. stuck, most: seconds
+    // without getting any nearer, and of hauling, before it lets go. reel: seconds their guns are silent. every: seconds between two. size: of the hook.
+    // pose: how far into the arm's move it is when the hook leaves, when it bites, and when they are there
+    grab: {
+      move: 'Grapple',
+      far: 90,
+      high: 40,
+      arc: 0.3,
+      at: 0.38,
+      v: 150,
+      late: 1.2,
+      k: 0.6,
+      haul: 42,
+      near: 0.75,
+      stuck: 0.5,
+      most: 3.5,
+      reel: 1.2,
+      every: 9,
+      size: 1.6,
+      pose: { at: 0.14, taut: 0.29, home: 0.84 },
     },
   },
   // how a mech whose claw came with other moves of the whole body carries itself. brace: when it fires the gun on its
@@ -4373,6 +4448,7 @@ const PILOT = {
     hornet: 420,
     claw: 40,
     maul: 29,
+    hook: 85,
   },
   // share of the weapon's damage, and how much longer it takes to reload
   dmg: {
@@ -4387,6 +4463,7 @@ const PILOT = {
     hornet: 0.5,
     claw: 0.5,
     maul: 0.5,
+    hook: 0.5,
   },
   reload: {
     mg: 1.6,
@@ -4400,6 +4477,7 @@ const PILOT = {
     hornet: 2,
     claw: 1.5,
     maul: 1.5,
+    hook: 1.5,
   },
   // seconds before the first shot, plus up to `more` at random
   first: {
@@ -4414,6 +4492,7 @@ const PILOT = {
     hornet: 6,
     claw: 1,
     maul: 1,
+    hook: 3,
     more: 1.5,
   },
   // snipers aim better: share of the usual error
@@ -5126,6 +5205,7 @@ const RNG = {
   hornet: [500, '500 m'],
   claw: [35, '35 m'],
   maul: [24, '24 m'],
+  hook: [90, '90 m'],
 };
 // a rare gun is used like the ordinary one
 for (const w in RARE) {
@@ -5299,6 +5379,7 @@ export {
   SIGHT,
   SMOKE,
   SQUAD,
+  STEEP,
   TAIL,
   TREES,
   TURRET,

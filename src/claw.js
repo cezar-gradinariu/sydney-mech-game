@@ -48,6 +48,14 @@ const braced = (m, D) => {
   const { cd, from, slow } = MELEE.body.brace;
   if (D.cd >= cd && !m.air && Math.abs(m.v) < slow) m.claw.shot = from;
 };
+// how far into the move of a throw it is, from 0 to 1 (`H` is `m.hook`, see grapple.js). It holds still while the hook flies, and leans back as it hauls
+const strain = H => {
+  const { at: thrown, taut, home } = H.G.pose;
+  if (H.state === 'wind') return (H.t / H.G.at) * thrown;
+  if (H.state === 'out') return thrown + (taut - thrown) * clamp(H.t * 4, 0, 1);
+  if (H.state === 'back') return 1;
+  return taut + (home - taut) * clamp(1 - (H.best - MELEE.reach) / Math.max(1, H.from - MELEE.reach), 0, 1);
+};
 // after pose() in mechs.js has turned the torso
 const clawPose = (m, dt) => {
   const { bones, body } = m.claw,
@@ -55,7 +63,11 @@ const clawPose = (m, dt) => {
     { moves, wait } = J.claw,
     A = m.arms.LA,
     b = m.blow,
-    [M, u] = b ? [moves[b.move], b.t / b.long] : m.alive ? carriage(m, moves, dt) : [],
+    [M, u] = b
+      ? [moves[b.move], b.hook ? strain(m.hook) : b.t / b.long]
+      : m.alive
+        ? carriage(m, moves, dt)
+        : [],
     // it eases from one move into the next
     k = dt ? 1 - Math.exp(-dt * MELEE.ease) : 1;
   // the hips go down with it, and pose() bends the legs. Landing has a crouch of its own there
@@ -94,7 +106,7 @@ const clawPose = (m, dt) => {
 const inView = m => {
   const b = m.blow;
   if (!b || m.arms.LA.off) return;
-  const k = Math.sin(Math.PI * clamp(b.t / b.long, 0, 1)) ** 0.5;
+  const k = b.hook ? 1 : Math.sin(Math.PI * clamp(b.t / b.long, 0, 1)) ** 0.5;
   m.arms.LA.g.position.addScaledVector(at.fromArray(MELEE.view), k);
 };
 
