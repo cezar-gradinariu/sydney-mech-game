@@ -256,7 +256,7 @@ const goodsStep = dt => {
 };
 // in front of a train: `x` is where its nose is, and `v` how fast it goes
 const runOver = (m, x, z, v) => {
-  if (!m.alive || m.still || m.drone || m.hornet || Math.abs(v) < 3) return;
+  if (!m.alive || m.still || m.drone || m.mender || Math.abs(v) < 3) return;
   if (Math.abs(m.p.z - z) > 5.5 || Math.abs(m.p.x - x) > 5 || m.p.y > terrain(x, z) + 7) return;
   m.p.z += (m.p.z < z ? -1 : 1) * 7;
   m.v *= 0.3;

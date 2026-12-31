@@ -1,13 +1,14 @@
 // The guns with moving parts. The Caliber-Storm has to spin up before it fires, and the Flak-Strike kicks, and in the bay
 // shows how it loads. The lenses of the pulse lasers glow before they fire. The Typhoon opens its doors, and counts its
-// rockets. The Furnace glows and lets its heat out. The coils of a rail cannon glow after a shot. Here is how fast each one turns and how they move. Their shapes are in
-// weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME and `spin` in balance.js. What the shell of the
+// rockets. The Furnace glows and lets its heat out. The coils of a rail cannon glow after a shot. The box of the repair
+// drones opens its lids. Here is how fast each one turns and how they move. Their shapes are in
+// weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME, ETCH, MENDER and `spin` in balance.js. What the shell of the
 // Flak-Strike does is in airburst.js, and flames are in flamer.js.
 import { V, clamp, dice } from './core.js';
-import { ETCH, FLAME, PULSE, ROCKET, SPIN, WP } from './balance.js';
+import { ETCH, FLAME, MENDER, PULSE, ROCKET, SPIN, WP } from './balance.js';
 import { emit, smoke } from './effects.js';
 import { HOT } from './mechs.js';
-import { model } from './model.js';
+import { model, play } from './model.js';
 import { snd } from './sound.js';
 import { loads } from './weapons.js';
 
@@ -71,32 +72,6 @@ const refill = (m, w, sl, dt) => {
 };
 
 /* ---------- how it looks ---------- */
-// one of the moves that came with the model, at `u` of the way through it. soft: how much of the way it goes at once.
-// On a left arm everything is the other way round
-const play = (G, move, u, soft = 1) => {
-  for (const part in move) {
-    const o = G.by[part],
-      { at: l, turn, seen } = move[part];
-    // some parts stand still through a whole move
-    if (!o || !(l ?? turn ?? seen)) continue;
-    const n = (l ?? turn ?? seen).length - 1,
-      i = clamp(u, 0, 1) * n,
-      a = Math.min(n - 1, i | 0),
-      k = i - a;
-    if (seen) o.visible = !!seen[Math.round(i)];
-    if (l) {
-      o.position.fromArray(l[a]).lerp(at.fromArray(l[a + 1]), k);
-      if (G.left) o.position.x *= -1;
-      o.position.add(o.userData.home);
-    }
-    if (turn) {
-      const { to, by } = o.userData;
-      to.fromArray(turn[a]).slerp(by.fromArray(turn[a + 1]), k);
-      if (G.left) to.set(to.x, -to.y, -to.z, to.w);
-      o.quaternion.slerp(to, soft);
-    }
-  }
-};
 // a cloud out of each open vent
 const steam = G => {
   for (const o of [G.by.vent1, G.by.vent2, G.by.vent3])
@@ -105,10 +80,10 @@ const steam = G => {
       emit(smoke, at.x, at.y, at.z, 0.6, 3, 0.35, 0.8, 1.2);
     }
 };
-// a pulse laser: its lenses glow as it gets ready, each one flares when it fires, and all of it cools
+// a pulse laser, or the light one: its lenses glow as it gets ready, each one flares when it fires, and all of it cools
 const pulses = (m, w, sl, c, G, dt) => {
   const { barrel, ring } = G.by,
-    { Vent } = model(G.bay ? `${w}-bay` : w).joints.moves,
+    { Vent, Reload } = model(G.bay ? `${w}-bay` : w).joints.moves,
     wait = m.cd[sl] ?? 0,
     // nothing glows on a gun that has not fired, or can't
     ready = c.fired && wait > 0 && turns(m, sl) ? clamp(1 - wait / PULSE.charge, 0, 1) : 0;
@@ -122,7 +97,7 @@ const pulses = (m, w, sl, c, G, dt) => {
     }
   });
   c.kick *= Math.exp(-dt * 12);
-  barrel.position.z = barrel.userData.home.z + c.kick * PULSE.kick;
+  barrel.position.z = barrel.userData.home.z + c.kick * (WP[w].pulse ? PULSE.kick : PULSE.light);
   if (ring) ring.rotation.z = PULSE.turn * Math.max(...c.hot);
   // the vents have to be shut again before it fires
   const u = wait > 0 ? 0 : (c.t - (c.long ?? 0) - PULSE.rest) / Vent.time;
@@ -131,6 +106,12 @@ const pulses = (m, w, sl, c, G, dt) => {
   play(G, Vent, u, 1 - Math.exp(-dt * 25));
   if (u > 0.15 && u < 0.6) steam(G);
   if (u < 1.2) return;
+  // and in the bay its power cell comes out
+  if (G.bay && Reload) {
+    const v = ((u - 1.2) * Vent.time) / Reload.time;
+    play(G, Reload, v);
+    if (v < 1) return;
+  }
   play(G, Vent, 1);
   c.fired = 0;
 };
@@ -194,6 +175,30 @@ const burner = (m, w, sl, c, G, dt) => {
   }
   if (c.out < (fills ? until + Refuel.time : until)) return;
   c.lit = c.fired = 0;
+};
+// the box of the repair drones: its lids open one after the other, and shut again once the drones are out. In the bay the
+// drones only come up for a look, and then you see behind the service door
+const lids = (m, w, sl, c, G) => {
+  if (!c.fired) return;
+  const { Open, Close } = model(w).joints.moves,
+    { open, gap, shut, show, lift } = MENDER,
+    out = open + WP[w].cnt * gap,
+    until = out + (G.bay ? show : shut);
+  if (c.t < until) play(G, Open, c.t / Open.time);
+  else play(G, Close, (c.t - until) / Close.time);
+  G.stowed?.forEach((d, i) => {
+    const up = clamp((c.t - open - i * gap) / 0.6, 0, 1),
+      down = clamp((until - 0.2 - c.t) / 0.6, 0, 1);
+    d.position.y = lift * Math.min(up, down) ** 2 * (3 - 2 * Math.min(up, down));
+  });
+  const rests = c.t - until - Close.time;
+  if (rests < 0) return;
+  if (G.bay) {
+    const { Service } = model(`${w}-bay`).joints.moves;
+    play(G, Service, rests / Service.time);
+    if (rests < Service.time) return;
+  }
+  c.fired = 0;
 };
 // a rail cannon: it kicks, its coils cool one after the other from the muzzle back, its vents open, and in the bay you see
 // the next slug go in. w: the ordinary one, if this is a rare one made from it
@@ -271,14 +276,17 @@ const heavyStep = (m, dt) => {
     }
     if (D.gap) refill(m, w, sl, dt);
     if (G)
-      (D.rail ? rails : D.pulse ? pulses : D.gap ? racks : D.ty === 'fire' ? burner : animate)(
-        m,
-        like,
-        sl,
-        c,
-        G,
-        dt,
-      );
+      (D.uses
+        ? lids
+        : D.rail
+          ? rails
+          : D.ty === 'laser'
+            ? pulses
+            : D.gap
+              ? racks
+              : D.ty === 'fire'
+                ? burner
+                : animate)(m, like, sl, c, G, dt);
   }
 };
 

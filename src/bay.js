@@ -106,6 +106,7 @@ const NOTE = {
   'Shell drum': 'Turns once per shot. That’s your reload.',
   'Pellet shells': 'Fourteen pellets a shot, seven damage each.',
   'Beam tubes': 'Two beams, one point.',
+  'Laser housing': 'Small, light and hard to break.',
   'Beam tube': 'Keeps the beam straight.',
   'Focusing lens': 'Brings the beam to a point. Hits instantly.',
   'Crystal rods': 'Where the light builds up.',
@@ -197,9 +198,9 @@ const NOTE = {
   'Beam lens': 'Nearly three shots a second, when it has something to shoot at.',
   Radar: 'Sees missiles about 150 metres out.',
   'Drone box': 'Padded inside. Drones bruise easily.',
-  Hatches: 'Spring open all at once.',
-  Drones: 'Six to a launch. They have one job, and about half a minute.',
-  'Charging rail': 'Keeps the second launch warm while the first is out.',
+  Hatches: 'Spring open one after the other.',
+  'Service door': 'Behind it is what keeps the second launch warm while the first is out.',
+  'Welding drones': 'Four to a launch. They have one job, and about half a minute.',
 };
 const nf = v => (v < 10 ? String(+v.toFixed(v < 2 ? 2 : 1)) : String(Math.round(v)));
 const EX = (o, x, y, z) => {

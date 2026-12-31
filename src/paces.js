@@ -1,7 +1,7 @@
 // A mech in the bay goes through its paces: everything it can do in a fight, one move after the other or one again and again.
 // It is posed as in a fight, by the same code, but it stays on the turntable, hits nobody and uses nothing up.
 import { $, J1, V, clamp, lerp, mdev } from './core.js';
-import { FLAME, JET, MELEE, PACES, USUAL, WALK, WP } from './balance.js';
+import { FLAME, JET, MELEE, MENDER, PACES, USUAL, WALK, WP } from './balance.js';
 import { braced } from './claw.js';
 import { O, beamI, emit, fire, mslI, puff, run, shotI, smoke, sparks, trail } from './effects.js';
 import { cut, draw } from './grapple.js';
@@ -34,7 +34,7 @@ const shoot = (m, w, sl, beam = 0) => {
     at.copy(tube(m, w, sl, one.n));
     m.cd[sl] = one.wait;
   } else if (!beam) m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || D.pulse || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl, beam);
+  if (D.spin || D.ty === 'laser' || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl, beam);
   if (D.pulse) at.copy(lens(m, w, sl, beam));
   if (m.claw && sl === 'RA') braced(m, D);
   const fly = (I, v, l, wide, long, d = dir) =>
@@ -110,6 +110,16 @@ const flyStep = dt => {
   }
   for (const I of SHOTS) I.instanceMatrix.needsUpdate = true;
 };
+// the box opens, and its drones have a look round
+const drones = (w, sls) => ({
+  n: WP[w].n,
+  long: PACES.ready + MENDER.open + MENDER.show + 5.5,
+  after: (m, t, from) => {
+    if (from > PACES.ready || t <= PACES.ready) return;
+    for (const sl of sls) kicked(m, sl);
+    snd.whoosh(m);
+  },
+});
 // every gun of one sort, together
 const firing = (w, sls) => {
   const D = WP[w],
@@ -125,7 +135,7 @@ const firing = (w, sls) => {
         ? PACES.cool
         : D.pulse
           ? D.cd + PACES.cool
-          : D.ty === 'fire'
+          : D.ty === 'fire' || (D.of ?? w) === 'llaser'
             ? PACES.fuel
             : PACES.rest;
   return {
@@ -262,7 +272,7 @@ const movesOf = m => {
     ],
     guns = {};
   for (const sl of K.slots) if (m.sl[sl] !== 'none') (guns[m.sl[sl]] ??= []).push(sl);
-  for (const w in guns) l.push(firing(w, guns[w]));
+  for (const w in guns) l.push((WP[w].uses ? drones : firing)(w, guns[w]));
   const B = m.claw && MELEE[K.built?.LA];
   if (B) {
     for (const move of new Set([...B.blows, ...(B.leap ? [B.leap] : [])].map(b => b.move)))

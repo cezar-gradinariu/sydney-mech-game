@@ -38,7 +38,7 @@ import * as streets from './streets.js';
 import * as ewar from './ewar.js';
 import * as screens from './screens.js';
 import * as contacts from './contacts.js';
-import * as swarm from './hornets.js';
+import * as menders from './menders.js';
 import { onSpan, spans, tanks } from './works.js';
 import { blast, trucks } from './pit.js';
 import { bounce, columns, echoes } from './opal.js';
@@ -175,7 +175,7 @@ window.__g = {
   ewar,
   contacts,
   screens,
-  swarm,
+  menders,
   think,
   scene,
   figures,

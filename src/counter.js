@@ -2,12 +2,12 @@
 import { R1, V, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, mechs, note, ours } from './state.js';
-import { AMS, CM, FLARE, HORNET, PILOT } from './balance.js';
+import { AMS, CM, FLARE, MENDER, PILOT } from './balance.js';
 import { terrain } from './collision.js';
 import { emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
 import { beamsL, heatUp, msl } from './weapons.js';
-import { hitHornet, hornets } from './hornets.js';
+import { hitMender, menders } from './menders.js';
 
 const flares = [];
 const from = V(0, 0, 0);
@@ -69,7 +69,7 @@ const shootDown = (m, dt) => {
       best = s;
     }
   }
-  for (const h of hornets) {
+  for (const h of menders) {
     if (!h.alive || h.wait > 0 || ours(h) === ours(m)) continue;
     const d = h.p.distanceTo(m.p);
     if (d < near) {
@@ -83,7 +83,7 @@ const shootDown = (m, dt) => {
   m.cmz.getWorldPosition(from);
   const hit = dice() < AMS.hit;
   const end = best.p.clone();
-  if (hit && best.hornet) hitHornet(best, HORNET.ams);
+  if (hit && best.mender) hitMender(best, MENDER.ams);
   else if (hit) best.shot = true;
   else end.add(V(R1() * 5, R1() * 5, R1() * 5));
   beamsL.push({ a: from.clone(), b: end, l: 0.16, m, w: 0.4 });

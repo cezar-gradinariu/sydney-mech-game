@@ -665,7 +665,7 @@ const gives = (it, s) => {
     D = what2(it);
   if (it[0] === 'w') {
     // a loader in the same section speeds it up
-    if (D.uses) return [`${nf(D.dmg * D.cnt)} dmg`, `×${D.uses}`];
+    if (D.uses) return [`+${Math.round(D.mend * 100)}% armour`, `×${D.uses}`];
     const cd = D.cd * (s && HG.mod[k][s]?.loader ? MOD.loader.cd : 1);
     return [`${nf((D.dmg * (D.cnt || 1)) / cd)} dps`, `${nf(D.heat / cd)} heat/s`];
   }
@@ -856,7 +856,7 @@ const bars = it => {
   if (it[0] !== 'w') return '';
   const hit = D.dmg * (D.cnt || 1);
   if (D.uses)
-    return `<div class="wb">${bar('Damage', `up to ${nf(hit)}`, hit / 150)}${bar('In a battle', `${D.uses} times`, D.uses / 3)}${bar('Range', RNG[id(it)][1], RNG[id(it)][0] / 1500)}${bar('Heat', nf(D.heat), D.heat / 24, 1)}</div>`;
+    return `<div class="wb">${bar('Mends', `up to ${Math.round(D.mend * 100)}%`, D.mend / 0.5)}${bar('In a battle', `${D.uses} times`, D.uses / 3)}${bar('Range', RNG[id(it)][1], RNG[id(it)][0] / 1500)}${bar('Heat', nf(D.heat), D.heat / 24, 1)}</div>`;
   return `<div class="wb">${bar('Damage', nf(hit), hit / 120)}${bar('Damage/sec', nf(hit / D.cd), hit / D.cd / 68)}${bar('Range', RNG[id(it)][1], RNG[id(it)][0] / 1500)}${bar('Reload', nf(D.cd) + ' s', D.cd / 8)}${bar('Heat', nf(D.heat), D.heat / 24, 1)}${bar('Heat/sec', nf(D.heat / D.cd), D.heat / D.cd / 8, 1)}</div>`;
 };
 

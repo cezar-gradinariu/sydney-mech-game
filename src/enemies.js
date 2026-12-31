@@ -2,7 +2,7 @@
 import { byDoor } from './gondwana.js';
 import { R1, clamp, wrap, dice, ri } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, EWAR, FORT, GUARD, HORNET, MELEE, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, FORT, GUARD, MENDER, MELEE, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { sightWith, theirSight } from './weather.js';
@@ -308,7 +308,7 @@ const think = (m, dt) => {
       lost = jammed(m),
       jit =
         ((miss.base + Math.abs(T.v) * miss.speed + (T.air ? miss.air : 0) + gap * miss.dist) / (1 - lost)) *
-        (up ? (up.hornet ? HORNET.miss : EWAR.drone.miss) : 1) *
+        (up ? (up.mender ? MENDER.miss : EWAR.drone.miss) : 1) *
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
         (A.skill ?? 1) *
@@ -323,7 +323,8 @@ const think = (m, dt) => {
       if (
         w === 'none' ||
         gap > ((D.ty === 'claw' && longest(m)) || PILOT.range[w]) ||
-        (up && (homing || D.uses)) ||
+        D.uses ||
+        (up && homing) ||
         !can(m, w, sl) ||
         (D.charge && !wound(m, sl)) ||
         (D.spin && !spun(m, sl))

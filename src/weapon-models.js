@@ -1,10 +1,10 @@
 // The shape of each weapon and its parts.
 import * as T from 'three';
 import { V } from './core.js';
-import { WP } from './balance.js';
+import { MENDER, WP } from './balance.js';
 import { mesh } from './geometry.js';
 import { cyl, mats, tg } from './mechs.js';
-import { model } from './model.js';
+import { model, play } from './model.js';
 
 /* ---------- weapon models: every piece knows its name and which way it goes when exploded ---------- */
 const GP = (q, g, m, x, y, z, part, ex) => {
@@ -38,6 +38,20 @@ const LITHO_SIZE = 1.9,
   };
 // the same for the other guns that come as 3D models. on: what each part rides on, if not the gun itself
 const HEAVY = {
+  // the box of the repair drones, on a shoulder. It stands on the underside of its mount
+  hornet: {
+    size: 1.15,
+    at: [0, -0.85, 0],
+    on: {},
+    parts: {
+      body: ['Drone box', [0, 0, 0]],
+      cross: ['Drone box', [0, 1, 0]],
+      door: ['Service door', [0, 0, 1.6]],
+      ...Object.fromEntries(
+        [1, 2, 3, 4].map(n => [`lid${n}`, ['Hatches', [n % 2 ? -1.6 : 1.6, 1.8, n < 3 ? -0.5 : 0.5]]]),
+      ),
+    },
+  },
   rail: {
     size: 2.1,
     at: [0, -0.945, -1.6],
@@ -104,6 +118,21 @@ const HEAVY = {
       vent1: ['Vents', [0, 0.9, 0.9]],
       vent2: ['Vents', [0, 0.9, 0.9]],
       vent3: ['Vents', [0, 0.9, 0.9]],
+    },
+  },
+  llaser: {
+    size: 1.35,
+    at: [0, -0.44, -3],
+    on: { lens1: 'barrel' },
+    parts: {
+      body: ['Laser housing', [0, 0, 0.6]],
+      barrel: ['Beam tube', [0, 0, -0.9]],
+      lens1: ['Focusing lens', [0, 0, -1.8]],
+      cell: ['Power cell', [0, 0, 1.6]],
+      crystal: ['Crystal rod', [0, 1.4, 0.6]],
+      vent1: ['Cooling fins', [0, 0.9, 0.6]],
+      vent2: ['Cooling fins', [0, 0.9, 0.6]],
+      vent3: ['Cooling fins', [0, 0.9, 0.6]],
     },
   },
   micron: {
@@ -194,6 +223,82 @@ const HEAVY = {
     },
   },
 };
+// the others are 3D models too, and in a mirror on a left arm, so that belts and doors are on the outside. See heavies.js
+const mould = (q, w, a, b, bay, left) => {
+  const { size, at, on, parts } = HEAVY[w],
+    D = model(bay ? `${w}-bay` : w),
+    paints = {
+      plate: a,
+      steel: mats.mineG,
+      coil: mats.coil,
+      dark: mats.frame,
+      mark: mats.pink,
+      lens: mats.glass,
+    },
+    by = {},
+    g = new T.Group();
+  g.position.set(...at);
+  g.scale.setScalar(size);
+  q.add(g);
+  for (const part in D.joints.at) {
+    const [name, [x, y, z]] = parts[part],
+      o = (by[part] = new T.Group());
+    o.position.set(...D.joints.at[part]);
+    if (left) o.position.x *= -1;
+    g.add(o);
+    // doors and tanks in the second colour of the mech, so that they can be told from the housing
+    const own = /^(door|tank|lid)/.test(part) ? { ...paints, plate: b, steel: b } : paints;
+    D.all((geo, m) => GP(o, geo, m, 0, 0, 0, name, [left ? -x : x, y, z]), part, o, null, own, left);
+  }
+  for (const part in on) if (by[part]) by[on[part]]?.attach(by[part]);
+  for (const part in by)
+    Object.assign(by[part].userData, {
+      home: by[part].position.clone(),
+      to: new T.Quaternion(),
+      by: new T.Quaternion(),
+    });
+  // only the glass of a lens glows, not what holds it
+  for (const o of [...(by.lens1?.children ?? []), ...(by.lens2?.children ?? [])])
+    o.userData.lens = o.material === mats.glass;
+  // nor what clamps a coil
+  for (const n of [1, 2, 3])
+    for (const o of by[`coil${n}`]?.children ?? []) o.userData.coil = o.material === mats.coil;
+  // the empty case is only there while it flies out
+  if (by.case) by.case.visible = false;
+  for (const n of [1, 2, 3]) if (by[`spare${n}`]) by[`spare${n}`].visible = false;
+  g.userData.moulds = { w, by, left, bay, g };
+  return g.userData.moulds;
+};
+// one repair drone. Its rings carry the rotors, and its arm has three pieces. put: how a piece of it is made
+const FOLDING = { rotorL: 'ringL', rotorR: 'ringR', arm2: 'arm1', nozzle: 'arm2' };
+const mender = (paints, put) => {
+  const D = model('mender'),
+    g = new T.Group(),
+    by = {};
+  for (const part in D.joints.at) {
+    const o = (by[part] = new T.Group());
+    o.position.set(...D.joints.at[part]);
+    g.add(o);
+    D.all(put, part, o, null, paints);
+  }
+  for (const part in FOLDING) by[FOLDING[part]].attach(by[part]);
+  for (const part in by)
+    Object.assign(by[part].userData, {
+      home: by[part].position.clone(),
+      to: new T.Quaternion(),
+      by: new T.Quaternion(),
+    });
+  return { g, by };
+};
+// the paint of one, on your side and on the other
+const menderPaint = foe => ({
+  plate: foe ? mats.foeL : mats.mine,
+  steel: mats.mineG,
+  dark: mats.frame,
+  coil: mats.coil,
+  mark: foe ? mats.pink : mats.lens,
+  lens: foe ? mats.glass : mats.pane,
+});
 const gunOn = (q, gun, a, b, bay, left) => {
   const w = WP[gun]?.of ?? gun;
   const f = mats.frame,
@@ -267,20 +372,6 @@ const gunOn = (q, gun, a, b, bay, left) => {
           ]);
       }
       return -4.9;
-    case 'llaser':
-      G(cyl(0.24, 2.6), f, 0, 0.1, -3.3, 'Beam tube', [0, 0, -1.6]);
-      G(cyl(0.36, 0.4), pk, 0, 0.1, -4.5, 'Focusing lens', [0, 0, -3.6]);
-      if (bay) {
-        G(cyl(0.12, 2.2), pk, 0, 0.1, -3.2, 'Crystal rod', [0, 1.7, -1.2]);
-        G(cyl(0.42, 0.7), mats.mineG, 0, 0.1, -1.8, 'Power cell', [0, 0, -0.4]);
-        for (let i = 0; i < 3; i++)
-          G(tg(0.9, 0.08, 0.8), mats.mineL, 0, -0.35 - i * 0.14, -1.9, 'Cooling fins', [
-            0,
-            -1.3 - i * 0.3,
-            -0.3,
-          ]);
-      }
-      return -4.8;
     case 'mg':
       for (let i = 0; i < 5; i++) {
         const x = Math.cos(i * 1.257),
@@ -335,47 +426,14 @@ const gunOn = (q, gun, a, b, bay, left) => {
     case 'rail':
     case 'rotary':
     case 'burst':
+    case 'llaser':
     case 'micron':
     case 'dual':
     case 'furnace':
     case 'typhoon': {
-      // 3D models too, and in a mirror on a left arm, so that belts and doors are on the outside. See heavies.js
-      const { size, at, on, parts } = HEAVY[w],
-        D = model(bay ? `${w}-bay` : w),
-        paints = { plate: a, steel: mats.mineG, coil: mats.coil, dark: f, mark: pk, lens: mats.glass },
-        by = {},
-        g = new T.Group();
-      g.position.set(...at);
-      g.scale.setScalar(size);
-      q.add(g);
-      for (const part in D.joints.at) {
-        const [name, [x, y, z]] = parts[part],
-          o = (by[part] = new T.Group());
-        o.position.set(...D.joints.at[part]);
-        if (left) o.position.x *= -1;
-        g.add(o);
-        // doors and tanks in the second colour of the mech, so that they can be told from the housing
-        const own = /^(door|tank)/.test(part) ? { ...paints, plate: b, steel: b } : paints;
-        D.all((geo, m) => GP(o, geo, m, 0, 0, 0, name, [left ? -x : x, y, z]), part, o, null, own, left);
-      }
-      for (const part in on) if (by[part]) by[on[part]]?.attach(by[part]);
-      for (const part in by)
-        Object.assign(by[part].userData, {
-          home: by[part].position.clone(),
-          to: new T.Quaternion(),
-          by: new T.Quaternion(),
-        });
-      // only the glass of a lens glows, not what holds it
-      for (const o of [...(by.lens1?.children ?? []), ...(by.lens2?.children ?? [])])
-        o.userData.lens = o.material === mats.glass;
-      // nor what clamps a coil
-      for (const n of [1, 2, 3])
-        for (const o of by[`coil${n}`]?.children ?? []) o.userData.coil = o.material === mats.coil;
-      // the empty case is only there while it flies out
-      if (by.case) by.case.visible = false;
-      for (const n of [1, 2, 3]) if (by[`spare${n}`]) by[`spare${n}`].visible = false;
-      g.userData.moulds = { w, by, left, bay, g };
-      return at[2] + D.joints.muzzle[2] * size;
+      const { size, at } = HEAVY[w];
+      mould(q, w, a, b, bay, left);
+      return at[2] + model(w).joints.muzzle[2] * size;
     }
     default:
       G(tg(1.1, 1, 0.9, 0.8), f, 0, 0, -2.8, 'Knuckle', [0, 0, -0.8]);
@@ -417,19 +475,24 @@ const rackOn = (g, gun, a, b, bay) => {
     return -2;
   }
   if (w === 'hornet') {
-    // a flat box with six hatches on top
-    G(tg(2.6, 1.3, 3.2, 0.94, 0.94), a, 0, -0.2, 0, 'Drone box', [0, 0, 2.2]);
-    for (let i = 0; i < 6; i++) {
-      const x = ((i % 2) - 0.5) * 1.15,
-        z = (((i / 2) | 0) - 1) * 0.95;
-      G(tg(0.98, 0.14, 0.78, 0.9, 0.9), i % 2 ? b : f, x, 0.52, z, 'Hatches', [x * 0.8, 2.6, z * 0.5]);
-      G(tg(0.3, 0.1, 0.3), pk, x, 0.63, z, 'Hatches', [x * 0.8, 2.6, z * 0.5]);
-      if (bay) {
-        G(tg(0.4, 0.25, 0.7, 0.6, 0.6), mats.mineD, x, 0.2, z, 'Drones', [x * 0.5, 1.3, z * 0.3]);
-        G(tg(0.8, 0.04, 0.12), pk, x, 0.36, z, 'Drones', [x * 0.5, 1.3, z * 0.3]);
-      }
-    }
-    if (bay) G(tg(0.2, 0.2, 2.6), mats.mineL, 0, -0.1, 0, 'Charging rail', [0, 0, 0]);
+    const M = mould(g, w, a, b, bay);
+    // in the bay the drones lie in it, folded. The nests are marked on their floor
+    if (bay)
+      M.stowed = model(w).joints.nests.map(([x, y, z]) => {
+        const { g: d, by } = mender(menderPaint(), (geo, m, at, to) => {
+            const o = mesh(geo, m, at, 0, null, to);
+            o.userData.part = 'Welding drones';
+            return o;
+          }),
+          home = new T.Group();
+        home.position.set(x, y + MENDER.sits, z);
+        home.userData.part = 'Welding drones';
+        home.userData.ex = V(x, 1.6, z * 0.6);
+        home.add(d);
+        M.g.add(home);
+        play({ by }, model('mender').joints.moves.Unfold, 0);
+        return d;
+      });
     return -0.6;
   }
   G(new T.CylinderGeometry(0.75, 0.95, 0.7, 10), f, 0, -0.65, 0.3, 'Turret ring', [0, -1.2, 0]);
@@ -446,17 +509,15 @@ const footOn = (g, gun, down) => {
   if (!down) return;
   const [from, to] = down,
     h = to - from,
-    drones = gun === 'hornet',
-    shape = drones
-      ? tg(2.2, h, 2.7, 0.95, 0.95)
-      : new T.CylinderGeometry(gun === 'ams' ? 0.62 : 0.92, gun === 'ams' ? 0.7 : 0.98, h, 10);
+    small = gun === 'ams',
+    shape = new T.CylinderGeometry(small ? 0.62 : 0.92, small ? 0.7 : 0.98, h, 10);
   GP(
     g,
     shape,
     mats.frame,
     0,
     -from - h / 2,
-    gun === 'ams' || drones ? 0 : 0.3,
+    small || gun === 'hornet' ? 0 : 0.3,
     'Mounting plate',
     [0, -1.2, 0],
   );
@@ -491,4 +552,4 @@ const counterOn = (g, kind, a, bay) => {
   }
 };
 
-export { counterOn, footOn, GP, gunOn, rackOn, rig };
+export { counterOn, footOn, GP, gunOn, mender, menderPaint, rackOn, rig };

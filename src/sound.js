@@ -120,6 +120,8 @@ const snd = {
     tone('sawtooth', 1500 * k, 320 * k, 0.15, 0.2 * v);
     blast(4200 * k, 1100 * k, 0.14, 0.2 * v, 3, 'bandpass');
   },
+  // a spot of welding
+  mend: p => blast(2500 + Math.random() * 2000, 1800, 0.05, 0.16 * vol(p), 1, 'bandpass'),
   // a few licks of flame together. One runs into the next
   flame: m => {
     const v = vol(m.p);

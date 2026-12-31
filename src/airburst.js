@@ -7,7 +7,7 @@ import { hurt, inHead, waterBlast } from './damage.js';
 import { hitSolid } from './demolition.js';
 import { boom, emit, sparks } from './effects.js';
 import { drones } from './ewar.js';
-import { hornets } from './hornets.js';
+import { menders } from './menders.js';
 import { setOff } from './mines.js';
 import { snd } from './sound.js';
 import { S, game, mechs, ours } from './state.js';
@@ -16,7 +16,7 @@ import { blastTrees } from './trees.js';
 
 const way = V(0, 0, 0);
 // everybody it can hurt, and what can still be hit on them
-const foesOf = by => [...mechs, ...drones, ...hornets].filter(m => m.alive && ours(m) !== ours(by));
+const foesOf = by => [...mechs, ...drones, ...menders].filter(m => m.alive && ours(m) !== ours(by));
 const parts = m =>
   m.hs.filter(h => !m.arms?.[h.sec]?.off && !(m.boss && m.hp[h.sec] <= 0) && !(m.hp[h.sec] <= 0));
 

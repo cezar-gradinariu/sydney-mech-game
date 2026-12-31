@@ -24,8 +24,3 @@ Next, in this order: 10, 15, then 2. The rest can come at any time.
 14. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
 15. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
 
-## From a look at all the guns, 31 December 2026
-
-18. **A stronger Dual-Pulse.** It does 16% more damage a second than the heavy laser, for 3 t, a slot and a fifth more heat. Each beam could do about 25 instead of 20. Effort: small.
-19. **A quicker Missile storm.** It does 35% more damage a second than Missiles, for 71% more weight. It could load in about 6.5 seconds instead of 8. It should stay, because its missiles home and the Typhoon's rockets don't. Effort: small.
-20. **Drones that repair.** The Drone swarm stops being a weapon and mends mechs instead. Twice in a battle, four drones circle you, or the squadmate you look at, for about 12 seconds and weld the worst section first. One launch gives back at most a quarter of a mech's armour, no section goes past 70%, and what is destroyed stays destroyed. They can be shot down, and a heavy hit stops the work for a moment. Green trim, and sparks from white to orange. In the campaign it is only tape, like other field repairs, so the damage still costs money. The raiders' Redback, which carries the swarm today, needs another weapon. Too much healing makes fights long and safe, so check it with `npm run balance`. Effort: medium.

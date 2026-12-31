@@ -1,17 +1,23 @@
 // Mechs that come as 3D models: their parts, as shapes to build them from. tools/model.mjs makes the data.
 import * as T from 'three';
+import { V, clamp } from './core.js';
 import burst from './models/guns/burst.js';
 import burstBay from './models/guns/burst-bay.js';
 import dual from './models/guns/dual.js';
 import dualBay from './models/guns/dual-bay.js';
+import hornet from './models/guns/hornet.js';
+import hornetBay from './models/guns/hornet-bay.js';
 import litho from './models/guns/litho.js';
 import lithoBay from './models/guns/litho-bay.js';
+import mender from './models/guns/mender.js';
 import micron from './models/guns/micron.js';
 import micronBay from './models/guns/micron-bay.js';
 import rail from './models/guns/rail.js';
 import railBay from './models/guns/rail-bay.js';
 import rotary from './models/guns/rotary.js';
 import rotaryBay from './models/guns/rotary-bay.js';
+import llaser from './models/guns/llaser.js';
+import llaserBay from './models/guns/llaser-bay.js';
 import furnace from './models/guns/furnace.js';
 import furnaceBay from './models/guns/furnace-bay.js';
 import typhoon from './models/guns/typhoon.js';
@@ -74,8 +80,13 @@ const DATA = {
   'burst-bay': burstBay,
   dual,
   'dual-bay': dualBay,
+  hornet,
+  'hornet-bay': hornetBay,
   litho,
   'litho-bay': lithoBay,
+  llaser,
+  'llaser-bay': llaserBay,
+  mender,
   micron,
   'micron-bay': micronBay,
   rail,
@@ -141,4 +152,32 @@ const model = kind => {
   return { all, box, has, joints, part };
 };
 
-export { model };
+const at = V(0, 0, 0);
+// one of the moves that came with the model, at `u` of the way through it. soft: how much of the way it goes at once.
+// On a left arm everything is the other way round
+const play = (G, move, u, soft = 1) => {
+  for (const part in move) {
+    const o = G.by[part],
+      { at: l, turn, seen } = move[part];
+    // some parts stand still through a whole move
+    if (!o || !(l ?? turn ?? seen)) continue;
+    const n = (l ?? turn ?? seen).length - 1,
+      i = clamp(u, 0, 1) * n,
+      a = Math.min(n - 1, i | 0),
+      k = i - a;
+    if (seen) o.visible = !!seen[Math.round(i)];
+    if (l) {
+      o.position.fromArray(l[a]).lerp(at.fromArray(l[a + 1]), k);
+      if (G.left) o.position.x *= -1;
+      o.position.add(o.userData.home);
+    }
+    if (turn) {
+      const { to, by } = o.userData;
+      to.fromArray(turn[a]).slerp(by.fromArray(turn[a + 1]), k);
+      if (G.left) to.set(to.x, -to.y, -to.z, to.w);
+      o.quaternion.slerp(to, soft);
+    }
+  }
+};
+
+export { model, play };

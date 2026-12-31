@@ -74,6 +74,7 @@ const PAINTS = {
   Dark: 'dark',
   CapLight: 'mark',
   Lens: 'lens',
+  Mark: 'mark',
 };
 // the six barrels of the Caliber-Storm turn together, with the rings that hold them. In the bay each kind is a part of its own
 const SIX = [1, 2, 3, 4, 5, 6].map(n => `barrel_${n}`),
@@ -104,6 +105,10 @@ const LITHO = {
   vent2: ['vent_2'],
   vent3: ['vent_3'],
 };
+// the box of the repair drones, and one of them. Everything on a drone folds up but its body
+const LIDS = Object.fromEntries([1, 2, 3, 4].map(n => [`lid${n}`, [`lid_${n}`]])),
+  FOLDS = ['arm1', 'arm2', 'nozzle'];
+const FINS = { vent1: ['fin_1'], vent2: ['fin_2'], vent3: ['fin_3'] };
 const COILS = Object.fromEntries([1, 2, 3].map(n => [`coil${n}`, [`coil_${n}`]]));
 const MODELS = {
   // a gun, for fights and in more detail for the bay. bodies: which joints of its file make one part here. moves: how many
@@ -178,6 +183,26 @@ const MODELS = {
     frames: { Cycle: [25, 'port', 'bolt', 'shell', 'case', 'round'] },
   },
   // the two pulse lasers. Their charge and their kick are made in the game, so only the vents come from the file
+  // the light laser, the Fineline
+  llaser: {
+    file: '../weapons/fineline.glb',
+    out: '../guns/',
+    bodies: { body: ['cradle', 'mount', 'cell'], barrel: ['barrel'], lens1: ['lens'], ...FINS },
+    frames: { Vent: [13, ...Object.keys(FINS)] },
+  },
+  'llaser-bay': {
+    file: '../weapons/fineline-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      lens1: ['lens'],
+      cell: ['cell'],
+      crystal: ['crystal'],
+      ...FINS,
+    },
+    frames: { Vent: [13, ...Object.keys(FINS)], Reload: [25, 'cell'] },
+  },
   micron: {
     file: '../weapons/micron-pulse.glb',
     out: '../guns/',
@@ -259,6 +284,35 @@ const MODELS = {
       ...VENTS,
     },
     frames: { Reload: [33, 'hatch', 'rack', 'spare1', 'spare2', 'spare3'] },
+  },
+  // the repair drones, the Mender
+  hornet: {
+    file: '../support/mender-box.glb',
+    out: '../guns/',
+    bodies: { body: ['body'], cross: ['cross'], ...LIDS },
+    frames: { Open: [19, ...Object.keys(LIDS)], Close: [13, ...Object.keys(LIDS)] },
+  },
+  'hornet-bay': {
+    file: '../support/mender-box-bay.glb',
+    out: '../guns/',
+    bodies: { body: ['body'], cross: ['cross'], ...LIDS, door: ['door'] },
+    frames: { Service: [25, 'door'] },
+  },
+  mender: {
+    file: '../support/mender-drone.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['body'],
+      ringL: ['ring_L'],
+      ringR: ['ring_R'],
+      rotorL: ['rotor_L'],
+      rotorR: ['rotor_R'],
+      arm1: ['arm_1'],
+      arm2: ['arm_2'],
+      nozzle: ['nozzle'],
+      plate: ['plate'],
+    },
+    frames: { Unfold: [13, 'ringL', 'ringR', ...FOLDS], Weld: [25, ...FOLDS] },
   },
   // the ordinary rail cannon, the Etch-Strike
   rail: {
@@ -1323,7 +1377,10 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
   }
   // where the shot leaves
   const mouth = node(node('barrel')?.extras?.muzzle ? 'barrel' : 'cradle');
-  joints.muzzle = game(out(mouth, mouth.extras.muzzle));
+  if (mouth) joints.muzzle = game(out(mouth, mouth.extras.muzzle));
+  // and where drones lie in their box
+  const { nests } = node('body')?.extras ?? {};
+  if (nests) joints.nests = nests.map(game);
   for (const [name, n] of Object.entries(M.moves ?? {})) {
     const { channels, samplers } = gltf.animations.find(a => a.name === name),
       move = (joints.moves[name] = {

@@ -13,7 +13,7 @@ import { lines, mission } from './missions.js';
 import { paintAims } from './aims.js';
 import { ewarHud, eyeHud } from './ewar.js';
 import { rockets } from './heavies.js';
-import { launches } from './hornets.js';
+import { launches } from './menders.js';
 import { terrain } from './geography.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';

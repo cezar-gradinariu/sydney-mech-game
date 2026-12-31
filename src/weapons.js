@@ -43,7 +43,7 @@ import { say } from './radio.js';
 import { flares } from './counter.js';
 import { heard } from './enemies.js';
 import { reveal } from './ewar.js';
-import { launches, release } from './hornets.js';
+import { launches, release } from './menders.js';
 import { startle } from './life.js';
 import { blastLamps, snuff } from './streets.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
@@ -316,7 +316,10 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       o.copy(lens(m, w, sl, 0));
       kicked(m, sl, 0);
       snd.pulse(m, D.min);
-    } else snd.zap(m);
+    } else {
+      kicked(m, sl);
+      snd.zap(m);
+    }
     beam(m, D, o, d, k);
   } else if (one) {
     msl.push({
@@ -340,7 +343,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     lick(m, o, d, k);
     if (m.works[sl].fired % 3 === 1) snd.flame(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.03);
-  } else if (D.ty === 'drones') release(m, sl, o, tgt, D.dmg * k);
+  } else if (D.ty === 'drones') release(m, sl, o, tgt);
   else {
     const n = m === game.me ? D.cnt : PILOT.missiles[w];
     for (let i = 0; i < n; i++)

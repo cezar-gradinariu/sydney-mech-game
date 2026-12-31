@@ -198,6 +198,9 @@ export const player = () => {
         if (Math.hypot(mine.x - m.p.x, mine.z - m.p.z) < 14) K.Space = 1;
       }
       if (i % 30 === 0) g.dropFlares?.(m);
+      // its own welders, once something is half gone
+      if (i % 30 === 0 && Object.keys(m.hp).some(s => m.hp[s] > 0 && m.hp[s] < m.max[s] * 0.5))
+        g.menders?.letFly();
       if (safe) Object.assign(m.hp, m.max);
       if (watch?.(i)) break;
       g.step(dt);
