@@ -3015,7 +3015,7 @@ const welders = async () => {
   check('no errors with repair drones', !errors.length, errors.join(' '));
 };
 
-// the light laser: its model, its glow, its fins, and the Needle laser made from it
+// the light and the heavy laser: their models, their glow, their fins, and the rare ones made from them
 const fineline = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(() => {
@@ -3042,6 +3042,8 @@ const fineline = async () => {
       ['frilled', 'llaser', 'RA'],
       ['kangaroo', 'llaser', 'LA'],
       ['frilled', 'needle', 'RA'],
+      ['frilled', 'laser', 'RA'],
+      ['frilled', 'cold', 'RA'],
     ]) {
       const m = go(k, { [sl]: w }),
         G = m.moulds?.[sl];
@@ -3057,9 +3059,11 @@ const fineline = async () => {
       st(1 / 60);
       const lit = glass.material !== cold,
         back = barrel.position.z - rest;
-      st(2.4);
-      const up = vent2.position.y - vent2.userData.home.y;
-      st(2.5);
+      let up = 0;
+      for (let i = 0; i < 330; i++) {
+        st(1 / 60);
+        up = Math.max(up, vent2.position.y - vent2.userData.home.y);
+      }
       out[w + sl] = [
         lit,
         back > 0.02 && back <= 0.05,
@@ -3067,12 +3071,12 @@ const fineline = async () => {
         Math.abs(vent2.position.y - vent2.userData.home.y) < 0.01 && glass.material === cold,
       ].join();
     }
-    go('kangaroo', { RA: 'llaser', LA: 'llaser' });
+    go('frilled', { RA: 'laser', LA: 'llaser' });
     return out;
   });
   check(
-    'the light laser glows, kicks and lifts its fins, on either arm, and so does the Needle laser',
-    Object.values(r).length === 3 && Object.values(r).every(s => s === 'true,true,true,true'),
+    'both plain lasers glow, kick and lift their fins, on either arm, and so do the rare ones made from them',
+    Object.values(r).length === 5 && Object.values(r).every(s => s === 'true,true,true,true'),
     JSON.stringify(r),
   );
   await page.evaluate(() => {
@@ -3083,7 +3087,7 @@ const fineline = async () => {
     g.draw();
   });
   await page.screenshot({ path: new URL('fineline-bay.png', shots).pathname });
-  check('no errors with the light laser', !errors.length, errors.join(' '));
+  check('no errors with the plain lasers', !errors.length, errors.join(' '));
 };
 
 // the plans: copied unseen, copied in a hurry, and lost

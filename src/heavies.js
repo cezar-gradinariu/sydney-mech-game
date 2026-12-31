@@ -80,7 +80,7 @@ const steam = G => {
       emit(smoke, at.x, at.y, at.z, 0.6, 3, 0.35, 0.8, 1.2);
     }
 };
-// a pulse laser, or the light one: its lenses glow as it gets ready, each one flares when it fires, and all of it cools
+// a pulse laser, or a plain one: its lenses glow as it gets ready, each one flares when it fires, and all of it cools
 const pulses = (m, w, sl, c, G, dt) => {
   const { barrel, ring } = G.by,
     { Vent, Reload } = model(G.bay ? `${w}-bay` : w).joints.moves,

@@ -16,6 +16,8 @@ import rail from './models/guns/rail.js';
 import railBay from './models/guns/rail-bay.js';
 import rotary from './models/guns/rotary.js';
 import rotaryBay from './models/guns/rotary-bay.js';
+import laser from './models/guns/laser.js';
+import laserBay from './models/guns/laser-bay.js';
 import llaser from './models/guns/llaser.js';
 import llaserBay from './models/guns/llaser-bay.js';
 import furnace from './models/guns/furnace.js';
@@ -84,6 +86,8 @@ const DATA = {
   'hornet-bay': hornetBay,
   litho,
   'litho-bay': lithoBay,
+  laser,
+  'laser-bay': laserBay,
   llaser,
   'llaser-bay': llaserBay,
   mender,
