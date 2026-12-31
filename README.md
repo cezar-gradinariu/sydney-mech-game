@@ -91,7 +91,8 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Smoke that hides things, from wrecks and grenades | `SMOKE` and `MOD.smoke` in `src/balance.js`, `src/screens.js` |
 | Sights in a mech's head | those with `eye` in `MOD` in `src/balance.js`, `glass` in `src/kit.js`, `src/weather.js` |
 | Hiding, ambushes, jamming on both sides, and scanning drones | `EWAR` and `MOD` in `src/balance.js`, `src/ewar.js` |
-| Drone swarms | `HORNET` and `WP.hornet` in `src/balance.js`, `src/hornets.js` |
+| Repair drones, the Mender | `MENDER` and `WP.hornet` in `src/balance.js`, `src/menders.js` for the drones, `lids` in `src/heavies.js` for their box, `HEAVY` and `mender` in `src/weapon-models.js` for the parts. The models are `tools/models/support/*.glb`, made into `src/models/guns/*.js` by `node tools/model.mjs hornet hornet-bay mender` |
+| The light laser, the Fineline | `llaser` in `WP`, and `PULSE` in `src/balance.js`, `pulses` in `src/heavies.js` for the glow and the moves, `HEAVY` in `src/weapon-models.js` for its parts. The models are made by `node tools/model.mjs llaser llaser-bay` |
 | What a pilot does in a fight: scout, jam, guard and so on | `JOB` in `src/balance.js`, `src/orders.js`, `src/enemies.js` |
 | Lists whose lines have a card beside them | `src/picker.js` |
 | Guns that jam | `JAM` in `src/balance.js`, `src/weapons.js` |

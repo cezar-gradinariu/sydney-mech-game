@@ -2,7 +2,7 @@
 // The numbers are EWAR in balance.js, and the parts are in MOD.
 import * as T from 'three';
 import { $, V, clamp, lerp, wrap, dice } from './core.js';
-import { CREW, EWAR, HORNET, MOD, SIGHT, SMOKE } from './balance.js';
+import { CREW, EWAR, MENDER, MOD, SIGHT, SMOKE } from './balance.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
 import { cam, scene } from './ink.js';
 import { kit } from './kit.js';
@@ -16,7 +16,7 @@ import { shown } from './streets.js';
 import { treesNear } from './trees.js';
 import { scouting, shy } from './orders.js';
 import { canisters, clearScreens } from './screens.js';
-import { clearHornets, hives, hornetStep, hornets, launches, letFly } from './hornets.js';
+import { clearMenders, hives, menderStep, menders, launches, letFly } from './menders.js';
 import { boom, emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
@@ -234,9 +234,11 @@ const overhead = m => {
 // the drone somebody would rather shoot at, if any: each makes up its mind once
 const sport = m => {
   if (m.boss) return null;
-  // a swarm round your ears comes first, for those who can't bear it
-  if (hornets.length && (m.fussy ??= dice() < HORNET.sport)) {
-    const l = hornets.filter(h => h.alive && h.tgt === m && !(h.wait > 0) && h.p.distanceTo(m.p) < 90);
+  // whoever mends you is worth a shot, some of them think
+  if (menders.length && (m.fussy ??= dice() < MENDER.sport)) {
+    const l = menders.filter(
+      h => h.alive && ours(h) !== ours(m) && !(h.wait > 0) && clearTo(m, h, MENDER.shot),
+    );
     if (l.length) return l[(dice() * l.length) | 0];
   }
   return (
@@ -360,7 +362,7 @@ const ewarStep = dt => {
     else if (m !== game.me && m.ai) plot(m, dt);
     jamStep(m, dt);
   }
-  hornetStep(dt);
+  menderStep(dt);
   const { me } = game,
     was = me.lost;
   me.lost = jammed(me);
@@ -374,7 +376,7 @@ const ewarStep = dt => {
 const clearEwar = () => {
   for (const d of drones) if (d.alive) scene.remove(d.g);
   drones.length = 0;
-  clearHornets();
+  clearMenders();
   clearScreens();
   Object.assign(game.me, { drones: null, jamOn: false, shown: 0, hide: 0, lost: 0, told: 0 });
   $('eye').hidden = true;
@@ -406,7 +408,7 @@ const ewarRows = () => {
   $('bE').hidden = !l.some(q => q[0] === 'jam');
   $('bG').hidden = !l.some(q => q[0] === 'smoke');
   $('bD').hidden = !l.some(q => q[0] === 'drone') && !hives(game.me).length;
-  $('bD').textContent = hives(game.me).length ? 'Swarm' : 'Drone';
+  $('bD').textContent = hives(game.me).length ? 'Repair' : 'Drone';
   return l
     .map(
       ([i, n, key]) =>

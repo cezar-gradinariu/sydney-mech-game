@@ -4,7 +4,7 @@ import { TINT } from './ink.js';
 import { EWAR, RADAR, TOPO } from './balance.js';
 import { survey } from './topo.js';
 import { droneMap } from './ewar.js';
-import { hornetMap } from './hornets.js';
+import { menderMap } from './menders.js';
 import { evacMap } from './evac.js';
 import { S, aim, game, mechs } from './state.js';
 import { MAP, haul } from './maps.js';
@@ -358,7 +358,7 @@ const paintMap = (seen, lost) => {
   pitMarks(mc, at, to, Z);
   mission().map?.(mc, at, to, cx, cy);
   droneMap(mc, at, to, Z);
-  hornetMap(mc, at, to);
+  menderMap(mc, at, to);
   evacMap(mc, cx, cy);
   if (lost && hint.t > 0) {
     mc.beginPath();

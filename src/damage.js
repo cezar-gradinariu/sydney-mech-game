@@ -14,7 +14,7 @@ import { hitShip } from './convoy.js';
 import { lines, mission } from './missions.js';
 import { level } from './level.js';
 import { ambush, drones, hitDrone } from './ewar.js';
-import { hitHornet, hornets } from './hornets.js';
+import { hitMender, menders } from './menders.js';
 import { thank } from './assists.js';
 import { frame, shape } from './shapes.js';
 
@@ -137,7 +137,7 @@ const hurt = (m, sec, d, by, head) => {
 const armour = m => Object.values(m.hp).reduce((a, n) => a + Math.max(0, n), 0);
 const wound = (m, sec, d, by, head) => {
   if (!m.alive) return;
-  if (m.hornet) return hitHornet(m, d);
+  if (m.mender) return hitMender(m, d);
   if (m.drone) return hitDrone(m, d);
   if (m.boss) return hitGiant(m, sec, d, by, head);
   if (m.ship) return hitShip(m, d);
@@ -261,7 +261,7 @@ const vsMech = (o, d, len, owner) => {
   let t = len,
     b = null;
   const foe = owner === game.me;
-  for (const m of drones.length || hornets.length ? [...mechs, ...drones, ...hornets] : mechs) {
+  for (const m of drones.length || menders.length ? [...mechs, ...drones, ...menders] : mechs) {
     // shots pass through friends
     if (!m.alive || ours(m) === ours(owner)) continue;
     const bx = m.p.x - o.x,

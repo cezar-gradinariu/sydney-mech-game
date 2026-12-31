@@ -330,7 +330,7 @@ const drive = (t, i, dt) => {
   if (t.v < 3) return;
   // whoever is in front of it
   for (const m of mechs) {
-    if (!m.alive || m.still || m.drone || m.hornet || m.boss) continue;
+    if (!m.alive || m.still || m.drone || m.mender || m.boss) continue;
     const dx = m.p.x - x,
       dz = m.p.z - z,
       on = -dx * sin(t.way) - dz * cos(t.way),

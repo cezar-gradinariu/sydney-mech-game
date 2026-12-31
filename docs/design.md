@@ -73,7 +73,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - The drone is for everybody: what it sees, the whole team sees. It is easy to shoot down, and while they shoot at it they don't shoot at you.
 - On your side only the Possum carries any of it, or every heavy mech would. On theirs, only the Redback.
 - Whatever they do to you has an answer you can find: their jammer rests between spells and shows on your map while it runs, their drone can be shot down, and you are told when either starts.
-- A drone swarm is a weapon, so any mech with room for it may carry one. It does as much damage as a good volley, to somebody you can't hit yourself, and is gone after two uses.
+- Repair drones take the place of a gun, so any mech with room for them may carry them. They buy time for somebody who breaks off and takes cover, and are no use to somebody who stands in the open. They never make a mech whole, bring nothing back that is gone, and are used up after two launches. Raiders have none: an enemy that heals is only a longer fight.
 
 The Nullarbor is about having nowhere to hide. What cover there is stands far apart, or is moving. The cliffs are the one place where a step can kill you, so you are warned before the edge, and nobody else ever falls.
 

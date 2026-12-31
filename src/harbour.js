@@ -218,7 +218,7 @@ const JOBS = [
     pay: 270,
     days: 2,
     brief:
-      'A beekeeper says they aren’t his. They took the washing, the weathercock and a corner off the pub. He’d still like to know how it’s done.',
+      'A beekeeper says they aren’t his. They hang over the pub, the tip and his washing, and go home about teatime. He’d like to know who’s looking.',
     waves: {
       2: [['redback'], ['redback', 'dingo', 'magpie']],
       3: [

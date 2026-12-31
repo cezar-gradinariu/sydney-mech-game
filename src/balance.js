@@ -743,7 +743,7 @@ const KIND = {
       { n: 'pulse lasers', RA: 'micron', LA: 'micron', range: 220, role: 'skirmish' },
     ],
   },
-  // a raider that hides, and jams you, looks from above or sends a swarm. kit: extras a load-out brings along
+  // a raider that hides, and jams you, looks from above or creeps up on you with a flamethrower. kit: extras a load-out brings along
   redback: {
     name: 'Redback',
     t: 45,
@@ -765,7 +765,7 @@ const KIND = {
         kit: { LT: { jammer: 1 } },
       },
       { n: 'lookout', LA: 'llaser', range: 330, role: 'standoff', kit: { RT: { drone: 1 } } },
-      { n: 'drone swarm', LA: 'llaser', LT: 'hornet', range: 240, role: 'standoff' },
+      { n: 'flamethrower', RA: 'furnace', LA: 'llaser', range: 34, role: 'brawl' },
     ],
     stand: 2.88,
   },
@@ -1059,25 +1059,25 @@ const WP = {
     ty: 'missile',
     cnt: 18,
     dmg: 6.5,
-    cd: 8,
+    cd: 6.5,
     heat: 24,
     zoom: 2,
     d: 'Missile storm, 12 t. Eighteen homing shots, slow to reload. Poor inside 40 metres.',
   },
-  // uses: launches in a battle. dmg: what one drone can do before it is spent
+  // uses: launches in a battle. mend: the share of a mech's armour that one launch can give back, all drones together.
+  // Its id is from when it was a swarm that attacked, and saved games go by it. See MENDER
   hornet: {
-    n: 'Drone swarm',
-    s: 'Drones',
+    n: 'Repair drones',
+    s: 'Repair',
     slots: 3,
-    t: 8,
+    t: 6,
     ty: 'drones',
     uses: 2,
-    cnt: 6,
-    dmg: 24,
+    cnt: 4,
+    mend: 0.12,
     cd: 10,
-    heat: 10,
-    zoom: 2,
-    d: 'Drone swarm, 8 t. Twice in a battle, six small drones hunt somebody down, over hills and round corners. Press B. They can be shot down.',
+    heat: 6,
+    d: 'Repair drones, 6 t. Twice in a battle, four small drones weld your armour, or that of the squadmate you look at. Press B, then get out of the way: a heavy hit stops the work, and they can be shot down.',
   },
   rail: {
     n: 'Rail cannon',
@@ -1175,7 +1175,7 @@ const WP = {
     cnt: 2,
     pulse: 0.2,
     apart: 0.45,
-    dmg: 20,
+    dmg: 25,
     cd: 2.6,
     heat: 22,
     bw: 0.85,
@@ -1493,34 +1493,51 @@ const RARE = {
   },
 };
 for (const w in RARE) WP[w] = { ...WP[RARE[w].of], ...RARE[w] };
-// the drones of a swarm. far: metres at which you can send them. gap: seconds between them as they leave, `rise` going
-// straight up, and `life` until they drop. v, steer: how fast they fly, and how quickly they change their mind. high:
-// metres over the ground on the way. ring, up: how far round and above somebody they circle, `turn` radians a second.
-// near: how close they must be to sting, `sting` damage about `every` so many seconds. seek: metres they look for
-// somebody else. hp, r, size: each one's armour, how near a shot must come, and how big it is drawn. ams: what an
-// anti-missile laser takes off one. sport: the share of those they are after who shoot at them, with `miss` of the
-// usual error
-const HORNET = {
-  far: 500,
-  gap: 0.12,
+// repair drones. far: metres at which a squadmate can be helped, and cone: how near your crosshair they must be, in
+// radians. open: seconds until the first lid is up, and gap: between the drones as they leave, `rise` going straight up.
+// They unfold after `clear` seconds, when they are out of the box, which shuts `shut` seconds after the last one. show,
+// lift: how long the bay shows them, and how far up they come there. sits: how high the middle of one is above the floor
+// of its nest. work: seconds of welding they have in them,
+// and life: until they drop, whatever they have done. v, steer: how fast they fly, and how quickly they change their
+// mind. high: metres over the ground on the way. ring, up: how far round and above somebody they circle, `turn` radians
+// a second. near: how close they must be to weld. every: seconds between two welds. full: the share of its armour past
+// which a section is good enough. jolt: a hit that costs this much stops the work for `stop` seconds. hp, r, size: each
+// one's armour, how near a shot must come, and how big it is drawn. ams: what an anti-missile laser takes off one.
+// sport: the share of the enemy that shoots at them, from `shot` metres, with `miss` of the usual error. mate: a
+// squadmate calls for its own when a section is down to this share, and nothing has hit it for `calm` seconds
+const MENDER = {
+  far: 200,
+  cone: 0.14,
+  open: 0.35,
+  gap: 0.15,
   rise: 0.5,
-  life: 24,
+  clear: 0.12,
+  shut: 0.4,
+  show: 2.4,
+  lift: 0.75,
+  sits: 0.27,
+  work: 12,
+  life: 30,
   v: 46,
   steer: 3,
   high: 32,
-  ring: 15,
-  up: 15,
+  ring: 11,
+  up: 11,
   turn: 0.9,
-  near: 34,
-  sting: 2,
-  every: 0.7,
-  seek: 220,
+  near: 26,
+  every: 0.5,
+  full: 0.6,
+  jolt: 5,
+  stop: 1.5,
   hp: 4,
   r: 2.2,
-  size: 1.5,
+  size: 2.4,
   ams: 2,
   sport: 0.35,
+  shot: 130,
   miss: 0.6,
+  mate: 0.5,
+  calm: 2,
 };
 // guns with moving parts jam when they are pushed. heat: from this much. hp: when less than this share of the section
 // that holds it is left. rate: chances a second of firing, at full heat, and with the section all but gone. clear:
@@ -3897,7 +3914,6 @@ const SQUAD = {
     furnace: 32,
     missile: 290,
     swarm: 320,
-    hornet: 260,
   },
   // closer than the first is a brawler, further than the second keeps its distance
   manner: [110, 235],
@@ -4597,9 +4613,9 @@ const SPIN = { down: 1.6, steps: 5, kick: 0.055, vent: 20, rest: 0.8 };
 // it that goes into what it hits head on. size: of the explosion. mines: metres at which it sets one off
 const BURST = { life: 1.4, fuse: 7, far: 14, least: 0.3, wide: 5, hit: 0.5, size: 0.8, mines: 5 };
 // how the pulse lasers move and glow. charge: seconds before it is loaded that its lenses begin to glow. fade: seconds they
-// take to cool. kick: how far each beam pushes the barrel back. turn: how far the focus ring winds up. It opens its vents
+// take to cool. kick: how far each beam pushes the barrel back, and light: that of the light laser. turn: how far the focus ring winds up. It opens its vents
 // once it has been loaded for `rest` seconds
-const PULSE = { charge: 0.6, fade: 0.7, kick: 0.16, turn: 1.05, rest: 0.35 };
+const PULSE = { charge: 0.6, fade: 0.7, kick: 0.16, light: 0.05, turn: 1.05, rest: 0.35 };
 // the Typhoon. life: seconds a rocket burns. turn: how fast yours swing round to where you aim. near: metres from there at
 // which they stop doing so. cone: how far off that may be, as a cosine: look away and they fly straight on. blast: metres it reaches, and share: how much of the damage others get there, less further out.
 // lull: seconds without a shot before the empty tubes are filled again, one by one. down: seconds its doors take to shut.
@@ -4672,7 +4688,6 @@ const PILOT = {
     furnace: 43,
     missile: 520,
     swarm: 520,
-    hornet: 420,
     claw: 40,
     maul: 29,
     hook: 85,
@@ -4694,7 +4709,6 @@ const PILOT = {
     furnace: 0.35,
     missile: 0.62,
     swarm: 0.55,
-    hornet: 0.5,
     claw: 0.5,
     maul: 0.5,
     hook: 0.5,
@@ -4715,7 +4729,7 @@ const PILOT = {
     furnace: 1,
     missile: 1.5,
     swarm: 1.6,
-    hornet: 2,
+    hornet: 1,
     claw: 1.5,
     maul: 1.5,
     hook: 1.5,
@@ -4737,7 +4751,6 @@ const PILOT = {
     furnace: 1,
     missile: 4,
     swarm: 5,
-    hornet: 6,
     claw: 1,
     maul: 1,
     hook: 3,
@@ -5457,7 +5470,7 @@ const RNG = {
   furnace: [45, '45 m'],
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
-  hornet: [500, '500 m'],
+  hornet: [200, '200 m'],
   claw: [35, '35 m'],
   maul: [24, '24 m'],
   hook: [90, '90 m'],
@@ -5602,7 +5615,7 @@ export {
   TRADE,
   HEAT,
   HOMING,
-  HORNET,
+  MENDER,
   JET,
   KIND,
   LIFE,

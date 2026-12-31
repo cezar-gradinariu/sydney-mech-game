@@ -2765,150 +2765,222 @@ const redback = async () => {
   );
 };
 
-// a swarm: twice in a battle, on a key of its own, and everybody can shoot it down
-const swarms = async () => {
+// repair drones: twice in a battle, on a key of their own, for you or a squadmate, and everybody can shoot them down
+const welders = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(() => {
     const g = __g,
-      W = g.swarm,
+      W = g.menders,
       $ = i => document.getElementById(i),
       out = {},
-      press = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
-    const st = (s, f = () => {}) => {
-      for (let i = 0; i < s * 30; i++) {
-        Object.assign(g.me.hp, g.me.max);
-        f(i);
+      press = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' })),
+      st = (s, f = () => {}) => {
+        for (let i = 0; i < s * 30; i++) {
+          f(i);
+          g.step(1 / 30);
+        }
+      },
+      go = (mates = 0) => {
+        g.HG.kind = 'frilled';
+        g.HG.lo.frilled = { RA: 'mg', LA: 'none', LT: 'hornet', CM: 'none' };
+        g.toHangar();
+        g.setMech();
+        g.SQ.n = mates;
+        g.WANT.mission = 'waves';
+        $('go').click();
+        g.S.next = 1e9;
         g.step(1 / 30);
-      }
-    };
-    // somebody at a distance who neither moves nor shoots
-    const meet = (kind, far, cm = 'none') => {
-      g.HG.kind = 'frilled';
-      g.HG.lo.frilled = { RA: 'mg', LA: 'none', LT: 'hornet', CM: 'none' };
-      g.toHangar();
-      g.setMech();
-      g.SQ.n = 0;
-      g.WANT.mission = 'waves';
-      $('go').click();
-      g.S.next = 1e9;
-      g.step(1 / 30);
-      for (const m of g.mechs) if (m !== g.me) m.alive = false;
-      const { y } = g.aim,
-        x = g.me.p.x - Math.sin(y) * far,
-        z = g.me.p.z - Math.cos(y) * far,
-        m = g.send(kind, x, z);
-      m.p.set(x, g.ground(x, z, 99), z);
-      m.cm = cm;
-      m.fussy = false;
-      for (const k in m.sl) m.sl[k] = 'none';
-      m.stay = () => {
-        m.p.set(x, g.ground(x, z, 99), z);
-        Object.assign(m, { v: 0, track: 9 });
-        Object.assign(m.ai, { t: 9, see: false, mem: 0 });
-      };
-      m.sum = () =>
-        Object.values(m.max).reduce((a, b) => a + b, 0) - Object.values(m.hp).reduce((a, b) => a + b, 0);
-      return m;
-    };
-    const m = meet('cassowary', 300);
-    out.row = [$('w-LT').children[1].textContent, $('bD').hidden, $('bD').textContent, $('bM').hidden];
-    // the trigger for missiles leaves it alone
+        for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
+        return g.me;
+      },
+      whole = o => Object.values(o).reduce((a, n) => a + n, 0),
+      shares = m => Object.fromEntries(Object.keys(m.hp).map(s => [s, +(m.hp[s] / m.max[s]).toFixed(2)])),
+      said = () => $('note').textContent;
+    let m = go();
+    out.row = [$('w-LT').children[1].textContent, $('bD').hidden, $('bD').textContent];
+    // a whole mech keeps its launch
+    press();
+    out.idle = [W.menders.length, W.launches(m, 'LT'), said()];
+    // an arm gone, the core nearly, and a leg a little
+    m.hp.LA = 0;
+    m.hp.CT = m.max.CT * 0.2;
+    m.hp.LL = m.max.LL * 0.5;
+    m.hp.RL = m.max.RL * 0.8;
+    const was = whole(m.hp);
     g.keys.KeyQ = 1;
-    st(1, m.stay);
+    st(1);
     g.keys.KeyQ = 0;
-    out.q = W.hornets.length;
+    out.q = W.menders.length;
     press();
-    out.first = W.hornets.length;
-    out.drawn = W.hornets.every(h => h.g.parent);
+    out.first = [W.menders.length, W.menders.every(h => h.g.parent)];
     press();
-    out.soon = W.hornets.length;
-    let near = 1e9,
-      high = 0,
-      t = 0;
-    st(28, i => {
-      m.stay();
-      for (const h of W.hornets) {
+    out.soon = W.menders.length;
+    let high = 0,
+      near = 1e9;
+    st(4, () => {
+      for (const h of W.menders) {
         near = Math.min(near, h.p.distanceTo(m.p));
-        high = Math.max(high, h.p.y - g.terrain(h.p.x, h.p.z));
+        high = Math.max(high, h.p.y - m.p.y);
       }
-      if (!t && m.sum() > 0) t = i / 30;
     });
-    out.did = Math.round(m.sum());
-    out.arrive = +t.toFixed(1);
-    out.near = Math.round(near);
-    out.high = Math.round(high);
-    out.gone = W.hornets.length;
-    Object.assign(m.hp, m.max);
+    // the core comes first
+    out.early = [shares(m).CT, shares(m).LL];
+    st(28);
+    out.after = shares(m);
+    out.gave = +((whole(m.hp) - was) / whole(m.max)).toFixed(3);
+    out.flew = [Math.round(near), Math.round(high)];
+    out.gone = W.menders.length;
     out.label = $('w-LT').firstChild.textContent;
+    // the second launch, under fire: hard hits stop the work, light ones don't
+    const bit = (n, every) => {
+      m = go();
+      for (const s in m.hp) m.hp[s] = m.max[s] * 0.5;
+      let took = 0;
+      const from = whole(m.hp);
+      press();
+      st(20, i => {
+        if (i % every) return;
+        const a = m.hp.CT;
+        g.hurt(m, 'CT', n);
+        took += a - m.hp.CT;
+      });
+      return +((whole(m.hp) + took - from) / whole(m.max)).toFixed(3);
+    };
+    out.calm = bit(0, 30);
+    out.light = bit(1, 30);
+    out.hard = bit(6, 30);
+    m = go();
+    m.hp.CT = m.max.CT * 0.1;
     press();
-    out.second = W.hornets.length;
-    st(12, m.stay);
-    g.me.cd.LT = 0;
-    st(14, m.stay);
+    st(14);
+    m.cd.LT = 0;
+    m.hp.CT = m.max.CT * 0.1;
     press();
-    out.third = [W.hornets.length, $('note').textContent];
-    // an anti-missile laser makes short work of them
-    const a = meet('cassowary', 300, 'ams');
-    a.stay();
+    out.second = [W.launches(m, 'LT')];
+    st(40);
+    m.cd.LT = 0;
+    m.hp.CT = m.max.CT * 0.1;
     press();
-    st(28, a.stay);
-    out.ams = Math.round(a.sum());
-    // nobody to send them after keeps the launch
-    const n = meet('magpie', 900);
-    n.stay();
+    out.third = [W.menders.length, said()];
+    // a squadmate in your sights
+    m = go(1);
+    const mate = g.mechs.find(q => q.ally),
+      stay = () => {
+        mate.p.set(mx, g.ground(mx, mz, 99), mz);
+        mate.v = 0;
+      },
+      mx = m.p.x - Math.sin(g.aim.y) * 70,
+      mz = m.p.z - Math.cos(g.aim.y) * 70;
+    stay();
+    m.hp.CT = m.max.CT * 0.3;
+    mate.hp.RT = mate.max.RT * 0.1;
     press();
-    out.nobody = [W.hornets.length, W.launches(g.me, 'LT'), /Nobody within/.test($('note').textContent)];
-    // the first one falls, and they go on to somebody else
-    const x = meet('magpie', 200),
-      y = g.send('goanna', x.p.x + 60, x.p.z);
-    Object.assign(y, { cm: 'none', fussy: false });
-    for (const k in y.sl) y.sl[k] = 'none';
-    const [yx, yz] = [y.p.x, y.p.z];
-    x.stay();
-    press();
-    st(2, x.stay);
-    g.hurt(x, 'CT', 1e6);
-    st(16, () => {
-      y.p.set(yx, g.ground(yx, yz, 99), yz);
-      Object.assign(y.ai, { t: 9, see: false, mem: 0 });
-    });
-    out.other = !y.alive || Object.keys(y.hp).some(s => y.hp[s] < y.max[s]);
-    // a raider with one: they come for you, and a shot brings one down
-    const f = meet('redback', 240);
-    f.sl.LT = 'hornet';
-    f.cd.LT = 0;
-    f.jam = {};
-    let hurt = 0;
-    g.fireW(f, 'hornet', g.me.hs[0].w, g.me, 0.5, 0, 'LT');
-    out.theirs = [
-      W.hornets.length,
-      W.hornets.every(h => !h.ally),
-      $('note').textContent.startsWith('A swarm'),
+    out.mate = [
+      W.menders.length > 0 && W.menders.every(h => h.tgt === mate),
+      said() === `Repair drones on their way to the ${mate.K.name}. 1 left`,
     ];
-    for (let i = 0; i < 30 * 26; i++) {
-      Object.assign(g.me.hp, g.me.max);
-      f.stay();
-      g.step(1 / 30);
-      hurt += Object.keys(g.me.hp).reduce((q, s) => q + g.me.max[s] - g.me.hp[s], 0);
-    }
-    out.hurt = Math.round(hurt);
-    f.cd.LT = 0;
-    g.fireW(f, 'hornet', g.me.hs[0].w, g.me, 0.5, 0, 'LT');
-    st(1.5, f.stay);
-    const h = W.hornets[0];
-    for (let i = 0; i < 200 && h.alive; i++) {
-      g.me.cd.RA = 0;
-      g.me.heat = 0;
-      f.stay();
-      g.fireW(g.me, 'mg', h.p.clone().addScaledVector(h.d, g.me.p.distanceTo(h.p) / 380), null, 1, 0, 'RA');
-      g.step(1 / 30);
-    }
-    out.swat = h.alive;
+    st(16, stay);
+    out.mended = [shares(mate).RT, shares(m).CT];
+    // looking away, it is you
+    m.cd.LT = 0;
+    g.aim.y += 1.5;
+    press();
+    out.me = W.menders.filter(h => h.wait > 0 || h.l > 29).every(h => h.tgt === m);
+    // in a campaign the damage still has to be paid for
+    m = go();
+    g.game.plan = {};
+    m.hp.CT = m.max.CT * 0.2;
+    m.worst = null;
+    press();
+    st(20);
+    out.tape = [shares(m).CT > 0.5, +m.worst.CT.toFixed(2)];
+    g.game.plan = null;
+    // the box: its lids open, the drones lie folded in it, leave it one by one and unfold, and it shuts again
+    m = go();
+    g.S.cock = false;
+    m.hp.CT = m.max.CT * 0.2;
+    st(0.5);
+    const box = m.moulds.LT,
+      lid = () => +Math.abs(box.by.lid4.rotation.z).toFixed(2),
+      ring = h => +Math.abs(h.by.ringL.rotation.z).toFixed(2),
+      out0 = [lid()];
+    press();
+    st(0.1);
+    const h0 = W.menders[3],
+      inside = box.g.worldToLocal(h0.p.clone());
+    out.nest = [h0.g.visible, Math.abs(inside.x) < 1.1 && inside.y > 0.6 && inside.y < 1.2, ring(h0)];
+    st(0.55);
+    out0.push(lid());
+    st(2.5);
+    out0.push(lid());
+    out.lids = out0;
+    out.open = [ring(h0), +(h0.g.scale.x / g.MENDER?.size || 1).toFixed(2)];
+    // the enemy shoots them down
+    m = go();
+    m.hp.CT = m.max.CT * 0.2;
+    press();
+    st(1);
+    for (const h of [...W.menders]) g.hurt(h, 'CT', 5);
+    st(0.2);
+    out.shot = W.menders.length;
     g.reset();
-    out.clean = [W.hornets.length, W.launches(g.me, 'LT')];
+    out.clean = [W.menders.length, W.launches(g.me, 'LT')];
+    out.raiders = Object.values(g.KIND).some(k =>
+      (k.fits || []).some(f => Object.values(f).includes('hornet')),
+    );
     return out;
   });
-  // the box in the bay, and a swarm at work
+  check(
+    'repair drones go out twice, on B, and weld the worst section first',
+    r.row.join() === 'B,false,Repair' &&
+      r.idle.join() === '0,2,Nothing here for them to weld' &&
+      r.q === 0 &&
+      r.first.join() === '4,true' &&
+      r.soon === 4 &&
+      r.early[0] > 0.3 &&
+      r.early[1] < 0.6 &&
+      r.gone === 0 &&
+      r.label === 'Repair drones: 1' &&
+      r.flew[0] < 20 &&
+      r.second.join() === '0' &&
+      r.third.join() === '0,No repair drones left' &&
+      r.clean.join() === '0,2',
+    JSON.stringify(r),
+  );
+  check(
+    'they give back an eighth at most, never past 60%, and nothing that is gone',
+    r.gave > 0.05 &&
+      r.gave <= 0.125 &&
+      r.calm > 0.07 &&
+      r.calm <= 0.125 &&
+      r.after.LA === 0 &&
+      r.after.CT <= 0.6 &&
+      r.after.LL <= 0.6 &&
+      r.after.RL === 0.8 &&
+      r.tape.join() === 'true,0.2',
+    JSON.stringify([r.gave, r.calm, r.after, r.tape]),
+  );
+  check(
+    'hard hits stop them, and light ones don’t',
+    r.light > r.calm * 0.9 && r.hard < r.calm * 0.5,
+    JSON.stringify([r.calm, r.light, r.hard]),
+  );
+  check(
+    'they help the squadmate you look at, or you',
+    r.mate.join() === 'true,true' && r.mended[0] > 0.3 && r.mended[1] === 0.3 && r.me,
+    JSON.stringify([r.mate, r.mended, r.me]),
+  );
+  check('they can be shot down, and raiders have none', r.shot === 0 && !r.raiders, `${r.shot} ${r.raiders}`);
+  check(
+    'their box opens and shuts, and they unfold once they are out of it',
+    r.nest.join() === 'true,true,1.57' &&
+      r.lids[0] < 0.01 &&
+      r.lids[1] > 1.5 &&
+      r.lids[2] < 0.01 &&
+      r.open[0] < 0.01,
+    JSON.stringify([r.nest, r.lids, r.open]),
+  );
+  // the box in the bay, and the drones at work
   await page.evaluate(() => {
     const g = __g;
     g.toHangar();
@@ -2918,30 +2990,20 @@ const swarms = async () => {
     g.SQ.n = 0;
     document.getElementById('go').click();
     g.S.next = 1e9;
+    g.S.cock = false;
     g.step(1 / 30);
     for (const m of g.mechs) if (m !== g.me) m.alive = false;
-    const { y } = g.aim,
-      x = g.me.p.x - Math.sin(y - 0.1) * 62,
-      z = g.me.p.z - Math.cos(y - 0.1) * 62,
-      m = g.send('goanna', x, z);
-    window.__hold = () => {
-      m.p.set(x, g.ground(x, z, 99), z);
-      Object.assign(m, { v: 0, track: 9, fussy: false, yaw: y + 2.7, ty: y + 2.7, cm: 'none' });
-      Object.assign(m.ai, { t: 9, see: false, mem: 0 });
-      Object.assign(m.hp, m.max);
-      g.step(1 / 30);
-    };
-    __hold();
+    g.me.hp.CT = g.me.max.CT * 0.1;
     dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
-    for (let i = 0; i < 110; i++) __hold();
+    for (let i = 0; i < 100; i++) g.step(1 / 30);
   });
   await page.waitForTimeout(300);
   await page.evaluate(() => {
     if (__g.game.paused) document.getElementById('pause').click();
-    __hold();
+    __g.step(1 / 30);
     __g.draw();
   });
-  await page.screenshot({ path: new URL('swarm.png', shots).pathname });
+  await page.screenshot({ path: new URL('welders.png', shots).pathname });
   await page.evaluate(() => {
     const g = __g;
     g.toHangar();
@@ -2949,39 +3011,79 @@ const swarms = async () => {
     for (let i = 0; i < 60; i++) g.step(0.04);
     g.draw();
   });
-  await page.screenshot({ path: new URL('swarm-bay.png', shots).pathname });
+  await page.screenshot({ path: new URL('welders-bay.png', shots).pathname });
+  check('no errors with repair drones', !errors.length, errors.join(' '));
+};
+
+// the light laser: its model, its glow, its fins, and the Needle laser made from it
+const fineline = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      st = s => {
+        for (let i = 0; i < s * 60; i++) g.step(1 / 60);
+      },
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        st(0.5);
+        for (const m of g.mechs) if (m !== g.me) m.alive = false;
+        return g.me;
+      },
+      shoot = (m, w, sl) => g.fireW(m, w, m.p.clone().add({ x: 0, y: 4, z: -300 }), null, 1, 0, sl);
+    // some arms have a light laser of their own, and keep that
+    for (const [k, w, sl] of [
+      ['frilled', 'llaser', 'RA'],
+      ['kangaroo', 'llaser', 'LA'],
+      ['frilled', 'needle', 'RA'],
+    ]) {
+      const m = go(k, { [sl]: w }),
+        G = m.moulds?.[sl];
+      if (!G) {
+        out[w + sl] = 'no model';
+        continue;
+      }
+      const glass = G.by.lens1.children.find(o => o.userData.lens),
+        cold = glass.material,
+        { barrel, vent2 } = G.by,
+        rest = barrel.position.z;
+      shoot(m, w, sl);
+      st(1 / 60);
+      const lit = glass.material !== cold,
+        back = barrel.position.z - rest;
+      st(2.4);
+      const up = vent2.position.y - vent2.userData.home.y;
+      st(2.5);
+      out[w + sl] = [
+        lit,
+        back > 0.02 && back <= 0.05,
+        up > 0.05,
+        Math.abs(vent2.position.y - vent2.userData.home.y) < 0.01 && glass.material === cold,
+      ].join();
+    }
+    go('kangaroo', { RA: 'llaser', LA: 'llaser' });
+    return out;
+  });
   check(
-    'a swarm goes out twice, on B, and hunts down whoever you point at',
-    r.row.join() === 'B,false,Swarm,true' &&
-      r.q === 0 &&
-      r.first === 6 &&
-      r.drawn &&
-      r.soon === 6 &&
-      r.did > 60 &&
-      // a hit on the head counts for more
-      r.did <= 144 * 1.2 &&
-      r.arrive < 11 &&
-      r.near < 30 &&
-      r.high > 20 &&
-      r.gone === 0 &&
-      r.label === 'Drone swarm: 1' &&
-      r.second === 6 &&
-      r.third.join() === '0,No swarms left' &&
-      r.nobody.join() === '0,2,true' &&
-      r.other &&
-      r.clean.join() === '0,2',
+    'the light laser glows, kicks and lifts its fins, on either arm, and so does the Needle laser',
+    Object.values(r).length === 3 && Object.values(r).every(s => s === 'true,true,true,true'),
     JSON.stringify(r),
   );
-  check(
-    'a swarm can be shot down, and the raiders have them too',
-    r.ams < r.did * 0.5 &&
-      r.theirs.join() === '6,true,true' &&
-      r.hurt > 20 &&
-      r.hurt <= 72 * 1.2 &&
-      !r.swat &&
-      !errors.length,
-    errors[0] || JSON.stringify([r.did, r.ams, r.theirs, r.hurt, r.swat]),
-  );
+  await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.openBay();
+    for (let i = 0; i < 60; i++) g.step(0.04);
+    g.draw();
+  });
+  await page.screenshot({ path: new URL('fineline-bay.png', shots).pathname });
+  check('no errors with the light laser', !errors.length, errors.join(' '));
 };
 
 // the plans: copied unseen, copied in a hurry, and lost
@@ -11683,7 +11785,7 @@ const heavies = async () => {
   const r = await page.evaluate(async () => {
     const g = __g,
       out = {},
-      flies = (await import(`${location.origin}/src/hornets.js`)).hornets,
+      flies = (await import(`${location.origin}/src/menders.js`)).menders,
       go = (k, lo) => {
         g.toHangar();
         g.HG.kind = k;
@@ -11753,7 +11855,7 @@ const heavies = async () => {
     });
     out.gone = g.shots.length;
     out.own = total(m) === Object.values(m.max).reduce((a, n) => a + n, 0);
-    // one shell in the middle of a swarm
+    // one shell in the middle of somebody's repair drones
     e.sl.LT = 'hornet';
     e.used = {};
     e.cd.LT = 0;
@@ -11832,7 +11934,11 @@ const heavies = async () => {
       r.own,
     JSON.stringify([r.near, r.gone, r.own]),
   );
-  check('one shell clears most of a swarm', r.swarm[0] === 6 && r.swarm[1] <= 3, r.swarm.join(' to '));
+  check(
+    'one shell clears most of a flight of drones',
+    r.swarm[0] === 4 && r.swarm[1] <= 2,
+    r.swarm.join(' to '),
+  );
   check('raiders use both, and have to spin up too', r.raiders.join() === 'true,true', r.raiders.join());
   check(
     'a belt hangs on the outside of either arm',
@@ -12854,7 +12960,8 @@ const parts = {
   compared,
   ewar,
   redback,
-  swarms,
+  welders,
+  fineline,
   broken: wild('front'),
   forest: wild('forest'),
   outback: wild('outback'),

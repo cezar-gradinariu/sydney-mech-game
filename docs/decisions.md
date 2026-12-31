@@ -529,3 +529,13 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: what makes the Furnace strong is heat, not damage.** Half as much damage again changed nothing in balance fights: a Wolf Spider won 19% of them, against 23%. Shutting people down in half the time, and making less heat itself, brought that to 54%, between the machine gun (13%) and the autocannon (63%). Raiders' flames do a smaller share than their other guns, so that yours could grow without theirs.
 
 **2026-12-31: the mounts on a shoulder find the armour by themselves.** They used to stand above the highest point of the shoulder, wherever that was, so on a mech with a tall rim or a sloping back they floated. A height for each mech by hand would have to be found again for every new model. Half of the edge of a mount may sink into the armour, or on some mechs it would stand on a column.
+
+**2026-12-31: the Drone swarm became Repair drones.** Two launches in a whole battle did 288 damage at most, as much as an autocannon does in 14 seconds. Nothing mended you during a wave, so that is what they do now. The part keeps its old id, `hornet`, or a saved game with one would lose it. The raiders' Redback, which carried the swarm, creeps up with a Furnace instead: being hidden suits a weapon that has to be close.
+
+**2026-12-31: one launch gives back an eighth of the armour, up to 60% of a section.** With a quarter and 70%, the Wolf Spider won 88% of 48 fights, against 67% with that shoulder empty and 54% with a heavy laser on it. With 15% it still won 79%, and with 10% it was 63%. 12% lies between the two.
+
+**2026-12-31: the repair drones are drawn twice as big outside their box.** They have to fit in their nests, and at that size nobody saw their arms from a few metres away. They grow in the half second in which they rise, while everybody is looking at the lids.
+
+**2026-12-31: a hard hit stops the welding.** Without that you could stand in the open and be mended as fast as you were shot at. The drones wait a second and a half after each hit of 5 or more, so the way to use them is to break off first. Their time in the air runs on meanwhile.
+
+**2026-12-31: the Dual-Pulse and the Missile storm got better.** Both were heavy for what they did: 16% more damage than a heavy laser for 3 t, and 35% more than Missiles for 5 t. Now it is 45% and 66%.
