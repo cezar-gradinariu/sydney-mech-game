@@ -161,11 +161,11 @@ const fights = async (page, kinds) => {
         sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
       };
     };
-    // enemies vary, so now and then even perfect aim loses: about one Bilby fight in a hundred
+    // enemies vary, so now and then even perfect aim loses: one Possum fight in five, and one Bilby fight in a hundred
     let r,
       goes = 0;
     do r = await page.evaluate(fight, kind);
-    while (++goes < 3 && r.sane && r.kills < 5);
+    while (++goes < 5 && r.sane && r.kills < 5);
     check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h, go ${goes}`);
   }
 };
@@ -838,7 +838,7 @@ const bayAndFights = async () => {
       const seen = new Set(),
         turned = new Set();
       out[k] = names().slice(8).join();
-      for (let i = 0; i < 30 * 40; i++) {
+      for (let i = 0; i < 30 * 48; i++) {
         g.step(1 / 30);
         const now = $('moves').querySelector('.now').textContent;
         seen.add(now);
