@@ -333,9 +333,11 @@ const health = m => {
 const grounded = m =>
   m.hp.CT <= 0
     ? 'A wreck until it is repaired'
-    : KIND[m.k].slots.every(s => m.hp[s] <= 0)
-      ? 'Both its gun arms are gone'
-      : fitted(m, k => unfit(k));
+    : m.hp.HD <= 0
+      ? 'Its head is gone'
+      : KIND[m.k].slots.every(s => m.hp[s] <= 0)
+        ? 'Both its gun arms are gone'
+        : fitted(m, k => unfit(k));
 
 const pay = (n, why) => {
   C.d.money += n;

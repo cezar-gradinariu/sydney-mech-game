@@ -164,7 +164,7 @@ import { picture, strip } from './comic.js';
 import { face } from './faces.js';
 import { HG, setMech, toHangar } from './hangar.js';
 import { copy, paste } from './layouts.js';
-import { fitted, jobList, muster, sizeUp, strength } from './squad.js';
+import { fitted, jobList, muster, might, sizeUp } from './squad.js';
 import { compare } from './compare.js';
 import { hello, play, setPause, showKeys } from './controls.js';
 import { openBay } from './bay.js';
@@ -312,7 +312,10 @@ const enemy = m => {
   // counted for whoever is ready to go
   const was = [game.plan, game.team];
   game.plan = { kind: m.kind, with: m.with };
-  const k = strength(crew().map(q => q.m.k)),
+  const k = might(
+      crew().map(q => q.m.k),
+      KIND[myMech().k].t,
+    ),
     count = line => {
       let n = 0;
       for (let i = 0; i < 12; i++) n += muster(line, k).f.length;

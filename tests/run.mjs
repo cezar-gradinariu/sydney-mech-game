@@ -279,13 +279,14 @@ const bayAndFights = async () => {
       const [a, b] = g.S.from;
       if (a === last) bad.push(`${a} twice`);
       if (b) split++;
-      if (b && g.S.wave < 3) bad.push('split too early');
       last = a;
       seen.add(a);
       for (const m of g.mechs)
         if (m !== g.me) {
           const d = Math.hypot(m.p.x - g.me.p.x, m.p.z - g.me.p.z);
-          if (d < 250 || Math.hypot(m.p.x + 50, m.p.z - 100) > 1750) bad.push(`${m.K.name} at ${d | 0} m`);
+          // those who hide do it closer by
+          if (d < (g.tactic() === 'ambush' ? 190 : 250) || Math.hypot(m.p.x + 50, m.p.z - 100) > 1750)
+            bad.push(`${m.K.name} at ${d | 0} m`);
         }
     }
     g.reset();
@@ -752,12 +753,13 @@ const bayAndFights = async () => {
     g.pose(m, 0);
     for (let i = 0; i < 9; i++) g.contactStep(0.1);
     out.felt = m.seen;
-    // too big for the head, so the core gets the rest. Its sights go too
-    const core = g.me.hp.CT;
-    g.hurt(g.me, 'HD', 60);
-    out.head = [g.me.hp.HD, Math.round(core - g.me.hp.CT), +(far / g.mySight()).toFixed(2)].join();
+    // without the scanner it is out of sight again
+    g.me.mod.HD = {};
+    g.HG.mod.frilled.HD = {};
+    m.track = 0;
     for (let i = 0; i < 9; i++) g.contactStep(0.1);
     out.blind = m.seen;
+    out.head = +(far / g.mySight()).toFixed(2);
     g.setZoom(1);
     g.reset();
     document.getElementById('std').click();
@@ -765,7 +767,7 @@ const bayAndFights = async () => {
     return out;
   });
   check(
-    'big engines run hot, sinks cool them, and the head sees further until it is lost',
+    'big engines run hot, sinks cool them, and the head sees further with the right parts in it',
     hot.stand < hot.walk &&
       hot.walk < hot.sinks &&
       hot.sinks < hot.big &&
@@ -773,7 +775,7 @@ const bayAndFights = async () => {
       hot.zoomed === hot.zoom + 1 &&
       hot.felt === true &&
       hot.blind === false &&
-      hot.head === '0,14,1.45',
+      hot.head === 1.45,
     JSON.stringify(hot),
   );
 
@@ -1371,7 +1373,12 @@ const squad = async () => {
     }
     out.kept = own === JSON.stringify(g.HG) && !out.empty;
     out.advice = $('sqa').textContent.length > 20 && /strength ×\d/.test($('sqt').textContent);
-    // alone nothing changes, and every squadmate brings more of them
+    // alone in a middling mech nothing changes. Weight and squadmates bring stronger ones, not many more
+    out.heavy = [g.might([], 20), g.might([], 55), +g.might([], 100).toFixed(2)].join();
+    out.most = Math.max(...Array.from({ length: 30 }, () => g.muster(['magpie', 'dingo'], 3.6).f.length));
+    out.up = Array.from({ length: 30 }, () => g.muster(['magpie', 'magpie'], 1.57).f).filter(
+      f => f.length === 2 && f.some(k => g.KIND[k].t > 40),
+    ).length;
     const tons = q => q.f.reduce((a, k) => a + g.KIND[k].t, 0) * q.armour,
       line = ['cassowary', 'cassowary', 'goanna'];
     out.alone = g.muster(line, 1).f.join() === line.join() && g.muster(line, 1).armour === 1;
@@ -1498,9 +1505,16 @@ const squad = async () => {
     JSON.stringify(r),
   );
   check(
-    'the enemy grows with the squad, and not without one',
-    r.alone && r.tons.every((t, i) => !i || t > r.tons[i - 1]) && r.first > 3 && r.weaker && r.fort[1] > 4,
-    r.tons.join(', ') + ' t',
+    'the enemy grows with the squad and with your own weight, in tonnes more than in numbers',
+    r.alone &&
+      r.tons.every((t, i) => !i || t > r.tons[i - 1]) &&
+      r.heavy === '1,1,1.57' &&
+      r.most <= 6 &&
+      r.up > 20 &&
+      r.first > 2 &&
+      r.weaker &&
+      r.fort[1] > 4,
+    JSON.stringify([r.tons, r.heavy, r.most, r.up, r.first, r.weaker, r.fort]),
   );
   check(
     'the squad keeps up, fights, and is fought',
@@ -3245,6 +3259,198 @@ const teamwork = async () => {
     JSON.stringify([r.back, r.behind, r.once]),
   );
   check('no errors with enemies that work together', !errors.length, errors.join(' '));
+};
+
+// what a wave has in mind. Each plan is played by itself, on open ground, against somebody who stands still or walks up
+const tactics = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      odds = { ...g.TACTICS.odds },
+      foes = () => g.mechs.filter(m => m !== g.me && m.alive),
+      off = m => m.p.distanceTo(g.me.p),
+      at = m => Math.atan2(m.p.x - g.me.p.x, m.p.z - g.me.p.z),
+      apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))),
+      widest = l => Math.max(0, ...l.flatMap(a => l.map(b => apart(at(a), at(b))))),
+      st = (s, f = () => {}, heal = true) => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          if (heal) for (const m of [g.me, ...foes()]) Object.assign(m.hp, m.max);
+          g.me.v = g.me.heat = 0;
+          g.step(1 / 30);
+          f(i / 30);
+        }
+      },
+      // a wave with that plan, and nothing but that plan. Some places won't do for it, so it is tried again
+      wave = (what, f) => {
+        for (const k in odds) g.TACTICS.odds[k] = k === what ? 1 : 0;
+        for (let i = 0; i < 20; i++) {
+          g.reset();
+          g.S.next = 1e9;
+          g.WAVES[0] = [{ call: '', f }];
+          // there is nowhere to hide on a plain
+          if (what === 'ambush') {
+            const [x, z] = [g.me.p.x + (i % 5) * 170 - 340, g.me.p.z + ((i / 5) | 0) * 170 - 340];
+            g.me.p.set(x, g.terrain(x, z), z);
+          }
+          g.startWave();
+          if (g.tactic() === what) return foes();
+        }
+        throw new Error(`no ${what}`);
+      };
+    const first = g.WAVES[0];
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.setMech();
+    document.getElementById('go').click();
+    // from two sides, and there at about the same time
+    let l = wave('pincer', ['goanna', 'dingo']);
+    out.pincer = [+widest(l).toFixed(2)];
+    st(24, () => {
+      const [a, b] = l.map(off);
+      if (Math.min(a, b) < 240 && out.pincer.length < 2)
+        out.pincer.push(Math.round(Math.abs(a - b)), +widest(l).toFixed(2));
+    });
+    // long guns stay where they are, and the others stand in front of them
+    l = wave('line', ['kookaburra', 'magpie', 'kookaburra']);
+    const was = l.map(m => m.p.clone());
+    out.far = l.map(off).map(Math.round);
+    out.roles = l.map(m => m.fit.role);
+    st(20);
+    out.stayed = Math.round(Math.max(...l.map((m, i) => m.p.distanceTo(was[i]))));
+    // nobody comes, so in the end they do
+    st(75);
+    out.came = Math.round(Math.min(...l.map(off)));
+    // nobody hears or sees those who hide, until you are close
+    l = wave('ambush', ['goanna', 'magpie', 'magpie']);
+    let shots = 0;
+    st(10, () => (shots += g.shots.length));
+    out.hidden = [l.every(m => m.ai.plan?.what === 'lurk'), shots, l.filter(m => m.seen).length];
+    g.me.p.set(l[0].p.x + 80, l[0].p.y, l[0].p.z);
+    st(1.5);
+    out.sprung = l.every(m => !m.ai.plan);
+    // the light one runs home when you come near, to those who wait there
+    l = wave('bait', ['magpie', 'cassowary', 'koala']);
+    const [m, big] = l;
+    st(12);
+    out.bait = [Math.round(off(m)), l.slice(1).every(q => q.ai.plan?.what === 'lurk')];
+    const from = m.p.distanceTo(big.p);
+    st(12, () => {
+      // you walk after it
+      const d = off(m);
+      if (d > 120) {
+        g.me.p.x += ((m.p.x - g.me.p.x) / d) * 0.35;
+        g.me.p.z += ((m.p.z - g.me.p.z) / d) * 0.35;
+        g.me.p.y = g.terrain(g.me.p.x, g.me.p.z);
+      }
+    });
+    out.bait.push(m.p.distanceTo(big.p) < from - 30 || !big.ai.plan);
+    // in and out again
+    l = wave('raid', ['dingo', 'magpie']);
+    let outs = 0,
+      had = null;
+    st(60, () => {
+      const o = l[0].ai.plan?.out ?? null;
+      if (o && !had) outs++;
+      had = o;
+    });
+    out.raids = outs;
+    // side by side, never in a heap
+    l = wave('front', ['goanna', 'magpie', 'dingo']);
+    let sum = 0,
+      n = 0;
+    st(40, t => {
+      if (t < 20) return;
+      sum += widest(l);
+      n++;
+    });
+    out.front = +(sum / n).toFixed(2);
+    // waves with something else to do have no time for tricks, and one alone has nobody to play them with
+    Object.assign(g.TACTICS.odds, odds);
+    const seen = new Set(),
+      alone = new Set();
+    for (let i = 0; i < 24; i++) {
+      g.reset();
+      g.WAVES[0] = [{ call: '', f: i % 2 ? ['magpie'] : ['goanna', 'dingo', 'koala'] }];
+      g.startWave(i % 2 ? undefined : ['front', 'pincer']);
+      if (g.tactic()) (i % 2 ? alone : seen).add(g.tactic());
+    }
+    out.only = [...seen].every(p => ['front', 'pincer'].includes(p));
+    out.alone = [...alone].every(p => ['front', 'dig'].includes(p));
+    g.WAVES[0] = first;
+    g.reset();
+    return out;
+  });
+  check(
+    'one plan is to come from two sides at once',
+    r.pincer[0] > 1.4 && r.pincer[1] < 170 && r.pincer[2] > 1,
+    JSON.stringify(r.pincer),
+  );
+  check(
+    'long guns hold the high ground, and come when nobody goes to them',
+    r.far.every(d => d > 250) &&
+      r.roles[0] === 'standoff' &&
+      r.stayed < 70 &&
+      r.came < Math.min(...r.far) - 30,
+    JSON.stringify([r.far, r.roles, r.stayed, r.came]),
+  );
+  check(
+    'an ambush keeps quiet until you are close',
+    r.hidden[0] && !r.hidden[1] && r.hidden[2] < 2 && r.sprung,
+    JSON.stringify([r.hidden, r.sprung]),
+  );
+  check('a light one leads you to the heavy ones', r.bait[0] > 150 && r.bait[1] && r.bait[2], r.bait.join());
+  check('quick ones strike, leave and come back', r.raids > 1, `${r.raids} times`);
+  check('nobody comes in a heap', r.front > 0.9, `${r.front} radians apart`);
+  check('who has other work comes straight on', r.only && r.alone);
+  check('no errors with the plans of a wave', !errors.length, errors.join(' '));
+};
+
+// a head that is gone is the end of the mech, for you and for your squad, but you are warned first
+const heads = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      begin = () => {
+        g.toHangar();
+        g.SQ.n = 1;
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+      };
+    begin();
+    const { me } = g;
+    // a rail cannon in the face hurts, and no more than that
+    g.hurt(me, 'HD', g.WP.rail.dmg * 0.3 * 1.6, null, true);
+    out.one = me.alive && me.hp.HD > 0;
+    g.hurt(me, 'HD', me.hp.HD - me.max.HD * 0.4);
+    out.warned = document.getElementById('note').textContent;
+    out.core = me.hp.CT === me.max.CT;
+    g.hurt(me, 'HD', 999);
+    out.dead = [me.alive, g.S.dead > 0, me.hp.CT === me.max.CT];
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(1 / 30);
+    out.end = g.S.mode;
+    begin();
+    const m = g.mates[0].m;
+    g.hurt(m, 'HD', 999);
+    out.mate = m.alive;
+    // a raider's cockpit is part of its core, whatever it drives
+    const foe = g.send('frilled', g.me.p.x, g.me.p.z - 200, 1, g.KIND.goanna.fits[2]),
+      core = foe.hp.CT;
+    g.hurt(foe, 'HD', 30, g.me, true);
+    out.foe = foe.alive && foe.hp.CT < core;
+    return out;
+  });
+  check('one good hit on the head is not the end', r.one && r.core, JSON.stringify(r));
+  check('half of it gone, and you are warned', /head/i.test(r.warned), r.warned);
+  check(
+    'without a head the fight is over',
+    r.dead.join() === 'false,true,true' && r.end === 'end',
+    JSON.stringify(r),
+  );
+  check('so it is for a squadmate, and a raider’s is part of its core', !r.mate && r.foe);
+  check('no errors without a head', !errors.length, errors.join(' '));
 };
 
 // the mechs the raiders have stolen: their paint, the hook, the jumping, the mending, and what their wrecks leave
@@ -13997,6 +14203,8 @@ const parts = {
   welders,
   fineline,
   teamwork,
+  tactics,
+  heads,
   strangers,
   broken: wild('front'),
   forest: wild('forest'),

@@ -20,6 +20,8 @@ import {
   ROAD,
   ROLE,
   WAVES,
+  TACTICS,
+  SQUAD,
   WP,
   YARDS,
 } from './balance.js';
@@ -94,7 +96,8 @@ import {
 import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import { sightOf, think } from './enemies.js';
-import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
+import { SQ, deploy, lineUp, mates, might, muster, paintSquad, strength } from './squad.js';
+import { tactic } from './tactics.js';
 import { give, order } from './orders.js';
 import { hud } from './hud.js';
 import { dry, stains } from './wear.js';
@@ -227,7 +230,11 @@ window.__g = {
   deploy,
   lineUp,
   mates,
+  might,
   muster,
+  tactic,
+  TACTICS,
+  SQUAD,
   paintSquad,
   strength,
   fits2,

@@ -506,6 +506,11 @@ const BANK = {
   "That was the one giving the orders. They've lost the thread, lad.": [1293.415, 2.576],
   "One's keeping ye busy while another comes round the side.": [1296.211, 2.411],
   "That one's patching up its pals. Take it oot, or shoot the drones doon.": [1298.842, 3.22],
+  "They've got long guns up on the high ground. Go and get them, or find some cover.": [1302.282, 4.058],
+  "They've dug in, and they're waiting for ye. Take yer time, lad.": [1306.56, 3.025],
+  "I've lost them. They're hiding close by. Watch the corners.": [1309.805, 2.948],
+  "There's one on its own, right oot in the open. That looks too easy.": [1312.972, 3.448],
+  "Quick ones. They'll hit ye and run, and then come back for more.": [1316.64, 3.167],
 };
 
 export { BANK };

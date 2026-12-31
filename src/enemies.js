@@ -15,7 +15,8 @@ import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
 import { longest } from './grapple.js';
-import { teamAim, teamGoal } from './teamwork.js';
+import { lurking, tacticGoal } from './tactics.js';
+import { room, teamAim, teamGoal } from './teamwork.js';
 import { faint, jammed, misled, sport } from './ewar.js';
 
 /* ---------- enemy pilots ---------- */
@@ -156,7 +157,8 @@ const think = (m, dt) => {
     d = Math.hypot(dx, dz);
   if ((A.t -= dt) < 0) {
     A.t = 0.45 + dice() * 0.3;
-    const saw = choose(m, sightOf(m));
+    // whoever lies in wait gives nothing away
+    const saw = lurking(m) ? null : choose(m, sightOf(m));
     A.see = !!saw;
     // some would rather have a go at the drone
     A.up = sport(m);
@@ -192,13 +194,14 @@ const think = (m, dt) => {
         a = out + A.side * (crowded ? 0.25 : 0.12);
         r = crowded ? want * 1.1 : d < want * PILOT.keep[1] ? d : want;
       } else if (A.home && A.mem <= 0) a = dice() * 6.283;
+      if (!m.ally && A.see) a = room(m, a);
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
     }
     // one with a claw runs right at them, and doesn't circle
     if (A.see && m.K.built) [A.gx, A.gz] = [A.kx, A.kz];
     // what the others need it to do comes first
-    const to = m.ally ? null : teamGoal(m);
+    const to = m.ally ? null : (tacticGoal(m) ?? teamGoal(m));
     if (to) [A.gx, A.gz] = to;
     if (m.ally && (told.near || hushed(m) || !(A.mem > 0) || apart > told.leash)) {
       // back to your side, or to where they were told to stay
@@ -216,7 +219,7 @@ const think = (m, dt) => {
     }
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
     // one on a bad leg is only slow, and a squadmate waiting in its place isn't stuck
-    const there = m.ally && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
+    const there = (m.ally || A.plan) && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
     A.st = mvd < 2.2 * (m.limp ?? 1) && !there ? A.st + 1 : 0;
     A.lx = m.p.x;
     A.lz = m.p.z;
@@ -254,7 +257,7 @@ const think = (m, dt) => {
     else if (yields) gy = Math.atan2(-dx, -dz);
     // standing where it was told to, it turns to face the enemy
     else if (m.ally && gd < 14 && up) gy = Math.atan2(m.p.x - up.p.x, m.p.z - up.p.z);
-    else if (m.ally && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
+    else if ((m.ally || A.plan) && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
     const er = wrap(gy - m.yaw);
     A.jump = (A.jump || 0) - dt;
     move(

@@ -42,6 +42,8 @@ Enemies follow the same rules, and each kind comes with several load-outs. The l
 
 A group works together. One keeps you busy while another comes round the side, a light one stands between you and a heavy leader, and the badly hurt pull back. All of it can be read and answered: shoot the one coming round, or the leader, and the others are lost for a few seconds.
 
+No two waves should feel the same. Each has a plan you can work out and answer: go to those who hold the high ground, look for those who hide, let the one who wants to be chased go, and turn to face the second half of a wave that comes from two sides. A strong enemy is a few heavy mechs, never a crowd of light ones.
+
 ## The squad
 
 You can fight alone or bring up to four others, each in any of your mechs.
@@ -135,7 +137,7 @@ Fifteen missions that have to be played, four only if you want them and one for 
 
 ## Difficulty
 
-Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. Numbers are set for Normal first.
+Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.
 
 ## Trade-offs
 

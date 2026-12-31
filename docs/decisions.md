@@ -579,3 +579,11 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: Sunny still finds rare guns at the same pace.** There are more kinds now, not more of them, so each find is more of a surprise and none gets cheap. One that no mech of yours could carry would be a wasted find, so those wait until you own a heavier one.
 
 **2026-12-31: the card for something rare is green, like good news.** The colours of the groups of parts belong to the parts themselves, on the counter and in the bay.
+
+**2027-01-01: a stronger wave gets heavier, not longer.** The enemy used to be matched to your squad by adding more of the same, up to nine, and your own weight counted for nothing. Even the clumsy autopilot won every game in a Saltie. Now a wave grows by one or two mechs at most, and light ones give way to heavier ones. A mech under 55 tonnes doesn't make it weaker than the mission says.
+
+**2027-01-01: a plan ends when the fighting starts.** It says where everybody starts and how they come, and then they fight as they always did. Nobody waits for ever: those who hide or hold a place come out after about a minute, so no wave can stall. Enemies who are sent for a bridge or a town only come on a front or from two sides, because a trap would leave the bridge alone.
+
+**2027-01-01: Harbour Control says what a plan looks like, and never that it is a trap.** An ambush is announced by nobody being in sight. You can work out the rest, and you always have a rough circle on the map.
+
+**2027-01-01: losing the head kills, and the head is twice as thick.** This takes back half of what was decided on 2026-12-26. Playing on without a head looked like a mistake. One lucky shot still can't do it, and a hit on the head no longer carries on into the core. A raider's cockpit is still part of its core.

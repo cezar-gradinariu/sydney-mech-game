@@ -68,7 +68,8 @@ const guardStep = (dt, kind) => {
     const marks = KINDS[kind].pieces();
     G = { ...KINDS[kind], marks, least: Math.ceil(marks.length * GUARD.least), wave: 0, gone: 0 };
   }
-  waveStep(dt);
+  // they have work to do, so they come straight on
+  waveStep(dt, ['front', 'pincer']);
   if (S.wave !== G.wave) {
     G.wave = S.wave;
     // some of each wave go for it, and the rest for you

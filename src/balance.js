@@ -1030,8 +1030,9 @@ const FORT = {
 const ROTOR = { spin: 17, slow: 0.9 };
 // how far each piece of a tail swings as it walks, and how much later than the piece before, both in radians
 const TAIL = { sway: 0.07, lag: 0.6 };
-// a hit on the cockpit: how much worse it is, and seconds before another one counts
-const HEAD = { dmg: 1.6, gap: 0.8 };
+// a hit on the cockpit: how much worse it is, and seconds before another one counts. low: how much of its armour is left
+// when you are warned. Without its head a mech of yours is out of the fight
+const HEAD = { dmg: 1.6, gap: 0.8, low: 0.5 };
 /* ---------- weapons ---------- */
 const WP = {
   none: { n: 'Empty', s: '', t: 0, d: 'Nothing fitted. Saves weight, and spare weight makes you faster.' },
@@ -2790,6 +2791,52 @@ const WAVES = [
 // each wave picks a direction. How far away they start, how wide they spread (radians), how far
 // inside the edge of the map they stay, and from which wave, and how often, they split and come from two sides
 const ATTACK = { near: 420, far: 560, spread: 0.32, margin: 150, splitFrom: 3, split: 0.45 };
+// what a wave has in mind: see tactics.js. odds: how often each plan is picked, where it is possible, and again: how
+// much less often straight after the last time. said: what Harbour Control makes of it. Distances in metres, times in
+// seconds. every: between two looks at how it is going
+const TACTICS = {
+  every: 0.4,
+  again: 0.15,
+  // metres up at which somebody could be seen over a hill
+  tall: 14,
+  odds: { front: 1.2, pincer: 1.4, line: 1.4, dig: 0.8, ambush: 1.3, bait: 1.1, raid: 1.2 },
+  said: {
+    line: "They've got long guns up on the high ground. Go and get them, or find some cover.",
+    dig: "They've dug in, and they're waiting for ye. Take yer time, lad.",
+    ambush: "I've lost them. They're hiding close by. Watch the corners.",
+    bait: "There's one on its own, right oot in the open. That looks too easy.",
+    raid: "Quick ones. They'll hit ye and run, and then come back for more.",
+  },
+  // side by side: how wide, in radians to each side, and how near they are when each may do as it likes
+  front: { wide: 0.42, near: 190 },
+  // where both halves wait for each other, and for how long at most
+  pincer: { wait: 300, most: 26 },
+  // long guns: how far from you, how far apart, and how far the others stand in front of them. reach: what counts as a
+  // long gun. least: how far they have to see for it
+  line: { far: [330, 420], apart: 55, ahead: 55, reach: 260, least: 330 },
+  dig: { far: [340, 440], ring: 48 },
+  // those who hold a place come out when you are this near, when they are shot at for so long by somebody they can't see,
+  // or when nobody has come for `most`
+  hold: { near: 130, sore: 5, most: 70 },
+  // how far off they hide, how far apart, and what brings them out: how near you come, or see one of them
+  ambush: { near: 210, far: 360, apart: 70, spring: 120, seen: 150, most: 45 },
+  // the light one stands at `stand` and runs home when you come nearer than `run` or hit it, for `calm` after the last
+  // time. The others are at least so many tonnes heavier
+  bait: {
+    lighter: 15,
+    start: 330,
+    stand: 230,
+    run: 190,
+    calm: 5,
+    far: [430, 520],
+    apart: 45,
+    spring: 170,
+    seen: 200,
+    most: 60,
+  },
+  // so quick at least, shooting for `strike`, then `off` metres away and `round` radians further on, so many times
+  raid: { quick: 23, strike: 9, off: 340, round: 1.3, most: 16, times: 4 },
+};
 // after the last wave they come round again, a little harder each time
 const ENDLESS = {
   armour: 0.08,
@@ -4092,9 +4139,21 @@ const SQUAD = {
   // what a 55-tonne squadmate adds to the enemy's strength, where you alone are 1, and how much weight matters
   worth: 0.55,
   heavy: 0.6,
-  // enemies on the field at once. What doesn't fit under that goes into their armour, up to this much
-  foes: 9,
+  // how much your own weight counts, where 55 tonnes changes nothing. It never makes a wave weaker than it was
+  own: 0.75,
+  // a stronger wave has mostly heavier enemies: one more for each `more` of its strength, never above `foes`, and what is
+  // left over goes into their armour, up to this much. same: how many of one kind, if there are others
+  foes: 6,
+  more: 1.1,
+  same: 2,
   armour: 1.6,
+  // who takes the place of whom in it, from light to heavy
+  rungs: [
+    ['magpie', 'dingo', 'geckoR'],
+    ['goanna', 'kookaburra', 'wolfspiderR'],
+    ['koala', 'kangarooR', 'pelicanR'],
+    ['cassowary', 'greatwhiteR'],
+  ],
   // kinds that can stand in for each other when a wave grows
   like: [
     ['magpie', 'dingo', 'geckoR'],
@@ -4316,7 +4375,7 @@ const GAP = { first: 1.6, next: 4.5, more: 2 };
 const REPAIR = { wave: 0.4, more: 0.6, least: 0.45 };
 /* ---------- every mech ---------- */
 // armour by section for a mech with hp 1
-const ARMOUR = { HD: 40, CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
+const ARMOUR = { HD: 80, CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
 // armour you add or remove in the bay: share a step, steps each way, and points of armour to the tonne
 const PLATE = { step: 0.2, max: 2, perTonne: 60 };
 /* ---------- what goes inside: engines, plating and extras ---------- */
@@ -5047,7 +5106,7 @@ const PILOT = {
   nimble: { spd: 1.08, acc: 1.4, turn: 1.2 },
   // they dodge when your aim stays within `aim` metres of them for `notice` seconds, or when they are hit: every
   // `every` seconds or so, for `time` seconds. jump: chance that the dodge is a leap
-  evade: { aim: 9, notice: 0.5, every: 2.2, time: 0.8, jump: 0.25 },
+  evade: { aim: 9, notice: 0.6, every: 3.6, time: 0.8, jump: 0.2 },
   // metres a fortress guard wanders from its post
   post: 70,
   // one with repair drones sends them to whoever of its side is worst off, below this share of a section, this near
@@ -5063,6 +5122,7 @@ const PILOT = {
 // lead: one of at least this weight leads any `of` or more. When it falls, the rest are shaken for so many seconds, and
 // their aim is off by `miss` times as much.
 // guard: walks `ahead` metres before the leader if it weighs no more than that share of it, until you are `near` it.
+// apart: radians each tries to keep between itself and the next one round you, so that they never come in a heap.
 // pin: how far it steps aside, in radians.
 // flank: goes round one of you by `wide` radians, for no longer than `time`, in steps of `turn` and between those two
 // distances (`bow`), and comes in from `in` radians off. Two do it if there are `two` or more, and nobody above `t` tonnes.
@@ -5074,6 +5134,7 @@ const TEAM = {
   shaken: 8,
   miss: 1.6,
   guard: { t: 0.65, ahead: 34, near: 100, time: 40 },
+  apart: 0.8,
   pin: { step: 0.14 },
   flank: { wide: 1.9, time: 26, turn: 0.55, bow: [90, 190], in: 0.7, two: 4, t: 76 },
   back: { at: 0.45, behind: 60, time: 12 },
@@ -5257,7 +5318,7 @@ const ROAD = {
   dots: 2048,
   reach: 16,
   // chance that a wave comes marching down a road, how many metres apart, and how near you that road must pass
-  march: 0.5,
+  march: 0.2,
   apart: 22,
   past: 170,
 };
@@ -5923,6 +5984,7 @@ export {
   AMS,
   ARMOUR,
   ATTACK,
+  TACTICS,
   BUILDING,
   CM,
   CROWD,
