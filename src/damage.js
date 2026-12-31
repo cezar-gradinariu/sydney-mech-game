@@ -162,6 +162,7 @@ const wound = (m, sec, d, by, head) => {
     S.reach[1] += d;
   }
   if (m.mod?.[sec]?.pad) d *= 1 - MOD.pad.cut;
+  if (sec === 'HD') d *= HEAD.thick;
   const was = m.hp[sec];
   m.hp[sec] = Math.max(0, was - d);
   if (sec === 'HD' && m === game.me && m.hp.HD > 0) {

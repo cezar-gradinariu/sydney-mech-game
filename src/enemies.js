@@ -353,7 +353,10 @@ const think = (m, dt) => {
           w,
           a,
           astray ? null : T,
-          PILOT.dmg[w] * (T.span ? GUARD.dmg : 1) * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
+          PILOT.dmg[w] *
+            (T.span ? GUARD.dmg : 1) *
+            (fixed ? FORT.dmg : 1) *
+            (m.ally ? SQUAD.dmg : fixed ? 1 : PILOT.power),
           homing ? miss.missile : jit * (PILOT.steady[w] || 1),
           sl,
         )

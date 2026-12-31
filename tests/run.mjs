@@ -285,7 +285,7 @@ const bayAndFights = async () => {
         if (m !== g.me) {
           const d = Math.hypot(m.p.x - g.me.p.x, m.p.z - g.me.p.z);
           // those who hide do it closer by
-          if (d < (g.tactic() === 'ambush' ? 190 : 250) || Math.hypot(m.p.x + 50, m.p.z - 100) > 1750)
+          if (d < (g.tactic() === 'ambush' ? 190 : 220) || Math.hypot(m.p.x + 50, m.p.z - 100) > 1750)
             bad.push(`${m.K.name} at ${d | 0} m`);
         }
     }
@@ -3424,7 +3424,7 @@ const heads = async () => {
     // a rail cannon in the face hurts, and no more than that
     g.hurt(me, 'HD', g.WP.rail.dmg * 0.3 * 1.6, null, true);
     out.one = me.alive && me.hp.HD > 0;
-    g.hurt(me, 'HD', me.hp.HD - me.max.HD * 0.4);
+    g.hurt(me, 'HD', (me.hp.HD - me.max.HD * 0.4) * 2);
     out.warned = document.getElementById('note').textContent;
     out.core = me.hp.CT === me.max.CT;
     g.hurt(me, 'HD', 999);

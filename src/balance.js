@@ -1031,8 +1031,9 @@ const ROTOR = { spin: 17, slow: 0.9 };
 // how far each piece of a tail swings as it walks, and how much later than the piece before, both in radians
 const TAIL = { sway: 0.07, lag: 0.6 };
 // a hit on the cockpit: how much worse it is, and seconds before another one counts. low: how much of its armour is left
-// when you are warned. Without its head a mech of yours is out of the fight
-const HEAD = { dmg: 1.6, gap: 0.8, low: 0.5 };
+// when you are warned. Without its head a mech of yours is out of the fight, so
+// it takes only a share of each hit, `thick`
+const HEAD = { dmg: 1.6, gap: 0.8, low: 0.5, thick: 0.5 };
 /* ---------- weapons ---------- */
 const WP = {
   none: { n: 'Empty', s: '', t: 0, d: 'Nothing fitted. Saves weight, and spare weight makes you faster.' },
@@ -3143,8 +3144,8 @@ const LEVEL = {
   easy: {
     n: 'Easy',
     d: 'The enemy is thinner, hits softer and misses more.',
-    armour: 0.8,
-    dmg: 0.65,
+    armour: 0.75,
+    dmg: 0.62,
     miss: 1.3,
     repair: 0.7,
     hurt: 0.5,
@@ -3161,9 +3162,9 @@ const LEVEL = {
   hard: {
     n: 'Hard',
     d: 'The enemy is thicker, hits harder and shoots straighter.',
-    armour: 1.1,
-    dmg: 1.15,
-    miss: 0.88,
+    armour: 1.25,
+    dmg: 1.3,
+    miss: 0.8,
     repair: 1.2,
     hurt: 1.4,
   },
@@ -4138,9 +4139,9 @@ const SQUAD = {
   pilots: ['Bluey', 'Kez', 'Macca', 'Jaz'],
   // what a 55-tonne squadmate adds to the enemy's strength, where you alone are 1, and how much weight matters
   worth: 0.55,
-  heavy: 0.6,
+  heavy: 0.8,
   // how much your own weight counts, where 55 tonnes changes nothing. It never makes a wave weaker than it was
-  own: 0.75,
+  own: 1,
   // a stronger wave has mostly heavier enemies: one more for each `more` of its strength, never above `foes`, and what is
   // left over goes into their armour, up to this much. same: how many of one kind, if there are others
   foes: 6,
@@ -4375,7 +4376,7 @@ const GAP = { first: 1.6, next: 4.5, more: 2 };
 const REPAIR = { wave: 0.4, more: 0.6, least: 0.45 };
 /* ---------- every mech ---------- */
 // armour by section for a mech with hp 1
-const ARMOUR = { HD: 80, CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
+const ARMOUR = { HD: 40, CT: 125, LT: 75, RT: 75, LA: 55, RA: 55, LL: 80, RL: 80 };
 // armour you add or remove in the bay: share a step, steps each way, and points of armour to the tonne
 const PLATE = { step: 0.2, max: 2, perTonne: 60 };
 /* ---------- what goes inside: engines, plating and extras ---------- */
@@ -5026,6 +5027,9 @@ const PILOT = {
     maul: 29,
     hook: 85,
   },
+  // how much tougher all of them are than their machines, and how much harder they hit, on top of what follows
+  armour: 1.2,
+  power: 1.15,
   // share of the weapon's damage, and how much longer it takes to reload
   dmg: {
     mg: 0.4,

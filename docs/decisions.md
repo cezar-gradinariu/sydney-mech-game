@@ -587,3 +587,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-01: Harbour Control says what a plan looks like, and never that it is a trap.** An ambush is announced by nobody being in sight. You can work out the rest, and you always have a rough circle on the map.
 
 **2027-01-01: losing the head kills, and the head is twice as thick.** This takes back half of what was decided on 2026-12-26. Playing on without a head looked like a mistake. One lucky shot still can't do it, and a hit on the head no longer carries on into the core. A raider's cockpit is still part of its core.
+
+**2027-01-01: Normal is set so that the clumsy autopilot wins about half of its games with a squad.** It used to win four in five, and every one in a Saltie, and a person plays a good deal better than it does. On Hard it now wins hardly any. Alone in a light mech it always lost and still does, because it can't hide or keep moving, which is how such a mech is meant to be played. Turrets are as they were: a fortress was hard enough.

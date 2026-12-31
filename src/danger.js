@@ -15,7 +15,7 @@ const bite = m => {
     .filter(([s, w]) => WP[w]?.dmg && !WP[w].uses && !(m.hp[s] <= 0))
     .reduce((a, [, w]) => {
       const each = (WP[w].dmg * (WP[w].cnt || 1)) / WP[w].cd;
-      return a + (m === game.me ? each : (each * PILOT.dmg[w]) / PILOT.reload[w]);
+      return a + (m === game.me ? each : (each * PILOT.dmg[w] * PILOT.power) / PILOT.reload[w]);
     }, 0);
 };
 // what there is to shoot away. Only the core has to go, so it counts most

@@ -108,7 +108,7 @@ const send = (kind, x, z, armour = 1, fit) => {
   mechs.push(m);
   place(m, x, z);
   // a campaign can make them tougher
-  const k = armour * (game.plan?.armour ?? 1);
+  const k = armour * PILOT.armour * (game.plan?.armour ?? 1);
   for (const s of SEC) m.hp[s] = m.max[s] *= k;
   m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
   wakeUp(m);

@@ -4,6 +4,7 @@
 
 - **Every wave has a plan.** They come on a broad front, or from two sides at once. They put long guns on high ground and wait for you, dig in, hide until you walk past, send a light one to lure you to the heavy ones, or strike, leave and come back from elsewhere. Harbour Control tells you what it looks like
 - **Fewer enemies, and heavier ones.** Your own mech's weight counts now, so a Saltie no longer meets the wave a Fairy Wren would. A stronger wave has heavier mechs in it instead of a crowd of small ones: never more than six at once, and there used to be nine
+- **Raiders are tougher and hit harder**, by about a fifth each. On Hard they have a quarter more armour and do almost a third more damage on top of that, where it was a tenth and a seventh. Easy is about as hard as Normal was
 - **They don't come in a heap.** Each keeps to its own side of you, and they no longer jump about every two seconds
 - **Without a head the fight is over**, for you and for your squad. Heads have twice the armour they had, and you are warned when half of it is gone
 - **Nine more rare guns from Sunny.** Every gun you can buy now has a rare one, and the autocannon has two:
