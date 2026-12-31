@@ -4840,7 +4840,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Frilled Lizard, 55 t,Wolf Spider, 55 t' &&
-      first.options === 20 + 20 + 25 &&
+      first.options === 20 + 20 + 25 + 13 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Frilled Lizard is ahead most in .*\. The Wolf Spider is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&

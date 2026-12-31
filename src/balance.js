@@ -953,8 +953,8 @@ Object.assign(KIND, {
     spd: 20,
     cm: 'flare',
     fits: [
-      { n: 'grapple and autocannon', RA: 'cannon', range: 20, role: 'brawl' },
-      { n: 'grapple and flak', RA: 'flak', range: 20, role: 'brawl' },
+      { n: 'autocannon', RA: 'cannon', range: 20, role: 'brawl' },
+      { n: 'flak', RA: 'flak', range: 20, role: 'brawl' },
     ],
   }),
   kangarooR: stolen('kangaroo', {
