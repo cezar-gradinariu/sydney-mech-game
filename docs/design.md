@@ -38,7 +38,9 @@ Four more belong to factions, and are sold only to a friend:
 - **Red-bellied Black** (70 t) jumps further than anything near its weight, and is thin when it lands.
 - **Diamond Python** (85 t) runs cool and takes its time.
 
-Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Koala walks straight at you, and the Cassowary is the one to fear. The Redback hides, and helps the others to hurt you: find it first.
+Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Koala walks straight at you, and the Cassowary is the one to fear. The Redback hides, and helps the others to hurt you: find it first. Later on they also drive five stolen mechs, among them a Pelican that mends the rest.
+
+A group works together. One keeps you busy while another comes round the side, a light one stands between you and a heavy leader, and the badly hurt pull back. All of it can be read and answered: shoot the one coming round, or the leader, and the others are lost for a few seconds.
 
 ## The squad
 

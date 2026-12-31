@@ -21,6 +21,7 @@ import {
   SEC,
   STIM,
   WP,
+  STRANGERS,
 } from './balance.js';
 import { S, game } from './state.js';
 import { STORY } from './paper.js';
@@ -750,6 +751,17 @@ const remember = R => {
   if (n) pay(n * RIVAL.bounty, 'Bounty on Surety pilots');
 };
 
+// strangers among the raiders, in place of some of the usual ones. `with` of an odd job, however deep the names are in it
+const strange = q =>
+  Array.isArray(q)
+    ? q.map(strange)
+    : typeof q === 'string'
+      ? STRANGERS.for[q] && dice() < STRANGERS.chance
+        ? STRANGERS.for[q][(dice() * STRANGERS.for[q].length) | 0]
+        : q
+      : q?.constructor === Object
+        ? Object.fromEntries(Object.entries(q).map(([k, v]) => [k, strange(v)]))
+        : q;
 // into the fight
 let was = null;
 const launch = () => {
@@ -764,7 +776,7 @@ const launch = () => {
   game.plan = {
     kind: J.kind,
     with: J.with && {
-      ...J.with,
+      ...(J.job && stage() > 1 ? strange(J.with) : J.with),
       ...(J.less && { less: J.less }),
       ...(J.with.beside && { beside: J.with.beside.filter(q => has(q.if)) }),
       // only what is true this time is said
@@ -824,8 +836,9 @@ const state = m => {
     SEC.map(s => [s, m.alive || s !== 'CT' ? +clamp(m.worst[s], 0, 1).toFixed(3) : 0]),
   );
 };
-// whose pieces a wreck comes apart into: its own kind's. A raider's are those of the same mech in your paint
-const remains = kind => BUILT.find(k => k === kind || KIND[k].as === kind);
+// whose pieces a wreck comes apart into: its own kind's. A raider's are those of the same mech in your paint,
+// and a stolen one's those of the mech it was
+const remains = kind => BUILT.find(k => k === kind || KIND[k].as === kind || KIND[kind]?.as === k);
 // what can be taken out of the wrecks: guns, flares, engines, extras, and pieces of the mechs themselves
 const pickings = wrecks => {
   const { most, frames, engine, extra, core } = COMPANY.salvage,

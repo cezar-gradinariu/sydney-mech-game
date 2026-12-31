@@ -3,7 +3,7 @@
 // in balance.js.
 import * as T from 'three';
 import { V, clamp } from './core.js';
-import { MENDER, SEC, WP } from './balance.js';
+import { MENDER, PILOT, SEC, WP } from './balance.js';
 import { S, aim, game, mechs, note, ours } from './state.js';
 import { scene } from './ink.js';
 import { mesh } from './geometry.js';
@@ -14,6 +14,7 @@ import { mender, menderPaint } from './weapon-models.js';
 import { cast, terrain } from './collision.js';
 import { roof } from './geography.js';
 import { emit, smoke, sparks } from './effects.js';
+import { say } from './radio.js';
 import { snd } from './sound.js';
 import { can, fireW } from './weapons.js';
 import { tape } from './waves.js';
@@ -64,7 +65,7 @@ const release = (m, sl, from, tgt) => {
       mender: true,
       // so that shots know whose it is
       ally: foe ? 0 : 9,
-      by: m,
+      owner: m,
       ...body(foe),
       p,
       hs: [{ sec: 'CT', w: p, r: MENDER.r }],
@@ -164,7 +165,7 @@ const nurse = (m, dt) => {
   const now = whole(m.hp);
   m.calm = now < (m.felt ?? now) ? 0 : (m.calm ?? 0) + dt;
   m.felt = now;
-  if (m.calm < MENDER.calm || menders.some(h => h.by === m)) return;
+  if (m.calm < MENDER.calm || menders.some(h => h.owner === m)) return;
   const { me } = game,
     low = o => {
       const s = worst(o);
@@ -175,8 +176,28 @@ const nurse = (m, dt) => {
   const sl = l.find(q => can(m, m.sl[q], q));
   if (sl) fireW(m, m.sl[sl], t.hs[0].w, t, 1, 0, sl);
 };
+// and an enemy with some sends them to whoever of its own needs them most
+const matron = m => {
+  const l = m.K.mends && m.ai?.mem > 0 && !(m.nursed > game.time) ? hives(m) : [];
+  if (!l.length || menders.some(h => h.owner === m)) return;
+  const worse = mechs
+      .filter(o => o.ai && !o.ally && !o.boss && !o.still && !o.K.fixed && o.alive && worst(o))
+      .filter(o => o.p.distanceTo(m.p) < PILOT.mend.far)
+      .map(o => [share(o, worst(o)), o])
+      .sort((a, b) => a[0] - b[0])[0],
+    sl = l.find(q => can(m, m.sl[q], q));
+  if (!sl || !(worse?.[0] < PILOT.mend.at)) return;
+  const [, t] = worse;
+  if (!fireW(m, m.sl[sl], t.hs[0].w, t, 1, 0, sl)) return;
+  m.nursed = game.time + m.K.mends;
+  if (m.track > 0) {
+    note(`${m.K.name} is mending ${t === m ? 'itself' : `the ${t.K.name}`}`);
+    say('ctl', "That one's patching up its pals. Take it oot, or shoot the drones doon.", 2, 'matron', 40, 6);
+  }
+};
 const menderStep = dt => {
   const H = MENDER;
+  for (const m of mechs) if (m.alive && !ours(m)) matron(m);
   for (const m of mechs) if (m.alive && m.ally && !m.ship) nurse(m, dt);
   watch();
   for (let i = menders.length - 1; i >= 0; i--) {
@@ -187,13 +208,13 @@ const menderStep = dt => {
     }
     if ((h.wait -= dt) > 0) {
       // from the cockpit you don't see your own shoulders
-      h.g.visible = !!h.nest && !(h.by === game.me && S.cock);
+      h.g.visible = !!h.nest && !(h.owner === game.me && S.cock);
       if (h.nest) lie(h);
       continue;
     }
     h.g.visible = true;
     // back to its own mech, when the other one is gone
-    if (!h.tgt.alive) h.tgt = h.by;
+    if (!h.tgt.alive) h.tgt = h.owner;
     if ((h.l -= dt) <= 0 || h.left <= 0 || !h.tgt.alive) {
       fall(h);
       continue;

@@ -93,8 +93,9 @@ const trio = (kind, skin, knee) => (put, hip, s) => {
 /* a, b, mark, mast: paints, as names in `mats`: the main one, the second, and those of its markings and of what stands on
    its back. own: the weapons each arm of the model shows, and `tubes` those it launches from the arm with tubes on it. Any other gun is
    bolted on in their place. back: height and depth of the
-   countermeasures, if they don't fit behind the cockpit */
-const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
+   countermeasures, if they don't fit behind the cockpit. rim: the paint of the shoulders' second colour, for a mech
+   without markings */
+const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back }) => {
   const M = model(kind),
     { all, box, has, joints, part } = M,
     foe = a === 'foe',
@@ -178,7 +179,7 @@ const frame = (kind, { a, b, mark, mast = b, own, tubes = [], back }) => {
     },
     // the rest of the shoulder, a gun on it, and the upper arm
     shoulder: (put, g, s) => {
-      all(put, `pad${LR(s)}`, g, at, rest(skin, pad(s)));
+      all(put, `pad${LR(s)}`, g, at, rest({ ...skin, ...(rim && { drum: rim }) }, pad(s)));
       all(put, `mark${LR(s)}`, g, at, one(mark));
       all(put, `top${LR(s)}`, g, at, skin2);
       if (!clawed(s)) all(put, `arm${LR(s)}`, g, at, skin2);

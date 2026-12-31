@@ -14,13 +14,10 @@ Rough thoughts, not planned yet and in no order. When one is picked up, it gets 
 
 The game has plenty of content. What it lacks is a clearer fight and better enemies, so no more mechs or places for a while. Everything here carries over to the next campaign, [Paper Water](campaign-v4.md).
 
-Next, in this order: 10, 15, then 2. The rest can come at any time.
+Next: 15. The rest can come at any time.
 
 9. **Campaign pages that look like the game.** Fights look like prints, and these are white pages with small icons. Put the pictures of the 3D mechs on the Mechs page, and the slip behind Headquarters. Effort: medium.
-10. **Enemies that work together.** One pins you down while another comes round the side, some protect a leader, and some pull back when they are hurt. Effort: medium.
-11. **More kinds of enemy.** You can drive 24 mechs, and only seven regular kinds fight you, with two or three load-outs each. Effort: medium for each, with a model.
-12. **Fewer and bigger skills for pilots.** There are ten, and several are small percentages that hardly anybody would notice. Five or six would do. Saved campaigns need their points moved over. Effort: medium.
-13. **Gamepad, and keys you can change.** There is neither. Effort: medium.
-14. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
-15. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
-
+10. **More kinds of enemy.** The raiders have seven kinds of their own and five stolen ones. More with a model of their own would help. Effort: medium for each, with a model.
+11. **Gamepad, and keys you can change.** There is neither. Effort: medium.
+12. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
+13. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.

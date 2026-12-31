@@ -15,6 +15,7 @@ import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
 import { longest } from './grapple.js';
+import { teamAim, teamGoal } from './teamwork.js';
 import { faint, jammed, misled, sport } from './ewar.js';
 
 /* ---------- enemy pilots ---------- */
@@ -36,7 +37,7 @@ const dodge = (m, dt) => {
   if (A.ev > 0 || !(hurt || A.on > E.notice)) return;
   // a good dodger is ready for the next one sooner
   A.ev = E.every * (0.6 + dice() * 0.8) * (1 - (m.skills?.dodge ?? 0) * 0.2);
-  if (dice() < E.jump && m.fuel > 0.5) A.jump = 0.6;
+  if (dice() < (m.K.leap ?? E.jump) && m.fuel > 0.5) A.jump = 0.6;
   else if (dice() < 0.5) A.back = E.time;
   else {
     A.dodge = E.time;
@@ -196,6 +197,9 @@ const think = (m, dt) => {
     }
     // one with a claw runs right at them, and doesn't circle
     if (A.see && m.K.built) [A.gx, A.gz] = [A.kx, A.kz];
+    // what the others need it to do comes first
+    const to = m.ally ? null : teamGoal(m);
+    if (to) [A.gx, A.gz] = to;
     if (m.ally && (told.near || hushed(m) || !(A.mem > 0) || apart > told.leash)) {
       // back to your side, or to where they were told to stay
       [A.gx, A.gz] = spot;
@@ -312,7 +316,7 @@ const think = (m, dt) => {
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
         (A.skill ?? 1) *
-        (m.ally ? 1 : level().miss) *
+        (m.ally ? 1 : level().miss * teamAim(m)) *
         (T.proto?.aim ?? 1);
     for (const sl in m.sl) {
       const w = m.sl[sl],

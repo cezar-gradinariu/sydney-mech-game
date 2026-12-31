@@ -21,7 +21,7 @@ import { boom, emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 
-const skill = (m, s = 'ew') => m.skills?.[s] ?? 0;
+const skill = (m, s = 'eyes') => m.skills?.[s] ?? 0;
 
 /* ---------- hiding ---------- */
 // how well it could hide just now, from 0 to 1: best standing still, better among trees, and not at all while it
@@ -74,7 +74,7 @@ const strength = m => {
     ...['jammer', 'hush'].map(x => (kit(m, x) ? (ours(m) ? MOD[x].jam : EWAR.foe.jam) : 0)),
   );
   return base
-    ? Math.min(EWAR.jam.most, base + skill(m) * CREW.skills.ew.k + (m.knows ?? 0) * CREW.know.jam)
+    ? Math.min(EWAR.jam.most, base + skill(m) * CREW.skills.eyes.also.jam + (m.knows ?? 0) * CREW.know.jam)
     : 0;
 };
 // the best jammer near enough to somebody, on their own side or the other. They don't add up
@@ -105,7 +105,7 @@ const misled = (t, lost = 0, by = null) => {
     }
     return true;
   }
-  if (!(dice() < skill(t, 'decoy') * CREW.skills.decoy.k)) return false;
+  if (!(dice() < skill(t, 'dodge') * CREW.skills.dodge.also.astray)) return false;
   // a handful of flares goes up
   const { x, y, z } = t.hs[0].w;
   for (let i = 0; i < 8; i++) emit(fire, x, y + 1, z, 16, 9, 0.6, 1.1, 0.4, 9);

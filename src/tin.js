@@ -4,7 +4,7 @@ import { $, cap, clamp } from './core.js';
 import { ADVICE, CREW, JOB, KIND, STIM } from './balance.js';
 import { STORY } from './paper.js';
 import { C, byId } from './company.js';
-import { SKILLS, dose, doses, due, full, inFight, ready } from './crew.js';
+import { SKILLS, dose, doses, due, full, inFight, ready, tells } from './crew.js';
 import { figures } from './compare.js';
 import { sizeUp } from './squad.js';
 import { face } from './faces.js';
@@ -14,7 +14,6 @@ const ODDS = {
   sick: ['sick after', 'are shaking and out of sorts for days afterwards'],
   fog: ['no experience', 'remember nothing of it, and get no experience'],
 };
-const pct = n => `${Math.min(100, Math.round(n * 100))}%`;
 // each skill a dose would raise for this pilot: from what, to what
 const lift = (p, k) => {
   const { stim } = p,
@@ -29,12 +28,7 @@ const lift = (p, k) => {
   return SKILLS.filter(s => to[s] !== from[s]).map(s => ({ s, from: from[s], to: to[s] }));
 };
 const inWords = l =>
-  l
-    .map(({ s, from, to }) => {
-      const K = CREW.skills[s];
-      return `${K.n} ${from} to ${to}: ${K.does.replace('#', pct(to * K.k))}${from ? `, not ${pct(from * K.k)}` : ''}`;
-    })
-    .join('. ');
+  l.map(({ s, from, to }) => `${CREW.skills[s].n} ${from} to ${to}: ${tells(s, to)}`).join('. ');
 const inShort = l =>
   l.length === SKILLS.length
     ? 'Every skill +1'
@@ -51,9 +45,9 @@ const wants = p => {
     { job, role } = sizeUp({ ...m, f: 'std', j: p.job }),
     likes = ADVICE.likes[job] ?? ADVICE.likes[role],
     F = figures(`own:${m.id}`),
-    // 0 for guns the mech can cool, 1 for those that make twice as much heat
-    hot = clamp(F.hot / Math.max(0.1, F.run) - 1, 0, 1);
-  return s => (likes[s] ?? 0) * (s === 'cool' ? hot : 1);
+    // half for guns the mech can cool, 1 for those that make twice as much heat
+    hot = 0.5 + clamp(F.hot / Math.max(0.1, F.run) - 1, 0, 1) / 2;
+  return s => (likes[s] ?? 0) * (s === 'guns' ? hot : 1);
 };
 // the skill they should learn next, and why. Nothing for somebody without a mech
 const next = p => {
@@ -96,19 +90,14 @@ const advice = going => {
     }
   return plan;
 };
-const reason = ({ p, for: s }) => {
-  const m = KIND[byId(p.mech).k].name;
+const reason = ({ for: s }) => {
   return {
     aim: 'to hit more',
     dodge: 'to get hit less',
-    cool: `the ${m} runs hot`,
     orders: 'to do as you say',
-    guns: 'to keep the guns going',
-    load: 'to shoot more often',
+    guns: 'to shoot more often',
     eyes: 'to see them first',
-    ew: 'to jam them harder',
     hide: 'to stay unseen',
-    decoy: 'to throw off missiles',
   }[s];
 };
 

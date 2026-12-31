@@ -140,6 +140,7 @@ import {
   rest,
   train,
   wellness,
+  tells,
 } from './crew.js';
 import {
   ask,
@@ -864,8 +865,7 @@ const pilotTile = (p, on) => {
 };
 // what a skill does for them now, or would with the first point
 const effect = (s, n) => {
-  const K = CREW.skills[s],
-    does = K.does.replace('#', `${Math.round((n || 1) * K.k * 100)}%`);
+  const does = tells(s, n || 1);
   return n ? cap(does) : `With one: ${does}`;
 };
 // everything about one of them, and what can be done

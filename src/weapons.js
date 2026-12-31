@@ -89,13 +89,17 @@ const heatUp = (m, h) => {
   }
 };
 // what one of the company's pilots gets out of a skill, as a share. Everybody else has none
-const drill = (m, s) => Math.min(1, (m.skills?.[s] ?? 0) * CREW.skills[s].k);
+// `also`: one of the other things it does
+const drill = (m, s, also) => {
+  const K = CREW.skills[s];
+  return Math.min(1, (m.skills?.[s] ?? 0) * (also ? K.also[also] : K.k));
+};
 // pushed too hard, a gun with moving parts sticks for a while. `held`: seconds this shot took to load
 const jam = (m, sl, D, held) => {
   if (D.ty === 'laser' || D.ty === 'claw' || D.uses || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
   const hot = clamp((m.heat - JAM.heat) / (HEAT.max - JAM.heat), 0, 1),
     hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
-    risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns'));
+    risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns', 'jam'));
   if (!(dice() < risk)) return;
   (m.jam ??= {})[sl] = JAM.clear;
   if (m !== game.me) return;
@@ -107,7 +111,7 @@ const loads = (m, w, sl) =>
   WP[w].cd *
   (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) *
   (m === game.me ? 1 : PILOT.reload[w]) *
-  (1 - drill(m, 'load'));
+  (1 - drill(m, 'guns'));
 // a beam, and everything it does on its way
 const beam = (m, D, o, d, k) => {
   let h = cast(o, d, 900),
@@ -203,6 +207,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   m.cd[sl || w] = (one ? one.wait : held) + late - (D.charge ? spent(m, w, sl) : 0);
   if (D.spin || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl);
   k *= m.proto?.dmg ?? 1;
+  // whoever you point at, by an order or with your sights
+  if (m.ally && tgt && (tgt === S.order.tgt || tgt === S.tgt)) k *= 1 + drill(m, 'orders', 'help');
   jam(m, sl, D, held * share);
   if (ours(m)) heard(m);
   reveal(m);
@@ -213,7 +219,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       share *
       (D.charge ? (m.K.litho?.heat ?? 1) : 1) *
       (m === game.me ? 1 : PILOT.heat) *
-      (1 - drill(m, 'cool')) *
+      (1 - drill(m, 'guns', 'heat')) *
       (m.proto?.heat ?? 1),
   );
   if (D.ty === 'claw') {

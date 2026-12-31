@@ -1,6 +1,7 @@
 // Mechs that come as 3D models: their parts, as shapes to build them from. tools/model.mjs makes the data.
 import * as T from 'three';
 import { V, clamp } from './core.js';
+import { KIND } from './balance.js';
 import burst from './models/guns/burst.js';
 import burstBay from './models/guns/burst-bay.js';
 import dual from './models/guns/dual.js';
@@ -119,7 +120,8 @@ const DATA = {
   wren,
 };
 const model = kind => {
-  const D = DATA[kind],
+  // a stolen or a captured one looks like the mech it was
+  const D = DATA[kind] ?? DATA[KIND[kind].as],
     { joints, box, far, parts } = D,
     made = {};
   let spots, tris;

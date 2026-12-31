@@ -9,6 +9,11 @@ import { classes, mates, step, worth } from './home.js';
 
 const SKILLS = Object.keys(CREW.skills);
 const none = () => Object.fromEntries(SKILLS.map(s => [s, 0]));
+// what a point of it does for them, in words
+const tells = (s, n) => {
+  const { does, k, also } = CREW.skills[s];
+  return does.replace(/#(\w*)/g, (_, q) => `${Math.min(100, Math.round(n * (q ? also[q] : k) * 100))}%`);
+};
 const known = p => Object.values(p.skills ?? {}).reduce((a, n) => a + n, 0);
 // a pilot of the company, from somebody in the story
 const pilot = p => ({
@@ -24,6 +29,27 @@ const pilot = p => ({
 });
 // xp: towards the next point. due: points they have earned and not used. path: what they learned, in order
 const fresh = () => ({ xp: 0, due: 0, kills: 0, assists: 0, path: [] });
+// a campaign saved when there were ten skills, and up to 21 points. Each of the six takes the best of what went into it,
+// and what that leaves over comes back as points to use. Whoever had more than there can be now loses what they know
+// least about
+const merge = p => {
+  const M = CREW.merged,
+    old = Object.entries(p.skills);
+  if (!old.some(([s]) => M[s])) return;
+  const had = known(p) + (p.due ?? 0),
+    now = none();
+  for (const [s, n] of old) {
+    const to = M[s] ?? s;
+    if (to in now) now[to] = Math.max(now[to], n);
+  }
+  p.skills = now;
+  while (known(p) > CREW.cap) {
+    const s = SKILLS.filter(s => now[s] > 0).reduce((a, s) => (now[s] <= now[a] ? s : a));
+    now[s]--;
+  }
+  p.due = Math.max(0, Math.round((had * CREW.cap) / CREW.was) - known(p));
+  p.path = (p.path ?? []).map(s => M[s] ?? s);
+};
 // a campaign saved before pilots had skills
 const catchUp = () => {
   C.d.fallen ??= [];
@@ -32,6 +58,7 @@ const catchUp = () => {
       const { look, about, skills } = STORY.crew.find(q => q.n === p.name) ?? STORY.crew[0];
       Object.assign(p, { look, about, skills: { ...none(), ...skills }, fights: 0 });
     }
+    merge(p);
     // or before there were as many
     p.skills = { ...none(), ...p.skills };
     // or before they had experience
@@ -153,7 +180,7 @@ const trade = p => {
     [a, b] = l.slice(0, 2).sort((q, r) => SKILLS.indexOf(q) - SKILLS.indexOf(r));
   if (!a) return TRADE.none;
   if (!b) return TRADE.one[a];
-  return l.length > 4 && p.skills[l[0]] === 1 ? TRADE.jack : TRADE.two[a][b];
+  return l.length > 3 && p.skills[l[0]] === 1 ? TRADE.jack : TRADE.two[a][b];
 };
 // experience turned into points, as far as it goes. Says how many
 const settle = p => {
@@ -336,4 +363,5 @@ export {
   trade,
   train,
   wounds,
+  tells,
 };
