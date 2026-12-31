@@ -563,3 +563,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: the noses of loaded missiles are pink on enemies and green on yours,** like their markings. A launcher on somebody's shoulder is a warning.
 
 **2026-12-31: the game works out itself where a gun meets an arm.** No two arms end alike, so one fixed distance left gaps. `grip` in `src/seat.js` slides each gun back until its end is in the armour, or aside to the nearest armour if there is none behind it. It does so once for each kind of mech, arm and gun. Where shots leave moves with it, by less than a metre for most.
+
+**2026-12-31: the Missile storm is for shoulders only.** No arm has eighteen tubes of its own, so in an arm it was always a big box held in front. Ordinary missiles stay in the arms that have tubes built in, where nothing is bolted on.
+
+**2026-12-31: fists give way to guns.** `tools/model.mjs` keeps the fingers apart from the forearm, as `handL` and `handR`, and `src/frames.js` leaves them out when a gun is bolted on. Claws are for fighting, and stay.
+
+**2026-12-31: the right upper arm of the Great White is a mirror of the left.** In its file it is over a metre longer. `like: 'L'` in `tools/model.mjs` does this when the model is packed, so the file stays as it came. Most other mechs have one arm lower than the other as well, but on them it reads as a pose.

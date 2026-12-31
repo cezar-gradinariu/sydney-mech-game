@@ -770,7 +770,8 @@ const MODELS = {
     lamp: [1.86, 2, 1.6],
     torso: { prow: [2, 9, 10, 14, 15, 16, 17, 18], lid: [3, 4, 5, 6, 7, 8], mast: [19, 20, 21] },
     L: { strut: 5, fore: 13, house: [13, 14], mark: [2], aim: [18, 20], tubes: 24 },
-    R: { strut: 5, fore: 13, house: [13, 14, 15, 16, 17], mark: [2], aim: [18, 22] },
+    // in the file this upper arm is over a metre longer than the other one
+    R: { strut: 5, fore: 13, house: [13, 14, 15, 16, 17], mark: [2], aim: [18, 22], like: 'L' },
   },
   kangaroo: {
     lamp: [1.75, 1.38, 1.6],
@@ -1174,12 +1175,32 @@ const convert = kind => {
           ({ i }) => (kind === 'quoll' ? 'flankL' : i === 22 ? 'jetsR' : 'flankR'),
           q => plus(q, L === 'L' ? shoulder : [-shoulder[0], shoulder[1], shoulder[2]]),
         );
+        // `like`: this upper arm is the other one in a mirror, and the forearm hangs from its elbow
+        const twin =
+          A.like &&
+          (() => {
+            const B = M[A.like],
+              l = pieces(`${limb}_${A.like}`),
+              pin = l.find(q => q.i > B.strut && q.l.length === 468);
+            return {
+              elbow: [-l.find(q => q.i === B.fore).mid[0], pin.mid[1], pin.mid[2]],
+              upper: l
+                .filter(q => (q.paint === 'dark' ? q.mid[1] >= -0.9 : q.i < B.fore))
+                .map(q => ({
+                  ...q,
+                  // the other way round, or they would face inwards
+                  l: q.l.map((_, i) => q.l[i - (i % 3) + ((3 - (i % 3)) % 3)]).map(([x, y, z]) => [-x, y, z]),
+                })),
+            };
+          })();
         let far = null;
-        for (const q of all.filter(q => !lost(q))) {
-          if (low(q)) {
+        for (const q of [...all.filter(q => !lost(q) && !(twin && !low(q))), ...(twin?.upper ?? [])]) {
+          if (!twin?.upper.includes(q) && low(q)) {
             const stays = q.paint !== 'dark' && (A.hand ? q.i <= A.hand : A.house.includes(q.i)),
-              l = q.l.map(put);
-            add(stays ? `fore${L}` : `gun${L}`, q.paint, l);
+              l = q.l.map(put),
+              // the fingers and the thumb: what is left of a hand after the forearm and the wrist
+              fist = A.hand && q.i > A.fore + 2;
+            add(stays ? (fist ? `hand${L}` : `fore${L}`) : `gun${L}`, q.paint, l);
             // the end of the barrel, and of the forearm without it
             const end = l.reduce((m, p) => Math.max(m, p[2]), -Infinity),
               mid = [0, 1].map(a => (Math.min(...l.map(p => p[a])) + Math.max(...l.map(p => p[a]))) / 2);
@@ -1200,13 +1221,13 @@ const convert = kind => {
             );
           }
         }
-        joints[`elbow${L}`] = game(elbow);
+        joints[`elbow${L}`] = game(twin?.elbow ?? elbow);
         if (far !== null) joints[`front${L}`] = +(-far * SIZE).toFixed(4);
         // barrels that turn have a joint of their own
         const own = M.second || limb === 'wing',
           turns = own ? `barrels_${L}` : 'barrels';
         for (const n of A.more ?? []) sort(n, `gun${L}`, q => put(place(n, `arm_${L}`)(q)));
-        if (node(`grip_${L}`)) sort(`grip_${L}`, `fore${L}`, q => put(place(`grip_${L}`, `arm_${L}`)(q)));
+        if (node(`grip_${L}`)) sort(`grip_${L}`, `hand${L}`, q => put(place(`grip_${L}`, `arm_${L}`)(q)));
         if (A.spin) {
           sort(A.spin, `spin${L}`);
           joints[`spin${L}`] = game(put(node(A.spin).translation));

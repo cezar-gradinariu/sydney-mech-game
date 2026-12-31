@@ -190,6 +190,11 @@ const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back }) => {
       // an arm that is all launcher gets the other forearm when it has to carry a gun
       if (has2(s)) all(put, `fore${LR(s)}`, e, [0, 0, 0], skin);
       else if (!does(s, w)) all(put, `fore${LR(-s)}`, e, [0, 0, 0], skin, true);
+      // a gun that is bolted on takes the place of the fist
+      if (w === 'none' || does(s, w)) {
+        if (has(`hand${LR(s)}`).length) all(put, `hand${LR(s)}`, e, [0, 0, 0], skin);
+        else if (!has2(s) && !does(s, w)) all(put, `hand${LR(-s)}`, e, [0, 0, 0], skin, true);
+      }
     },
     // says where shots leave
     gun: (put, g, w, sec, m) => {

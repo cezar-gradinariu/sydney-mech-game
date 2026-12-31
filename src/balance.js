@@ -162,7 +162,7 @@ const KIND = {
     slots: ['RA', 'LA', 'LT', 'RT'],
     def: { RA: 'llaser', LA: 'missile', LT: 'llaser', RT: 'llaser', CM: 'flare' },
     desc: 'Light. Four small mounts on a fast chassis, and missiles where others have a hand. Get in close, bite, and slip away.',
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
   },
   // camo: it can hide, see EWAR. always: extras its ready-made layouts are built around
   possum: {
@@ -246,7 +246,7 @@ const KIND = {
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'rail', LA: 'llaser', LT: 'llaser', CM: 'flare' },
     desc: 'Medium. A radar on a long neck, and a rail cannon to go with it. It shoots over walls and falls over in a brawl.',
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
   },
   // stand: how high its hips are, for one on six legs
   funnelweb: {
@@ -272,7 +272,7 @@ const KIND = {
     eng: 'wallaby',
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { RA: ['missile', 'swarm'] },
+    also: { RA: ['missile'] },
     def: { RA: 'missile', LA: 'laser', LT: 'llaser', CM: 'flare' },
     desc: 'Medium. Six legs, so it turns on the spot and sits low behind things. It can’t see over them either, and it jumps like a table.',
   },
@@ -354,7 +354,7 @@ const KIND = {
     eng: 'wallaby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
     def: { RA: 'mg', LA: 'missile', LT: 'llaser', RT: 'llaser', CM: 'flare' },
     desc: 'Medium. Eight missiles on one arm, six barrels on the other and a crest of radiators. Half cockatoo, half something older.',
   },
@@ -439,7 +439,7 @@ const KIND = {
     eng: 'wallaby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
     def: { RA: 'cannon', LA: 'missile', LT: 'laser', CM: 'flare' },
     desc: 'Medium. A gun platform that jumps, with six barrels on one arm and missiles on the other. Never stops drumming.',
   },
@@ -521,8 +521,8 @@ const KIND = {
     eng: 'brumby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { LA: ['missile', 'swarm'] },
-    def: { RA: 'cannon', LA: 'swarm', LT: 'laser', CM: 'flare' },
+    also: { LA: ['missile'] },
+    def: { RA: 'cannon', LA: 'laser', LT: 'swarm', CM: 'flare' },
     desc: 'Heavy. Quick for its weight, thickly armoured, and one mount short. Get in close and stay there.',
   },
   saltie: {
@@ -721,7 +721,7 @@ const KIND = {
     cm: 'ams',
     fits: [
       { n: 'missiles', LA: 'missile', LT: 'laser', range: 270, role: 'standoff' },
-      { n: 'missile storm', LA: 'swarm', range: 340, role: 'standoff' },
+      { n: 'missile storm', LT: 'swarm', range: 340, role: 'standoff' },
       { n: 'autocannons', RA: 'cannon', LA: 'cannon', range: 170, role: 'skirmish' },
     ],
   },
@@ -891,7 +891,7 @@ Object.assign(KIND, {
     eng: 'wallaby',
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
     def: { RA: 'cannon', LA: 'missile', LT: 'llaser', CM: 'ams' },
     desc: 'Medium. Slow, steady and full of missiles. It takes more of a beating than a Frilled Lizard and walks away later.',
   }),
@@ -984,7 +984,7 @@ Object.assign(KIND, {
     spd: 14,
     cm: 'flare',
     fits: [
-      { n: 'long teeth', RA: 'cannon', LA: 'swarm', range: 230, role: 'skirmish' },
+      { n: 'long teeth', RA: 'cannon', LT: 'swarm', range: 230, role: 'skirmish' },
       { n: 'close work', RA: 'rotary', LA: 'laser', range: 110, role: 'brawl' },
       { n: 'pulse lasers', RA: 'dual', LA: 'dual', range: 190, role: 'skirmish' },
     ],

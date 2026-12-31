@@ -7543,12 +7543,30 @@ const oldSaves = async () => {
       fit: JSON.stringify(fit),
       loan: null,
     });
+    // and a Missile storm could be in an arm: with room above it they change places, and without it goes to the store
+    const storm = (id, lo) => {
+      const f = JSON.parse(c.freshFit('greatwhite'));
+      f[0] = { ...f[0], ...lo };
+      return { ...structuredClone(d.mechs[0]), id, k: 'greatwhite', fit: JSON.stringify(f), loan: null };
+    };
+    const storms = d.store['w:swarm'] ?? 0;
+    d.mechs.splice(
+      -1,
+      0,
+      storm(902, { LA: 'swarm', LT: 'laser' }),
+      storm(903, { LA: 'swarm', LT: 'hornet' }),
+    );
     d.going = { id: 'built', kind: 'devil', place: 'outback' };
     out.no = c.restore(JSON.stringify(d));
     out.same = c.C.d.mechs.slice(0, own.length).every((m, i) => m.k === own[i]);
     out.last = c.C.d.mechs.at(-1).k;
     // where it has a claw now, the gun is in the store
     out.gun = [JSON.parse(c.C.d.mechs.at(-1).fit)[0].LA ?? 'none', c.C.d.store['w:cannon'] - cannons];
+    out.storm = [902, 903]
+      .map(id => JSON.parse(c.C.d.mechs.find(m => m.id === id).fit)[0])
+      .flatMap(l => [l.LA, l.LT])
+      .concat(c.C.d.store['w:swarm'] - storms)
+      .join();
     out.going = [c.C.d.going.id, c.C.d.going.kind];
     // a Bilby that was chosen is the mech, and a mission by that name is the digger
     out.now = [renewed('{"kind":"bilby"}').kind, renewed('{"mission":"bilby"}').mission, renewed('null')];
@@ -7560,6 +7578,7 @@ const oldSaves = async () => {
       r.same &&
       r.last === 'saltie' &&
       r.gun.join() === 'none,1' &&
+      r.storm === 'laser,swarm,none,hornet,1' &&
       r.going.join() === 'built,crab' &&
       r.now.join() === 'bilby,diprotodon,' &&
       !errors.length,
@@ -11756,7 +11775,7 @@ const cockatoo = async () => {
   check('its barrels turn while it fires, and stop', r.turned > 5 && r.still === 0, r.turned.toFixed(1));
   check(
     'it takes missiles on its left arm, and a Wombat does not, and shots leave from the ends of its guns',
-    r.racks.join() === '0,2,0' &&
+    r.racks.join() === '0,1,0' &&
       r.from[0][0] > 4 &&
       r.from[0][1] < -6 &&
       r.from[1][0] < -4 &&
@@ -13306,6 +13325,48 @@ const gripped = async () => {
       }
     return { n, bad };
   });
+  const q = await page.evaluate(async () => {
+    const { model } = await import('/src/model.js');
+    const g = __g,
+      out = {},
+      // how many pieces of mech and gun there are in that arm
+      arm = (k, sl, w) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', [sl]: w };
+        g.setMech();
+        let n = 0;
+        const G = g.me.moulds?.[sl]?.g;
+        const count = o => {
+          if (o === G) return;
+          if (o.isMesh) n++;
+          o.children.forEach(count);
+        };
+        count(g.me.arms[sl].g);
+        return n;
+      };
+    out.fists = g.MINE.filter(k => model(k).has?.('handR').length).map(k => [
+      k,
+      arm(k, 'RA', 'none') > arm(k, 'RA', 'rotary'),
+    ]);
+    out.arms = g.MINE.flatMap(k =>
+      ['LA', 'RA'].filter(s => g.fits2(s, k).some(w => (g.WP[w].of ?? w) === 'swarm')),
+    );
+    out.unfit = g.MINE.filter(k => {
+      g.standard?.(k);
+      return ['LA', 'RA'].some(s => g.KIND[k].def[s] === 'swarm');
+    });
+    const { elbowL: l, elbowR: r } = model('greatwhite').joints;
+    out.level = Math.abs(l[0] + r[0]) < 0.01 && Math.abs(l[1] - r[1]) < 0.01;
+    return out;
+  });
+  check(
+    'a gun takes the place of a fist, and an empty hand stays',
+    q.fists.length === 2 && q.fists.every(f => f[1]),
+    JSON.stringify(q.fists),
+  );
+  check('no arm takes a Missile storm', !q.arms.length && !q.unfit.length, JSON.stringify([q.arms, q.unfit]));
+  check('both arms of the Great White are as long', q.level);
   check('every gun in an arm is held by it', r.n > 300 && !r.bad.length, r.bad.join('; ') || `${r.n}`);
   check('no errors with guns in arms', !errors.length, errors.join(' '));
   await page.close();
