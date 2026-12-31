@@ -75,6 +75,9 @@ const PAINTS = {
   CapLight: 'mark',
   Lens: 'lens',
 };
+// the six barrels of the Caliber-Storm turn together, with the rings that hold them. In the bay each kind is a part of its own
+const SIX = [1, 2, 3, 4, 5, 6].map(n => `barrel_${n}`),
+  VENTS = { vent1: ['vent_1'], vent2: ['vent_2'], vent3: ['vent_3'] };
 // the parts of the Litho-Strike that move or light up. What no part names belongs to its body
 const LITHO = {
   body: ['cradle', 'mount', 'bolt', 'sensor', 'sensor_head'],
@@ -94,6 +97,126 @@ const MODELS = {
     out: '../guns/',
     bodies: LITHO,
     moves: { Fire: 13, Vent: 13 },
+  },
+  // frames: how many moments of each move are kept for the parts named, with where they are, how they are turned and
+  // whether they can be seen
+  rotary: {
+    file: '../weapons/caliber-storm.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'sensor', 'sensor_head'],
+      barrel: ['barrel'],
+      rotor: ['rotor', ...SIX, 'ring_1', 'ring_2', 'muzzle'],
+      ...VENTS,
+    },
+    frames: { Vent: [13, 'vent1', 'vent2', 'vent3'] },
+  },
+  'rotary-bay': {
+    file: '../weapons/caliber-storm-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      rotor: ['rotor'],
+      six: SIX,
+      hoops: ['ring_1', 'ring_2'],
+      shroud: ['muzzle'],
+      sight: ['sensor', 'sensor_head'],
+      cover: ['feed_cover'],
+      sprocket: ['sprocket'],
+      belt: ['belt', ...Array.from({ length: 15 }, (_, i) => `belt_${i + 1}`)],
+      box: ['ammo_box'],
+      ...VENTS,
+    },
+  },
+  burst: {
+    file: '../weapons/flak-strike.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'sensor', 'sensor_head'],
+      barrel: ['barrel', 'recoil_rod', 'muzzle'],
+      ...VENTS,
+    },
+    frames: {
+      Fire: [15, 'barrel', 'vent1', 'vent2', 'vent3'],
+      Vent: [13, 'vent1', 'vent2', 'vent3'],
+    },
+  },
+  'burst-bay': {
+    file: '../weapons/flak-strike-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel', 'recoil_rod'],
+      brake: ['muzzle'],
+      sight: ['sensor', 'sensor_head'],
+      port: ['port'],
+      bolt: ['bolt'],
+      shell: ['shell'],
+      case: ['case'],
+      mag: ['mag'],
+      round: ['round'],
+      ...VENTS,
+    },
+    // a fight doesn't show how it loads
+    frames: { Cycle: [25, 'port', 'bolt', 'shell', 'case', 'round'] },
+  },
+  // the two pulse lasers. Their charge and their kick are made in the game, so only the vents come from the file
+  micron: {
+    file: '../weapons/micron-pulse.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'sensor'],
+      barrel: ['barrel', 'piston', 'head'],
+      ring: ['focus_ring'],
+      lens1: ['lens'],
+      ...VENTS,
+    },
+    frames: { Vent: [13, 'vent1', 'vent2', 'vent3'] },
+  },
+  'micron-bay': {
+    file: '../weapons/micron-pulse-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      ram: ['piston'],
+      ring: ['focus_ring'],
+      head: ['head'],
+      lens1: ['lens'],
+      core: ['core'],
+      sight: ['sensor'],
+      ...VENTS,
+    },
+    frames: { Vent: [13, 'core', 'vent1', 'vent2', 'vent3'] },
+  },
+  dual: {
+    file: '../weapons/dual-pulse.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'sensor'],
+      barrel: ['barrel', 'piston', 'head'],
+      lens1: ['lens_1'],
+      lens2: ['lens_2'],
+      ...VENTS,
+    },
+    frames: { Vent: [13, 'vent1', 'vent2', 'vent3'] },
+  },
+  'dual-bay': {
+    file: '../weapons/dual-pulse-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      ram: ['piston'],
+      head: ['head'],
+      lens1: ['lens_1'],
+      lens2: ['lens_2'],
+      core: ['core'],
+      sight: ['sensor'],
+      ...VENTS,
+    },
+    frames: { Vent: [13, 'core', 'vent1', 'vent2', 'vent3'] },
   },
   'litho-bay': {
     file: '../weapons/litho-strike-bay.glb',
@@ -1079,7 +1202,8 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
     // from a joint out to the whole gun
     out = (n, q) => {
       for (; n; n = holds(n)) {
-        if (n.scale) q = q.map((v, a) => v * n.scale[a]);
+        // what the file hides by making it tiny is there all the same, if its moves say when it is seen
+        if (n.scale && !(M.frames && n.scale[0] < 0.001)) q = q.map((v, a) => v * n.scale[a]);
         if (n.rotation) q = spin(n.rotation, q);
         if (n.translation) q = q.map((v, a) => v + n.translation[a]);
       }
@@ -1100,8 +1224,8 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
     }
   }
   // where the shot leaves
-  const { muzzle } = node('barrel').extras;
-  joints.muzzle = game(out(node('barrel'), muzzle));
+  const mouth = node(node('barrel').extras?.muzzle ? 'barrel' : 'cradle');
+  joints.muzzle = game(out(mouth, mouth.extras.muzzle));
   for (const [name, n] of Object.entries(M.moves ?? {})) {
     const { channels, samplers } = gltf.animations.find(a => a.name === name),
       move = (joints.moves[name] = {
@@ -1121,6 +1245,32 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
           q = l.slice(i, i + w);
         return turns ? turned(q) : game(sub(q, rest));
       });
+    }
+  }
+  for (const [name, [n, ...list]] of Object.entries(M.frames ?? {})) {
+    const { channels, samplers } = gltf.animations.find(a => a.name === name),
+      move = (joints.moves[name] = {
+        time: +Math.max(...samplers.map(q => gltf.accessors[q.input].max[0])).toFixed(3),
+      });
+    for (const part of list) {
+      const [joint] = M.bodies[part],
+        rest = node(joint).translation ?? [0, 0, 0],
+        // what a joint does in this move, at `n` moments of it, or nothing if it stays as it is
+        track = (path, w, f) => {
+          const c = channels.find(q => gltf.nodes[q.target.node].name === joint && q.target.path === path);
+          if (!c) return undefined;
+          const l = read(samplers[c.sampler].output),
+            got = Array.from({ length: n }, (_, k) => {
+              const i = Math.round((k * (l.length / w - 1)) / (n - 1)) * w;
+              return f(l.slice(i, i + w));
+            });
+          return got.some(q => JSON.stringify(q) !== JSON.stringify(got[0])) ? got : undefined;
+        };
+      move[part] = {
+        at: track('translation', 3, q => game(sub(q, rest))),
+        turn: track('rotation', 4, turned),
+        seen: track('scale', 3, q => (q[0] > 0.001 ? 1 : 0)),
+      };
     }
   }
   write(kind, parts, joints, 1, game, [...new Set(Object.values(PAINTS))], M);

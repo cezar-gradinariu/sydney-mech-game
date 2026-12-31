@@ -1,7 +1,15 @@
 // Mechs that come as 3D models: their parts, as shapes to build them from. tools/model.mjs makes the data.
 import * as T from 'three';
+import burst from './models/guns/burst.js';
+import burstBay from './models/guns/burst-bay.js';
+import dual from './models/guns/dual.js';
+import dualBay from './models/guns/dual-bay.js';
 import litho from './models/guns/litho.js';
 import lithoBay from './models/guns/litho-bay.js';
+import micron from './models/guns/micron.js';
+import micronBay from './models/guns/micron-bay.js';
+import rotary from './models/guns/rotary.js';
+import rotaryBay from './models/guns/rotary-bay.js';
 import bilby from './models/mechs/bilby.js';
 import brolga from './models/mechs/brolga.js';
 import cassowary from './models/mechs/cassowary.js';
@@ -56,8 +64,16 @@ const DATA = {
   kangaroo,
   koala,
   kookaburra,
+  burst,
+  'burst-bay': burstBay,
+  dual,
+  'dual-bay': dualBay,
   litho,
   'litho-bay': lithoBay,
+  micron,
+  'micron-bay': micronBay,
+  rotary,
+  'rotary-bay': rotaryBay,
   lorikeet,
   magpie,
   pelican,

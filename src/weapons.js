@@ -1,7 +1,7 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm, dice } from './core.js';
 import { S, game, note, ours, steepest } from './state.js';
-import { CREW, BLAST, HEAT, HOMING, JAM, OPAL, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
+import { CREW, BLAST, BURST, HEAT, HOMING, JAM, OPAL, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
 import { dig } from './craters.js';
 import { setOff } from './mines.js';
 import { MAP } from './maps.js';
@@ -33,6 +33,8 @@ import { launches, release } from './hornets.js';
 import { startle } from './life.js';
 import { blastLamps, snuff } from './streets.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
+import { burst, fuse, land } from './airburst.js';
+import { kicked } from './heavies.js';
 import { spent } from './litho.js';
 import { braced } from './claw.js';
 import { swing } from './melee.js';
@@ -91,6 +93,82 @@ const loads = (m, w, sl) =>
   (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) *
   (m === game.me ? 1 : PILOT.reload[w]) *
   (1 - drill(m, 'load'));
+// a beam, and everything it does on its way
+const beam = (m, D, o, d, k) => {
+  let h = cast(o, d, 900),
+    left = 1,
+    from = o;
+  const tr = inWay(o, d, h.t);
+  if (tr) Object.assign(h, { t: tr.t, hit: { tree: tr.tree } });
+  let q = struck(o, d, h, m);
+  // off a column of opal and on, a little weaker each time
+  for (let i = 0; i < OPAL.bounce.most && !q; i++) {
+    const at = from.clone().addScaledVector(d, h.t),
+      on = bounce(h.hit?.s, at, d);
+    if (!on) break;
+    beamsL.push({ a: from, b: at, l: 0.26, m, w: (D.bw || 1) * left });
+    hitSolid(h.hit.s, D.dmg * k * left * (1 - OPAL.bounce.k), d, m);
+    chip(at);
+    left *= OPAL.bounce.k;
+    d.copy(on);
+    from = at.addScaledVector(d, 0.6);
+    h = cast(from, d, 500);
+    q = struck(from, d, h, m);
+  }
+  const t = q ? q.t : h.t,
+    e = from.clone().addScaledVector(d, t);
+  k *= left;
+  snuff(from, d, t);
+  beamsL.push({ a: from, b: e, l: 0.26, m, w: (D.bw || 1) * left });
+  if (q) {
+    hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m), m, q.h.head);
+    q.wet ? splash(e.x, e.z, 1.6) : chip(e);
+    if (m === game.me) S.hit = 0.25;
+  } else if (h.hit) {
+    h.hit.water ? splash(e.x, e.z, 1.6) : chip(e);
+    if (h.hit.land) dig(e.x, e.z, 0, 1.5);
+    hitSolid(h.hit.s, D.dmg * k, d, m);
+    if (h.hit.tree) hitTree(h.hit.tree, D.dmg * k, d, 'laser');
+  }
+  game.physics?.shot(from, d, t, 16);
+};
+// where the lens is that fires the n-th beam of a pulse laser
+const lens = (m, w, sl, n) => {
+  const { apart = 0 } = WP[w],
+    { mz } = m.pods[sl] || m.arms[sl];
+  return mz.localToWorld(V(0, apart * (n % 2 ? -0.5 : 0.5), 0));
+};
+// a direction as its torso sees it, so that a gun that is still firing turns with it
+const ownWay = (m, d) => m.torso.worldToLocal(m.torso.getWorldPosition(V(0, 0, 0)).add(d)).normalize();
+// the beams of a pulse laser after the first. Yours go where you aim by then, everybody else's where the gun has turned to
+const pulseStep = (m, dt) => {
+  if (!m.pulses?.length) return;
+  for (const s of m.pulses) {
+    const D = WP[s.w];
+    if ((s.t -= dt) > 0) continue;
+    if (!m.alive || m.off > 0 || !(m.hp[s.sl] > 0) || m.sl[s.sl] !== s.w) {
+      s.left = 0;
+      continue;
+    }
+    const n = D.cnt - s.left,
+      o = lens(m, s.w, s.sl, n),
+      d =
+        m === game.me
+          ? s.aim
+              .clone()
+              .sub(o)
+              .normalize()
+              .add(V(R1() * s.spread, R1() * s.spread * 0.6, R1() * s.spread))
+              .normalize()
+          : s.d.clone().transformDirection(m.torso.matrixWorld);
+    kicked(m, s.sl, n);
+    snd.pulse(m, D.min);
+    beam(m, D, o, d, s.k);
+    s.left--;
+    s.t += D.pulse;
+  }
+  m.pulses = m.pulses.filter(s => s.left > 0);
+};
 const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (!can(m, w, sl)) return false;
   const D = WP[w],
@@ -99,7 +177,10 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     o = muzzle(m, w, V(0, 0, 0), sl);
   const held = loads(m, w, sl);
   // charging it was part of loading it
-  m.cd[sl || w] = held - (D.charge ? spent(m, w, sl) : 0);
+  // a quick gun makes up for the part of a frame it had to wait, or it would be slower on a slow computer
+  const late = D.spin ? clamp(m.cd[sl || w] ?? 0, -held, 0) : 0;
+  m.cd[sl || w] = held + late - (D.charge ? spent(m, w, sl) : 0);
+  if (D.spin || w === 'burst') kicked(m, sl);
   k *= m.proto?.dmg ?? 1;
   jam(m, sl, D, held);
   if (ours(m)) heard(m);
@@ -146,6 +227,22 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       m.v -= D.charge ? 5 : 4;
       aim.p = Math.min(steepest(), aim.p + 0.018);
     }
+  } else if (like === 'rotary') {
+    shots.push({ p: o, d, v: D.v, l: D.fa[1] / D.v, m, dmg: D.dmg * k, fa: D.fa, mg: 1, wide: 0.24 });
+    emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 1, 0, 0.55, 0.06, 2.5);
+    if (dice() < 0.25) emit(smoke, o.x, o.y, o.z, 2, 2, 0.5, 0.6, 1.4);
+    snd.rotary(m);
+    if (m === game.me) game.shake = Math.max(game.shake, 0.06);
+  } else if (like === 'burst') {
+    shots.push({ p: o, d, v: D.v, l: BURST.life, m, dmg: D.dmg * k, n: D.cnt, burst: 1 });
+    for (let i = 0; i < 5; i++) emit(fire, o.x + d.x * i, o.y + d.y * i, o.z + d.z * i, 4, 1, 1, 0.13, 4);
+    for (let i = 0; i < 5; i++) emit(smoke, o.x + d.x * i, o.y + d.y * i, o.z + d.z * i, 5, 3, 0.9, 1, 2.4);
+    snd.lob(m);
+    if (m === game.me) {
+      game.shake = Math.max(game.shake, 0.45);
+      m.v -= 2;
+      aim.p = Math.min(steepest(), aim.p + 0.012);
+    }
   } else if (like === 'mg') {
     shots.push({ p: o, d, v: D.v, l: 0.5, m, dmg: D.dmg * k, fa: D.fa, mg: 1 });
     emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 1, 0, 0.5, 0.07, 3);
@@ -191,43 +288,14 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       aim.p = Math.min(steepest(), aim.p + 0.022);
     }
   } else if (D.ty === 'laser') {
-    let h = cast(o, d, 900),
-      left = 1,
-      from = o;
-    const tr = inWay(o, d, h.t);
-    if (tr) Object.assign(h, { t: tr.t, hit: { tree: tr.tree } });
-    let q = struck(o, d, h, m);
-    // off a column of opal and on, a little weaker each time
-    for (let i = 0; i < OPAL.bounce.most && !q; i++) {
-      const at = from.clone().addScaledVector(d, h.t),
-        on = bounce(h.hit?.s, at, d);
-      if (!on) break;
-      beamsL.push({ a: from, b: at, l: 0.26, m, w: (D.bw || 1) * left });
-      hitSolid(h.hit.s, D.dmg * k * left * (1 - OPAL.bounce.k), d, m);
-      chip(at);
-      left *= OPAL.bounce.k;
-      d.copy(on);
-      from = at.addScaledVector(d, 0.6);
-      h = cast(from, d, 500);
-      q = struck(from, d, h, m);
-    }
-    const t = q ? q.t : h.t,
-      e = from.clone().addScaledVector(d, t);
-    k *= left;
-    snuff(from, d, t);
-    beamsL.push({ a: from, b: e, l: 0.26, m, w: (D.bw || 1) * left });
-    if (q) {
-      hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m), m, q.h.head);
-      q.wet ? splash(e.x, e.z, 1.6) : chip(e);
-      if (m === game.me) S.hit = 0.25;
-    } else if (h.hit) {
-      h.hit.water ? splash(e.x, e.z, 1.6) : chip(e);
-      if (h.hit.land) dig(e.x, e.z, 0, 1.5);
-      hitSolid(h.hit.s, D.dmg * k, d, m);
-      if (h.hit.tree) hitTree(h.hit.tree, D.dmg * k, d, 'laser');
-    }
-    game.physics?.shot(from, d, t, 16);
-    snd.zap(m);
+    if (D.pulse) {
+      const { cnt, pulse } = D;
+      (m.pulses ??= []).push({ w, sl, k, aim, spread, left: cnt - 1, t: pulse, d: ownWay(m, d) });
+      o.copy(lens(m, w, sl, 0));
+      kicked(m, sl, 0);
+      snd.pulse(m, D.min);
+    } else snd.zap(m);
+    beam(m, D, o, d, k);
   } else if (D.ty === 'drones') release(m, sl, o, tgt, D.dmg * k);
   else {
     const n = m === game.me ? D.cnt : PILOT.missiles[w];
@@ -274,6 +342,20 @@ const shotStep = dt => {
     }
     const q = struck(s.p, s.d, h, s.m),
       t = q ? q.t : h.t;
+    if (s.burst) {
+      const near = fuse(s, t);
+      s.p.addScaledVector(s.d, near ?? t);
+      s.l -= dt;
+      if (near == null && !q && !h.hit && s.l > 0) continue;
+      if (near != null || q || !h.hit) burst(s, near == null ? q : null);
+      else {
+        if (h.hit.land) dig(s.p.x, s.p.z, BLAST.crater * 0.5);
+        if (h.hit.tree) hitTree(h.hit.tree, s.dmg * s.n, s.d, 'shell');
+        land(s, h.hit);
+      }
+      shots.splice(i, 1);
+      continue;
+    }
     snuff(s.p, s.d, t);
     s.p.addScaledVector(s.d, t);
     s.l -= dt;
@@ -375,8 +457,8 @@ const shotStep = dt => {
     O.position.copy(s.p).addScaledVector(s.d, -3);
     O.up.set(0, 1, 0);
     O.lookAt(s.p);
-    const sw = s.rail ? 0.6 : s.fl ? 0.42 : s.mg ? 0.16 : 0.3;
-    O.scale.set(sw, sw, s.rail ? 16 : s.fl ? 2.6 : s.mg ? 4 : 7);
+    const sw = s.wide ?? (s.rail ? 0.6 : s.fl ? 0.42 : s.mg ? 0.16 : s.burst ? 0.55 : 0.3);
+    O.scale.set(sw, sw, s.rail ? 16 : s.fl ? 2.6 : s.wide ? 6 : s.mg || s.burst ? 4 : 7);
     return 1;
   });
   put(flareI, flares, f => {
@@ -414,4 +496,4 @@ const shotStep = dt => {
   }
 };
 
-export { beamsL, can, fireW, loads, heatUp, msl, shotStep, shots, tA, tB, tC2 };
+export { beamsL, can, fireW, loads, heatUp, lens, msl, pulseStep, shotStep, shots, tA, tB, tC2 };

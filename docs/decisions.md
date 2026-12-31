@@ -505,3 +505,17 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: the Litho-Strike glows like hot metal.** The pale blue its model came with belongs to the welders in the bay. The model's reload with a new magazine isn't used, because no gun in the game runs out of shells.
 
 **2026-12-31: a mech shows its moves with the code of a fight.** In the bay it is posed by the same functions, so a new move or gun looks there as it does outside, and a new blow in `MELEE` turns up in the list by itself. The jump is much lower than a real one, because the bay's camera stays put and a heavy mech would leave the picture. Shots are only drawn. They hit nothing, use nothing up and leave no footprints on the ground of the fight.
+
+**2026-12-31: the Caliber-Storm and the Flak-Strike are guns of their own.** The first is far too big to be a new look for the 2-tonne machine gun, and the second could have been one for the flak cannon. But that one is for people who walk up to somebody, and a shell that goes off beside its target is for those who keep their distance. They are for 55 tonnes and up because on a light mech either is nearly as long as the mech is tall.
+
+**2026-12-31: a Caliber-Storm carries over the part of a frame it waited.** Every other gun starts its wait afresh with each shot. At fifteen shots a second that would have cost a fifth of them at 60 frames a second, and a different share on every computer.
+
+**2026-12-31: the shell of a Flak-Strike goes off where it is nearest to somebody.** Going off as soon as anybody was close enough would have put every explosion seven metres short. A straight hit puts half of the damage where it lands and spreads the rest. The pieces spread over several sections, so it wears a mech down but seldom finishes it.
+
+**2026-12-31: how the Flak-Strike loads is only shown in the bay.** Its door is as big as a hand on the screen there, and a few pixels in a fight, where the lighter model has no door that opens.
+
+**2026-12-31: the pulse lasers fire at once.** Their models came with a charge of 0.6 seconds before each shot. It plays at the end of the loading time instead, so they answer the trigger like the other lasers, and only the Litho-Strike makes you wait.
+
+**2026-12-31: the second beam of a pulse laser follows your aim.** Two beams at the same point would have been one beam with more to look at. This way holding your aim on one section for a fifth of a second is worth something. Everybody else's second beam goes where their torso has turned to, so moving helps against them.
+
+**2026-12-31: a Micron-Pulse is drawn at two thirds of the size of a Dual-Pulse.** The two models are the same length and share their housing, and from a distance only the size tells them apart.

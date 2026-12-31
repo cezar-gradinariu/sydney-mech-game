@@ -169,7 +169,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     // some come with a gun of their own, and say where its shots leave
     const own = X.gun(put, g, WP[w].of ?? w, sec, m);
     if (own) return mz.position.set(...own);
-    const z = gunOn(g, w, a, b, bay);
+    const z = gunOn(g, w, a, b, bay, sec === 'LA');
     rig(m, sec, g);
     mz.position.set(g.position.x, g.position.y + 0.1, g.position.z + z);
   };

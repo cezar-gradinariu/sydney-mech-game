@@ -36,7 +36,87 @@ const LITHO_SIZE = 1.9,
       [1, 2, 3, 4, 5, 6].map(n => [`coil${n}`, ['Magnet coils', [0, 0, -0.9 - n * 0.16]]]),
     ),
   };
-const gunOn = (q, gun, a, b, bay) => {
+// the same for the Caliber-Storm, the Flak-Strike and the pulse lasers. on: what each part rides on, if not the gun itself
+const HEAVY = {
+  rotary: {
+    size: 1.3,
+    at: [0, -0.65, -2.4],
+    on: { rotor: 'barrel', six: 'rotor', hoops: 'rotor', shroud: 'rotor' },
+    parts: {
+      body: ['Motor housing', [0, 0, 0.9]],
+      barrel: ['Barrel bearing', [0, 0, -0.5]],
+      rotor: ['Spindle', [0, 0, 0.3]],
+      six: ['Six barrels', [0, 0, -1.6]],
+      hoops: ['Barrel clamps', [0, 0, -2.2]],
+      shroud: ['Muzzle shroud', [0, 0, -2.8]],
+      sight: ['Gun sight', [0, 0.9, 0]],
+      cover: ['Feed cover', [0, 1.4, 0.4]],
+      sprocket: ['Feed sprocket', [0.4, 1, 0.4]],
+      belt: ['Shell belt', [1, 0.5, 0.4]],
+      box: ['Shell box', [1.2, -0.9, 0.4]],
+      vent1: ['Vents', [0, 0.9, 0.9]],
+      vent2: ['Vents', [0, 0.9, 0.9]],
+      vent3: ['Vents', [0, 0.9, 0.9]],
+    },
+  },
+  burst: {
+    size: 1.3,
+    at: [0, -0.58, -2.4],
+    on: { brake: 'barrel', round: 'mag' },
+    parts: {
+      body: ['Receiver', [0, 0, 0.9]],
+      barrel: ['Flak barrel', [0, 0, -1.4]],
+      brake: ['Flak brake', [0, 0, -2.4]],
+      sight: ['Gun sight', [0, 0.9, 0]],
+      port: ['Loading door', [1, 0, 0.4]],
+      bolt: ['Bolt', [0, 0.6, 1.8]],
+      shell: ['Flak shell', [0, 0.6, -0.2]],
+      case: ['Spent case', [1.6, 0, 0.4]],
+      mag: ['Shell magazine', [0, -1.2, 0.4]],
+      round: ['Flak shell', [0, -0.6, 0.4]],
+      vent1: ['Vents', [0, 0.9, 0.9]],
+      vent2: ['Vents', [0, 0.9, 0.9]],
+      vent3: ['Vents', [0, 0.9, 0.9]],
+    },
+  },
+  micron: {
+    size: 0.9,
+    at: [0, -0.43, -2],
+    on: { ram: 'barrel', ring: 'barrel', head: 'barrel', lens1: 'barrel' },
+    parts: {
+      body: ['Pulse chamber', [0, 0, 0.9]],
+      barrel: ['Beam tube', [0, 0, -0.8]],
+      ram: ['Recoil ram', [0, -1, -0.8]],
+      ring: ['Focus ring', [0, 0, -1.7]],
+      head: ['Lens hood', [0, 0, -2.3]],
+      lens1: ['Precision lens', [0, 0, -3.3]],
+      core: ['Crystal core', [0, 1.3, 0.9]],
+      sight: ['Gun sight', [0, 0.9, 0]],
+      vent1: ['Vents', [0, 0.9, 0.9]],
+      vent2: ['Vents', [0, 0.9, 0.9]],
+      vent3: ['Vents', [0, 0.9, 0.9]],
+    },
+  },
+  dual: {
+    size: 1.3,
+    at: [0, -0.68, -2.4],
+    on: { ram: 'barrel', head: 'barrel', lens1: 'barrel', lens2: 'barrel' },
+    parts: {
+      body: ['Pulse chamber', [0, 0, 0.9]],
+      barrel: ['Beam tube', [0, 0, -0.8]],
+      ram: ['Recoil ram', [0, -1, -0.8]],
+      head: ['Lens hood', [0, 0, -1.8]],
+      lens1: ['Twin lenses', [0, 0.3, -2.8]],
+      lens2: ['Twin lenses', [0, -0.3, -2.8]],
+      core: ['Crystal core', [0, 1.3, 0.9]],
+      sight: ['Gun sight', [0, 0.9, 0]],
+      vent1: ['Vents', [0, 0.9, 0.9]],
+      vent2: ['Vents', [0, 0.9, 0.9]],
+      vent3: ['Vents', [0, 0.9, 0.9]],
+    },
+  },
+};
+const gunOn = (q, gun, a, b, bay, left) => {
   const w = WP[gun]?.of ?? gun;
   const f = mats.frame,
     pk = mats.pink,
@@ -184,6 +264,42 @@ const gunOn = (q, gun, a, b, bay) => {
       for (const o of coils) by.barrel.attach(o);
       return LITHO_AT[2] + D.joints.muzzle[2] * LITHO_SIZE;
     }
+    case 'rotary':
+    case 'burst':
+    case 'micron':
+    case 'dual': {
+      // 3D models too, and in a mirror on a left arm, so that belts and doors are on the outside. See heavies.js
+      const { size, at, on, parts } = HEAVY[w],
+        D = model(bay ? `${w}-bay` : w),
+        paints = { plate: a, steel: mats.mineG, coil: mats.coil, dark: f, mark: pk, lens: mats.glass },
+        by = {},
+        g = new T.Group();
+      g.position.set(...at);
+      g.scale.setScalar(size);
+      q.add(g);
+      for (const part in D.joints.at) {
+        const [name, [x, y, z]] = parts[part],
+          o = (by[part] = new T.Group());
+        o.position.set(...D.joints.at[part]);
+        if (left) o.position.x *= -1;
+        g.add(o);
+        D.all((geo, m) => GP(o, geo, m, 0, 0, 0, name, [left ? -x : x, y, z]), part, o, null, paints, left);
+      }
+      for (const part in on) if (by[part]) by[on[part]].attach(by[part]);
+      for (const part in by)
+        Object.assign(by[part].userData, {
+          home: by[part].position.clone(),
+          to: new T.Quaternion(),
+          by: new T.Quaternion(),
+        });
+      // only the glass of a lens glows, not what holds it
+      for (const o of [...(by.lens1?.children ?? []), ...(by.lens2?.children ?? [])])
+        o.userData.lens = o.material === mats.glass;
+      // the empty case is only there while it flies out
+      if (by.case) by.case.visible = false;
+      g.userData.moulds = { w, by, left, bay };
+      return at[2] + D.joints.muzzle[2] * size;
+    }
     default:
       G(tg(1.1, 1, 0.9, 0.8), f, 0, 0, -2.8, 'Knuckle', [0, 0, -0.8]);
       for (const x of [-0.35, 0.35]) G(tg(0.3, 0.4, 1.1, 0.7), f, x, -0.1, -3.6, 'Fingers', [x * 1.6, 0, -2]);
@@ -194,6 +310,7 @@ const gunOn = (q, gun, a, b, bay) => {
 const rig = (m, sl, g) =>
   g.traverse(o => {
     if (o.userData.litho) (m.lithos ??= {})[sl] = o.userData.litho;
+    if (o.userData.moulds) (m.moulds ??= {})[sl] = o.userData.moulds;
   });
 // shoulder mounts: racks sit straight on the plate, guns get a small turret
 const rackOn = (g, gun, a, b, bay) => {

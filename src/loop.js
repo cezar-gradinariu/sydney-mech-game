@@ -36,8 +36,9 @@ import { ambienceTick } from './ambience.js';
 import { radioTick, say } from './radio.js';
 import { counterStep } from './counter.js';
 import { struck } from './damage.js';
+import { heavyStep, spin } from './heavies.js';
 import { lithoStep, wind } from './litho.js';
-import { can, fireW, shotStep, tB, tC2 } from './weapons.js';
+import { can, fireW, pulseStep, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
 import { leafy, lockTime, mounts, stray } from './kit.js';
 import { blowStep } from './melee.js';
@@ -155,6 +156,8 @@ function step(dt) {
     }
     if (m.ship) continue;
     lithoStep(m, dt);
+    heavyStep(m, dt);
+    pulseStep(m, dt);
     if (m.hook && !m.alive) cut(m);
     if (m.boss && !m.alive && m.die < 3) dieGiant(m, dt);
     else if (!m.alive && m.die != null && m.die < 3) {
@@ -292,9 +295,12 @@ function step(dt) {
     } else S.lock = Math.max(0, S.lock - dt * LOCK.fade);
     const trig = { RA: btn.cannon || keys.KeyF, LA: btn.laser || keys.KeyE, LT: btn.missile || keys.KeyQ };
     trig.RT = trig.LT;
-    // what has to charge does so wherever the torso points
-    for (const sl of mounts(game.me.K))
-      if (WP[game.me.sl[sl]].charge) trig[sl] = wind(game.me, game.me.sl[sl], sl, trig[sl]);
+    // what has to charge or spin up does so wherever the torso points
+    for (const sl of mounts(game.me.K)) {
+      const w = game.me.sl[sl];
+      if (WP[w].charge) trig[sl] = wind(game.me, w, sl, trig[sl]);
+      if (WP[w].spin) trig[sl] = spin(game.me, w, sl, trig[sl]);
+    }
     if (Math.abs(wrap(aim.y - game.me.ty)) < 0.4) {
       let wait = false,
         shot = false;

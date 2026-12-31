@@ -9,6 +9,7 @@ import { sightWith, theirSight } from './weather.js';
 import { say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
 import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js';
+import { spin, spun } from './heavies.js';
 import { wind, wound } from './litho.js';
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
@@ -290,10 +291,14 @@ const think = (m, dt) => {
   const near = m.p.distanceTo(T.p) < SCOUT.fight;
   if (shy(m) && !near) return;
   if (!(A.sore > 0) && (hushed(m) || (scouting(m) && !near))) return;
-  // a rail cannon is charged on sight, so that it is ready when it bears
+  // a rail cannon is charged on sight, so that it is ready when it bears, and barrels are set turning
   if ((A.see || up) && m.heat < PILOT.hot)
-    for (const sl in m.sl)
-      if (WP[m.sl[sl]].charge && gap < PILOT.range[m.sl[sl]]) wind(m, m.sl[sl], sl, true);
+    for (const sl in m.sl) {
+      const w = m.sl[sl];
+      if (!(gap < PILOT.range[w])) continue;
+      if (WP[w].charge) wind(m, w, sl, true);
+      if (WP[w].spin) spin(m, w, sl, true);
+    }
   // a claw needs no careful aim
   const claw =
     m.K.built && A.see && !up && gap < (longest(m) ?? PILOT.range[m.K.built.LA]) && Math.abs(te) < MELEE.arc;
@@ -320,7 +325,8 @@ const think = (m, dt) => {
         gap > ((D.ty === 'claw' && longest(m)) || PILOT.range[w]) ||
         (up && (homing || D.uses)) ||
         !can(m, w, sl) ||
-        (D.charge && !wound(m, sl))
+        (D.charge && !wound(m, sl)) ||
+        (D.spin && !spun(m, sl))
       )
         continue;
       const a = e.clone();

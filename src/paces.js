@@ -6,12 +6,13 @@ import { braced } from './claw.js';
 import { O, beamI, emit, fire, mslI, run, shotI, smoke, sparks, trail } from './effects.js';
 import { cut, draw } from './grapple.js';
 import { scene } from './ink.js';
+import { heavyStep, kicked, spin } from './heavies.js';
 import { lithoStep, spent, wind } from './litho.js';
 import { pose } from './mechs.js';
 import { model } from './model.js';
 import { snd } from './sound.js';
 import { game } from './state.js';
-import { loads } from './weapons.js';
+import { lens, loads } from './weapons.js';
 
 const at = V(0, 0, 0),
   dir = V(0, 0, 0),
@@ -22,12 +23,15 @@ const at = V(0, 0, 0),
 const P = { on: false, all: true, i: 0, t: 0, m: null, list: [], fly: [] };
 
 /* ---------- guns ---------- */
-const shoot = (m, w, sl) => {
+// beam: which one of a pulse laser
+const shoot = (m, w, sl, beam = 0) => {
   const D = WP[w],
     like = D.of ?? w;
   (m.pods[sl] || m.arms[sl]).mz.getWorldPosition(at);
   dir.set(0, Math.sin(m.pitch), -Math.cos(m.pitch)).transformDirection(m.torso.matrixWorld).normalize();
-  m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
+  if (!beam) m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
+  if (D.spin || D.pulse || w === 'burst') kicked(m, sl, beam);
+  if (D.pulse) at.copy(lens(m, w, sl, beam));
   if (m.claw && sl === 'RA') braced(m, D);
   const fly = (I, v, l, wide, long, d = dir) =>
       P.fly.push({ I, p: at.clone(), d: d.clone(), v, l, wide, long }),
@@ -38,6 +42,15 @@ const shoot = (m, w, sl) => {
     fly(shotI, D.v, 0.3, 0.6, 16);
     flash(6, 0.8, 0.16);
     snd.rail(m);
+  } else if (like === 'rotary') {
+    fly(shotI, D.v, 0.2, 0.24, 6);
+    flash(1, 0.55, 0.06);
+    snd.rotary(m);
+  } else if (like === 'burst') {
+    fly(shotI, D.v, 0.3, 0.55, 4);
+    flash(5, 1, 0.13);
+    for (let i = 0; i < 5; i++) emit(smoke, at.x + dir.x * i, at.y, at.z + dir.z * i, 5, 3, 0.9, 1, 2.4);
+    snd.lob(m);
   } else if (like === 'mg') {
     fly(shotI, D.v, 0.2, 0.16, 4);
     flash(1, 0.5, 0.07);
@@ -53,7 +66,7 @@ const shoot = (m, w, sl) => {
     snd.flak(m);
   } else if (D.ty === 'laser') {
     fly(beamI, 0, 0.26, 0.75 * (D.bw || 1), PACES.beam);
-    snd.zap(m);
+    D.pulse ? snd.pulse(m, D.min) : snd.zap(m);
   } else {
     emit(smoke, at.x, at.y, at.z, 3, 2, 0.8, 0.9, 1.8);
     if (D.ty === 'missile')
@@ -89,19 +102,29 @@ const flyStep = dt => {
 // every gun of one sort, together
 const firing = (w, sls) => {
   const D = WP[w],
-    n = D.cd < 1 ? Math.ceil(PACES.burst / D.cd) : 1;
+    n = D.cd < 1 ? Math.ceil(PACES.burst / D.cd) : 1,
+    // it has to spin up first
+    ready = PACES.ready + (D.spin ?? 0),
+    // and one with vents, or a shell to load, takes its time afterwards
+    rest = D.spin || w === 'burst' ? PACES.cool : D.pulse ? D.cd + PACES.cool : PACES.rest;
   return {
-    n: `Fire: ${D.n.toLowerCase().replace('litho-strike', 'Litho-Strike')}`,
-    long: PACES.ready + (n - 1) * D.cd + (D.charge ? D.charge + PACES.cool : PACES.rest),
+    n: `Fire: ${D.n.toLowerCase().replace(/^(\w+)-(\w)(?=trike|torm|ulse)/, (_, a, b) => `${a[0].toUpperCase()}${a.slice(1)}-${b.toUpperCase()}`)}`,
+    long: ready + (n - 1) * D.cd + (D.charge ? D.charge + PACES.cool : rest),
     start: m => sls.forEach(sl => (m.cd[sl] = 0)),
+    step: (m, t) => {
+      if (D.spin && t < ready + n * D.cd) for (const sl of sls) spin(m, w, sl, true);
+    },
     after: (m, t, from) => {
       if (D.charge) {
         for (const sl of sls) if (wind(m, w, sl, from === 0)) shoot(m, w, sl);
         return;
       }
       for (let i = 0; i < n; i++) {
-        const due = PACES.ready + i * D.cd;
-        if (from <= due && t > due) for (const sl of sls) shoot(m, w, sl);
+        const due = ready + i * D.cd;
+        for (let b = 0; b < (D.pulse ? D.cnt : 1); b++) {
+          const then = due + b * (D.pulse ?? 0);
+          if (from <= then && t > then) for (const sl of sls) shoot(m, w, sl, b);
+        }
       }
     },
   };
@@ -303,6 +326,7 @@ const paceStep = (m, dt, yaw) => {
   const most = (K.tors || USUAL.tors) * dt;
   m.ty = m.yaw + clamp(m.want, m.ty - m.yaw - most, m.ty - m.yaw + most);
   lithoStep(m, dt);
+  heavyStep(m, dt);
   pose(m, dt);
   m.root.position.x = x;
   m.root.rotation.y = yaw + m.yaw;
