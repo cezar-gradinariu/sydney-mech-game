@@ -1,10 +1,11 @@
 // The guns with moving parts. The Caliber-Storm has to spin up before it fires, and the Flak-Strike kicks, and in the bay
 // shows how it loads. The lenses of the pulse lasers glow before they fire. The Typhoon opens its doors, and counts its
-// rockets. The Furnace glows and lets its heat out. The box of the repair drones opens its lids. Here is how fast each one turns and how they move. Their shapes are in
-// weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME, MENDER and `spin` in balance.js. What the shell of the
+// rockets. The Furnace glows and lets its heat out. The coils of a rail cannon glow after a shot. The box of the repair
+// drones opens its lids. Here is how fast each one turns and how they move. Their shapes are in
+// weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME, ETCH, MENDER and `spin` in balance.js. What the shell of the
 // Flak-Strike does is in airburst.js, and flames are in flamer.js.
 import { V, clamp, dice } from './core.js';
-import { FLAME, MENDER, PULSE, ROCKET, SPIN, WP } from './balance.js';
+import { ETCH, FLAME, MENDER, PULSE, ROCKET, SPIN, WP } from './balance.js';
 import { emit, smoke } from './effects.js';
 import { HOT } from './mechs.js';
 import { model, play } from './model.js';
@@ -199,6 +200,31 @@ const lids = (m, w, sl, c, G) => {
   }
   c.fired = 0;
 };
+// a rail cannon: it kicks, its coils cool one after the other from the muzzle back, its vents open, and in the bay you see
+// the next slug go in. w: the ordinary one, if this is a rare one made from it
+const rails = (m, w, sl, c, G, dt) => {
+  if (!c.fired) return;
+  const { Fire, Vent } = model(w).joints.moves,
+    { Reload } = model(`${w}-bay`).joints.moves,
+    rests = c.t - Fire.time,
+    long = Math.max(Vent.time, ETCH.cool, G.bay ? Reload.time : 0);
+  for (const n of [1, 2, 3]) {
+    const h = 1 - c.t / (ETCH.cool - (n - 1) * ETCH.apart);
+    for (const o of G.by[`coil${n}`].children) {
+      if (!o.userData.coil) continue;
+      o.userData.cold ??= o.material;
+      o.material = h > 0 ? HOT[Math.min(3, (h * 4) | 0)] : o.userData.cold;
+    }
+  }
+  play(G, Fire, Math.min(1, c.t / Fire.time));
+  if (rests < 0) return;
+  play(G, Vent, rests / Vent.time, 1 - Math.exp(-dt * 25));
+  if (rests > Vent.time * 0.15 && rests < Vent.time * 0.6) steam(G);
+  if (G.bay) play(G, Reload, rests / Reload.time);
+  if (rests < long) return;
+  play(G, Vent, 1);
+  c.fired = 0;
+};
 const animate = (m, w, sl, c, G, dt) => {
   const D = WP[w],
     { Fire, Vent } = model(w).joints.moves,
@@ -250,14 +276,17 @@ const heavyStep = (m, dt) => {
     }
     if (D.gap) refill(m, w, sl, dt);
     if (G)
-      (D.uses ? lids : D.ty === 'laser' ? pulses : D.gap ? racks : D.ty === 'fire' ? burner : animate)(
-        m,
-        like,
-        sl,
-        c,
-        G,
-        dt,
-      );
+      (D.uses
+        ? lids
+        : D.rail
+          ? rails
+          : D.ty === 'laser'
+            ? pulses
+            : D.gap
+              ? racks
+              : D.ty === 'fire'
+                ? burner
+                : animate)(m, like, sl, c, G, dt);
   }
 };
 

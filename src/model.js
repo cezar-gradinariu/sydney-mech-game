@@ -12,6 +12,8 @@ import lithoBay from './models/guns/litho-bay.js';
 import mender from './models/guns/mender.js';
 import micron from './models/guns/micron.js';
 import micronBay from './models/guns/micron-bay.js';
+import rail from './models/guns/rail.js';
+import railBay from './models/guns/rail-bay.js';
 import rotary from './models/guns/rotary.js';
 import rotaryBay from './models/guns/rotary-bay.js';
 import llaser from './models/guns/llaser.js';
@@ -87,6 +89,8 @@ const DATA = {
   mender,
   micron,
   'micron-bay': micronBay,
+  rail,
+  'rail-bay': railBay,
   rotary,
   'rotary-bay': rotaryBay,
   furnace,

@@ -539,3 +539,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: a hard hit stops the welding.** Without that you could stand in the open and be mended as fast as you were shot at. The drones wait a second and a half after each hit of 5 or more, so the way to use them is to break off first. Their time in the air runs on meanwhile.
 
 **2026-12-31: the Dual-Pulse and the Missile storm got better.** Both were heavy for what they did: 16% more damage than a heavy laser for 3 t, and 35% more than Missiles for 5 t. Now it is 45% and 66%.
+
+**2026-12-31: the Etch-Strike is only the look of the rail cannon.** It is still called Rail cannon in the game, and its numbers are the same. A second rail gun between it and the Litho-Strike would have had nothing of its own to do. Its coils glow after a shot and not before, because glowing before one means a Litho-Strike is about to fire.

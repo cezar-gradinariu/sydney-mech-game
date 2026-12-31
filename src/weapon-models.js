@@ -36,7 +36,7 @@ const LITHO_SIZE = 1.9,
       [1, 2, 3, 4, 5, 6].map(n => [`coil${n}`, ['Magnet coils', [0, 0, -0.9 - n * 0.16]]]),
     ),
   };
-// the same for the Caliber-Storm, the Flak-Strike and the pulse lasers. on: what each part rides on, if not the gun itself
+// the same for the other guns that come as 3D models. on: what each part rides on, if not the gun itself
 const HEAVY = {
   // the box of the repair drones, on a shoulder. It stands on the underside of its mount
   hornet: {
@@ -50,6 +50,33 @@ const HEAVY = {
       ...Object.fromEntries(
         [1, 2, 3, 4].map(n => [`lid${n}`, ['Hatches', [n % 2 ? -1.6 : 1.6, 1.8, n < 3 ? -0.5 : 0.5]]]),
       ),
+    },
+  },
+  rail: {
+    size: 2.1,
+    at: [0, -0.945, -1.6],
+    on: {
+      top: 'barrel',
+      bottom: 'barrel',
+      frame: 'barrel',
+      coil1: 'barrel',
+      coil2: 'barrel',
+      coil3: 'barrel',
+    },
+    parts: {
+      body: ['Capacitor housing', [0, 0, 0.9]],
+      barrel: ['Rail collar', [0, 0, -0.4]],
+      top: ['Rails', [0, 0.9, -1]],
+      bottom: ['Rails', [0, -0.9, -1]],
+      frame: ['Muzzle frame', [0, 0, -2.2]],
+      ...Object.fromEntries([1, 2, 3].map(n => [`coil${n}`, ['Magnet coils', [0, 0, -0.5 - n * 0.3]]])),
+      cable: ['Power cable', [1, 0.2, 0.9]],
+      hatch: ['Breech hatch', [0, 0, 2.6]],
+      slug: ['Slug', [0, 0, 1.8]],
+      caps: ['Capacitors', [0, 0.9, 1.8]],
+      vent1: ['Vents', [0, 0.9, 0.9]],
+      vent2: ['Vents', [0, 0.9, 0.9]],
+      vent3: ['Vents', [0, 0.9, 0.9]],
     },
   },
   rotary: {
@@ -233,6 +260,9 @@ const mould = (q, w, a, b, bay, left) => {
   // only the glass of a lens glows, not what holds it
   for (const o of [...(by.lens1?.children ?? []), ...(by.lens2?.children ?? [])])
     o.userData.lens = o.material === mats.glass;
+  // nor what clamps a coil
+  for (const n of [1, 2, 3])
+    for (const o of by[`coil${n}`]?.children ?? []) o.userData.coil = o.material === mats.coil;
   // the empty case is only there while it flies out
   if (by.case) by.case.visible = false;
   for (const n of [1, 2, 3]) if (by[`spare${n}`]) by[`spare${n}`].visible = false;
@@ -357,16 +387,6 @@ const gunOn = (q, gun, a, b, bay, left) => {
           G(cyl(0.07, 0.5, 0.04), pk, -0.4 + i * 0.1, -0.95, -0.6, 'Belt', [(-0.4 + i * 0.1) * 2.5, -3.4, 0]);
       }
       return -4.9;
-    case 'rail':
-      for (const y of [-0.32, 0.52]) G(tg(0.62, 0.4, 7), f, 0, y, -5, 'Rails', [0, (y - 0.1) * 3.6, -1.6]);
-      for (let i = 0; i < 5; i++)
-        G(tg(0.42, 0.5, 0.35), pk, 0, 0.1, -3 - i * 1.15, 'Magnet coils', [0, 0, -1 - i * 0.55]);
-      G(tg(1.9, 1.8, 2), a, 0, 0.1, 0.9, 'Capacitor housing', [0, 0, 2.8]);
-      if (bay) {
-        for (const x of [-0.5, 0, 0.5]) G(cyl(0.22, 1.6), pk, x, 0.1, 0.9, 'Capacitors', [x * 1.4, 2, 2.4]);
-        G(cyl(0.17, 1.5, 0.05), mats.mineL, 0, 0.1, -1.7, 'Slug', [0, 0, 0.6]);
-      }
-      return -8.7;
     case 'litho': {
       // the Litho-Strike comes as a 3D model, which moves and glows. See litho.js
       const D = model(bay ? 'litho-bay' : 'litho'),
@@ -403,6 +423,7 @@ const gunOn = (q, gun, a, b, bay, left) => {
       for (const o of coils) by.barrel.attach(o);
       return LITHO_AT[2] + D.joints.muzzle[2] * LITHO_SIZE;
     }
+    case 'rail':
     case 'rotary':
     case 'burst':
     case 'llaser':
