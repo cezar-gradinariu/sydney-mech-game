@@ -1597,9 +1597,14 @@ const fullGame = async () => {
   const line = [
     ['Magpie Magpie', 'Dingo Dingo'],
     ['Goanna Magpie Magpie', 'Dingo Dingo Kookaburra'],
-    ['Goanna Goanna Magpie', 'Koala Magpie Magpie', 'Dingo Dingo Redback'],
-    ['Cassowary Magpie Magpie', 'Dingo Koala Kookaburra'],
-    ['Cassowary Cassowary Goanna', 'Cassowary Koala Kookaburra', 'Cassowary Goanna Redback'],
+    ['Goanna Goanna Magpie', 'Koala Magpie Magpie', 'Dingo Dingo Redback', 'Gecko Gecko Wolf Spider'],
+    ['Cassowary Magpie Magpie', 'Dingo Koala Kookaburra', 'Gecko Gecko Kangaroo', 'Dingo Goanna Pelican'],
+    [
+      'Cassowary Cassowary Goanna',
+      'Cassowary Koala Kookaburra',
+      'Cassowary Goanna Redback',
+      'Dingo Great White Pelican',
+    ],
   ];
   check(
     'each wave sends the right mechs',
@@ -10940,7 +10945,7 @@ const ewar = async () => {
   });
   check(
     'pilots get to know a mech, and rare extras are one of a kind',
-    known === '0,2,0,0,true,10,true',
+    known === '0,2,0,0,true,18,true',
     known,
   );
   const small = await open({

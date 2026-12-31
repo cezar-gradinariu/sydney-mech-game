@@ -5,7 +5,7 @@
 // be loaded, the launcher of homing missiles rises and empties its tubes, and the lid of the Missile storm opens. Here is how fast
 // each one turns and how they move. Their shapes are in weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME, ETCH, MENDER, GUNS, STORM and `spin` in balance.js. What the shell of the
 // Flak-Strike does is in airburst.js, and flames are in flamer.js.
-import { V, clamp, dice } from './core.js';
+import { J1, V, clamp, dice } from './core.js';
 import { ETCH, FLAME, HOMING, MENDER, GUNS, PULSE, ROCKET, SPIN, STORM, WP } from './balance.js';
 import { emit, smoke } from './effects.js';
 import { HOT } from './mechs.js';
@@ -364,8 +364,8 @@ const hatch = (m, w, sl, c, G, dt) => {
     puffs(tubes, i, 5, 0.45);
   }
   c.gone = left;
-  if (left === n && c.t < shut + Close.time / 2 && Math.random() < STORM.wisps * dt)
-    puffs(tubes, (Math.random() * tubes.length) | 0, 3, 0.4);
+  if (left === n && c.t < shut + Close.time / 2 && Math.abs(J1()) < STORM.wisps * dt)
+    puffs(tubes, (Math.abs(J1()) * tubes.length) | 0, 3, 0.4);
   const rockets = (G.rockets ??= Object.keys(by).filter(q => q.startsWith('rocket')).length),
     each = tubes.length / rockets;
   if (c.t < done + GUNS.rest || !bay)
