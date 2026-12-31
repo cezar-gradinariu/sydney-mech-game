@@ -201,7 +201,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     share = one ? 1 / D.cnt : 1;
   if (one) o.copy(tube(m, w, sl, one.n));
   m.cd[sl || w] = (one ? one.wait : held) + late - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || D.ty === 'fire' || w === 'burst') kicked(m, sl);
+  if (D.spin || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl);
   k *= m.proto?.dmg ?? 1;
   jam(m, sl, D, held * share);
   if (ours(m)) heard(m);

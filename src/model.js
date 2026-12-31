@@ -8,6 +8,8 @@ import litho from './models/guns/litho.js';
 import lithoBay from './models/guns/litho-bay.js';
 import micron from './models/guns/micron.js';
 import micronBay from './models/guns/micron-bay.js';
+import rail from './models/guns/rail.js';
+import railBay from './models/guns/rail-bay.js';
 import rotary from './models/guns/rotary.js';
 import rotaryBay from './models/guns/rotary-bay.js';
 import furnace from './models/guns/furnace.js';
@@ -76,6 +78,8 @@ const DATA = {
   'litho-bay': lithoBay,
   micron,
   'micron-bay': micronBay,
+  rail,
+  'rail-bay': railBay,
   rotary,
   'rotary-bay': rotaryBay,
   furnace,

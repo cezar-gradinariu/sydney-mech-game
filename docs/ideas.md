@@ -24,10 +24,6 @@ Next, in this order: 10, 15, then 2. The rest can come at any time.
 14. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
 15. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
 
-## Models still to come
-
-17. **A smaller rail gun.** A `.glb` for the ordinary rail cannon, which is still plain boxes in the bay and on mechs without a moulded one. It should look related to the Litho-Strike, with the same split rails, copper coils, flat plates and material names, but have its own outline: long and thin, with two slim rails and three big coils, and no drum, big vents or scope. About two thirds as long and half as thick. It needs only one move, the kick and return, and fewer than 4,000 triangles for fights and 10,000 for the bay. Effort: small once the model is there.
-
 ## From a look at all the guns, 31 December 2026
 
 18. **A stronger Dual-Pulse.** It does 16% more damage a second than the heavy laser, for 3 t, a slot and a fifth more heat. Each beam could do about 25 instead of 20. Effort: small.

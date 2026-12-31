@@ -34,7 +34,7 @@ const shoot = (m, w, sl, beam = 0) => {
     at.copy(tube(m, w, sl, one.n));
     m.cd[sl] = one.wait;
   } else if (!beam) m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || D.pulse || D.ty === 'fire' || w === 'burst') kicked(m, sl, beam);
+  if (D.spin || D.pulse || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl, beam);
   if (D.pulse) at.copy(lens(m, w, sl, beam));
   if (m.claw && sl === 'RA') braced(m, D);
   const fly = (I, v, l, wide, long, d = dir) =>
@@ -121,7 +121,7 @@ const firing = (w, sls) => {
     // and one with vents, or a shell to load, takes its time afterwards
     rest = D.gap
       ? PACES.load
-      : D.spin || w === 'burst'
+      : D.spin || D.rail || w === 'burst'
         ? PACES.cool
         : D.pulse
           ? D.cd + PACES.cool

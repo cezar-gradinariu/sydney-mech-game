@@ -4589,6 +4589,9 @@ const LOCK = { time: 1.5, fade: 1.5 };
 // a mech does better with one is `litho` in KIND: how much faster it charges standing still, its share of the heat of a
 // shot, and of keeping it charged
 const LITHO = { fade: 1, hold: 2, cool: 2.2, vent: 0.8, slow: 1 };
+// the rail cannon. cool: seconds after a shot until the coil nearest to the body is cold, and apart: how much sooner each
+// one further out is
+const ETCH = { cool: 2, apart: 0.35 };
 // the barrels of the Caliber-Storm. down: seconds until they stand still. steps: how many times you hear them get faster.
 // kick: how far each shot pushes them back. It opens its vents after `vent` shots or more, once it has rested `rest` seconds
 const SPIN = { down: 1.6, steps: 5, kick: 0.055, vent: 20, rest: 0.8 };
@@ -5592,6 +5595,7 @@ export {
   CROWD,
   ENDLESS,
   ENGINE,
+  ETCH,
   EWAR,
   FLARE,
   FORT,

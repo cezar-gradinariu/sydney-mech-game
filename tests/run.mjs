@@ -12406,6 +12406,124 @@ const flamer = async () => {
   await page.close();
 };
 
+// the ordinary rail cannon has a model of its own, which kicks and glows
+const etch = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        return g.me;
+      },
+      shot = (w, sl) => {
+        const m = go('wombat', { [sl]: w }),
+          G = m.moulds[sl],
+          { barrel, vent1, coil1, coil3 } = G.by,
+          lit = o => o.children.filter(q => q.userData.coil && q.material !== q.userData.cold).length,
+          z = barrel.position.z;
+        let kick = 0,
+          open = 0;
+        g.fireW(m, w, m.p.clone().add({ x: 0, y: 5, z: -300 }), null, 1, 0, sl);
+        g.step(1 / 60);
+        const hot = [lit(coil1), lit(coil3)];
+        let late = null;
+        for (let i = 0; i < 60 * 4; i++) {
+          g.step(1 / 60);
+          kick = Math.max(kick, barrel.position.z - z);
+          open = Math.max(open, Math.abs(vent1.quaternion.x));
+          if (i === 90) late = [lit(coil1) > 0, lit(coil3) > 0];
+        }
+        return {
+          kick: +kick.toFixed(2),
+          back: Math.abs(barrel.position.z - z) < 0.002,
+          open: open > 0.3 && Math.abs(vent1.quaternion.x) < 0.01,
+          hot: hot[0] > 0 && hot[1] > 0,
+          late,
+          cold: lit(coil1) + lit(coil3),
+          side: Math.sign(G.by.coil1.position.x) || 0,
+        };
+      };
+    out.right = shot('rail', 'RA');
+    out.left = shot('rail', 'LA');
+    out.rare = shot('dropbear', 'RA');
+    out.same = [g.WP.rail.t, g.WP.rail.dmg, g.WP.rail.cd, g.WP.rail.slots];
+    return out;
+  });
+  for (const k of ['right', 'left', 'rare'])
+    check(
+      `a rail cannon kicks, glows and cools: ${k}`,
+      r[k].kick > 0.1 &&
+        r[k].back &&
+        r[k].open &&
+        r[k].hot &&
+        r[k].late.join() === 'true,false' &&
+        !r[k].cold,
+      JSON.stringify(r[k]),
+    );
+  check('it is as heavy and as strong as before', r.same.join() === '15,90,4.5,4', r.same.join());
+  const b = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i);
+    g.toHangar();
+    g.HG.kind = 'wombat';
+    g.HG.lo.wombat = { RA: 'rail', LA: 'none', LT: 'none', RT: 'none', CM: 'none' };
+    g.setMech();
+    g.paintHangar();
+    $('fit').click();
+    for (let i = 0; i < 45; i++) g.step(0.04);
+    $('mv').click();
+    for (let i = 0; i < 3; i++) g.step(0.04);
+    const go = [...$('moves').children].find(q => /rail/i.test(q.textContent)),
+      G = g.B.m.moulds.RA.by,
+      seen = new Set();
+    go.click();
+    for (let i = 0; i < 30 * 5; i++) {
+      g.step(1 / 30);
+      if (Math.abs(G.hatch.quaternion.x) > 0.3) seen.add('hatch');
+      if (G.slug.position.distanceTo(G.slug.userData.home) > 0.3) seen.add('slug');
+    }
+    $('mv').click();
+    return [go.textContent, [...seen].sort().join()];
+  });
+  check('the bay shows how it loads', b[1] === 'hatch,slug', JSON.stringify(b));
+  // taken apart in the bay, and from outside right after a shot
+  await page.evaluate(() => {
+    for (let i = 0; i < 40; i++) __g.step(0.04);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('etch-bay.png', shots).pathname });
+  await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.HG.lo.wombat = { RA: 'rail', LA: 'llaser', LT: 'none', RT: 'none', CM: 'flare' };
+    g.setMech();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    for (let i = 0; i < 30; i++) g.step(1 / 30);
+    g.fireW(g.me, 'rail', g.me.p.clone().add({ x: 0, y: 5, z: -300 }), null, 1, 0, 'RA');
+    for (let i = 0; i < 24; i++) g.step(1 / 60);
+  });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => {
+    if (__g.game.paused) document.getElementById('pause').click();
+    __g.step(1 / 60);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('etch.png', shots).pathname });
+  check('no errors with the rail cannon', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 // what is bolted on a shoulder stands on the mech, whatever its shape
 const seats = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
@@ -12849,6 +12967,7 @@ const parts = {
   pulses,
   rockets,
   flamer,
+  etch,
   seats,
   lots,
   compared,
