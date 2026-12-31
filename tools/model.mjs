@@ -104,6 +104,7 @@ const LITHO = {
   vent2: ['vent_2'],
   vent3: ['vent_3'],
 };
+const COILS = Object.fromEntries([1, 2, 3].map(n => [`coil${n}`, [`coil_${n}`]]));
 const MODELS = {
   // a gun, for fights and in more detail for the bay. bodies: which joints of its file make one part here. moves: how many
   // moments of each move are kept
@@ -258,6 +259,36 @@ const MODELS = {
       ...VENTS,
     },
     frames: { Reload: [33, 'hatch', 'rack', 'spare1', 'spare2', 'spare3'] },
+  },
+  // the ordinary rail cannon, the Etch-Strike
+  rail: {
+    file: '../weapons/etch-strike.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'cable'],
+      barrel: ['barrel', 'rail_top', 'rail_bottom', 'frame'],
+      ...COILS,
+      ...VENTS,
+    },
+    frames: { Fire: [15, 'barrel'], Vent: [13, 'vent1', 'vent2', 'vent3'] },
+  },
+  'rail-bay': {
+    file: '../weapons/etch-strike-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      top: ['rail_top'],
+      bottom: ['rail_bottom'],
+      frame: ['frame'],
+      ...COILS,
+      cable: ['cable'],
+      hatch: ['hatch'],
+      slug: ['slug'],
+      caps: ['cap_1', 'cap_2'],
+      ...VENTS,
+    },
+    frames: { Reload: [31, 'hatch', 'slug'] },
   },
   // the flamethrower
   furnace: {
