@@ -11667,7 +11667,7 @@ const modelled = async () => {
       .readdirSync(new URL('src/models/mechs/', root))
       .map(f => f.replace('.js', ''))
       // the giants are put together in giants.js
-      .filter(k => !['crab', 'croc', 'diprotodon'].includes(k)),
+      .filter(k => !['crab', 'croc', 'diprotodon', 'blindmole'].includes(k)),
     { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(
     async ([kinds, SOLE]) => {
