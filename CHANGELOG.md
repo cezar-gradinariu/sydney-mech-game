@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The campaign's pages look like the game.** On the Mechs page every mech is a small print of the real machine with its guns, dents and missing arms, and the one you choose has a big one. Headquarters shows the slip on Cockatoo Island: tents and tin huts at first, and each room you build goes up in the picture, with scaffolding while the builders are at it. Your mech stands on the rails and the Shearwater hangs overhead. Click a building to choose it
 - **Enemies work together.** One pins you down while another comes round the side, some stand by a heavy one and take your fire for it, and the badly hurt pull back behind the rest, or to a Pelican if there is one. When the one giving the orders falls, the others lose the thread for a few seconds: that is the moment to push. Ferg tells you what they are up to
 - **Raiders drive stolen mechs.** Five of yours, in their own paint with pink trim: a Gecko, a Wolf Spider that throws its hook at you, a Kangaroo that jumps, a Pelican whose drones mend the others, and a Great White. They come in the later waves, and in odd jobs from the second act on
 - **Pilots have six skills instead of ten, and each point does more.** Gunnery now covers loading, heat and jams, Scouting covers jamming, and Dodging throws off missiles too. Following orders is called Teamwork, and a pilot with it hits whoever you point at harder. The most points a pilot can have is 12, and each costs more experience than before. In a saved campaign the points move over, and any that don't fit can be used again

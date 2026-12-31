@@ -14,14 +14,16 @@ let A = null,
   props = [],
   line = null;
 const FL = (c, id, lo = 0.35, hi = 0.85, i = 0.3) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1 });
-// made the first time it is wanted
-const make = () => {
+// the whole of it, with its two propellers and the lines you are hoisted up by. Also for the picture of the slip
+const build = () => {
   const cloth = ink({ c: C('#d8cfb8'), id: 0.21, lo: 0.2, hi: 0.8, ink: 0.3 }),
     patch = FL('#b9a884', 0.31),
     green = FL('#4c7657', 0.5),
     dark = FL('#2b2b2b', 0.95, 0.6, 0.95),
     wood = FL('#8a7358', 0.6),
     g = new T.Group(),
+    props = [],
+    line = new T.Group(),
     add = (geo, m, at, turn) => {
       const o = mesh(geo, m, at, 0, null, g);
       if (turn) o.rotation.set(...turn);
@@ -94,8 +96,6 @@ const make = () => {
     g.add(prop);
     props.push(prop);
   }
-  // what you are hoisted up by
-  line = new T.Group();
   for (const [x, z] of [
     [-3, -9],
     [3, -9],
@@ -105,7 +105,13 @@ const make = () => {
     mesh(new T.BoxGeometry(0.22, 1, 0.22).translate(0, -0.5, 0), dark, [x, 0, z], 0, null, line);
   line.position.y = -15;
   g.add(line);
-  return g;
+  return { g, props, line };
+};
+// made the first time it is wanted
+const make = () => {
+  const a = build();
+  ({ props, line } = a);
+  return a.g;
 };
 const put = (x, y, z, yaw) => {
   body ??= make();
@@ -178,4 +184,4 @@ const clearAirship = () => {
 };
 const airship = () => A && { ...A, at: body.position };
 
-export { airship, airshipStep, clearAirship, dropOff, fetch };
+export { airship, airshipStep, build, clearAirship, dropOff, fetch };

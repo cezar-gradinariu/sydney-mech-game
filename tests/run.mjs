@@ -5879,6 +5879,24 @@ const campaign = async () => {
   await page.click('[data-act^="save:"]');
   await act('on');
   await act('page:mechs');
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.pose, .print')].every(e => e.querySelector('canvas')),
+  );
+  check(
+    'every mech on the page is there as it stands in the fight',
+    await page.evaluate(() => {
+      const ink = c => {
+        const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+        let n = 0;
+        for (let i = 0; i < data.length; i += 4) n += data[i] + data[i + 1] + data[i + 2] < 420;
+        return (n * 400) / data.length;
+      };
+      return (
+        document.querySelectorAll('.pose canvas').length === __g.company.C.d.mechs.length &&
+        [...document.querySelectorAll('.pose canvas')].every(c => ink(c) > 3 && ink(c) < 70)
+      );
+    }),
+  );
   await page.screenshot({ path: new URL('campaign-mechs.png', shots).pathname });
   const broken = paid.mechs[0].hp;
   // out with a broken arm: it stays broken, whatever the field repairs do
@@ -7053,7 +7071,41 @@ const slipway = async () => {
       __g.home.raise('ward'),
     ]),
     page1 = await page.evaluate(() => document.querySelector('#bbody').innerText);
+  // the slip as a print, with the chosen room named on it, and a click on the picture chooses another
+  await page.waitForSelector('.yard canvas');
   await page.screenshot({ path: new URL('campaign-home.png', shots).pathname });
+  const print = await page.evaluate(() => {
+    const box = document.querySelector('.yard').getBoundingClientRect(),
+      l = [...document.querySelectorAll('.yard .spot')],
+      on = () =>
+        [...document.querySelectorAll('.yard .spot[aria-pressed=true]')].map(e => e.textContent).join(),
+      was = on();
+    const out = {
+      n: l.length,
+      inside: l.every(e => {
+        const r = e.querySelector('b').getBoundingClientRect();
+        return r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom;
+      }),
+      was,
+    };
+    document.querySelector('[data-spot=ship]').click();
+    out.ship = on();
+    document.querySelector('[data-spot=ward]').click();
+    out.ward = on();
+    out.page = document.querySelector('.bench.room h4').textContent;
+    document.querySelector('[data-spot=bunks]').click();
+    return out;
+  });
+  check(
+    'headquarters is a picture of the slip, and each place on it can be chosen',
+    print.n === 7 &&
+      print.inside &&
+      print.was === 'Bunkhouse' &&
+      print.ship === 'The Shearwater' &&
+      print.ward === 'Ward' &&
+      print.page === 'Ward',
+    JSON.stringify(print),
+  );
   const h = await page.evaluate(() => {
     const g = __g,
       { C, chores, take, debrief, board, offers } = g.company,
@@ -7366,15 +7418,15 @@ const slip = async () => {
     return d.pilots.map(p => p.id);
   });
   await act('page:crew');
-  // the one with a point first. Their job is jamming, so electronics
+  // the one with a point first. Their job is jamming, so scouting
   const crew = [await tall(), await text('.bench h4'), await text('.learned .pick b')];
   await page.screenshot({ path: new URL('campaign-crew-full.png', shots).pathname });
-  await act(`learn:${team[2]}:ew`);
+  await act(`learn:${team[2]}:eyes`);
   // nobody else jumps in when the last point is used, and it can be taken back after a look at another
   crew.push(await text('.bench h4'));
   await act(`mate:${team[0]}`);
   await act(`mate:${team[2]}`);
-  await act(`unlearn:${team[2]}:ew`);
+  await act(`unlearn:${team[2]}:eyes`);
   crew.push(await page.evaluate(i => __g.company.C.d.pilots.find(p => p.id === i).due, team[2]));
   await page.setViewportSize({ width: 390, height: 844 });
   crew.push(
@@ -7412,7 +7464,7 @@ const slip = async () => {
       high.every(h => h <= 800) &&
       does.join() === 'Sell:Sell sell,Build:,Buy:Buy buy,Buy:Buy buy,Buy:' &&
       crew[0] <= 830 &&
-      crew.slice(1).join() === 'Macca,Electronics,Macca,1,true' &&
+      crew.slice(1).join() === 'Macca,Scouting,Macca,1,true' &&
       phone &&
       !errors.length,
     errors[0] || JSON.stringify([work, says, mended, full, high, does, crew, phone]),

@@ -3060,6 +3060,39 @@ const HOME = {
   // a job where the airship already is takes this many days less
   near: 1,
 };
+// the picture of the slip. at: where each room stands, metres to the right and away from you, and how wide it is. hill:
+// how high those behind stand. rail: where the slipway is. trees: right, up, away and size. ship: the airship, right, up
+// and away, its turn and its size. eye, to, fov: where it is seen from. shore: how far down the sky ends. size: of the
+// picture, in dots
+const SLIP = {
+  at: {
+    store: [-74, 4, 24],
+    shop: [-44, 4, 24],
+    hall: [14, 4, 16],
+    bunks: [38, 4, 20],
+    ward: [62, 4, 16],
+    radio: [83, 4, 8],
+    lab: [0, 34, 15],
+  },
+  hill: 13,
+  rail: -16,
+  trees: [
+    [-84, 8, 36, 1.2],
+    [-58, 11, 38, 1],
+    [-47, 10, 42, 1.3],
+    [27, 15, 40, 1.2],
+    [48, 13, 40, 1],
+    [72, 10, 36, 1.3],
+    [93, 3, 14, 1.1],
+    [-92, 3, 12, 1],
+  ],
+  ship: [50, 30, 70, 1.35, 0.44],
+  eye: [0, 34, -250],
+  to: [0, 13.5, 0],
+  fov: 10.4,
+  shore: 0.32,
+  size: [2284, 496],
+};
 // the airship over a fight. high: metres over the ground. stay: seconds it hangs there before it leaves, climbing `rise`
 // metres a second and going up to `v`, for `away` seconds. come: seconds it takes to get to the flag. sway: metres
 const AIRSHIP = { high: 62, stay: 7, rise: 2.2, v: 38, away: 34, come: 11, from: 520, sway: 1.1 };
@@ -5703,6 +5736,7 @@ export {
   SHOP,
   SIGHT,
   SMOKE,
+  SLIP,
   SQUAD,
   STEEP,
   TAIL,

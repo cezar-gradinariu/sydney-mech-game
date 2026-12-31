@@ -16,7 +16,6 @@ The game has plenty of content. What it lacks is a clearer fight and better enem
 
 Next: 15. The rest can come at any time.
 
-9. **Campaign pages that look like the game.** Fights look like prints, and these are white pages with small icons. Put the pictures of the 3D mechs on the Mechs page, and the slip behind Headquarters. Effort: medium.
 10. **More kinds of enemy.** The raiders have seven kinds of their own and five stolen ones. More with a model of their own would help. Effort: medium for each, with a model.
 11. **Gamepad, and keys you can change.** There is neither. Effort: medium.
 12. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.

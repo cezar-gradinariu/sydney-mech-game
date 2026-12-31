@@ -1,4 +1,4 @@
-// Small pictures of mechs, in the state they are in: for the report after a fight. Each is built, beaten up, drawn with
+// Small pictures of mechs, in the state they are in: for the report after a fight and the campaign's pages. Each is built, beaten up, drawn with
 // the same ink as the world, and taken apart again.
 import * as T from 'three';
 import { V } from './core.js';
@@ -18,9 +18,11 @@ const paper = new T.Mesh(
     depthTest: false,
     depthWrite: false,
     blending: T.NoBlending,
-    uniforms: { cP: U.cP },
-    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: 'uniform vec3 cP;void main(){gl_FragColor=vec4(cP,.02);}',
+    // sky: something printed behind it, drawn by hand
+    uniforms: { cP: U.cP, sky: { value: null }, uSky: { value: 0 } },
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:
+      'varying vec2 v;uniform vec3 cP;uniform sampler2D sky;uniform float uSky;void main(){gl_FragColor=vec4(uSky>.5?texture2D(sky,v).rgb:cP,.02);}',
   }),
 );
 paper.frustumCulled = false;
@@ -43,7 +45,8 @@ const sheets = (w, h) => {
 };
 // whatever the weather and the hour, pictures are taken on a clear day, and always as prints
 const DAY = { uNight: 0, uDusk: 0, uView: 0, uRain: 0, uWet: 0, uMurk: 0, uHold: 0, uBlind: 0, uWood: 1 };
-const shoot = (w, h) => {
+// `sky`: a canvas to print behind it, instead of bare paper
+const shoot = (w, h, sky, at = eye) => {
   const { raw, out } = sheets(w, h),
     q = post.material.uniforms,
     was = Object.fromEntries(Object.keys(DAY).map(k => [k, U[k].value])),
@@ -53,10 +56,13 @@ const shoot = (w, h) => {
     back = R.getRenderTarget(),
     px = new Uint8Array(w * h * 4);
   for (const k in DAY) U[k].value = DAY[k];
+  const behind = paper.material.uniforms;
+  if (sky) behind.sky.value = new T.CanvasTexture(sky);
+  behind.uSky.value = +!!sky;
   U.uBlast.value.w = U.uShow.value.w = q.uWarm.value = 0;
   try {
     R.setRenderTarget(raw);
-    R.render(room, eye);
+    R.render(room, at);
     q.tC.value = raw.texture;
     q.tD.value = raw.depthTexture;
     q.uR.value.set(w, h);
@@ -72,6 +78,9 @@ const shoot = (w, h) => {
     [q.tC.value, q.tD.value, q.uS.value] = sheet;
     q.uR.value.copy(sheet[3]);
     R.setRenderTarget(back);
+    behind.sky.value?.dispose();
+    behind.sky.value = null;
+    behind.uSky.value = 0;
   }
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
@@ -178,10 +187,8 @@ const batter = (m, hp) => {
   } else if (gone('LL') || gone('RL')) m.land = 0.9;
 };
 const kept = new Map();
-// a canvas of one mech, as `roster` in squad.js describes it
-const picture = ({ k, fit, hp, alive }, w = 480, h = 384) => {
-  const key = JSON.stringify([k, fit, hp, w, h]);
-  if (kept.has(key)) return kept.get(key);
+// one mech as it is, standing in the room. The room has to be cleared of it afterwards
+const stand = ({ k, fit, hp, alive }) => {
   const m = fitted({ k, fit }, q =>
     mk(q, { ...HG.lo[q] }, false, { ...HG.ar[q] }, structuredClone(inside(q))),
   );
@@ -200,6 +207,18 @@ const picture = ({ k, fit, hp, alive }, w = 480, h = 384) => {
     for (const a in m.arms) m.arms[a].e.rotation.x = -0.7;
   } else if (all.LL <= 0 || all.RL <= 0) m.root.rotation.z = all.LL <= 0 ? -0.06 : 0.06;
   m.disc.visible = true;
+  return m;
+};
+const clear = m => {
+  room.remove(m.root, m.disc);
+  free(m);
+  m.root.traverse(o => o.isMesh && o.geometry !== boxG && o.geometry.dispose());
+};
+// a canvas of one mech, as `roster` in squad.js describes it
+const picture = (q, w = 480, h = 384, sky) => {
+  const key = JSON.stringify([q.k, q.fit, q.hp, q.alive, w, h, !!sky]);
+  if (kept.has(key)) return kept.get(key);
+  const m = stand(q);
   // all from the same distance, so a big one is big. The small ones come a little nearer, to be seen at all
   const near = 0.36 + 0.68 * m.K.sc;
   eye.aspect = w / h;
@@ -208,15 +227,13 @@ const picture = ({ k, fit, hp, alive }, w = 480, h = 384) => {
   eye.updateProjectionMatrix();
   let c;
   try {
-    c = shoot(w, h);
+    c = shoot(w, h, sky);
   } finally {
-    room.remove(m.root, m.disc);
-    free(m);
-    m.root.traverse(o => o.isMesh && o.geometry !== boxG && o.geometry.dispose());
+    clear(m);
   }
-  if (kept.size > 11) kept.delete(kept.keys().next().value);
+  if (kept.size > 47) kept.delete(kept.keys().next().value);
   kept.set(key, c);
   return c;
 };
 
-export { picture };
+export { clear, picture, room, shoot, stand };

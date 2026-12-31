@@ -547,3 +547,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: the raiders' new mechs are ones you can drive.** A new kind with a model of its own is a week of drawing, and there were 24 finished mechs that nobody ever fought. Pink trim and a hook, jump or drones used against you make them different enough. Wrecks leave pieces of the ordinary mech.
 
 **2026-12-31: six skills, up to 12 points.** With ten, a point was often a few per cent that nobody noticed. Heat and loading went into Gunnery, electronics into Scouting and decoys into Dodging. When a saved campaign is opened, each new skill gets the best of what went into it, and the rest comes back as points to use.
+
+**2026-12-31: the pictures on the campaign's pages are drawn by the game itself.** They come out of the same shaders as a fight, one a frame after the page is up, so they always show the right guns and damage and need no files. If one fails, the icon stays and the page works.
+
+**2026-12-31: every room of the slip has a stage for nothing built.** An empty quay would have looked like a mistake. A tent where the academy will be says what is missing.
