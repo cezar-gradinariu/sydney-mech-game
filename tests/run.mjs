@@ -4479,7 +4479,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Frilled Lizard, 55 t,Wolf Spider, 55 t' &&
-      first.options === 20 + 20 + 19 &&
+      first.options === 20 + 20 + 23 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Frilled Lizard is ahead most in .*\. The Wolf Spider is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -6927,7 +6927,7 @@ const shop = async () => {
   check(
     'the port sells three kinds of gun and a fifth of the rest, a rare gun once in fifty, and the bay nothing else',
     odds.guns &&
-      odds.kinds === 33 &&
+      odds.kinds === 37 &&
       near(odds.e, 0.2, 0.02) &&
       near(odds.m, 0.2, 0.02) &&
       near(odds.c, 0.2, 0.03) &&
@@ -11677,6 +11677,367 @@ const litho = async () => {
   await page.close();
 };
 
+// the two heavy guns: one has to spin up, and the shell of the other goes off beside whoever it passes
+const heavies = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      out = {},
+      flies = (await import(`${location.origin}/src/hornets.js`)).hornets,
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        return g.me;
+      },
+      total = m => Object.values(m.hp).reduce((a, n) => a + n, 0);
+    // who can carry them, and where
+    for (const w of ['rotary', 'burst'])
+      out[w] = [
+        g.MINE.filter(k => g.KIND[k].t < 55 && ['RA', 'LA'].some(s => g.fits2(s, k).includes(w))).length,
+        g.fits2('RA', 'frilled').includes(w) && g.fits2('LA', 'frilled').includes(w),
+        g.MINE.some(k => ['LT', 'RT'].some(s => g.fits2(s, k).includes(w))),
+      ];
+    // as many shots a second on a slow computer as on a fast one, and none before it is up to speed
+    let m = go('frilled', { RA: 'rotary' });
+    out.rate = [30, 60, 144].map(f => {
+      m.works = {};
+      m.cd.RA = 0;
+      let first = 0;
+      for (let i = 0; i < f * 3; i++) {
+        g.btn.cannon = 1;
+        m.heat = 0;
+        g.step(1 / f);
+        if (!first && m.works.RA.fired) first = (i + 1) / f;
+      }
+      const n = m.works.RA.fired,
+        z = m.moulds.RA.by.rotor.rotation.z;
+      g.btn.cannon = 0;
+      g.step(1 / f);
+      const turns = m.moulds.RA.by.rotor.rotation.z !== z;
+      for (let i = 0; i < f * 5; i++) g.step(1 / f);
+      return [
+        n,
+        first >= g.WP.rotary.spin && first < g.WP.rotary.spin + 0.1,
+        turns,
+        m.works.RA.k,
+        m.works.RA.fired,
+      ];
+    });
+    // the shell: straight at them, near them, and too far away
+    m = go('frilled', { RA: 'burst' });
+    const f = [-Math.sin(m.yaw), -Math.cos(m.yaw)],
+      side = [Math.cos(m.yaw), -Math.sin(m.yaw)],
+      e = g.send('koala', m.p.x + f[0] * 90, m.p.z + f[1] * 90);
+    e.still = true;
+    out.near = [0, 5, 11, 40].map(off => {
+      Object.assign(e.hp, e.max);
+      const at = e.hs.find(h => h.sec === 'CT').w.clone(),
+        was = total(e);
+      at.x += side[0] * off;
+      at.z += side[1] * off;
+      at.y += off / 3;
+      m.cd.RA = 0;
+      g.fireW(m, 'burst', at, e, 1, 0, 'RA');
+      for (let i = 0; i < 100; i++) {
+        e.v = 0;
+        g.step(1 / 60);
+      }
+      return +(was - total(e)).toFixed(1);
+    });
+    out.gone = g.shots.length;
+    out.own = total(m) === Object.values(m.max).reduce((a, n) => a + n, 0);
+    // one shell in the middle of a swarm
+    e.sl.LT = 'hornet';
+    e.used = {};
+    e.cd.LT = 0;
+    g.fireW(e, 'hornet', m.hs[0].w, m, 1, 0, 'LT');
+    for (let i = 0; i < 50; i++) g.step(1 / 60);
+    const some = flies.filter(h => h.alive),
+      h = some[2];
+    m.cd.RA = 0;
+    g.fireW(
+      m,
+      'burst',
+      h.p.clone().addScaledVector(h.d, h.p.distanceTo(m.p) / g.WP.burst.v),
+      null,
+      1,
+      0,
+      'RA',
+    );
+    for (let i = 0; i < 40; i++) g.step(1 / 60);
+    out.swarm = [some.length, flies.filter(h => h.alive).length];
+    g.hurt(e, 'CT', 1e6);
+    // raiders use both
+    g.S.wave = 2;
+    out.raiders = [
+      ['koala', 'rotary'],
+      ['cassowary', 'burst'],
+    ].map(([k, w]) => {
+      const o = g.send(k, m.p.x + f[0] * 120, m.p.z + f[1] * 120);
+      o.sl = { RA: w, LA: 'none', LT: 'none' };
+      o.cd.RA = 0;
+      m.took = 0;
+      let early = false;
+      for (let i = 0; i < 60 * 20 && !(m.took > 20); i++) {
+        Object.assign(m.hp, m.max);
+        g.step(1 / 60);
+        if (w === 'rotary' && o.works?.RA?.t === 0 && o.works.RA.k < 1) early = true;
+      }
+      g.hurt(o, 'CT', 1e6);
+      return m.took > 5 && !early;
+    });
+    // on a left arm the belt is on the outside
+    m = go('python', { LA: 'rotary', RA: 'rotary' });
+    const x = s =>
+      m.moulds[s].by.body.children.reduce(
+        (a, q) => {
+          q.geometry.computeBoundingBox();
+          return [Math.min(a[0], q.geometry.boundingBox.min.x), Math.max(a[1], q.geometry.boundingBox.max.x)];
+        },
+        [0, 0],
+      );
+    out.sides = [x('LA'), x('RA')];
+    return out;
+  });
+  check(
+    'the Caliber-Storm and the Flak-Strike go on the arms of mechs of 55 t and up',
+    r.rotary.join() === '0,true,false' && r.burst.join() === '0,true,false',
+    JSON.stringify([r.rotary, r.burst]),
+  );
+  check(
+    'a Caliber-Storm spins up, and then fires as fast on any computer',
+    r.rate.every(([n, first]) => first && Math.abs(n - 34) <= 1),
+    JSON.stringify(r.rate),
+  );
+  check(
+    'its barrels run on, stop, and cool',
+    r.rate.every(q => q[2] && q[3] === 0 && q[4] === 0),
+    JSON.stringify(r.rate),
+  );
+  check(
+    'the shell of a Flak-Strike hurts whoever it passes, less from further away',
+    r.near[0] > 40 &&
+      r.near[1] > 25 &&
+      r.near[2] > 0 &&
+      r.near[2] < r.near[1] &&
+      r.near[3] === 0 &&
+      !r.gone &&
+      r.own,
+    JSON.stringify([r.near, r.gone, r.own]),
+  );
+  check('one shell clears most of a swarm', r.swarm[0] === 6 && r.swarm[1] <= 3, r.swarm.join(' to '));
+  check('raiders use both, and have to spin up too', r.raiders.join() === 'true,true', r.raiders.join());
+  check(
+    'a belt hangs on the outside of either arm',
+    -r.sides[0][0] > r.sides[0][1] + 0.3 && r.sides[1][1] > 0.3 - r.sides[1][0],
+    JSON.stringify(r.sides),
+  );
+  // how they load can be seen in the bay
+  const b = await page.evaluate(() => {
+    const g = __g,
+      $ = id => document.getElementById(id);
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.HG.lo.frilled = { RA: 'burst', LA: 'rotary', LT: 'none', CM: 'none' };
+    g.setMech();
+    g.paintHangar();
+    $('fit').click();
+    for (let i = 0; i < 45; i++) g.step(0.04);
+    $('mv').click();
+    for (let i = 0; i < 3; i++) g.step(0.04);
+    const names = [...$('moves').children].map(q => q.textContent).filter(n => /^Fire/.test(n)),
+      G = g.B.m.moulds.RA.by,
+      seen = new Set();
+    [...$('moves').children].find(q => /Flak/.test(q.textContent)).click();
+    for (let i = 0; i < 70; i++) {
+      g.step(1 / 30);
+      if (G.case.visible) seen.add('case');
+      if (Math.abs(G.port.quaternion.z) > 0.5) seen.add('door');
+      if (G.bolt.position.z > G.bolt.userData.home.z + 0.5) seen.add('bolt');
+      if (G.barrel.position.z > G.barrel.userData.home.z + 0.2) seen.add('kick');
+    }
+    $('mv').click();
+    return { names, seen: [...seen].sort().join() };
+  });
+  check(
+    'the bay shows how a Flak-Strike loads',
+    b.names.join() === 'Fire: Flak-Strike,Fire: Caliber-Storm' && b.seen === 'bolt,case,door,kick',
+    JSON.stringify(b),
+  );
+  check('no errors with the heavy guns', !errors.length, errors.join(' '));
+  await page.close();
+};
+
+// the two pulse lasers: two beams to a shot, the second where you aim by then
+const pulses = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        return g.me;
+      },
+      total = m => Object.values(m.hp).reduce((a, n) => a + n, 0),
+      light = g.MINE.filter(k => g.KIND[k].t < 55);
+    out.fits = [
+      g.MINE.every(k => g.fits2('LT', k).includes('micron') && !g.fits2('LT', k).includes('dual')),
+      light.every(k =>
+        ['RA', 'LA'].every(s => g.fits2(s, k).includes('micron') && !g.fits2(s, k).includes('dual')),
+      ),
+      g.fits2('RA', 'frilled').includes('dual') && g.fits2('LA', 'frilled').includes('dual'),
+    ];
+    out.hit = {};
+    for (const w of ['micron', 'dual']) {
+      const m = go('frilled', { RA: w }),
+        f = [-Math.sin(m.yaw), -Math.cos(m.yaw)],
+        side = [Math.cos(m.yaw), -Math.sin(m.yaw)],
+        e = g.send('koala', m.p.x + f[0] * 90, m.p.z + f[1] * 90),
+        chest = () => e.hs.find(h => h.sec === 'CT').w.clone(),
+        // one shot, with the aim `off` metres to the side for the second beam. stop: what happens in between
+        shot = (frames, off = 0, stop) => {
+          Object.assign(e.hp, e.max);
+          m.heat = m.cd.RA = 0;
+          m.off = 0;
+          const at = chest(),
+            was = total(e);
+          g.fireW(m, w, at, e, 1, 0, 'RA');
+          const one = was - total(e),
+            { heat } = m;
+          at.x += side[0] * off;
+          at.z += side[1] * off;
+          stop?.(m);
+          for (let i = 0; i < frames; i++) {
+            e.v = 0;
+            g.step(1 / frames);
+          }
+          return [one, was - total(e), heat].map(n => +n.toFixed(1));
+        };
+      e.still = true;
+      const slow = shot(20),
+        quick = shot(144),
+        missed = shot(60, 60),
+        shut = shot(60, 0, m => (m.off = 2));
+      m.off = 0;
+      // it kicks, glows and lets out its heat
+      m.heat = m.cd.RA = 0;
+      const G = m.moulds.RA.by,
+        seen = new Set();
+      g.fireW(m, w, chest(), e, 1, 0, 'RA');
+      for (let i = 0; i < 60 * 6; i++) {
+        g.step(1 / 60);
+        const t = i / 60;
+        if (t < 0.1 && G.barrel.position.z > G.barrel.userData.home.z + 0.05) seen.add('kick');
+        if (t < 0.1 && G.lens1.children.some(q => q.userData.cold && q.material !== q.userData.cold))
+          seen.add('lens1');
+        if (G.lens2?.children.some(q => q.userData.cold && q.material !== q.userData.cold)) seen.add('lens2');
+        if (Math.abs(G.vent1.quaternion.z) > 0.3) seen.add('vents');
+        if (G.ring && Math.abs(G.ring.rotation.z) > 0.5) seen.add('ring');
+      }
+      const rest = [...G.lens1.children].every(q => !q.userData.cold || q.material === q.userData.cold);
+      out.hit[w] = { slow, quick, missed, shut, seen: [...seen].sort().join(), rest, D: g.WP[w] };
+      g.hurt(e, 'CT', 1e6);
+    }
+    // on a shoulder, and in the hands of raiders
+    let m = go('frilled', { LT: 'micron' });
+    out.shoulder = !!m.moulds.LT && m.moulds.LT.w === 'micron';
+    g.S.wave = 2;
+    const f = [-Math.sin(m.yaw), -Math.cos(m.yaw)];
+    out.raiders = [
+      ['kookaburra', 'micron'],
+      ['koala', 'dual'],
+    ].map(([k, w]) => {
+      const o = g.send(k, m.p.x + f[0] * 120, m.p.z + f[1] * 120);
+      o.sl = { RA: w, LA: 'none', LT: 'none' };
+      o.cd.RA = 0;
+      m.took = 0;
+      let both = false;
+      for (let i = 0; i < 60 * 20; i++) {
+        Object.assign(m.hp, m.max);
+        g.step(1 / 60);
+        if (o.pulses?.length) both = true;
+      }
+      g.hurt(o, 'CT', 1e6);
+      return both && m.took > 5;
+    });
+    return out;
+  });
+  check(
+    'a Micron-Pulse goes on anybody, and a Dual-Pulse on the arms of mechs of 55 t and up',
+    r.fits.every(Boolean),
+    r.fits.join(),
+  );
+  for (const [w, q] of Object.entries(r.hit)) {
+    const { dmg, heat, n } = q.D,
+      near = (a, b) => Math.abs(a - b) < 0.6;
+    check(
+      `a ${n} fires two beams, on a slow computer too, for the heat of one shot`,
+      [q.slow, q.quick].every(l => near(l[0], dmg) && near(l[1], 2 * dmg) && near(l[2], heat)),
+      JSON.stringify([q.slow, q.quick]),
+    );
+    check(
+      `the second beam of a ${n} goes where you aim by then, and nowhere once you are shut down`,
+      near(q.missed[1], dmg) && near(q.shut[1], dmg),
+      JSON.stringify([q.missed, q.shut]),
+    );
+    check(
+      `a ${n} kicks, glows, opens its vents and cools`,
+      q.seen === (w === 'dual' ? 'kick,lens1,lens2,vents' : 'kick,lens1,ring,vents') && q.rest,
+      JSON.stringify([q.seen, q.rest]),
+    );
+  }
+  check(
+    'a Micron-Pulse goes on a shoulder, and raiders use both',
+    r.shoulder && r.raiders.every(Boolean),
+    JSON.stringify([r.shoulder, r.raiders]),
+  );
+  const names = await page.evaluate(() => {
+    const g = __g,
+      $ = id => document.getElementById(id);
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.HG.lo.frilled = { RA: 'dual', LA: 'micron', LT: 'none', CM: 'none' };
+    g.setMech();
+    g.paintHangar();
+    $('fit').click();
+    for (let i = 0; i < 45; i++) g.step(0.04);
+    $('mv').click();
+    for (let i = 0; i < 3; i++) g.step(0.04);
+    const out = [...$('moves').children].map(q => q.textContent).filter(n => /^Fire/.test(n)),
+      G = g.B.m.moulds.RA.by;
+    [...$('moves').children].find(q => /Dual/.test(q.textContent)).click();
+    let up = 0;
+    for (let i = 0; i < 30 * 6; i++) {
+      g.step(1 / 30);
+      up = Math.max(up, G.core.position.y - G.core.userData.home.y);
+    }
+    $('mv').click();
+    return [...out, up > 0.03];
+  });
+  check(
+    'the bay shows the crystal core of a pulse laser',
+    names.join() === 'Fire: Dual-Pulse,Fire: Micron-Pulse,true',
+    names.join(),
+  );
+  check('no errors with the pulse lasers', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 const grapple = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(SOLE => {
@@ -12047,6 +12408,8 @@ const parts = {
   claws,
   grapple,
   litho,
+  heavies,
+  pulses,
   lots,
   compared,
   ewar,

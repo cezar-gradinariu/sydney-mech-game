@@ -44,7 +44,10 @@ const hud = dt => {
   $('brk').setAttribute('transform', `scale(${(0.7 + game.stray * 60).toFixed(2)})`);
   $('lock').setAttribute('stroke-dasharray', `${S.lock * 100} 200`);
   // how far a rail cannon has charged. You can't see your own gun from the cockpit
+  // or how fast the barrels of a rotary cannon turn, until they fire
   const winds = Object.values(game.me.wind ?? {}).map(c => c.k);
+  for (const c of Object.values(game.me.works ?? {})) if (c.k < 1 && c.k > (c.shown ?? 0)) winds.push(c.k);
+  for (const c of Object.values(game.me.works ?? {})) c.shown = c.k;
   $('wind').setAttribute('stroke-dasharray', `${Math.max(0, ...winds) * 100} 200`);
   const a = wrap(aim.y - game.me.yaw);
   for (const i of ['legs', 'feet']) $(i).setAttribute('transform', `rotate(${a * 57.3})`);

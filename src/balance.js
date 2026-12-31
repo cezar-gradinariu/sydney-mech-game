@@ -739,6 +739,7 @@ const KIND = {
     fits: [
       { n: 'rail cannon', RA: 'rail', LA: 'llaser', range: 430, role: 'standoff' },
       { n: 'heavy lasers', RA: 'laser', LA: 'laser', range: 310, role: 'standoff' },
+      { n: 'pulse lasers', RA: 'micron', LA: 'micron', range: 220, role: 'skirmish' },
     ],
   },
   // a raider that hides, and jams you, looks from above or sends a swarm. kit: extras a load-out brings along
@@ -782,6 +783,8 @@ const KIND = {
     fits: [
       { n: 'twin flak', RA: 'flak', LA: 'flak', range: 40, role: 'brawl' },
       { n: 'assault', RA: 'flak', LA: 'laser', LT: 'missile', range: 70, role: 'brawl' },
+      { n: 'rotary cannon', RA: 'rotary', LA: 'laser', range: 130, role: 'skirmish' },
+      { n: 'pulse lasers', RA: 'dual', LA: 'micron', range: 200, role: 'skirmish' },
     ],
   },
   cassowary: {
@@ -800,6 +803,7 @@ const KIND = {
       { n: 'all-rounder', RA: 'cannon', LA: 'laser', LT: 'missile', range: 190, role: 'skirmish' },
       { n: 'siege', RA: 'litho', LA: 'laser', LT: 'missile', range: 350, role: 'standoff' },
       { n: 'close quarters', RA: 'flak', LA: 'laser', LT: 'missile', range: 65, role: 'brawl' },
+      { n: 'heavy flak', RA: 'burst', LA: 'laser', LT: 'missile', range: 220, role: 'skirmish' },
     ],
   },
 };
@@ -1105,6 +1109,77 @@ const WP = {
     // of the seconds in `cd`, how many go into charging it for the next shot. See LITHO
     charge: 2,
     d: 'Heavy rail cannon, 20 t, for mechs of 80 t and up. It charges for two seconds, then fires. Hold the trigger to pick your moment.',
+  },
+
+  // spin: seconds until its barrels turn fast enough to fire
+  rotary: {
+    n: 'Caliber-Storm',
+    s: 'Caliber',
+    slots: 3,
+    t: 12,
+    ty: 'shell',
+    dmg: 2.2,
+    cd: 1 / 15,
+    heat: 0.5,
+    sp: 0.007,
+    v: 420,
+    fa: [150, 450, 0.35],
+    zoom: 2,
+    min: 55,
+    spin: 0.8,
+    d: 'Rotary cannon, 12 t, for mechs of 55 t and up. Takes a moment to spin up, then never stops. Runs hot, and fades past 150 metres.',
+  },
+  // cnt: pieces its shell breaks into. See BURST
+  burst: {
+    n: 'Flak-Strike',
+    s: 'Burst',
+    slots: 4,
+    t: 14,
+    ty: 'shell',
+    cnt: 6,
+    dmg: 8,
+    cd: 1.5,
+    heat: 10.5,
+    sp: 0.002,
+    v: 320,
+    zoom: 2,
+    min: 55,
+    d: 'Heavy flak cannon, 14 t, for mechs of 55 t and up. Its shell goes off beside whoever it passes, so a near miss will do. Clears drones out of the sky.',
+  },
+
+  // pulse: seconds between one beam and the next, `cnt` of them to a shot. dmg: of each. Heat comes all at once
+  micron: {
+    n: 'Micron-Pulse',
+    s: 'Micron',
+    slots: 2,
+    t: 5,
+    ty: 'laser',
+    cnt: 2,
+    pulse: 0.2,
+    dmg: 9,
+    cd: 1.8,
+    heat: 9,
+    bw: 0.5,
+    zoom: 2,
+    d: 'Pulse laser, 5 t. Two quick beams in the same spot, if you hold your aim. Between the light laser and the heavy one.',
+  },
+  // apart: metres between its lenses, before the size of the mech
+  dual: {
+    n: 'Dual-Pulse',
+    s: 'Dual',
+    slots: 3,
+    t: 11,
+    ty: 'laser',
+    cnt: 2,
+    pulse: 0.2,
+    apart: 0.45,
+    dmg: 20,
+    cd: 2.6,
+    heat: 22,
+    bw: 0.85,
+    zoom: 2,
+    min: 55,
+    d: 'Heavy pulse laser, 11 t, for mechs of 55 t and up. One lens fires, then the other. Hits hard at any range, and runs very hot.',
   },
 
   // part of the mech that has one, see `built` in KIND. dmg and cd: of an ordinary blow
@@ -3775,6 +3850,10 @@ const SQUAD = {
     flak: 42,
     rail: 420,
     litho: 420,
+    rotary: 130,
+    burst: 220,
+    micron: 180,
+    dual: 200,
     missile: 290,
     swarm: 320,
     hornet: 260,
@@ -4467,6 +4546,17 @@ const LOCK = { time: 1.5, fade: 1.5 };
 // a mech does better with one is `litho` in KIND: how much faster it charges standing still, its share of the heat of a
 // shot, and of keeping it charged
 const LITHO = { fade: 1, hold: 2, cool: 2.2, vent: 0.8, slow: 1 };
+// the barrels of the Caliber-Storm. down: seconds until they stand still. steps: how many times you hear them get faster.
+// kick: how far each shot pushes them back. It opens its vents after `vent` shots or more, once it has rested `rest` seconds
+const SPIN = { down: 1.6, steps: 5, kick: 0.055, vent: 20, rest: 0.8 };
+// the shell of the Flak-Strike. life: seconds it flies. fuse: metres from somebody at which it goes off. far: metres its
+// pieces reach, where they do `least` of their damage. wide: how many sections of one mech they spread over. hit: share of
+// it that goes into what it hits head on. size: of the explosion. mines: metres at which it sets one off
+const BURST = { life: 1.4, fuse: 7, far: 14, least: 0.3, wide: 5, hit: 0.5, size: 0.8, mines: 5 };
+// how the pulse lasers move and glow. charge: seconds before it is loaded that its lenses begin to glow. fade: seconds they
+// take to cool. kick: how far each beam pushes the barrel back. turn: how far the focus ring winds up. It opens its vents
+// once it has been loaded for `rest` seconds
+const PULSE = { charge: 0.6, fade: 0.7, kick: 0.16, turn: 1.05, rest: 0.35 };
 const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
   track: 10,
@@ -4488,6 +4578,10 @@ const PILOT = {
     flak: 95,
     rail: 640,
     litho: 640,
+    rotary: 300,
+    burst: 400,
+    micron: 400,
+    dual: 340,
     missile: 520,
     swarm: 520,
     hornet: 420,
@@ -4504,6 +4598,10 @@ const PILOT = {
     flak: 0.3,
     rail: 0.3,
     litho: 0.3,
+    rotary: 0.4,
+    burst: 0.4,
+    micron: 0.4,
+    dual: 0.33,
     missile: 0.62,
     swarm: 0.55,
     hornet: 0.5,
@@ -4519,6 +4617,10 @@ const PILOT = {
     flak: 1.8,
     rail: 1.8,
     litho: 1.8,
+    rotary: 1.6,
+    burst: 1.8,
+    micron: 1.6,
+    dual: 1.5,
     missile: 1.5,
     swarm: 1.6,
     hornet: 2,
@@ -4535,6 +4637,10 @@ const PILOT = {
     flak: 1,
     rail: 4,
     litho: 4,
+    rotary: 2,
+    burst: 2,
+    micron: 1.5,
+    dual: 2,
     missile: 4,
     swarm: 5,
     hornet: 6,
@@ -5249,6 +5355,10 @@ const RNG = {
   flak: [130, '130 m'],
   rail: [1500, '1,500 m'],
   litho: [1500, '1,500 m'],
+  rotary: [450, '450 m'],
+  burst: [450, '450 m'],
+  micron: [900, '900 m'],
+  dual: [900, '900 m'],
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
   hornet: [500, '500 m'],
@@ -5315,7 +5425,10 @@ const AMBIENCE = {
 };
 
 export {
+  BURST,
   LITHO,
+  PULSE,
+  SPIN,
   CLAIMS,
   STREET,
   SUBURB,

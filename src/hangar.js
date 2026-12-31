@@ -52,8 +52,21 @@ const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   },
   SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q' };
 const FIT = {
-    arm: ['none', 'mg', 'llaser', 'laser', 'cannon', 'flak', 'rail', 'litho'],
-    sh: ['none', 'mg', 'llaser', 'laser', 'missile', 'swarm', 'hornet'],
+    arm: [
+      'none',
+      'mg',
+      'llaser',
+      'micron',
+      'laser',
+      'dual',
+      'cannon',
+      'flak',
+      'rail',
+      'litho',
+      'rotary',
+      'burst',
+    ],
+    sh: ['none', 'mg', 'llaser', 'micron', 'laser', 'missile', 'swarm', 'hornet'],
   },
   // a rare gun goes where the ordinary one does. Some mechs take more than guns on an arm
   // some guns are too much for a light mech, or go in one mount only

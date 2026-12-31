@@ -68,6 +68,28 @@ const snd = {
     tone('sine', 180 + 660 * k, 200 + 760 * k, 0.3, 0.12 * v);
     if (k === 1) tone('triangle', 1180, 1180, 0.16, 0.16 * v);
   },
+  // the barrels of a rotary cannon come round faster, k of the way to full speed
+  spin: (m, k) => {
+    const v = vol(m.p);
+    tone('sawtooth', 60 + 150 * k, 80 + 190 * k, 0.22, 0.09 * v);
+    tone('triangle', 240 + 500 * k, 280 + 560 * k, 0.2, 0.07 * v);
+  },
+  rotary: m => {
+    const v = vol(m.p);
+    blast(2300, 260, 0.09, 0.42 * v);
+    tone('square', 130, 62, 0.06, 0.12 * v);
+  },
+  // a big shell leaves, and goes off a good way from there
+  lob: m => {
+    const v = vol(m.p);
+    blast(2000, 90, 0.4, 0.9 * v);
+    tone('sine', 110, 30, 0.38, 0.9 * v);
+  },
+  burst: p => {
+    const v = vol(p);
+    blast(3000, 120, 0.45, 0.7 * v);
+    tone('sine', 150, 40, 0.25, 0.4 * v);
+  },
   flak: m => {
     const v = vol(m.p);
     blast(3800, 70, 0.75, 1.1 * v);
@@ -90,6 +112,13 @@ const snd = {
     const v = vol(m.p);
     tone('sawtooth', 1500, 220, 0.34, 0.2 * v);
     blast(4200, 900, 0.3, 0.2 * v, 3, 'bandpass');
+  },
+  // one beam of a pulse laser: shorter than a zap, and deeper from the big one
+  pulse: (m, big) => {
+    const v = vol(m.p),
+      k = big ? 0.72 : 1.25;
+    tone('sawtooth', 1500 * k, 320 * k, 0.15, 0.2 * v);
+    blast(4200 * k, 1100 * k, 0.14, 0.2 * v, 3, 'bandpass');
   },
   whoosh: m => blast(500, 2600, 0.9, 0.45 * vol(m.p), 1.2, 'bandpass'),
   pop: p => {
