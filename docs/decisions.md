@@ -551,3 +551,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: the pictures on the campaign's pages are drawn by the game itself.** They come out of the same shaders as a fight, one a frame after the page is up, so they always show the right guns and damage and need no files. If one fails, the icon stays and the page works.
 
 **2026-12-31: every room of the slip has a stage for nothing built.** An empty quay would have looked like a mistake. A tent where the academy will be says what is missing.
+
+**2026-12-31: Tall timber stays in Tasmania, beside the Tasman coast.** It was only meant to stand in until the island had a place of its own. But Tallwood is in the story, in lines that are already recorded, and there is room for two on the map.
+
+**2026-12-31: the cliffs of the Tasman coast are real pillars in front of the land.** The grid of the ground is too coarse for columns of rock, and drawn on it they looked like stripes. Nobody can stand on them: past the edge you fall, as on the Nullarbor.

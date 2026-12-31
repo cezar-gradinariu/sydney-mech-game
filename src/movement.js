@@ -8,6 +8,7 @@ import { MAP } from './maps.js';
 import { mud, roof, sd, terrain } from './geography.js';
 import { hurt } from './damage.js';
 import { breeze } from './plain.js';
+import { seaWind } from './tasman.js';
 import { oven } from './pit.js';
 import { ground, near } from './collision.js';
 import { toRoad } from './roads.js';
@@ -250,7 +251,7 @@ const move = (m, th, turn, jump, dt) => {
       k = (Math.abs(m.v) * dt * K.t) / 55;
     stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - g / SILT.deep), foam * k);
   }
-  const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m) * oven(m);
+  const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m) * seaWind(m) * oven(m);
   if (m.engine) {
     // the engine heats you as you run, and sinks carry it away. Shut down, it makes none
     const { make, shed } = heatFlow(

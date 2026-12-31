@@ -1,6 +1,6 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, GROVE, OPAL, PIT, WET, PLACE, PLAIN, RIVER, YARDS } from './balance.js';
+import { FRONT, GROVE, OPAL, PIT, WET, PLACE, PLAIN, RIVER, TASMAN, YARDS } from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world. One with a river
 // that can run dry says so there as well: `menindee.dry`
@@ -212,7 +212,58 @@ const mid = x =>
   darling = river(curve(mid, -4200, 4200, 60), RIVER.half),
   // whether somewhere is in the bed of a river that has gone
   inBed = (x, z) => MAP.dry && darling(x, z) < 8;
+// the Tasman coast: metres to the edge of the cliffs, with the clefts the sea has cut in them
+const cliffs = [
+  (x, z) =>
+    Math.min(
+      TASMAN.south +
+        Math.sin(x * 0.0043 + 2) * 60 +
+        Math.sin(x * 0.013) * 22 +
+        (ns(x * 0.02, 4) - 0.5) * 46 -
+        z,
+      TASMAN.east +
+        Math.sin(z * 0.0047) * 55 +
+        Math.sin(z * 0.0121 + 1) * 24 +
+        (ns(5, z * 0.02) - 0.5) * 46 -
+        x,
+    ),
+  ...TASMAN.clefts.map(([w, ...l]) => river(l, w)),
+];
+// how black the ground is with coal
+const soot = (x, z) =>
+  TASMAN.heaps.reduce((a, [p, q, w]) => Math.max(a, sm(0.95, 0.6, Math.hypot(x - p, z - q) / w)), 0);
 const SHAPE = {
+  tasman: {
+    water: cliffs,
+    high: (x, z, d) => {
+      // moor that climbs to bare hills in the north and west, and dips a little before the edge
+      const back = sm(300, -1300, z) * 0.7 + sm(-300, -1400, x) * 0.6,
+        r = 1 - Math.abs(2 * fb(x * 0.0023 + 6, z * 0.0023 + 2) - 1);
+      let h =
+        LEVEL +
+        (fb(x * 0.005 + 3, z * 0.005 + 7) - 0.45) * 26 * sm(10, 160, d) +
+        r ** 1.6 * 150 * back * sm(60, 400, d);
+      for (const [a, b, w, deep] of TASMAN.pits)
+        h -= deep * sm(w, w * 0.45, Math.hypot(x - a, z - b) + (ns(x * 0.02, z * 0.02) - 0.5) * w * 0.3);
+      for (const [a, b, w, t] of TASMAN.heaps)
+        h += t * sm(1, 0.1, Math.hypot(x - a, z - b) / w + (ns(x * 0.03, z * 0.03) - 0.5) * 0.3);
+      // level where people built
+      for (const [a, b, w] of [
+        [TASMAN.tower[0] + 28, TASMAN.tower[1], 60],
+        [...TASMAN.barracks, 34],
+        [...TASMAN.light, 30],
+        [MAP.huts[0], MAP.huts[1] + 40, 120],
+      ])
+        h = lerp(LEVEL, h, sm(w, w + 70, Math.hypot(x - a, z - b)));
+      return h;
+    },
+    // straight down, and far down further out
+    bed: (x, z, d) => -8.2 - 60 * sm(80, 500, -d),
+    green: (x, z) => clamp(0.25 + fb(x * 0.007 + 11, z * 0.007 + 23), 0, 0.95) * (1 - soot(x, z)),
+    // black peat in the hollows, and coal on the heaps
+    mud: (x, z, d) =>
+      Math.max(sm(0.75, 0.8, fb(x * 0.015 + 33, z * 0.015 + 12)) * sm(30, 60, d), soot(x, z) * 0.49),
+  },
   // flat to the horizon, with a river cut into it. When it is full its bed is deep, and when it has gone you can walk
   // along the bottom, well below everybody else
   menindee: {

@@ -1948,6 +1948,87 @@ const PLACE = {
     huts: [420, 560],
     fort: [-380, -760],
   },
+  tasman: {
+    n: 'Tasman coast',
+    d: 'The cold end of Tasmania. Grey cliffs over a colder sea, stone columns as tall as towers, and a coal mine nobody has worked for years. The wind cools you near the edge, and can’t help you past it.',
+    start: [60, 330],
+    level: 46,
+    edge: 1400,
+    sheer: true,
+    soft: 'Peat. It slows you',
+    // both ends of the village
+    fuel: [
+      [558, 236],
+      [272, 178],
+    ],
+    cool: 1.2,
+    grav: 1,
+    trees: 1500,
+    scrub: 2600,
+    rocks: 110,
+    huts: [440, 150],
+    fort: [120, -680],
+  },
+};
+// the Tasman coast. south, east: metres to the edge from the middle of the map. clefts: how wide to each side, then
+// where the sea has cut in. pits: x, z, how wide and how deep the old open cuts are, and heaps the black hills beside
+// them. tower: over the shaft. tram: its x, and where it runs from and to. columns, stacks: clumps of stone pillars on
+// the land and in the sea, with how wide and how tall. brink: those the cliffs are made of, one every `gap` metres,
+// each row so many metres in from the sea and that far below the top. wind: how near the edge it blows, and how much faster you cool
+const TASMAN = {
+  south: 760,
+  east: 930,
+  clefts: [
+    [20, [-560, 900], [-540, 700], [-505, 560]],
+    [16, [1100, -330], [850, -320], [700, -290]],
+  ],
+  pits: [
+    [-620, 60, 130, 22],
+    [-520, -300, 105, 18],
+  ],
+  heaps: [
+    [-440, 250, 62, 20],
+    [-350, -190, 74, 26],
+    [-700, -170, 58, 18],
+  ],
+  tower: [-370, 60],
+  tram: [-250, 110, 690],
+  barracks: [-90, -160],
+  light: [800, 610],
+  columns: [
+    [190, 560, 22, 30],
+    [-70, 520, 16, 22],
+    [650, 420, 24, 34],
+    [330, -110, 18, 24],
+    [560, -470, 26, 38],
+    [-190, -430, 22, 30],
+    [-860, 380, 24, 32],
+    [-960, -330, 28, 40],
+    [720, -60, 18, 26],
+    [20, 90, 13, 17],
+  ],
+  stacks: [
+    [30, 850, 17, 58],
+    [90, 905, 11, 44],
+    [-190, 870, 14, 50],
+    [420, 860, 20, 62],
+    [470, 930, 10, 40],
+    [-800, 880, 18, 54],
+    [1020, 470, 18, 60],
+    [1080, 410, 11, 42],
+    [1010, 130, 14, 52],
+    [1040, -560, 20, 58],
+    [960, 830, 13, 46],
+  ],
+  brink: {
+    gap: 7,
+    rows: [
+      [1, 5],
+      [-5, 13],
+      [-11, 26],
+    ],
+  },
+  wind: { near: 110, cool: 1.35 },
 };
 // Gondwana. hall: the middle of the biolab, and its tanks from there. river: how wide to each side, then where it runs.
 // pools: x, z and how far each goes each way. trunks: `gap` metres apart, as thick as `r` and as tall as `h` before the
@@ -3117,6 +3198,7 @@ const ATLAS = {
     opal: [134.7, 29],
     jungle: [143.1, 14.6],
     gondwana: [143.3, 18.6],
+    tasman: [148, 43.2],
   },
   side: {
     sydney: [1, 14, 1],
@@ -3131,6 +3213,7 @@ const ATLAS = {
     opal: [1, -6],
     jungle: [1, 0],
     gondwana: [-1, 2],
+    tasman: [1, 10],
   },
   // where you can fight, but the campaign never goes
   apart: { front: { at: [122.6, 27.6], side: [1, 0] } },
@@ -3147,6 +3230,7 @@ const ATLAS = {
     opal: 'rust',
     jungle: 'root',
     gondwana: 'root',
+    tasman: 'raid',
   },
   land: [
     [142.5, 10.7],
@@ -5014,6 +5098,7 @@ const ROAD = {
     opal: 5,
     jungle: 5,
     gondwana: 4,
+    tasman: 6,
   },
   wide: {
     sydney: 5,
@@ -5029,6 +5114,7 @@ const ROAD = {
     opal: 4.4,
     jungle: 5,
     gondwana: 4.6,
+    tasman: 4.4,
   },
   steep: 0.3,
   grid: [76, 92],
@@ -5063,6 +5149,7 @@ const LIFE = {
     opal: 5,
     jungle: 7,
     gondwana: 5,
+    tasman: 6,
   },
   carFlee: 30,
   people: {
@@ -5079,6 +5166,7 @@ const LIFE = {
     opal: 12,
     jungle: 14,
     gondwana: 12,
+    tasman: 13,
   },
   roos: {
     menindee: 9,
@@ -5093,6 +5181,7 @@ const LIFE = {
     opal: 0,
     jungle: 11,
     gondwana: 9,
+    tasman: 8,
   },
   // people, kangaroos
   run: [6.5, 14],
@@ -5209,6 +5298,7 @@ const SKIES = {
     plain: ['bare', 'streaks', 'bands', 'heaps'],
     jungle: ['heaps', 'towers', 'mixed'],
     gondwana: ['heaps', 'towers', 'mixed'],
+    tasman: ['bands', 'streaks', 'rows', 'mixed'],
     reef: ['heaps', 'towers', 'rows', 'mixed', 'streaks'],
   },
 };
@@ -5374,6 +5464,19 @@ const SUBURB = {
 // far from the middle stand alone on the map. Left out are the last colours of the cottages and the fifth of the
 // Queenslanders: they print as pink, and pink is the enemy's.
 const VILLAGE = {
+  // miners' cottages on both sides of one street, and the last farm before the cliffs
+  tasman: [
+    ['cottage_01', -104, 16, 0, 2],
+    ['cottage_07', -58, 16, 0, 0],
+    ['cottage_01', -12, 16, 0, 4],
+    ['cottage_06', 36, 16, 0, 1],
+    ['cottage_03', 82, 16, 0, 3],
+    ['cottage_02', -84, 64, 3.14, 1],
+    ['cottage_01', -36, 64, 3.14, 0],
+    ['cottage_06', 12, 64, 3.14, 2],
+    ['cottage_07', 60, 64, 3.14, 4],
+    ['cottage_05', 340, -560, 1.2, 1],
+  ],
   // a river town: one street, set back from the bank because the river used to come up it, and a station out on the flat
   menindee: [
     ['cottage_03', -104, 16, 0, 1],
@@ -5611,6 +5714,8 @@ const AMBIENCE = {
     jungle: [330, 1, 1.1, 8],
     // far up in the leaves
     gondwana: [360, 0.9, 0.9, 11],
+    // straight off the ice
+    tasman: [290, 2.3, 2.3, 8],
   },
 };
 
@@ -5740,6 +5845,7 @@ export {
   SQUAD,
   STEEP,
   TAIL,
+  TASMAN,
   TEAM,
   STRANGERS,
   TREES,

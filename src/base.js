@@ -1555,7 +1555,7 @@ const TABS = {
   books: [null, 'Books'],
 };
 /* ---------- the pictures on them ---------- */
-// drawn one after the other once the page is up, so that nobody has to wait for it. Until then there is an icon, or
+// drawn a few at a time once the page is up, so that nobody has to wait for it. Until then there is an icon, or
 // nothing. A page painted meanwhile starts again, and what is drawn already is kept
 let turn = 0;
 const copyOf = c => {
@@ -1603,18 +1603,22 @@ const drawAll = () => {
   const mine = ++turn,
     l = [...document.querySelectorAll('#bbody [data-yard], #bbody [data-print], #bbody [data-pose]')],
     one = () => {
-      const e = l.shift();
-      if (!e || mine !== turn || $('base').hidden) return;
-      try {
-        (e.dataset.yard ? yardPrint : portrait)(e);
-      } catch (err) {
-        // the page works without them
-        console.warn('No picture on the page', err);
-        return;
+      if (mine !== turn || $('base').hidden) return;
+      // those drawn before take no time, so a click doesn't make them flicker
+      const from = performance.now();
+      while (l.length && performance.now() - from < 8) {
+        const e = l.shift();
+        try {
+          (e.dataset.yard ? yardPrint : portrait)(e);
+        } catch (err) {
+          // the page works without them
+          console.warn('No picture on the page', err);
+          return;
+        }
       }
-      requestAnimationFrame(one);
+      if (l.length) requestAnimationFrame(one);
     };
-  if (l.length) requestAnimationFrame(one);
+  one();
 };
 const paint = top => {
   const { d } = C,

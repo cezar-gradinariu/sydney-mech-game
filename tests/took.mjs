@@ -47,6 +47,7 @@ export const TOOK = {
   opal: 27,
   thieves: 25,
   gondwana: 24,
+  tasman: 24,
   fullGame: 23,
   diprotodon: 22,
   newYear: 22,

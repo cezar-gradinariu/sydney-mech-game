@@ -888,6 +888,46 @@ const JOBS = [
     },
   },
   {
+    id: 'lamp',
+    by: 'port',
+    in: ['tasman'],
+    n: 'Leave the light on',
+    pay: 225,
+    days: 3,
+    brief:
+      'Raiders want the lighthouse dark, so that ships come in closer than they should. The keeper has locked the door and is not taking questions. Clear the headland, and mind the edge. It is a long way down.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'dingo', 'magpie'],
+      ],
+      3: [
+        ['koala', 'dingo'],
+        ['cassowary', 'kookaburra', 'dingo'],
+      ],
+    },
+  },
+  {
+    id: 'seam',
+    by: 'mine',
+    in: ['tasman'],
+    n: 'One more shift',
+    pay: 250,
+    days: 3,
+    kind: 'town',
+    brief:
+      'Red Range wants another look at the old mine, and the raiders want what Red Range pays for being left alone. The village lies between the two. The client would like it still to be there on Monday.',
+    with: {
+      1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
+      2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['koala', 'goanna', 'dingo'] }]] },
+    },
+  },
+  {
     id: 'whales',
     by: 'port',
     in: ['plain'],

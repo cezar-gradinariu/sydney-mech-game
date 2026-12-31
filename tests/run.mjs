@@ -1799,8 +1799,56 @@ const wild = where => async () => {
     jungle: [10, 14],
     gondwana: [9, 13],
     menindee: [11, 15],
+    tasman: [19, 23],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
+};
+
+// the Tasman coast: the mine and the lighthouse stand on dry land, the stacks in the sea, the wind cools you near the edge,
+// and a step too far is the end of you
+const tasmanCoast = async () => {
+  const { page, errors } = await open({ url: `${url}#tasman` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.click('#go');
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      { TASMAN: Q } = await import('/src/balance.js'),
+      { me } = g,
+      out = {
+        land: [Q.tower, Q.barracks, Q.light, [Q.tram[0], Q.tram[2]], ...Q.columns].map(q => g.sd(q[0], q[1])),
+        sea: Q.stacks.map(q => g.sd(q[0], q[1])),
+      };
+    g.S.next = 1e9;
+    // straight south from the start, to the edge
+    let z = 400;
+    while (g.sd(300, z) > 0) z += 2;
+    const cool = away => {
+      me.p.set(300, g.terrain(300, z - away), z - away);
+      me.v = 0;
+      me.heat = 80;
+      for (let i = 0; i < 30; i++) g.step(1 / 30);
+      return 80 - me.heat;
+    };
+    const calm = cool(260);
+    out.wind = cool(70) / calm;
+    g.reset();
+    g.S.next = 1e9;
+    me.p.set(300, 90, z + 12);
+    me.air = true;
+    for (let i = 0; i < 240 && me.alive; i++) g.step(1 / 30);
+    out.over = me.alive;
+    return out;
+  });
+  check(
+    'the Tasman coast has a mine and a lighthouse on land, stacks in the sea, wind, and an edge',
+    r.land.every(d => d > 25) &&
+      r.sea.every(d => d < -20) &&
+      r.wind > 1.2 &&
+      r.wind < 1.5 &&
+      !r.over &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
 };
 
 // headshots, load-outs, and breaking into the fortress
@@ -5375,7 +5423,8 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,gondwana,jungle,menindee,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
+    r.places ===
+      'forest,gondwana,jungle,menindee,mountains,opal,outback,pit,plain,reef,sydney,tasman,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -10124,6 +10173,7 @@ const homes = async () => {
       opal: 'cottage',
       jungle: 'queenslander',
       gondwana: 'queenslander',
+      tasman: 'cottage',
     };
   for (const place in KIND) {
     const { page, errors } = await open({ url: `${url}#${place}` });
@@ -10959,6 +11009,7 @@ const lots = async () => {
     'gondwana',
     'menindee',
     'menindee.dry',
+    'tasman',
   ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(place => {
@@ -13380,6 +13431,8 @@ const parts = {
   jungle: wild('jungle'),
   gondwana: wild('gondwana'),
   menindee: wild('menindee'),
+  tasman: wild('tasman'),
+  tasmanCoast,
   grove,
   wet,
   caves,
@@ -13394,7 +13447,7 @@ const parts = {
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
-  roadsNorth: traffic('jungle', 'gondwana', 'menindee'),
+  roadsNorth: traffic('jungle', 'gondwana', 'menindee', 'tasman'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

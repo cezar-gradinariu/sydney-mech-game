@@ -260,6 +260,8 @@ if (MAP.city) {
     // red gums stand along the river, and hardly anything stands anywhere else
     gums = MAP.id === 'menindee',
     warm = MAP.id === 'reef',
+    // kept low by the wind
+    windy = MAP.id === 'tasman',
     small = matchMedia('(pointer:coarse)').matches ? 0.45 : 1,
     reach = MAP.edge + 260,
     far = Math.hypot;
@@ -331,7 +333,15 @@ if (MAP.city) {
       gum(
         x,
         z,
-        forest ? 13 + rnd() * 15 : bank ? 13 + rnd() * 9 : dry || gums ? 4 + rnd() * 4 : 7 + rnd() * 9,
+        forest
+          ? 13 + rnd() * 15
+          : bank
+            ? 13 + rnd() * 9
+            : dry || gums
+              ? 4 + rnd() * 4
+              : windy
+                ? 5 + rnd() * 6
+                : 7 + rnd() * 9,
         LEAF[(rnd() * 3) | 0],
       );
     n++;
