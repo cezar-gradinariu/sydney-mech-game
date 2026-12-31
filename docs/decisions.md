@@ -555,3 +555,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: Tall timber stays in Tasmania, beside the Tasman coast.** It was only meant to stand in until the island had a place of its own. But Tallwood is in the story, in lines that are already recorded, and there is room for two on the map.
 
 **2026-12-31: the cliffs of the Tasman coast are real pillars in front of the land.** The grid of the ground is too coarse for columns of rock, and drawn on it they looked like stripes. Nobody can stand on them: past the edge you fall, as on the Nullarbor.
+
+**2026-12-31: the Blind Mole's own moves say how it moves, and the game what it does.** `molePose` in `src/giants.js` picks one of the five moves that came with the model, by whether it digs, walks or is down. The game itself turns the drill, the fan, the wheels, the guns and the missiles. Its file is as big as the old mole was, so the places you can hit, its reach and its strength are the same.
