@@ -888,6 +888,46 @@ const JOBS = [
     },
   },
   {
+    id: 'lamp',
+    by: 'port',
+    in: ['tasman'],
+    n: 'Leave the light on',
+    pay: 225,
+    days: 3,
+    brief:
+      'Raiders want the lighthouse dark, so that ships come in closer than they should. The keeper has locked the door and is not taking questions. Clear the headland, and mind the edge. It is a long way down.',
+    waves: {
+      1: [
+        ['dingo', 'magpie'],
+        ['goanna', 'magpie'],
+      ],
+      2: [
+        ['goanna', 'dingo'],
+        ['kookaburra', 'dingo', 'magpie'],
+      ],
+      3: [
+        ['koala', 'dingo'],
+        ['cassowary', 'kookaburra', 'dingo'],
+      ],
+    },
+  },
+  {
+    id: 'seam',
+    by: 'mine',
+    in: ['tasman'],
+    n: 'One more shift',
+    pay: 250,
+    days: 3,
+    kind: 'town',
+    brief:
+      'Red Range wants another look at the old mine, and the raiders want what Red Range pays for being left alone. The village lies between the two. The client would like it still to be there on Monday.',
+    with: {
+      1: { waves: [[{ f: ['dingo', 'magpie'] }], [{ f: ['goanna', 'magpie'] }]] },
+      2: { waves: [[{ f: ['goanna', 'dingo'] }], [{ f: ['kookaburra', 'dingo', 'magpie'] }]] },
+      3: { waves: [[{ f: ['goanna', 'dingo', 'magpie'] }], [{ f: ['koala', 'goanna', 'dingo'] }]] },
+    },
+  },
+  {
     id: 'whales',
     by: 'port',
     in: ['plain'],
@@ -1428,7 +1468,7 @@ const CREW = [
     n: 'Macca',
     about: 'Used to run a chip shop. Knows exactly how hot is too hot.',
     look: { hair: 'bald', beard: 'moustache' },
-    skills: { cool: 2 },
+    skills: { guns: 2 },
   },
   {
     n: 'Jaz',
@@ -1448,7 +1488,7 @@ const RECRUITS = [
     n: 'Old Stan',
     about: 'Retired twice. His wife rang to say please.',
     look: { hair: 'bald', beard: 'full', glasses: 'round' },
-    skills: { orders: 2, cool: 1 },
+    skills: { orders: 2, guns: 1 },
   },
   {
     n: 'Bronte',
@@ -1472,7 +1512,7 @@ const RECRUITS = [
     n: 'Marnie',
     about: 'Shears two hundred a day. Says mechs kick less.',
     look: { hair: 'messy', brow: 'heavy' },
-    skills: { load: 2 },
+    skills: { guns: 2 },
   },
   {
     n: 'Percy',
@@ -1484,19 +1524,19 @@ const RECRUITS = [
     n: 'Noor',
     about: 'Drove a road train through a cyclone, on time.',
     look: { hair: 'hood', brow: 'light' },
-    skills: { cool: 2 },
+    skills: { guns: 2 },
   },
   {
     n: 'Wes',
     about: 'Asks a lot of questions. Some of them are good.',
     look: { hair: 'spike', glasses: 'round' },
-    skills: { decoy: 1 },
+    skills: { eyes: 1 },
   },
   {
     n: 'Oskar',
     about: 'Ran the lights and the sound for the opera. Can make a whole theatre look the other way.',
     look: { hair: 'slick', glasses: 'round', beard: 'thin' },
-    skills: { ew: 2 },
+    skills: { eyes: 2 },
   },
   {
     n: 'Ada',

@@ -16,6 +16,7 @@ import {
   KIND,
   LAB,
   LEVEL,
+  SLIP,
   SPY,
   PLACE,
   STIM,
@@ -26,6 +27,8 @@ import {
 import { S, game } from './state.js';
 import { phaseOn, shine, skyName } from './weather.js';
 import { STORY } from './paper.js';
+import { picture as printed } from './pictures.js';
+import { dawn, slip } from './slip.js';
 import { goTo, here as standing } from './maps.js';
 import { MISSIONS } from './missions.js';
 import {
@@ -140,6 +143,7 @@ import {
   rest,
   train,
   wellness,
+  tells,
 } from './crew.js';
 import {
   ask,
@@ -864,8 +868,7 @@ const pilotTile = (p, on) => {
 };
 // what a skill does for them now, or would with the first point
 const effect = (s, n) => {
-  const K = CREW.skills[s],
-    does = K.does.replace('#', `${Math.round((n || 1) * K.k * 100)}%`);
+  const does = tells(s, n || 1);
   return n ? cap(does) : `With one: ${does}`;
 };
 // everything about one of them, and what can be done
@@ -1130,7 +1133,7 @@ const tile = m => {
     n = mending(m),
     who = driver(m),
     down = m.hp.CT <= 0;
-  return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}">${icon(m.k)}<b>${KIND[m.k].name.replace('saurus', '\u00adsaurus')}</b><small>${KIND[m.k].t} t${m.loan ? ', on loan' : ''}</small>${bar(k, k < 0.35 ? 'low' : 'good')}<small class="${down ? 'warn' : ''}">${
+  return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}"><span class="pose" data-pose="${m.id}">${icon(m.k)}</span><b>${KIND[m.k].name.replace('saurus', '\u00adsaurus')}</b><small>${KIND[m.k].t} t${m.loan ? ', on loan' : ''}</small>${bar(k, k < 0.35 ? 'low' : 'good')}<small class="${down ? 'warn' : ''}">${
     m.price ? cash(asked(m)) : down ? 'Knocked out' : n ? `Repair ${cash(n)}` : 'Ready'
   }</small>${who ? `<i>${who}</i>` : ''}</button>`;
 };
@@ -1140,7 +1143,7 @@ const bench = () => {
     n = mending(m),
     who = driver(m),
     price = Math.max(5, worth(m));
-  return `<section class="bench" aria-label="${KIND[m.k].name}">${glance(m)}<div class="acts">${
+  return `<section class="bench" aria-label="${KIND[m.k].name}"><div class="print" data-print="${m.id}"></div>${glance(m)}<div class="acts">${
     C.d.yard.includes(m)
       ? btn(`buy:${m.id}`, `Buy, ${cash(asked(m))}`, `${BUY}${asked(m) > C.d.money ? ' disabled' : ''}`) +
         btn(`compare:${m.id}`, 'Compare')
@@ -1379,12 +1382,23 @@ const homePage = () => {
           ),
         )
         .join('')}</div>`;
+  // where the airship's rooms are is all one place
+  const tag = ship.includes(on) ? 'ship' : on;
   return `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
     word ||
     (H.job
       ? `The builders are at it. ${STORY.rooms[H.job].n} in ${days(left)}.`
       : 'It leaks, but it’s ours. Tell me what to spend it on.')
   }</p></div>
+  <figure class="yard" data-yard="${tag}" role="img" aria-label="The slip on Cockatoo Island, as far as it is built">${[
+    ...rooms,
+    'ship',
+  ]
+    .map(
+      k =>
+        `<button class="spot" data-spot="${k}" data-act="pick:home:${k === 'ship' ? (ship.includes(on) ? on : ship[0]) : k}" tabindex="-1" aria-pressed="${k === tag}" hidden><b>${k === 'ship' ? STORY.ship.n : STORY.rooms[k].n}</b></button>`,
+    )
+    .join('')}</figure>
   <div class="slip things"><div class="stock"><h3>The slip <small>Cockatoo Island, Sydney</small></h3>${tiles(rooms)}
   <h3>${STORY.ship.n} <small>${STORY.ship.d}</small></h3>${tiles(ship)}
   <p class="meta">One thing is built at a time, while days go by.</p></div>
@@ -1540,6 +1554,72 @@ const TABS = {
   factions: [null, 'Factions'],
   books: [null, 'Books'],
 };
+/* ---------- the pictures on them ---------- */
+// drawn a few at a time once the page is up, so that nobody has to wait for it. Until then there is an icon, or
+// nothing. A page painted meanwhile starts again, and what is drawn already is kept
+let turn = 0;
+const copyOf = c => {
+  const o = document.createElement('canvas');
+  o.width = c.width;
+  o.height = c.height;
+  o.getContext('2d').drawImage(c, 0, 0);
+  o.setAttribute('aria-hidden', 'true');
+  return o;
+};
+const asIs = m => ({ k: m.k, fit: m.fit, hp: m.hp, alive: m.hp.CT > 0 });
+const either = id => byId(id) ?? C.d.yard.find(m => m.id === id);
+const portrait = e => {
+  const m = either(+(e.dataset.pose ?? e.dataset.print));
+  if (!m) return;
+  const size = e.dataset.pose ? [288, 210] : [720, 350];
+  e.replaceChildren(copyOf(printed(asIs(m), ...size, dawn(...size))));
+};
+const yardPrint = e => {
+  const H = building(),
+    // yours if you have one, and never one that is on loan and gone tomorrow
+    m = C.d.mechs.find(m => !m.loan && m.hp.CT > 0) ?? C.d.mechs[0],
+    { c, spots } = slip(
+      {
+        rooms: Object.fromEntries(
+          Object.keys(HOME.rooms)
+            .filter(k => !HOME.rooms[k].from || here(HOME.rooms[k].from))
+            .map(k => [k, step(k)]),
+        ),
+        job: H.job,
+        first: m && asIs(m),
+      },
+      SLIP.size[0],
+      SLIP.size[1],
+    );
+  e.prepend(copyOf(c));
+  for (const b of e.querySelectorAll('[data-spot]')) {
+    const [x, y] = spots[b.dataset.spot];
+    b.style.left = `${(x * 100).toFixed(1)}%`;
+    b.style.top = `${(y * 100).toFixed(1)}%`;
+    b.hidden = false;
+  }
+};
+const drawAll = () => {
+  const mine = ++turn,
+    l = [...document.querySelectorAll('#bbody [data-yard], #bbody [data-print], #bbody [data-pose]')],
+    one = () => {
+      if (mine !== turn || $('base').hidden) return;
+      // those drawn before take no time, so a click doesn't make them flicker
+      const from = performance.now();
+      while (l.length && performance.now() - from < 8) {
+        const e = l.shift();
+        try {
+          (e.dataset.yard ? yardPrint : portrait)(e);
+        } catch (err) {
+          // the page works without them
+          console.warn('No picture on the page', err);
+          return;
+        }
+      }
+      if (l.length) requestAnimationFrame(one);
+    };
+  one();
+};
 const paint = top => {
   const { d } = C,
     at = $('base').scrollTop,
@@ -1587,6 +1667,7 @@ const paint = top => {
         }[page]();
   if (squad) hang(d.result.squad, $('bbody'));
   untangle(document.querySelector('#bbody .map'));
+  drawAll();
   $('base').scrollTop = top ? 0 : at;
   place();
   // a new page stops whoever was speaking on the last one

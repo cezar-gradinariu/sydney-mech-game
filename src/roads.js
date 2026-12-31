@@ -135,7 +135,8 @@ for (const s of solids) {
     }
 }
 const open = (x, z, r) =>
-  sd(x, z) > 8 &&
+  // nobody drives along the edge of a cliff
+  sd(x, z) > (MAP.sheer ? 45 : 8) &&
   !inBed(x, z) &&
   ![-1, 1].some(s => walled(x + s * r, z) || walled(x, z + s * r)) &&
   !block.get(sq(x) * 4096 + sq(z))?.some(

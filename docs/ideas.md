@@ -3,24 +3,19 @@
 Rough thoughts, not planned yet and in no order. When one is picked up, it gets worked out properly, and leaves this list once it is in the game.
 
 1. **Heavy armoured infantry.** A platoon of its own, with its own sergeant and an electronic warfare heavy. Their armour is lighter equipment of 2 to 5 tonnes, with a superlight variant of 0.5 tonnes. They do special missions: infiltration, preparing the terrain, scouting, removing electronic warfare, and sabotage.
-2. **A Tasmanian place of its own.** Cold coast, cliffs and an old mine. Until then Tall timber stands for Tasmania on the campaign's map. Effort: large.
-3. **Factions in the story.** Standing changes odd jobs, prices and ambushes today. It could open main jobs, change endings, or move the borders on the map.
-4. **More for the Understorey.** The fifth faction holds the Far north and Gondwana, but is the only one without a mech of its own to sell. Something giant could live in its biolab too. Effort: medium for the mech, large for the giant.
-5. **Replay your own fights.** The game would keep the seed and every key you press, play the fight again, and let you watch it from any camera. Rubble would fall differently each time, because the physics can't be repeated exactly. Effort: medium to large.
-6. **Daily challenge.** The same place, mission, mech and line-up of enemies for everybody that day, and a best score to beat. Effort: small to medium.
-7. **Longer bug hunts.** `npm run hunt` plays single fights. It could play whole campaigns, with money, repairs, crew and the shop. Effort: medium.
+2. **Factions in the story.** Standing changes odd jobs, prices and ambushes today. It could open main jobs, change endings, or move the borders on the map.
+3. **More for the Understorey.** The fifth faction holds the Far north and Gondwana, but is the only one without a mech of its own to sell. Something giant could live in its biolab too. Effort: medium for the mech, large for the giant.
+4. **Replay your own fights.** The game would keep the seed and every key you press, play the fight again, and let you watch it from any camera. Rubble would fall differently each time, because the physics can't be repeated exactly. Effort: medium to large.
+5. **Daily challenge.** The same place, mission, mech and line-up of enemies for everybody that day, and a best score to beat. Effort: small to medium.
+6. **Longer bug hunts.** `npm run hunt` plays single fights. It could play whole campaigns, with money, repairs, crew and the shop. Effort: medium.
 
 ## From a look at the whole game, 29 December 2026
 
 The game has plenty of content. What it lacks is a clearer fight and better enemies, so no more mechs or places for a while. Everything here carries over to the next campaign, [Paper Water](campaign-v4.md).
 
-Next, in this order: 10, 15, then 2. The rest can come at any time.
+Next: a few special moves. The rest can come at any time.
 
-9. **Campaign pages that look like the game.** Fights look like prints, and these are white pages with small icons. Put the pictures of the 3D mechs on the Mechs page, and the slip behind Headquarters. Effort: medium.
-10. **Enemies that work together.** One pins you down while another comes round the side, some protect a leader, and some pull back when they are hurt. Effort: medium.
-11. **More kinds of enemy.** You can drive 24 mechs, and only seven regular kinds fight you, with two or three load-outs each. Effort: medium for each, with a model.
-12. **Fewer and bigger skills for pilots.** There are ten, and several are small percentages that hardly anybody would notice. Five or six would do. Saved campaigns need their points moved over. Effort: medium.
-13. **Gamepad, and keys you can change.** There is neither. Effort: medium.
-14. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
-15. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
-
+7. **More kinds of enemy.** The raiders have seven kinds of their own and five stolen ones. More with a model of their own would help. Effort: medium for each, with a model.
+8. **Gamepad, and keys you can change.** There is neither. Effort: medium.
+9. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
+10. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.

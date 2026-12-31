@@ -109,6 +109,8 @@ const LITHO = {
 const LIDS = Object.fromEntries([1, 2, 3, 4].map(n => [`lid${n}`, [`lid_${n}`]])),
   FOLDS = ['arm1', 'arm2', 'nozzle'];
 const FINS = { vent1: ['fin_1'], vent2: ['fin_2'], vent3: ['fin_3'] };
+// the Broadline has five of them, and two power cells
+const FIVE = Object.fromEntries([1, 2, 3, 4, 5].map(n => [`vent${n}`, [`fin_${n}`]]));
 const COILS = Object.fromEntries([1, 2, 3].map(n => [`coil${n}`, [`coil_${n}`]]));
 const MODELS = {
   // a gun, for fights and in more detail for the bay. bodies: which joints of its file make one part here. moves: how many
@@ -202,6 +204,33 @@ const MODELS = {
       ...FINS,
     },
     frames: { Vent: [13, ...Object.keys(FINS)], Reload: [25, 'cell'] },
+  },
+  // the heavy laser, the Broadline
+  laser: {
+    file: '../weapons/broadline.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'cell_L', 'cell_R'],
+      barrel: ['barrel'],
+      lens1: ['lens'],
+      ...FIVE,
+    },
+    frames: { Vent: [13, ...Object.keys(FIVE)] },
+  },
+  'laser-bay': {
+    file: '../weapons/broadline-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      lens1: ['lens'],
+      cell1: ['cell_L'],
+      cell2: ['cell_R'],
+      crystal1: ['crystal_L'],
+      crystal2: ['crystal_R'],
+      ...FIVE,
+    },
+    frames: { Vent: [13, ...Object.keys(FIVE)], Reload: [25, 'cell1', 'cell2'] },
   },
   micron: {
     file: '../weapons/micron-pulse.glb',

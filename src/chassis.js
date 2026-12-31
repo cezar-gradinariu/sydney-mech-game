@@ -336,6 +336,20 @@ for (const [k, { ours, mast, ...more }] of Object.entries(RAIDERS))
     [k + '2', ours],
   ])
     CHASSIS[name] = frame(k, { a, b, mark, ...(mast && { mast: mark }), ...more });
+// the ones they have stolen
+const STOLEN = {
+  geckoR: { own: { R: ['cannon', 'flak', 'laser'], L: ['llaser', 'laser', 'mg'] } },
+  wolfspiderR: { own: { R: ['cannon', 'flak', 'rail'], L: [] } },
+  kangarooR: { rim: 'pink', own: { R: ['cannon'], L: ['mg'] } },
+  pelicanR: { own: { R: ['laser', 'cannon', 'rail'], L: ['mg', 'llaser', 'laser'] } },
+  greatwhiteR: {
+    own: { R: ['cannon'], L: ['laser', 'llaser'] },
+    tubes: ['missile', 'swarm'],
+    back: [4.5, -0.6],
+  },
+};
+for (const [k, more] of Object.entries(STOLEN))
+  CHASSIS[k] = frame(KIND[k].as, { a: 'foe', b: 'foeL', mark: 'pink', ...more });
 // bolts a mech's own trimmings to its torso, each knowing its name and where it goes when exploded
 const trim = (X, mats, torso) =>
   X.trim((g, paint, at, comp, ex, turn) => {

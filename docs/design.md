@@ -38,7 +38,9 @@ Four more belong to factions, and are sold only to a friend:
 - **Red-bellied Black** (70 t) jumps further than anything near its weight, and is thin when it lands.
 - **Diamond Python** (85 t) runs cool and takes its time.
 
-Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Koala walks straight at you, and the Cassowary is the one to fear. The Redback hides, and helps the others to hurt you: find it first.
+Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Koala walks straight at you, and the Cassowary is the one to fear. The Redback hides, and helps the others to hurt you: find it first. Later on they also drive five stolen mechs, among them a Pelican that mends the rest.
+
+A group works together. One keeps you busy while another comes round the side, a light one stands between you and a heavy leader, and the badly hurt pull back. All of it can be read and answered: shoot the one coming round, or the leader, and the others are lost for a few seconds.
 
 ## The squad
 
@@ -84,6 +86,8 @@ The Opal caves are about light and about the roof. It is the only place that glo
 The Far north is about not seeing far, and about water you want and shouldn't trust. The river cools you, and the crocodiles live in it. Everything that lives there gives a sign first: eyes and ripples on the water, a cloud you can see, a mouth that opens. They belong to nobody, and take a raider's leg as gladly as yours. The laboratory's tanks are a choice between money and doing the decent thing, and the game doesn't say which is right.
 
 Gondwana is about scale and about going indoors. The trunks are cover that nothing fells, so a fight there is a matter of who sees whom first between them, and the leaves are far enough up that nobody gets caught in them. The marsh slows everybody, and the roads and the biolab's floor are the dry ways through. The biolab is the only building anybody fights in on two floors: it has four ways in, stairs that every mech can climb, a bridge you can walk over or under, and holes in the roof. No place in it is safe for long, because enemies know the doors and the stairs. Its tanks do what those in the Far north do.
+
+The Tasman coast is about the edge. The wind near the cliffs cools you, so the best place to shoot from is also the most dangerous one to be pushed or to jump from. Clumps of stone pillars and the ruins of the mine are the only cover on open moor.
 
 Sydney at night is a choice of streets. Under a lamp everybody is seen from further away, you and them alike. The blocks without power, the parks and the water are the dark way round, and a lamp can be shot out. The city stays dark enough that tracers, fire and pink trim are still the brightest things in a fight.
 

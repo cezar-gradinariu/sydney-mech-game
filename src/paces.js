@@ -135,7 +135,7 @@ const firing = (w, sls) => {
         ? PACES.cool
         : D.pulse
           ? D.cd + PACES.cool
-          : D.ty === 'fire' || (D.of ?? w) === 'llaser'
+          : D.ty === 'fire' || ['llaser', 'laser'].includes(D.of ?? w)
             ? PACES.fuel
             : PACES.rest;
   return {

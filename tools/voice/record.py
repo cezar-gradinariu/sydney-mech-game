@@ -32,6 +32,9 @@ SAY = {
     "brolga": "b ɹ ˈ ɔ l ɡ ə",
     "bilby": "b ˈ ɪ l b i",
     "gecko": "ɡ ˈ ɛ k o ʊ",
+    "gecko's": "ɡ ˈ ɛ k o ʊ z",
+    "geckos": "ɡ ˈ ɛ k o ʊ z",
+    "pelican's": "p ˈ ɛ l ɪ k ə n z",
     "possum": "p ˈ ɔ s ə m",
     "tasmanian": "t æ z m ˈ e ɪ n i ə n",
     "koala": "k o ʊ ˈ ɑ ː l ə",
@@ -79,7 +82,7 @@ SAY = {
 SAME = {"heid": "head", "yer": "your", "yersel": "yourself", "cannae": "cannot", "oot": "out", "aboot": "about", "metres": "meters", "harbour": "harbor", "quay": "key"}
 NUMBERS = {"50": "fifty", "100": "one hundred", "150": "one hundred and fifty", "200": "two hundred", "250": "two hundred and fifty", "300": "three hundred", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five"}
 # Names and Scots words the listener never spells the same way twice
-IGNORE = {"doon", "yins", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "koala", "koalas", "redback", "redbacks", "bilby", "gecko", "possum", "diprotodon", "quoll", "brolga", "wombat", "echidna", "pelican", "saltie", "lad", "and", "a"}
+IGNORE = {"doon", "yins", "down", "goanna", "goannas", "cassowary", "cassowarys", "cassowaries", "magpie", "magpies", "dingo", "dingos", "dingoes", "kookaburra", "kookaburras", "koala", "koalas", "redback", "redbacks", "bilby", "gecko", "geckos", "pelicans", "possum", "diprotodon", "quoll", "brolga", "wombat", "echidna", "pelican", "saltie", "lad", "and", "a"}
 
 RADIO = "highpass=f=210,tremolo=f=36:d=0.18,equalizer=f=1900:t=q:w=1:g=5,lowpass=f=3800,acompressor=threshold=-26dB:ratio=6:attack=3:release=90:makeup=5,volume=5dB,asoftclip=type=tanh:threshold=.62:oversample=4,lowpass=f=4300,loudnorm=I=-15:TP=-1.5"
 

@@ -12,6 +12,7 @@ import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
 import { yardMap } from './yards.js';
 import { plainMap } from './plain.js';
+import { tasmanMap } from './tasman.js';
 import { pitMap, pitMarks } from './pit.js';
 import { echoes, opalMap } from './opal.js';
 import { jungleMap } from './jungle.js';
@@ -166,6 +167,7 @@ const contours = c => {
   for (const [x, z, w, d, colour] of [
     ...yardMap(),
     ...plainMap(),
+    ...tasmanMap(),
     ...pitMap(),
     ...opalMap(),
     ...jungleMap(),

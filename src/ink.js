@@ -201,6 +201,21 @@ const TINTS = {
     shallow: '#5e6e44',
     leaves: ['#1f5c3a', '#3a7a34', '#5f9438'],
   },
+  // dolerite, button grass, black peat, and a sea from the south
+  tasman: {
+    zenith: '#5c93b8',
+    horizon: '#ece2cc',
+    ground: '#97905f',
+    grass: '#74894a',
+    rock: '#636b70',
+    mud: '#3b352c',
+    sand: '#d9d0b6',
+    dirt: '#5f4c3a',
+    road: '#9c9078',
+    deep: '#1b4a60',
+    shallow: '#5aa5a8',
+    leaves: ['#4c6c48', '#6d8250', '#3a5a4a'],
+  },
   // the glow has colours of its own: see opal() below
   opal: {
     zenith: '#4a96d8',
@@ -442,6 +457,24 @@ const BLOCKS = {
     haze: '#a8c0a0',
   },
   // below ground: the sky is only what the holes in the roof show
+  tasman: {
+    glow: '#dc9470',
+    low: '#ecc898',
+    pale: '#eee6d0',
+    mid: '#9ab8c0',
+    top: '#234c70',
+    cloud: '#f6f2e6',
+    sun: '#cc4430',
+    hills: '#94a6a8',
+    hill: '#5a7078',
+    shoal: '#88b0b0',
+    deep: '#1d4c64',
+    feet: '#143648',
+    crest: '#b4ccca',
+    foam: '#f2f2ea',
+    path: '#dc9c78',
+    haze: '#c0c8c4',
+  },
   opal: {
     glow: '#5a5a86',
     low: '#8c86a0',
@@ -573,6 +606,16 @@ const DUSKS = {
     hills: '#5c6a74',
     hill: '#303e4a',
     haze: '#a49484',
+  },
+  tasman: {
+    glow: '#e4843c',
+    low: '#eaa258',
+    pale: '#dcb288',
+    mid: '#7c7a90',
+    top: '#1e2648',
+    hills: '#5c5c78',
+    hill: '#30344e',
+    haze: '#a48c80',
   },
   gondwana: {
     glow: '#dca050',
@@ -1130,7 +1173,7 @@ void main(){
   c=mix(vC,cD,cut(smoothstep(.48,.72,fb(vW.xz*.013+vW.y*.02)))*.42);
   c=mix(c,mix(cV,cV*vec3(1.22,1.06,.72),cut(smoothstep(.4,.7,fb(vW.xz*.03+8.)))),g*.86);dn=mix(uLo,uLo+.13,g)+(n-.5)*.36;
   c=mix(c,cQ,max(cut(st)*.9,cut(smoothstep(.62,.74,ns(vW.xz*.21)))*.25));
-${MAP.sheer ? '  // cliffs: red earth on top, and pale stone in bands down to the sea\n  c=mix(c,mix(cL*.82,mix(cQ,vec3(1.,.98,.92),.3+.3*stroke(vW.y/13.+n*.5,.2)),1.-smoothstep(27.,34.,vW.y+(n-.5)*16.)),st*smoothstep(60.,20.,(L.r-.5)*400.));' : ''}
+${MAP.sheer && MAP.id !== 'tasman' ? '  // cliffs: red earth on top, and pale stone in bands down to the sea\n  c=mix(c,mix(cL*.82,mix(cQ,vec3(1.,.98,.92),.3+.3*stroke(vW.y/13.+n*.5,.2)),1.-smoothstep(27.,34.,vW.y+(n-.5)*16.)),st*smoothstep(60.,20.,(L.r-.5)*400.));' : ''}
 ${MAP.id === 'pit' ? '  // iron in stripes: red, nearly black, and pale\n  {float b=vW.y/7.+(n-.5)*.8;vec3 k=mix(cQ,cM,smoothstep(.4,.6,ns(vec2(b,3.5))));k=mix(k,cD,smoothstep(.6,.7,ns(vec2(b*1.3,9.5))));k=mix(k,vec3(.88,.7,.54),smoothstep(.66,.74,ns(vec2(b*1.9,21.5))));c=mix(c,k,smoothstep(.02,.14,1.-N.y)*.95);c=mix(c,cM*1.25,(1.-smoothstep(12.,70.,vW.y))*.5*smoothstep(260.,400.,(L.r-.5)*400.+300.));}' : ''}
 ${
   MAP.under
@@ -1141,10 +1184,10 @@ ${
   gem=cut(gem);c=mix(c,opal(vW,N,normalize(cameraPosition-vW)),gem);dn=mix(dn,.75+(n-.5)*.5,gem);}`
     : ''
 }
-  c=mix(c,cD,cut(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : '.7'});
+  c=mix(c,cD,cut(1.-smoothstep(2.,${(MAP.beach ?? 14).toFixed(1)},(L.r-.5)*400.+(n-.5)*10.))*${MAP.beach ? '.9' : MAP.id === 'tasman' ? '0.' : '.7'});
 ${
-  // the Pilbara has its stripes of iron, and the caves their opal
-  MAP.under || MAP.id === 'pit'
+  // the Pilbara has its stripes of iron, the caves their opal and the Tasman coast its pillars
+  MAP.under || MAP.id === 'pit' || MAP.id === 'tasman'
     ? ''
     : `  // old layers of rock, tilted a little and each its own shade, with a dark line between them
   float bed=smoothstep(.10,.2,1.-N.y)*(1.-g);
@@ -1153,6 +1196,12 @@ ${
    c=mix(c,c*vec3(.64,.60,.68),bed*(1.-smoothstep(.16,.16+fwidth(vW.y)*1.3,min(f,1.-f)*8.5))*(1.-smoothstep(400.,900.,d)));}`
 }
   c=mix(c,cM,mu);dn+=mu*.32;
+${
+  MAP.id === 'tasman'
+    ? `  // cliffs of stone pillars: dark joints straight up and down, and a pale face here and there
+  {vec3 F=normalize(cross(dFdx(vW),dFdy(vW)));float a=dot(vW.xz,normalize(vec2(-F.z,F.x)+1e-5))/6.5,k=floor(a),j=abs(fract(a)-.5),w=fwidth(a);vec3 r=mix(cQ*.86,cQ*1.3,step(.5,h2(vec2(k,floor(vW.y/17.+h2(vec2(k,3.))*4.)))));r=mix(r,cQ*.5,smoothstep(.41-w,.41+w,j)*(1.-smoothstep(.3,.6,w)));float on=step(.3,1.-abs(F.y))*step((L.r-.5)*400.,60.);c=mix(c,r,on);dn=mix(dn,uLo+.2+(n-.5)*.2,on);}`
+    : ''
+}
   // contour lines on the slopes, and layers of rock where it is steep
   dn+=stroke(vW.y/11.+(n-.5)*.4,.05)*.16*smoothstep(.004,.03,1.-N.y);
   dn+=st*(.16+stroke(vW.y/6.+(n-.5)*.7,.14)*.26);

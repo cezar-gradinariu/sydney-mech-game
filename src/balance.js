@@ -930,6 +930,76 @@ Object.assign(KIND, {
     desc: 'Heavy. The worst thing the raiders have, and now it’s yours. Four mounts, long legs, and slow to turn round.',
   }),
 });
+// and mechs like yours that the raiders have stolen, in their grey and pink. as: whose looks, size and pace each has. leap: the
+// chance that a dodge is a jump, for one that likes jumping. mends: seconds between two launches of its repair drones
+const stolen = (as, more) => {
+  const { name, t, sc, spd, turn, w, leg, low, fore, stand, jv, built } = KIND[as];
+  return { as, name, t, sc, spd, turn, w, leg, low, fore, stand, jv, ...(built && { built }), ...more };
+};
+Object.assign(KIND, {
+  geckoR: stolen('gecko', {
+    hp: 0.46,
+    spd: 28,
+    cm: 'none',
+    fits: [
+      { n: 'autocannon', RA: 'cannon', LA: 'llaser', range: 150, role: 'skirmish' },
+      { n: 'heavy laser', RA: 'laser', LA: 'mg', range: 180, role: 'skirmish' },
+      { n: 'flak', RA: 'flak', LA: 'mg', range: 45, role: 'brawl' },
+    ],
+  }),
+  // it hooks you, hauls you in and claws you
+  wolfspiderR: stolen('wolfspider', {
+    hp: 0.62,
+    spd: 20,
+    cm: 'flare',
+    fits: [
+      { n: 'autocannon', RA: 'cannon', range: 20, role: 'brawl' },
+      { n: 'flak', RA: 'flak', range: 20, role: 'brawl' },
+    ],
+  }),
+  kangarooR: stolen('kangaroo', {
+    hp: 0.95,
+    spd: 18,
+    leap: 0.55,
+    cm: 'flare',
+    fits: [
+      { n: 'boxer', RA: 'cannon', LA: 'mg', range: 90, role: 'brawl' },
+      { n: 'rail cannon', RA: 'rail', LA: 'llaser', range: 360, role: 'standoff' },
+      { n: 'heavy flak', RA: 'burst', LA: 'mg', range: 190, role: 'skirmish' },
+    ],
+  }),
+  // it keeps behind the others and mends them
+  pelicanR: stolen('pelican', {
+    hp: 0.9,
+    spd: 16,
+    mends: 25,
+    cm: 'both',
+    fits: [
+      { n: 'repair drones', RA: 'laser', LA: 'llaser', LT: 'hornet', range: 300, role: 'standoff' },
+      { n: 'missile storm', RA: 'cannon', LA: 'llaser', LT: 'swarm', range: 310, role: 'standoff' },
+    ],
+  }),
+  greatwhiteR: stolen('greatwhite', {
+    hp: 1.35,
+    spd: 14,
+    cm: 'flare',
+    fits: [
+      { n: 'long teeth', RA: 'cannon', LA: 'swarm', range: 230, role: 'skirmish' },
+      { n: 'close work', RA: 'rotary', LA: 'laser', range: 110, role: 'brawl' },
+      { n: 'pulse lasers', RA: 'dual', LA: 'dual', range: 190, role: 'skirmish' },
+    ],
+  }),
+});
+// from the second act on an odd job may have one of these in place of somebody who weighs about as much: how often
+const STRANGERS = {
+  chance: 0.25,
+  for: {
+    dingo: ['geckoR'],
+    goanna: ['wolfspiderR'],
+    koala: ['kangarooR', 'pelicanR'],
+    cassowary: ['greatwhiteR'],
+  },
+};
 // fixed guns on the fortress. armour is for the whole turret
 const TURRET = {
   gun: { name: 'Gun turret', armour: 85, RA: 'cannon', LA: 'cannon' },
@@ -1878,6 +1948,87 @@ const PLACE = {
     huts: [420, 560],
     fort: [-380, -760],
   },
+  tasman: {
+    n: 'Tasman coast',
+    d: 'The cold end of Tasmania. Grey cliffs over a colder sea, stone columns as tall as towers, and a coal mine nobody has worked for years. The wind cools you near the edge, and can’t help you past it.',
+    start: [60, 330],
+    level: 46,
+    edge: 1400,
+    sheer: true,
+    soft: 'Peat. It slows you',
+    // both ends of the village
+    fuel: [
+      [558, 236],
+      [272, 178],
+    ],
+    cool: 1.2,
+    grav: 1,
+    trees: 1500,
+    scrub: 2600,
+    rocks: 110,
+    huts: [440, 150],
+    fort: [120, -680],
+  },
+};
+// the Tasman coast. south, east: metres to the edge from the middle of the map. clefts: how wide to each side, then
+// where the sea has cut in. pits: x, z, how wide and how deep the old open cuts are, and heaps the black hills beside
+// them. tower: over the shaft. tram: its x, and where it runs from and to. columns, stacks: clumps of stone pillars on
+// the land and in the sea, with how wide and how tall. brink: those the cliffs are made of, one every `gap` metres,
+// each row so many metres in from the sea and that far below the top. wind: how near the edge it blows, and how much faster you cool
+const TASMAN = {
+  south: 760,
+  east: 930,
+  clefts: [
+    [20, [-560, 900], [-540, 700], [-505, 560]],
+    [16, [1100, -330], [850, -320], [700, -290]],
+  ],
+  pits: [
+    [-620, 60, 130, 22],
+    [-520, -300, 105, 18],
+  ],
+  heaps: [
+    [-440, 250, 62, 20],
+    [-350, -190, 74, 26],
+    [-700, -170, 58, 18],
+  ],
+  tower: [-370, 60],
+  tram: [-250, 110, 690],
+  barracks: [-90, -160],
+  light: [800, 610],
+  columns: [
+    [190, 560, 22, 30],
+    [-70, 520, 16, 22],
+    [650, 420, 24, 34],
+    [330, -110, 18, 24],
+    [560, -470, 26, 38],
+    [-190, -430, 22, 30],
+    [-860, 380, 24, 32],
+    [-960, -330, 28, 40],
+    [720, -60, 18, 26],
+    [20, 90, 13, 17],
+  ],
+  stacks: [
+    [30, 850, 17, 58],
+    [90, 905, 11, 44],
+    [-190, 870, 14, 50],
+    [420, 860, 20, 62],
+    [470, 930, 10, 40],
+    [-800, 880, 18, 54],
+    [1020, 470, 18, 60],
+    [1080, 410, 11, 42],
+    [1010, 130, 14, 52],
+    [1040, -560, 20, 58],
+    [960, 830, 13, 46],
+  ],
+  brink: {
+    gap: 7,
+    rows: [
+      [1, 5],
+      [-5, 13],
+      [-11, 26],
+    ],
+  },
+  wind: { near: 110, cool: 1.35 },
 };
 // Gondwana. hall: the middle of the biolab, and its tanks from there. river: how wide to each side, then where it runs.
 // pools: x, z and how far each goes each way. trunks: `gap` metres apart, as thick as `r` and as tall as `h` before the
@@ -2508,6 +2659,10 @@ const WAVES = [
       call: 'Wave three. A Redback and two Dingoes. Dinnae trust yer map.',
       f: ['redback', 'dingo', 'dingo'],
     },
+    {
+      call: "Wave three. A Wolf Spider and two Geckos, stolen ones. Mind the spider's hook.",
+      f: ['wolfspiderR', 'geckoR', 'geckoR'],
+    },
   ],
   [
     {
@@ -2517,6 +2672,14 @@ const WAVES = [
     {
       call: 'Wave four. A Koala, a Kookaburra and a Dingo. Take them one at a time.',
       f: ['koala', 'kookaburra', 'dingo'],
+    },
+    {
+      call: 'Wave four. A Kangaroo and two Geckos. Look up, lad, it jumps.',
+      f: ['kangarooR', 'geckoR', 'geckoR'],
+    },
+    {
+      call: 'Wave four. A Pelican, a Goanna and a Dingo. The Pelican mends the others, so take it first.',
+      f: ['pelicanR', 'goanna', 'dingo'],
     },
   ],
   [
@@ -2531,6 +2694,10 @@ const WAVES = [
     {
       call: 'Last wave. A Cassowary, a Goanna and a Redback. This is it, lad.',
       f: ['cassowary', 'goanna', 'redback'],
+    },
+    {
+      call: 'Last wave. A Great White, a Pelican and a Dingo. This is it, lad.',
+      f: ['greatwhiteR', 'pelicanR', 'dingo'],
     },
   ],
 ];
@@ -2974,6 +3141,39 @@ const HOME = {
   // a job where the airship already is takes this many days less
   near: 1,
 };
+// the picture of the slip. at: where each room stands, metres to the right and away from you, and how wide it is. hill:
+// how high those behind stand. rail: where the slipway is. trees: right, up, away and size. ship: the airship, right, up
+// and away, its turn and its size. eye, to, fov: where it is seen from. shore: how far down the sky ends. size: of the
+// picture, in dots
+const SLIP = {
+  at: {
+    store: [-74, 4, 24],
+    shop: [-44, 4, 24],
+    hall: [14, 4, 16],
+    bunks: [38, 4, 20],
+    ward: [62, 4, 16],
+    radio: [83, 4, 8],
+    lab: [0, 34, 15],
+  },
+  hill: 13,
+  rail: -16,
+  trees: [
+    [-84, 8, 36, 1.2],
+    [-58, 11, 38, 1],
+    [-47, 10, 42, 1.3],
+    [27, 15, 40, 1.2],
+    [48, 13, 40, 1],
+    [72, 10, 36, 1.3],
+    [93, 3, 14, 1.1],
+    [-92, 3, 12, 1],
+  ],
+  ship: [50, 30, 70, 1.35, 0.44],
+  eye: [0, 34, -250],
+  to: [0, 13.5, 0],
+  fov: 10.4,
+  shore: 0.32,
+  size: [2284, 496],
+};
 // the airship over a fight. high: metres over the ground. stay: seconds it hangs there before it leaves, climbing `rise`
 // metres a second and going up to `v`, for `away` seconds. come: seconds it takes to get to the flag. sway: metres
 const AIRSHIP = { high: 62, stay: 7, rise: 2.2, v: 38, away: 34, come: 11, from: 520, sway: 1.1 };
@@ -2998,6 +3198,7 @@ const ATLAS = {
     opal: [134.7, 29],
     jungle: [143.1, 14.6],
     gondwana: [143.3, 18.6],
+    tasman: [148, 43.2],
   },
   side: {
     sydney: [1, 14, 1],
@@ -3012,6 +3213,7 @@ const ATLAS = {
     opal: [1, -6],
     jungle: [1, 0],
     gondwana: [-1, 2],
+    tasman: [1, 10],
   },
   // where you can fight, but the campaign never goes
   apart: { front: { at: [122.6, 27.6], side: [1, 0] } },
@@ -3028,6 +3230,7 @@ const ATLAS = {
     opal: 'rust',
     jungle: 'root',
     gondwana: 'root',
+    tasman: 'raid',
   },
   land: [
     [142.5, 10.7],
@@ -3151,64 +3354,49 @@ const ATLAS = {
 const CREW = {
   most: 7,
   top: 3,
-  cap: 21,
+  cap: 12,
+  // k: what each point does. also: the other things it does, by name. `does`: # is k, and #name one of those
   skills: {
-    aim: { n: 'Aim', d: 'Shoots straighter', does: 'shots stray # less', k: 0.14 },
+    aim: { n: 'Aim', d: 'Shots stray a fifth less for each point', does: 'shots stray # less', k: 0.2 },
     dodge: {
       n: 'Dodging',
-      d: 'Dodges sooner, and takes less from each hit',
-      does: 'each hit does # less',
-      k: 0.07,
-    },
-    cool: {
-      n: 'Heat',
-      d: 'Makes less heat, so it can shoot more often',
-      does: 'guns make # less heat',
-      k: 0.14,
+      d: 'Dodges sooner, takes a tenth less from each hit for each point, and throws off missiles in any mech',
+      does: 'each hit does # less, and #astray of missile salvoes lose their way',
+      k: 0.1,
+      also: { astray: 0.15 },
     },
     orders: {
-      n: 'Orders',
-      d: 'Does what you say at once, not when it suits',
-      does: 'obeys # sooner',
+      n: 'Teamwork',
+      d: 'Does what you say at once, and hits whoever you point at a tenth harder for each point',
+      does: 'obeys # sooner, and hits your target #help harder',
       k: 0.33,
+      also: { help: 0.1 },
     },
     guns: {
-      n: 'Gun care',
-      d: 'Hot or damaged guns jam a quarter less often for each point',
-      does: 'guns jam # less often',
-      k: 0.25,
-    },
-    load: {
-      n: 'Loading',
-      d: 'Loads every gun 5% faster for each point, and so runs a little hotter',
-      does: 'guns load in # less time',
-      k: 0.05,
+      n: 'Gunnery',
+      d: 'Guns load faster, make less heat and jam less often',
+      does: 'guns load in # less time, make #heat less heat and jam #jam less often',
+      k: 0.08,
+      also: { heat: 0.14, jam: 0.3 },
     },
     eyes: {
-      n: 'Spotting',
-      d: 'Sees enemies 10% further off for each point, and puts them on your map',
-      does: 'sees # further',
-      k: 0.1,
-    },
-    ew: {
-      n: 'Electronics',
-      d: 'Jams 5% more for each point, and keeps a drone up 3 seconds longer',
-      does: 'jams # more',
-      k: 0.05,
+      n: 'Scouting',
+      d: 'Sees enemies 15% further off for each point, jams them harder, and keeps a drone up 3 seconds longer',
+      does: 'sees # further, and jams #jam more',
+      k: 0.15,
+      also: { jam: 0.07 },
     },
     hide: {
       n: 'Stealth',
-      d: 'In any mech, enemies have to come 8% closer to see it, for each point',
+      d: 'In any mech, enemies have to come 12% closer to see it, for each point',
       does: 'is seen from # less far',
-      k: 0.08,
-    },
-    decoy: {
-      n: 'Decoys',
-      d: 'In any mech, 15 in 100 of the missile salvoes fired at it lose their way, for each point',
-      does: 'throws off # of missile salvoes',
-      k: 0.15,
+      k: 0.12,
     },
   },
+  // there were ten of them, and this is where the points of the other four went. was: the most points a pilot could have
+  // then
+  merged: { cool: 'guns', load: 'guns', ew: 'eyes', decoy: 'dodge' },
+  was: 21,
   // a pilot gets to know a kind of mech by fighting in it, and so do you. after: how many fights for each of the three
   // steps. For each step: aim, less of the usual error. act, quicker to get going and to turn. jam, a stronger jammer
   know: { after: [3, 8, 15], aim: 0.03, act: 0.03, jam: 0.025 },
@@ -3222,17 +3410,17 @@ const CREW = {
     astray: 1,
     astrays: 10,
     unseen: 10,
-    first: 40,
-    more: 20,
+    first: 50,
+    more: 40,
   },
   ranks: [
     [0, 'Rookie'],
-    [3, 'Regular'],
-    [6, 'Seasoned'],
-    [9, 'Veteran'],
-    [13, 'Elite'],
-    [17, 'Ace'],
-    [21, 'Legend'],
+    [2, 'Regular'],
+    [4, 'Seasoned'],
+    [6, 'Veteran'],
+    [8, 'Elite'],
+    [10, 'Ace'],
+    [12, 'Legend'],
   ],
   // chances when their mech is destroyed: dead, gravely hurt, hurt a little. knock: the chance to be hurt a little when
   // it comes home with less armour than `battered`. days: how long a little takes. again: how much worse if they went
@@ -3244,9 +3432,9 @@ const CREW = {
   surgery: { days: 6, cost: 70, risk: 0.09, ward: 0.4 },
   you: 2,
   // the academy: price and days for the first point, twice and three times that for the next, and how many at once
-  train: { cost: 45, days: 3, places: 2 },
+  train: { cost: 60, days: 4, places: 2 },
   // recruits: how many ask, what they cost to sign, and more for each point of skill
-  hire: { n: 3, fee: 30, point: 40 },
+  hire: { n: 3, fee: 30, point: 55 },
 };
 // what counts as helping. every: seconds between looks. alone: seconds a scout, a hidden mech or a drone must be the only
 // one to see an enemy, for it to have been their find. jam: seconds inside a jammer, out of the last so many, for it to
@@ -3261,65 +3449,17 @@ const TRADE = {
   one: {
     aim: 'Sharpshooter',
     dodge: 'Dancer',
-    cool: 'Cool head',
     orders: 'Right hand',
     guns: 'Armourer',
-    load: 'Quickloader',
     eyes: 'Lookout',
-    ew: 'Operator',
     hide: 'Lurker',
-    decoy: 'Trickster',
   },
   two: {
-    aim: {
-      dodge: 'Duellist',
-      cool: 'Marksman',
-      orders: 'Fire leader',
-      guns: 'Gunsmith',
-      load: 'Gunslinger',
-      eyes: 'Sniper',
-      ew: 'Signal hunter',
-      hide: 'Stalker',
-      decoy: 'Trick shot',
-    },
-    dodge: {
-      cool: 'Firewalker',
-      orders: 'Flanker',
-      guns: 'Scrapper',
-      load: 'Whirlwind',
-      eyes: 'Outrider',
-      ew: 'Gremlin',
-      hide: 'Phantom',
-      decoy: 'Escape artist',
-    },
-    cool: {
-      orders: 'Anchor',
-      guns: 'Engineer',
-      load: 'Stoker',
-      eyes: 'Watchkeeper',
-      ew: 'Conductor',
-      hide: 'Night walker',
-      decoy: 'Smokejumper',
-    },
-    orders: {
-      guns: 'Quartermaster',
-      load: 'Battery chief',
-      eyes: 'Pathfinder',
-      ew: 'Signaller',
-      hide: 'Commando',
-      decoy: 'Shepherd',
-    },
-    guns: {
-      load: 'Gunnery chief',
-      eyes: 'Field gunner',
-      ew: 'Technician',
-      hide: 'Bushranger',
-      decoy: 'Tinkerer',
-    },
-    load: { eyes: 'Stormcaller', ew: 'Live wire', hide: 'Trapdoor', decoy: 'Fireworker' },
-    eyes: { ew: 'Spymaster', hide: 'Ranger', decoy: 'Fox' },
-    ew: { hide: 'Ghost', decoy: 'Illusionist' },
-    hide: { decoy: 'Mirage' },
+    aim: { dodge: 'Duellist', orders: 'Fire leader', guns: 'Gunslinger', eyes: 'Sniper', hide: 'Stalker' },
+    dodge: { orders: 'Flanker', guns: 'Scrapper', eyes: 'Outrider', hide: 'Phantom' },
+    orders: { guns: 'Battery chief', eyes: 'Pathfinder', hide: 'Commando' },
+    guns: { eyes: 'Field gunner', hide: 'Bushranger' },
+    eyes: { hide: 'Ghost' },
   },
 };
 // what Wren does, one thing for each job. cost: less than nothing is what you are paid. armour: the enemy's, afterwards
@@ -3432,7 +3572,7 @@ const STIM = {
     n: 'Smelling salts',
     cost: 20,
     up: { orders: 2 },
-    d: '2 more points of orders for one fight. No side effects.',
+    d: '2 more points of teamwork for one fight. No side effects.',
   },
   drops: {
     n: 'Steady drops',
@@ -3443,23 +3583,23 @@ const STIM = {
   ice: {
     n: 'Blue ice',
     cost: 30,
-    up: { cool: 2 },
+    up: { guns: 1 },
     risk: 0.35,
     bad: 'fog',
-    d: '2 more points of the heat skill for one fight, so guns run cooler. 35 in 100 remember nothing of it, and get no experience.',
+    d: '1 more point of gunnery for one fight, so guns run cooler. 35 in 100 remember nothing of it, and get no experience.',
   },
   magpie: {
     n: 'Magpie drops',
     cost: 35,
-    up: { dodge: 2 },
+    up: { dodge: 1 },
     risk: 0.3,
     bad: 'sick',
-    d: '2 more points of dodging for one fight. 30 in 100 are out of sorts for days afterwards.',
+    d: '1 more point of dodging for one fight. 30 in 100 are out of sorts for days afterwards.',
   },
   bushfire: {
     n: 'Bushfire',
     cost: 55,
-    up: { aim: 1, dodge: 1, cool: 1, orders: 1, guns: 1, load: 1, eyes: 1, ew: 1, hide: 1, decoy: 1 },
+    up: { aim: 1, dodge: 1, orders: 1, guns: 1, eyes: 1, hide: 1 },
     risk: 0.45,
     bad: 'sick',
     d: '1 more point of everything for one fight. 45 in 100 are out of sorts for days afterwards.',
@@ -3470,59 +3610,59 @@ const STIM = {
     by: 'port',
     cost: 40,
     up: { orders: 1, dodge: 1 },
-    d: '1 more point of orders and of dodging for one fight. No side effects.',
+    d: '1 more point of teamwork and of dodging for one fight. No side effects.',
   },
   polish: {
     n: 'Brass polish',
     by: 'rust',
     cost: 40,
-    up: { guns: 2, load: 1 },
+    up: { guns: 2 },
     risk: 0.2,
     bad: 'fog',
-    d: '2 more points of gun care and 1 of loading for one fight. 20 in 100 remember nothing of it, and get no experience.',
+    d: '2 more points of gunnery for one fight. 20 in 100 remember nothing of it, and get no experience.',
   },
   dust: {
     n: 'Red dust',
     by: 'mine',
     cost: 45,
-    up: { cool: 1, eyes: 2 },
+    up: { eyes: 2 },
     risk: 0.2,
     bad: 'sick',
-    d: '1 more point of the heat skill and 2 of spotting for one fight. 20 in 100 are out of sorts for days afterwards.',
+    d: '2 more points of scouting for one fight. 20 in 100 are out of sorts for days afterwards.',
   },
   moonshine: {
     n: 'Moonshine',
     by: 'raid',
     cost: 35,
-    up: { hide: 2, decoy: 1 },
+    up: { hide: 2 },
     risk: 0.3,
     bad: 'fog',
-    d: '2 more points of stealth and 1 of decoys for one fight. 30 in 100 remember nothing of it, and get no experience.',
+    d: '2 more points of stealth for one fight. 30 in 100 remember nothing of it, and get no experience.',
   },
   sap: {
     n: 'Warm sap',
     by: 'root',
     cost: 45,
-    up: { dodge: 1, cool: 1, hide: 1 },
+    up: { dodge: 1, hide: 1 },
     risk: 0.2,
     bad: 'sick',
-    d: '1 more point of dodging, of the heat skill and of stealth for one fight. 20 in 100 are out of sorts for days afterwards.',
+    d: '1 more point of dodging and of stealth for one fight. 20 in 100 are out of sorts for days afterwards.',
   },
 };
 // what Sunny would give to whom. likes: what a point of each skill is worth to somebody with this job, or fighting this
-// way. Heat only counts for guns the mech can't cool. dread: what is taken off for each way it can go wrong, times the
+// way. Gunnery counts for more with guns the mech can't cool. dread: what is taken off for each way it can go wrong, times the
 // chance. cost: and for each $k. least: below this the lid stays on
 const ADVICE = {
   likes: {
-    scout: { eyes: 2, hide: 2, dodge: 1.5, decoy: 1, ew: 0.5, orders: 0.3 },
-    jam: { ew: 3, dodge: 1.5, decoy: 1, cool: 1, hide: 0.5 },
-    guard: { aim: 2, dodge: 1.5, cool: 2, load: 1, guns: 0.5, orders: 1, decoy: 0.5 },
-    brawl: { dodge: 2, aim: 1.5, cool: 2, load: 1, guns: 0.7, decoy: 0.5, orders: 0.5 },
-    skirmish: { aim: 2, dodge: 1.5, cool: 2, load: 1, guns: 0.5, decoy: 0.5, orders: 0.5 },
-    standoff: { aim: 3, dodge: 0.5, cool: 2, load: 1, guns: 0.5, eyes: 0.5, orders: 0.5 },
+    scout: { eyes: 2, hide: 2, dodge: 1.5, orders: 0.3 },
+    jam: { eyes: 3, dodge: 1.5, guns: 0.5, hide: 0.5 },
+    guard: { aim: 2, dodge: 1.5, guns: 2, orders: 1 },
+    brawl: { dodge: 2, aim: 1.5, guns: 2, orders: 0.5 },
+    skirmish: { aim: 2, dodge: 1.5, guns: 2, orders: 0.5 },
+    standoff: { aim: 3, dodge: 0.5, guns: 2, eyes: 0.5, orders: 0.5 },
   },
-  dread: { sick: 3, fog: 2 },
-  cost: 0.03,
+  dread: { sick: 2, fog: 1.4 },
+  cost: 0.02,
   least: 0.5,
 };
 // the way out when you call a fight off. far: metres to it. looks: directions tried. zone: metres of the ring. hold:
@@ -3869,9 +4009,9 @@ const SQUAD = {
   armour: 1.6,
   // kinds that can stand in for each other when a wave grows
   like: [
-    ['magpie', 'dingo'],
-    ['goanna', 'kookaburra'],
-    ['koala', 'cassowary'],
+    ['magpie', 'dingo', 'geckoR'],
+    ['goanna', 'kookaburra', 'wolfspiderR'],
+    ['koala', 'cassowary', 'kangarooR', 'pelicanR', 'greatwhiteR'],
     // one is plenty, so it brings lighter friends
     ['dingo', 'magpie', 'dingo', 'redback'],
   ],
@@ -4778,11 +4918,33 @@ const PILOT = {
   evade: { aim: 9, notice: 0.5, every: 2.2, time: 0.8, jump: 0.25 },
   // metres a fortress guard wanders from its post
   post: 70,
+  // one with repair drones sends them to whoever of its side is worst off, below this share of a section, this near
+  mend: { at: 0.45, far: 200 },
   // countermeasures: seconds to notice missiles, how often they use flares, seconds lost when they don't,
   // and how much longer theirs take to reload
   cm: { notice: 0.8, use: 0.8, missed: 4, reload: 1.2 },
   // aim error: always, for your speed, while you jump, and for distance
   miss: { base: 0.018, speed: 0.0016, air: 0.014, dist: 0.00003, missile: 0.05 },
+};
+// enemies that work together: see teamwork.js. every: seconds between two looks at who does what. tell: seconds before you
+// hear of the same thing again.
+// lead: one of at least this weight leads any `of` or more. When it falls, the rest are shaken for so many seconds, and
+// their aim is off by `miss` times as much.
+// guard: walks `ahead` metres before the leader if it weighs no more than that share of it, until you are `near` it.
+// pin: how far it steps aside, in radians.
+// flank: goes round one of you by `wide` radians, for no longer than `time`, in steps of `turn` and between those two
+// distances (`bow`), and comes in from `in` radians off. Two do it if there are `two` or more, and nobody above `t` tonnes.
+// back: falls back `behind` metres behind a friend when less than `at` of it is left, once, for `time` seconds
+const TEAM = {
+  every: 0.5,
+  tell: 25,
+  lead: { t: 60, of: 3 },
+  shaken: 8,
+  miss: 1.6,
+  guard: { t: 0.65, ahead: 34, near: 100, time: 40 },
+  pin: { step: 0.14 },
+  flank: { wide: 1.9, time: 26, turn: 0.55, bow: [90, 190], in: 0.7, two: 4, t: 76 },
+  back: { at: 0.45, behind: 60, time: 12 },
 };
 /* ---------- seeing ---------- */
 // far: metres at which the view fades. see: share of the usual sight range. cool: how much better mechs cool
@@ -4936,6 +5098,7 @@ const ROAD = {
     opal: 5,
     jungle: 5,
     gondwana: 4,
+    tasman: 6,
   },
   wide: {
     sydney: 5,
@@ -4951,6 +5114,7 @@ const ROAD = {
     opal: 4.4,
     jungle: 5,
     gondwana: 4.6,
+    tasman: 4.4,
   },
   steep: 0.3,
   grid: [76, 92],
@@ -4985,6 +5149,7 @@ const LIFE = {
     opal: 5,
     jungle: 7,
     gondwana: 5,
+    tasman: 6,
   },
   carFlee: 30,
   people: {
@@ -5001,6 +5166,7 @@ const LIFE = {
     opal: 12,
     jungle: 14,
     gondwana: 12,
+    tasman: 13,
   },
   roos: {
     menindee: 9,
@@ -5015,6 +5181,7 @@ const LIFE = {
     opal: 0,
     jungle: 11,
     gondwana: 9,
+    tasman: 8,
   },
   // people, kangaroos
   run: [6.5, 14],
@@ -5131,6 +5298,7 @@ const SKIES = {
     plain: ['bare', 'streaks', 'bands', 'heaps'],
     jungle: ['heaps', 'towers', 'mixed'],
     gondwana: ['heaps', 'towers', 'mixed'],
+    tasman: ['bands', 'streaks', 'rows', 'mixed'],
     reef: ['heaps', 'towers', 'rows', 'mixed', 'streaks'],
   },
 };
@@ -5296,6 +5464,19 @@ const SUBURB = {
 // far from the middle stand alone on the map. Left out are the last colours of the cottages and the fifth of the
 // Queenslanders: they print as pink, and pink is the enemy's.
 const VILLAGE = {
+  // miners' cottages on both sides of one street, and the last farm before the cliffs
+  tasman: [
+    ['cottage_01', -104, 16, 0, 2],
+    ['cottage_07', -58, 16, 0, 0],
+    ['cottage_01', -12, 16, 0, 4],
+    ['cottage_06', 36, 16, 0, 1],
+    ['cottage_03', 82, 16, 0, 3],
+    ['cottage_02', -84, 64, 3.14, 1],
+    ['cottage_01', -36, 64, 3.14, 0],
+    ['cottage_06', 12, 64, 3.14, 2],
+    ['cottage_07', 60, 64, 3.14, 4],
+    ['cottage_05', 340, -560, 1.2, 1],
+  ],
   // a river town: one street, set back from the bank because the river used to come up it, and a station out on the flat
   menindee: [
     ['cottage_03', -104, 16, 0, 1],
@@ -5533,6 +5714,8 @@ const AMBIENCE = {
     jungle: [330, 1, 1.1, 8],
     // far up in the leaves
     gondwana: [360, 0.9, 0.9, 11],
+    // straight off the ice
+    tasman: [290, 2.3, 2.3, 8],
   },
 };
 
@@ -5658,9 +5841,13 @@ export {
   SHOP,
   SIGHT,
   SMOKE,
+  SLIP,
   SQUAD,
   STEEP,
   TAIL,
+  TASMAN,
+  TEAM,
+  STRANGERS,
   TREES,
   TURRET,
   USUAL,

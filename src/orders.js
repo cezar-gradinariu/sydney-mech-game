@@ -41,12 +41,11 @@ const hushed = m => !!m.ally && !order(m).target && !!mission().quiet?.();
 // whoever is hardest to see, sees furthest and is quickest
 const best = l =>
   l.reduce((a, m) => {
-    const { eyes = 0, hide = 0, ew = 0 } = m.skills ?? {},
+    const { eyes = 0, hide = 0 } = m.skills ?? {},
       k =
         (m.K.camo ? 4 : 0) +
         eyes +
         hide +
-        ew * 0.5 +
         (kit(m, 'optics') ? 1 : 0) +
         m.K.spd / 12 +
         (m.limp ?? 1) * 4 +

@@ -1103,7 +1103,13 @@ const bayAndFights = async () => {
 
   // every line the game can build from names, distances and counts must be on the tape
   const missing = await page.evaluate(() => {
-    const names = ['Magpie', 'Goanna', 'Cassowary', 'Dingo', 'Kookaburra', 'Koala', 'Redback'],
+    const names = [
+        ...new Set(
+          Object.values(__g.KIND)
+            .filter(K => K.fits)
+            .map(K => K.name),
+        ),
+      ],
       need = [];
     const far = [
       'fifty',
@@ -1793,8 +1799,56 @@ const wild = where => async () => {
     jungle: [10, 14],
     gondwana: [9, 13],
     menindee: [11, 15],
+    tasman: [19, 23],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
+};
+
+// the Tasman coast: the mine and the lighthouse stand on dry land, the stacks in the sea, the wind cools you near the edge,
+// and a step too far is the end of you
+const tasmanCoast = async () => {
+  const { page, errors } = await open({ url: `${url}#tasman` });
+  await page.waitForFunction('__g.phy', null, { timeout: 60000 });
+  await page.click('#go');
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      { TASMAN: Q } = await import('/src/balance.js'),
+      { me } = g,
+      out = {
+        land: [Q.tower, Q.barracks, Q.light, [Q.tram[0], Q.tram[2]], ...Q.columns].map(q => g.sd(q[0], q[1])),
+        sea: Q.stacks.map(q => g.sd(q[0], q[1])),
+      };
+    g.S.next = 1e9;
+    // straight south from the start, to the edge
+    let z = 400;
+    while (g.sd(300, z) > 0) z += 2;
+    const cool = away => {
+      me.p.set(300, g.terrain(300, z - away), z - away);
+      me.v = 0;
+      me.heat = 80;
+      for (let i = 0; i < 30; i++) g.step(1 / 30);
+      return 80 - me.heat;
+    };
+    const calm = cool(260);
+    out.wind = cool(70) / calm;
+    g.reset();
+    g.S.next = 1e9;
+    me.p.set(300, 90, z + 12);
+    me.air = true;
+    for (let i = 0; i < 240 && me.alive; i++) g.step(1 / 30);
+    out.over = me.alive;
+    return out;
+  });
+  check(
+    'the Tasman coast has a mine and a lighthouse on land, stacks in the sea, wind, and an edge',
+    r.land.every(d => d > 25) &&
+      r.sea.every(d => d < -20) &&
+      r.wind > 1.2 &&
+      r.wind < 1.5 &&
+      !r.over &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
 };
 
 // headshots, load-outs, and breaking into the fortress
@@ -1867,7 +1921,7 @@ const combat = async () => {
     out.odd = [];
     const right = ([role, range, d]) =>
       role === 'standoff' ? d > range * 0.55 && d < range * 1.35 : d < Math.max(150, range * 1.3);
-    for (const kind of ['magpie', 'dingo', 'goanna', 'kookaburra', 'koala', 'cassowary', 'redback'])
+    for (const kind of Object.keys(g.KIND).filter(k => g.KIND[k].fits))
       g.KIND[kind].fits.forEach((f, i) => {
         const run = () => {
           const m = foe(kind, i, 260);
@@ -2925,9 +2979,9 @@ const welders = async () => {
     out.shot = W.menders.length;
     g.reset();
     out.clean = [W.menders.length, W.launches(g.me, 'LT')];
-    out.raiders = Object.values(g.KIND).some(k =>
-      (k.fits || []).some(f => Object.values(f).includes('hornet')),
-    );
+    out.raiders = Object.keys(g.KIND)
+      .filter(k => (g.KIND[k].fits || []).some(f => Object.values(f).includes('hornet')))
+      .join();
     return out;
   });
   check(
@@ -2970,7 +3024,11 @@ const welders = async () => {
     r.mate.join() === 'true,true' && r.mended[0] > 0.3 && r.mended[1] === 0.3 && r.me,
     JSON.stringify([r.mate, r.mended, r.me]),
   );
-  check('they can be shot down, and raiders have none', r.shot === 0 && !r.raiders, `${r.shot} ${r.raiders}`);
+  check(
+    'they can be shot down, and of the raiders only the Pelican has them',
+    r.shot === 0 && r.raiders === 'pelicanR',
+    `${r.shot} ${r.raiders}`,
+  );
   check(
     'their box opens and shuts, and they unfold once they are out of it',
     r.nest.join() === 'true,true,1.57' &&
@@ -3015,7 +3073,7 @@ const welders = async () => {
   check('no errors with repair drones', !errors.length, errors.join(' '));
 };
 
-// the light laser: its model, its glow, its fins, and the Needle laser made from it
+// the light and the heavy laser: their models, their glow, their fins, and the rare ones made from them
 const fineline = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(() => {
@@ -3042,6 +3100,8 @@ const fineline = async () => {
       ['frilled', 'llaser', 'RA'],
       ['kangaroo', 'llaser', 'LA'],
       ['frilled', 'needle', 'RA'],
+      ['frilled', 'laser', 'RA'],
+      ['frilled', 'cold', 'RA'],
     ]) {
       const m = go(k, { [sl]: w }),
         G = m.moulds?.[sl];
@@ -3057,9 +3117,11 @@ const fineline = async () => {
       st(1 / 60);
       const lit = glass.material !== cold,
         back = barrel.position.z - rest;
-      st(2.4);
-      const up = vent2.position.y - vent2.userData.home.y;
-      st(2.5);
+      let up = 0;
+      for (let i = 0; i < 330; i++) {
+        st(1 / 60);
+        up = Math.max(up, vent2.position.y - vent2.userData.home.y);
+      }
       out[w + sl] = [
         lit,
         back > 0.02 && back <= 0.05,
@@ -3067,12 +3129,12 @@ const fineline = async () => {
         Math.abs(vent2.position.y - vent2.userData.home.y) < 0.01 && glass.material === cold,
       ].join();
     }
-    go('kangaroo', { RA: 'llaser', LA: 'llaser' });
+    go('frilled', { RA: 'laser', LA: 'llaser' });
     return out;
   });
   check(
-    'the light laser glows, kicks and lifts its fins, on either arm, and so does the Needle laser',
-    Object.values(r).length === 3 && Object.values(r).every(s => s === 'true,true,true,true'),
+    'both plain lasers glow, kick and lift their fins, on either arm, and so do the rare ones made from them',
+    Object.values(r).length === 5 && Object.values(r).every(s => s === 'true,true,true,true'),
     JSON.stringify(r),
   );
   await page.evaluate(() => {
@@ -3083,7 +3145,199 @@ const fineline = async () => {
     g.draw();
   });
   await page.screenshot({ path: new URL('fineline-bay.png', shots).pathname });
-  check('no errors with the light laser', !errors.length, errors.join(' '));
+  check('no errors with the plain lasers', !errors.length, errors.join(' '));
+};
+
+// enemies that work together: one in front, one round the side, one ahead of the leader, and one that falls back
+const teamwork = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      foes = () => g.mechs.filter(m => m !== g.me && m.alive),
+      at = m => Math.atan2(m.p.x - g.me.p.x, m.p.z - g.me.p.z),
+      apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))),
+      has = what => foes().find(m => m.ai.part?.what === what),
+      st = (s, f = () => {}, heal = foes) => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          for (const m of [g.me, ...heal()]) Object.assign(m.hp, m.max);
+          g.me.v = g.me.heat = 0;
+          g.step(1 / 30);
+          f(i);
+        }
+      },
+      // a line of them side by side, 240 metres off
+      line = (...l) => {
+        g.reset();
+        g.S.next = 1e9;
+        const { x, z } = g.me.p;
+        return l.map(([k, fit], i) => {
+          const m = g.send(k, x + i * 30, z - 240, 1, g.KIND[k].fits[fit]);
+          m.ai.mem = 10;
+          return m;
+        });
+      };
+    g.toHangar();
+    g.HG.kind = 'wombat';
+    g.setMech();
+    document.getElementById('go').click();
+    // alone, nobody has a part to play
+    line(['dingo', 1]);
+    st(4);
+    out.alone = foes().every(m => !m.ai.part);
+    // two: one stays in front, the other goes round
+    line(['kookaburra', 0], ['dingo', 1]);
+    let wide = 0,
+      still = 0;
+    st(30, () => {
+      const [a, b] = [has('pin'), has('flank')];
+      if (!a || !b) return;
+      wide = Math.max(wide, apart(at(a), at(b)));
+      still = Math.max(still, apart(at(a), Math.PI));
+    });
+    out.two = [+wide.toFixed(2), +still.toFixed(2)];
+    // three with a leader: somebody light walks ahead of it
+    const [big] = line(['cassowary', 1], ['magpie', 1], ['magpie', 1]);
+    let ahead = 0,
+      n = 0;
+    st(14, i => {
+      const m = has('guard');
+      if (!m || i < 240) return;
+      n++;
+      ahead += m.p.distanceTo(g.me.p) < big.p.distanceTo(g.me.p) && m.p.distanceTo(big.p) < 70;
+    });
+    out.guard = [n > 30, +(ahead / n).toFixed(2)];
+    // and when it falls the others are shaken for a while
+    g.hurt(big, 'CT', 1e6, g.me);
+    st(1);
+    out.shaken = foes().length === 2 && foes().every(m => m.ai.shaken > g.game.time && !m.ai.part);
+    st(9);
+    out.over = foes().every(m => !(m.ai.shaken > g.game.time));
+    // one that is badly hurt goes behind the other, once
+    const [sore, friend] = line(['goanna', 2], ['goanna', 2]);
+    st(6);
+    for (const k in sore.hp) sore.hp[k] = sore.max[k] * 0.4;
+    st(1, undefined, () => [friend]);
+    out.back = [sore.ai.part?.what, friend.ai.part?.what !== 'back'];
+    st(9, undefined, () => [friend]);
+    out.behind = sore.p.distanceTo(g.me.p) > friend.p.distanceTo(g.me.p);
+    st(6, undefined, () => [friend]);
+    out.once = sore.ai.part?.what !== 'back';
+    return out;
+  });
+  check('an enemy alone fights as before', r.alone);
+  check(
+    'of two, one stays in front and the other goes round the side',
+    r.two[0] > 1.2,
+    JSON.stringify(r.two),
+  );
+  check('a light one walks ahead of the leader', r.guard[0] && r.guard[1] > 0.6, JSON.stringify(r.guard));
+  check('without their leader they lose the thread, for a while', r.shaken && r.over);
+  check(
+    'one that is badly hurt falls back behind the other, once',
+    r.back.join() === 'back,true' && r.behind && r.once,
+    JSON.stringify([r.back, r.behind, r.once]),
+  );
+  check('no errors with enemies that work together', !errors.length, errors.join(' '));
+};
+
+// the mechs the raiders have stolen: their paint, the hook, the jumping, the mending, and what their wrecks leave
+const strangers = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(async () => {
+    const { mats: M } = await import(new URL('src/mechs.js', location.href.split('#')[0]).href);
+    const g = __g,
+      out = {},
+      { KIND } = g,
+      NEW = Object.keys(KIND).filter(k => KIND[k].as && KIND[k].fits),
+      st = (s, f = () => {}) => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          Object.assign(g.me.hp, g.me.max);
+          g.me.v = g.me.heat = 0;
+          g.step(1 / 30);
+          f(i);
+        }
+      },
+      line = (...l) => {
+        g.reset();
+        g.S.next = 1e9;
+        const { x, z } = g.me.p;
+        return l.map(([k, fit, far], i) => {
+          const m = g.send(k, x + i * 30, z - far, 1, KIND[k].fits[fit]);
+          m.ai.mem = 10;
+          return m;
+        });
+      };
+    g.toHangar();
+    g.HG.kind = 'wombat';
+    g.setMech();
+    document.getElementById('go').click();
+    out.n = NEW.length;
+    // every load-out stands up, wears grey and pink, and has a drawing of its own
+    out.odd = NEW.flatMap(k =>
+      KIND[k].fits.map((f, i) => {
+        const [m] = line([k, i, 200]),
+          paints = new Set();
+        m.root.traverse(o => o.isMesh && paints.add(o.material));
+        return [M.foe, M.pink].every(q => paints.has(q)) &&
+          ![M.mine, M.mineD, M.lens, M.pane].some(q => paints.has(q)) &&
+          document.getElementById(`i-${k}`)
+          ? null
+          : `${k} ${f.n}`;
+      }),
+    ).filter(Boolean);
+    // the Wolf Spider throws its hook, and hauls you in or itself to you
+    const [spider] = line(['wolfspiderR', 0, 75]);
+    let hooked = false;
+    st(12, () => (hooked ||= spider.hook?.state === 'haul'));
+    out.hook = [hooked, Math.round(spider.p.distanceTo(g.me.p))];
+    // the Kangaroo leaves the ground a lot
+    const [roo] = line(['kangarooR', 0, 130]);
+    let up = 0;
+    st(40, i => {
+      Object.assign(roo.hp, roo.max);
+      roo.hp.LA = roo.max.LA * (1 - (i % 20) * 0.02);
+      up += roo.air;
+    });
+    out.air = Math.round(up / 30);
+    // the Pelican sends its drones to whoever is worst off
+    const [pel, dog] = line(['pelicanR', 0, 260], ['dingo', 1, 200]);
+    st(5);
+    for (const k in dog.hp) dog.hp[k] = dog.max[k] * 0.35;
+    const was = Object.values(dog.hp).reduce((a, b) => a + b, 0);
+    let flown = 0;
+    st(
+      9,
+      () => (flown = Math.max(flown, g.menders.menders.filter(h => h.owner === pel && h.tgt === dog).length)),
+    );
+    out.mend = [flown, Object.values(dog.hp).reduce((a, b) => a + b, 0) > was];
+    return out;
+  });
+  check('the raiders have five stolen mechs, in their own paint', r.n === 5 && !r.odd.length, r.odd.join());
+  check('a Wolf Spider throws its hook at you', r.hook[0], JSON.stringify(r.hook));
+  check('a Kangaroo jumps about', r.air >= 4, `${r.air} of 40 seconds in the air`);
+  check('a Pelican mends whoever is worst off', r.mend[0] === 4 && r.mend[1], JSON.stringify(r.mend));
+  // all five in one picture
+  await page.evaluate(() => {
+    const g = __g;
+    g.reset();
+    g.S.next = 1e9;
+    const { x, z } = g.me.p,
+      l = Object.keys(g.KIND).filter(k => g.KIND[k].as && g.KIND[k].fits);
+    l.forEach((k, i) => {
+      const m = g.send(k, x + (i - 2) * 26, z - 95, 1, g.KIND[k].fits[0]);
+      m.ai.calm = 1e9;
+      m.p.set(x + (i - 2) * 26, g.ground(x + (i - 2) * 26, z - 95, 60), z - 95);
+    });
+    g.me.yaw = g.me.ty = g.aim.y = 0;
+    g.aim.p = 0;
+    g.step(1 / 60);
+    g.draw();
+  });
+  await page.screenshot({ path: new URL('strangers.png', shots).pathname });
+  check('no errors with stolen mechs', !errors.length, errors.join(' '));
 };
 
 // the plans: copied unseen, copied in a hurry, and lost
@@ -3473,7 +3727,7 @@ const aftermath = async () => {
     // the cap counts what they came with and what the academy taught them
     const q = structuredClone(p);
     q.due = 0;
-    S.slice(0, 7).forEach(s => (q.skills[s] = 3));
+    S.slice(0, 4).forEach(s => (q.skills[s] = 3));
     return {
       names: [
         new Set(pairs).size,
@@ -3481,24 +3735,27 @@ const aftermath = async () => {
         pairs.every(Boolean),
         new Set(S.map(s => who({ [s]: 1 }))).size,
       ],
-      few: [who({}), who({ aim: 1, cool: 1, ew: 1, hide: 1, guns: 1 })],
+      few: [who({}), who({ aim: 1, eyes: 1, hide: 1, guns: 1 })],
       // of three just as good, the first two to get there
-      first: [who({ aim: 3, dodge: 3, ew: 3 }, ['ew', 'dodge', 'aim']), who({ aim: 3, dodge: 3, ew: 3 })],
+      first: [
+        who({ aim: 3, dodge: 3, eyes: 3 }, ['eyes', 'dodge', 'aim']),
+        who({ aim: 3, dodge: 3, eyes: 3 }),
+      ],
       costs,
       ranks,
-      cap: [crew.points(p), more.all, more.top, p.due, crew.points(q), crew.noClass(q, 'decoy')],
+      cap: [crew.points(p), more.all, more.top, p.due, crew.points(q), crew.noClass(q, 'hide')],
     };
   });
   check(
-    'each point costs more than the last, up to 21, and what a pilot is good at has a name',
-    rules.names.join() === '45,45,true,10' &&
+    'each point costs more than the last, up to 12, and what a pilot is good at has a name',
+    rules.names.join() === '15,15,true,6' &&
       rules.few.join() === 'No trade yet,Jack of all trades' &&
-      rules.first.join() === 'Gremlin,Duellist' &&
-      rules.costs.length === 21 &&
+      rules.first.join() === 'Outrider,Duellist' &&
+      rules.costs.length === 12 &&
       rules.costs.every((n, i, l) => !i || n > l[i - 1]) &&
-      rules.costs[0] === 40 &&
+      rules.costs[0] === 50 &&
       rules.ranks.join() === 'Rookie,Regular,Seasoned,Veteran,Elite,Ace,Legend' &&
-      rules.cap.join() === '21,0,true,21,21,Nothing left to learn',
+      rules.cap.join() === '12,0,true,12,12,Nothing left to learn',
     JSON.stringify(rules),
   );
   // five of them, in all sorts of states
@@ -3519,7 +3776,9 @@ const aftermath = async () => {
       Object.assign(d.pilots[i], { mech: m.id, in: true });
     });
     d.pilots[0].job = 'scout';
-    d.pilots[0].xp = 39;
+    // one short of the next point, and that point of a new rank
+    d.pilots[0].skills = { ...d.pilots[0].skills, aim: d.pilots[0].skills.aim + 1 };
+    d.pilots[0].xp = g.crew.need(d.pilots[0]) - 1;
     c.take(c.offers()[0]);
     d.told = true;
     g.openBase();
@@ -3644,7 +3903,7 @@ const aftermath = async () => {
       r.xp.unseen === 10 &&
       r.xp.all === 62 &&
       r.xp.up === 1 &&
-      r.xp.rank === 'Regular',
+      r.xp.rank === 'Seasoned',
     JSON.stringify(r),
   );
   check(
@@ -3661,7 +3920,7 @@ const aftermath = async () => {
       page1.sums.includes(`Repairs in all $${r.costs.reduce((a, n) => a + n).toLocaleString('en-AU')}k`) &&
       page1.gone.join('|') ===
         'Nothing missing|Nothing missing|Lost: left torso, left arm|Core destroyed|Lost: right leg' &&
-      /\+62 experience.*2 found.*not being caught.*Now a regular/.test(page1.said),
+      /\+62 experience.*2 found.*not being caught.*Now a seasoned/.test(page1.said),
     JSON.stringify([page1, r.costs]),
   );
   // the same after a single mission, without money or experience, and on a phone
@@ -4581,7 +4840,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Frilled Lizard, 55 t,Wolf Spider, 55 t' &&
-      first.options === 20 + 20 + 25 &&
+      first.options === 20 + 20 + 25 + 13 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Frilled Lizard is ahead most in .*\. The Wolf Spider is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -5164,7 +5423,8 @@ const jobsFront = async () => {
   });
   check(
     'the campaign never goes to Broken ground, not even from an older save',
-    r.places === 'forest,gondwana,jungle,menindee,mountains,opal,outback,pit,plain,reef,sydney,yards' &&
+    r.places ===
+      'forest,gondwana,jungle,menindee,mountains,opal,outback,pit,plain,reef,sydney,tasman,yards' &&
       !r.story &&
       r.word === '' &&
       !r.going &&
@@ -5668,6 +5928,24 @@ const campaign = async () => {
   await page.click('[data-act^="save:"]');
   await act('on');
   await act('page:mechs');
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.pose, .print')].every(e => e.querySelector('canvas')),
+  );
+  check(
+    'every mech on the page is there as it stands in the fight',
+    await page.evaluate(() => {
+      const ink = c => {
+        const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+        let n = 0;
+        for (let i = 0; i < data.length; i += 4) n += data[i] + data[i + 1] + data[i + 2] < 420;
+        return (n * 400) / data.length;
+      };
+      return (
+        document.querySelectorAll('.pose canvas').length === __g.company.C.d.mechs.length &&
+        [...document.querySelectorAll('.pose canvas')].every(c => ink(c) > 3 && ink(c) < 70)
+      );
+    }),
+  );
   await page.screenshot({ path: new URL('campaign-mechs.png', shots).pathname });
   const broken = paid.mechs[0].hp;
   // out with a broken arm: it stays broken, whatever the field repairs do
@@ -6102,7 +6380,7 @@ const pilots = async () => {
       falls,
       gone: [C.d.pilots.length, C.d.fallen.map(p => p.n).join()],
       states: ['Kez', 'Macca'].map(n => g.crew.wellness(who(n))),
-      hurt: g.crew.inFight(who('Macca')).cool,
+      hurt: g.crew.inFight(who('Macca')).guns,
       // experience: a point after enough of it, less for a loss, next to nothing for walking away
       unhurt: after('Bluey', false, 0.1),
       xp: (() => {
@@ -6111,7 +6389,7 @@ const pilots = async () => {
           was = all(),
           gain = (kills, how) => g.crew.gain(b, { kills }, how),
           out = [gain(0, 'left').all, gain(0, 'lost').all, gain(2, 'won').all];
-        out.push(g.crew.due(b), gain(3, 'won').up, g.crew.due(b), all() - was);
+        out.push(g.crew.due(b), gain(4, 'won').up, g.crew.due(b), all() - was);
         return out.join();
       })(),
     };
@@ -6339,6 +6617,24 @@ const pilots = async () => {
     g.crew.catchUp();
     who('Bluey').in = true;
     out.filled = Object.values(g.crew.inFight(who('Bluey'))).join('');
+    // and from when there were ten: the best of what went into each, the rest to use again, and no more than 12
+    const carry = (skills, due) => {
+      const p = who('Kez'),
+        was = [p.skills, p.due, p.path];
+      Object.assign(p, { skills, due, path: ['cool', 'decoy'] });
+      g.crew.catchUp();
+      const got = [Object.values(p.skills).join(''), p.due, p.path.join()].join();
+      [p.skills, p.due, p.path] = was;
+      return got;
+    };
+    const all = n =>
+      Object.fromEntries(
+        'aim,dodge,cool,orders,guns,load,eyes,ew,hide,decoy'.split(',').map((s, i) => [s, i < 7 ? n : 0]),
+      );
+    out.carried = [
+      carry({ aim: 0, dodge: 1, cool: 3, guns: 2, load: 2, ew: 1, decoy: 2 }, 3),
+      carry(all(3), 0),
+    ];
     C.d.told = true;
     document.querySelector('[data-act="page:work"]').click();
     document.querySelector('[data-act=launch]').click();
@@ -6385,8 +6681,8 @@ const pilots = async () => {
         +(risk({ guns: 2 }) / plain).toFixed(2),
         +(risk({ guns: 4 }) / plain).toFixed(2),
       ].join();
-      const slow = shoot({ load: 0 }).cd[gun];
-      out.load = +(shoot({ load: 3 }).cd[gun] / slow).toFixed(2);
+      const slow = shoot({ guns: 0 }).cd[gun];
+      out.load = +(shoot({ guns: 3 }).cd[gun] / slow).toFixed(2);
       Object.assign(m, { skills, jam: {}, heat: 0, off: 0 });
       m.sl[gun] = 'llaser';
       m.cd[gun] = 0;
@@ -6410,7 +6706,7 @@ const pilots = async () => {
       taught === `${before + 1},0,0` &&
       // aim, points, + and − on show, pilots marked
       steps.join(' ') ===
-        `${before},1,10,0,1,0 ${before + 1},0,0,1,0,0 ${before},1,10,0,1,0 ${before + 1},0,0,0,0,0` &&
+        `${before},1,6,0,1,0 ${before + 1},0,0,1,0,0 ${before},1,6,0,1,0 ${before + 1},0,0,0,0,0` &&
       where.join(' ') === 'Kez Kez You,Bluey,Macca,true' &&
       f.busy.join() === 'surgery,training' &&
       f.team === 4 &&
@@ -6419,10 +6715,11 @@ const pilots = async () => {
       f.aim < 0.7 &&
       f.hit < 0.85 &&
       f.heat < 0.7 &&
-      f.jam === 'true,0.5,0' &&
-      f.load === 0.85 &&
-      f.filled === '3330000000' &&
-      f.sees === 1.3 &&
+      f.jam === 'true,0.34,0' &&
+      f.load === 0.76 &&
+      f.filled === '330300' &&
+      f.carried.join(' ') === '020310,2,guns,dodge 333300,0,guns,dodge' &&
+      f.sees === 1.45 &&
       f.late === 'With me' &&
       f.then === 'Hold here' &&
       !errors.length,
@@ -6823,7 +7120,41 @@ const slipway = async () => {
       __g.home.raise('ward'),
     ]),
     page1 = await page.evaluate(() => document.querySelector('#bbody').innerText);
+  // the slip as a print, with the chosen room named on it, and a click on the picture chooses another
+  await page.waitForSelector('.yard canvas');
   await page.screenshot({ path: new URL('campaign-home.png', shots).pathname });
+  const print = await page.evaluate(() => {
+    const box = document.querySelector('.yard').getBoundingClientRect(),
+      l = [...document.querySelectorAll('.yard .spot')],
+      on = () =>
+        [...document.querySelectorAll('.yard .spot[aria-pressed=true]')].map(e => e.textContent).join(),
+      was = on();
+    const out = {
+      n: l.length,
+      inside: l.every(e => {
+        const r = e.querySelector('b').getBoundingClientRect();
+        return r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom;
+      }),
+      was,
+    };
+    document.querySelector('[data-spot=ship]').click();
+    out.ship = on();
+    document.querySelector('[data-spot=ward]').click();
+    out.ward = on();
+    out.page = document.querySelector('.bench.room h4').textContent;
+    document.querySelector('[data-spot=bunks]').click();
+    return out;
+  });
+  check(
+    'headquarters is a picture of the slip, and each place on it can be chosen',
+    print.n === 7 &&
+      print.inside &&
+      print.was === 'Bunkhouse' &&
+      print.ship === 'The Shearwater' &&
+      print.ward === 'Ward' &&
+      print.page === 'Ward',
+    JSON.stringify(print),
+  );
   const h = await page.evaluate(() => {
     const g = __g,
       { C, chores, take, debrief, board, offers } = g.company,
@@ -7136,15 +7467,15 @@ const slip = async () => {
     return d.pilots.map(p => p.id);
   });
   await act('page:crew');
-  // the one with a point first. Their job is jamming, so electronics
+  // the one with a point first. Their job is jamming, so scouting
   const crew = [await tall(), await text('.bench h4'), await text('.learned .pick b')];
   await page.screenshot({ path: new URL('campaign-crew-full.png', shots).pathname });
-  await act(`learn:${team[2]}:ew`);
+  await act(`learn:${team[2]}:eyes`);
   // nobody else jumps in when the last point is used, and it can be taken back after a look at another
   crew.push(await text('.bench h4'));
   await act(`mate:${team[0]}`);
   await act(`mate:${team[2]}`);
-  await act(`unlearn:${team[2]}:ew`);
+  await act(`unlearn:${team[2]}:eyes`);
   crew.push(await page.evaluate(i => __g.company.C.d.pilots.find(p => p.id === i).due, team[2]));
   await page.setViewportSize({ width: 390, height: 844 });
   crew.push(
@@ -7182,7 +7513,7 @@ const slip = async () => {
       high.every(h => h <= 800) &&
       does.join() === 'Sell:Sell sell,Build:,Buy:Buy buy,Buy:Buy buy,Buy:' &&
       crew[0] <= 830 &&
-      crew.slice(1).join() === 'Macca,Electronics,Macca,1,true' &&
+      crew.slice(1).join() === 'Macca,Scouting,Macca,1,true' &&
       phone &&
       !errors.length,
     errors[0] || JSON.stringify([work, says, mended, full, high, does, crew, phone]),
@@ -7361,7 +7692,7 @@ const counter = async () => {
     const g = __g,
       { C, debrief } = g.company,
       p = C.d.pilots[0],
-      out = { cool: g.crew.inFight(p).cool - p.skills.cool };
+      out = { cool: g.crew.inFight(p).guns - p.skills.guns };
     document.querySelector('[data-act=launch]').click();
     out.gun = g.me.sl.RA;
     const shot = g.fireW(g.me, 'longarm', g.me.p.clone().setZ(-900), null, 1, 0, 'RA');
@@ -7380,14 +7711,16 @@ const counter = async () => {
   check(
     'Sunny sells rare guns, one of each, and things for pilots that can go wrong',
     hidden === 0 &&
-      /Heat 0 to 2: guns make 28% less heat.*35 in 100/.test(says[0]) &&
-      /Aim 1 to 2: shots stray 28% less, not 14%.*No side effects/.test(says[1]) &&
+      /Gunnery 0 to 1: guns load in 8% less time, make 14% less heat and jam 30% less often.*35 in 100/.test(
+        says[0],
+      ) &&
+      /Aim 1 to 2: shots stray 40% less.*No side effects/.test(says[1]) &&
       tip &&
       versus.join('|') === 'true,true,false,false,false|+28%good,+28%good,+49%good,−50%good,+19%bad' &&
       marked.join('|') === 'true:Rare,true:Rare|2|1|true:Rare' &&
       bought === 'true,1,{"ice":1,"drops":1},2' &&
       fitted === 'longarm,Fit it,true,0' &&
-      r.cool === 2 &&
+      r.cool === 1 &&
       r.gun === 'longarm' &&
       r.shot &&
       r.left === '{"drops":1}' &&
@@ -7963,7 +8296,7 @@ const biscuits = async () => {
     out.size[0] < 260 &&
       !out.size[1] &&
       !out.size[2] &&
-      /Blue ice for Kez.*guns make 28% less heat.*35 in 100/.test(out.told) &&
+      /Blue ice for Kez.*make 14% less heat.*35 in 100/.test(out.told) &&
       out.steps.slice(0, 5).join(' ') === '-,-,-,- -,ice,-,- -,-,ice,- -,ice,drops,- -,ice,-,-' &&
       out.steps[5] === '-,-,-,magpie' &&
       out.steps[6] === 'salts,-,-,magpie' &&
@@ -7975,11 +8308,11 @@ const biscuits = async () => {
   check(
     'Sunny has advice, never gives more than there is, and says why',
     plan.length === 4 &&
-      plan[1] === 'drops' &&
+      ['drops', 'bushfire'].includes(plan[1]) &&
       plan.filter(k => k !== '-').length > 1 &&
       ['salts', 'ice', 'magpie', 'bushfire'].every(k => plan.filter(q => q === k).length < 2) &&
       out.done &&
-      /^Steady drops, to hit more/.test(out.why[1]) &&
+      /^(Steady drops|Bushfire), to hit more/.test(out.why[1]) &&
       !errors.length,
     errors[0] || JSON.stringify([plan, out.why]),
   );
@@ -9840,6 +10173,7 @@ const homes = async () => {
       opal: 'cottage',
       jungle: 'queenslander',
       gondwana: 'queenslander',
+      tasman: 'cottage',
     };
   for (const place in KIND) {
     const { page, errors } = await open({ url: `${url}#${place}` });
@@ -10157,7 +10491,7 @@ const ewar = async () => {
     // jamming: how much of what is shot at you still lands
     const taken = on => {
       // a good pilot who knows the mech, so that chance can't hide the difference
-      Object.assign(m, { skills: { ew: 3, dodge: 0, cool: 0, guns: 0, load: 0 }, knows: 3 });
+      Object.assign(m, { skills: { eyes: 3, dodge: 0, guns: 0, orders: 0 }, knows: 3 });
       let n = 0;
       const o = foe(200);
       for (const s in o.sl) o.sl[s] = 'none';
@@ -10184,7 +10518,7 @@ const ewar = async () => {
     };
     out.taken = [taken(false), taken(true)];
     const s0 = E.jamming(m);
-    Object.assign(m, { skills: { ew: 3 }, knows: 3 });
+    Object.assign(m, { skills: { eyes: 3 }, knows: 3 });
     const s1 = E.jamming(m);
     m.mod.LT = { hush: 1 };
     out.jam = [s0, s1, E.jamming(m)].map(v => +v.toFixed(3));
@@ -10192,7 +10526,7 @@ const ewar = async () => {
     Object.assign(m, { skills: null, knows: 0 });
     // a pilot's own skills count without any of it: how far off they are seen, and salvoes sent astray
     m.hide = 0;
-    m.skills = { hide: 3, decoy: 3 };
+    m.skills = { hide: 3, dodge: 3 };
     let gone = 0;
     for (let i = 0; i < 4000; i++) if (E.misled(m)) gone++;
     out.knack = [E.faint(m), gone / 4000];
@@ -10304,8 +10638,8 @@ const ewar = async () => {
       r.looks[1] > 100 &&
       r.stab.join() === '2.5,2.5,1' &&
       r.taken[1] < r.taken[0] * 0.8 &&
-      r.jam.join() === '0.2,0.425,0.5' &&
-      Math.abs(r.knack[0] - 0.76) < 0.001 &&
+      r.jam.join() === '0.2,0.485,0.5' &&
+      Math.abs(r.knack[0] - 0.64) < 0.001 &&
       Math.abs(r.knack[1] - 0.45) < 0.04 &&
       r.knack[2] === 1 &&
       !r.knack[3] &&
@@ -10675,6 +11009,7 @@ const lots = async () => {
     'gondwana',
     'menindee',
     'menindee.dry',
+    'tasman',
   ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(place => {
@@ -13081,6 +13416,8 @@ const parts = {
   redback,
   welders,
   fineline,
+  teamwork,
+  strangers,
   broken: wild('front'),
   forest: wild('forest'),
   outback: wild('outback'),
@@ -13094,6 +13431,8 @@ const parts = {
   jungle: wild('jungle'),
   gondwana: wild('gondwana'),
   menindee: wild('menindee'),
+  tasman: wild('tasman'),
+  tasmanCoast,
   grove,
   wet,
   caves,
@@ -13108,7 +13447,7 @@ const parts = {
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
-  roadsNorth: traffic('jungle', 'gondwana', 'menindee'),
+  roadsNorth: traffic('jungle', 'gondwana', 'menindee', 'tasman'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

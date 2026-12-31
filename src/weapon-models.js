@@ -135,6 +135,21 @@ const HEAVY = {
       vent3: ['Cooling fins', [0, 0.9, 0.6]],
     },
   },
+  laser: {
+    size: 1.45,
+    at: [0, -0.55, -2.9],
+    on: { lens1: 'barrel' },
+    parts: {
+      body: ['Laser housing', [0, 0, 0.6]],
+      barrel: ['Beam tube', [0, 0, -0.9]],
+      lens1: ['Focusing lens', [0, 0, -1.8]],
+      cell1: ['Power cells', [-0.4, 0, 1.6]],
+      cell2: ['Power cells', [0.4, 0, 1.6]],
+      crystal1: ['Crystal rods', [-0.4, 1.5, 0.6]],
+      crystal2: ['Crystal rods', [0.4, 1.5, 0.6]],
+      ...Object.fromEntries([1, 2, 3, 4, 5].map(n => [`vent${n}`, ['Cooling fins', [0, 0.9, 0.6]]])),
+    },
+  },
   micron: {
     size: 0.9,
     at: [0, -0.43, -2],
@@ -356,22 +371,6 @@ const gunOn = (q, gun, a, b, bay, left) => {
           );
         }
       return -4.6;
-    case 'laser':
-      for (const x of [-0.36, 0.36]) {
-        G(cyl(0.3, 2.4), f, x, 0.1, -3.4, 'Beam tubes', [x * 2.6, 0, -1.6]);
-        if (bay) G(cyl(0.15, 2.1), pk, x, 0.1, -3.3, 'Crystal rods', [x * 1.2, 2, -1.2]);
-      }
-      G(tg(1.5, 0.45, 0.5), pk, 0, 0.1, -4.4, 'Focusing lens', [0, 0, -4]);
-      if (bay) {
-        G(cyl(0.62, 0.9), mats.mineG, 0, 0.1, -1.9, 'Capacitor', [0, 0, -0.5]);
-        for (let i = 0; i < 4; i++)
-          G(tg(1.5, 0.09, 1.2), mats.mineL, 0, -0.45 - i * 0.16, -2, 'Cooling fins', [
-            0,
-            -1.6 - i * 0.35,
-            -0.4,
-          ]);
-      }
-      return -4.9;
     case 'mg':
       for (let i = 0; i < 5; i++) {
         const x = Math.cos(i * 1.257),
@@ -426,6 +425,7 @@ const gunOn = (q, gun, a, b, bay, left) => {
     case 'rail':
     case 'rotary':
     case 'burst':
+    case 'laser':
     case 'llaser':
     case 'micron':
     case 'dual':
