@@ -572,134 +572,92 @@ const diprotodonPose = (m, dt) => {
 const tall = V(0, 0, 0),
   turned = new T.Quaternion();
 
-/* ---------- the Blind Mole: a tunneller on two tracks. A great drill for a nose, two claws, a gold back, and no eyes ---------- */
+/* ---------- the Blind Mole: a tunneller on two tracks. A great drill for a nose, two hands like shovels, a brass back, and no eyes. It comes as a 3D model, with its moves ---------- */
+const PLATES = {
+    armour: pale,
+    brass: gold,
+    steel: FL('#5d6268', 0.55, 0.38, 0.88, 0.32),
+    dark: mats.frame,
+    tooth,
+    trim: mats.pink,
+    weak: hot,
+  },
+  // what each joint goes with when that is shot off
+  held = n => {
+    const s = n.at(-1) === 'L' || /_L\d$/.test(n) ? 'L' : 'R';
+    return /^(shoulder|hand)/.test(n)
+      ? `${s}1`
+      : /^(track|wheel)/.test(n)
+        ? `${s}2`
+        : /^gun/.test(n)
+          ? `G${s}`
+          : { turret: 'RACK', collar: 'WHEEL', drill: 'WHEEL' }[n];
+  },
+  middle = l => [0, 1, 2].map(a => l.reduce((s, p) => s + p[a], 0) / l.length);
 const mole = () => {
   const m = frame('mole'),
-    B = m.hip,
-    U = m.torso,
-    f = mats.frame,
-    pk = mats.pink;
-  // body: low, round and long, in plates that slide over each other as it turns under the ground
-  mesh(tg(13, 5, 25, 0.95, 0.95), f, [0, -1.6, 1], 0, null, B);
-  for (let i = 0; i < 6; i++) {
-    const w = 8.6 - Math.abs(i - 1.6) * 0.62;
-    mesh(
-      new T.CylinderGeometry(w, w * 0.94, 5.4, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2),
-      i % 2 ? gold : pale,
-      [0, 0, -8 + i * 4.6],
-      0,
-      null,
-      B,
-    );
-    mesh(new T.TorusGeometry(w + 0.1, 0.28, 5, 18, Math.PI), i ? f : pk, [0, 0, -10.6 + i * 4.6], 0, null, B);
+    { all, has, joints: J } = model('blindmole'),
+    put = (g, c, at, to) => mesh(g, c, at, 0, null, to),
+    bones = (m.bones = {});
+  for (const [n, [by, at, turn]] of Object.entries(J.tree)) {
+    // the missiles turn to where it looks, and the guns aim by themselves, so those have a joint inside their joint
+    const g = by ? (n === 'turret' ? m.torso : new T.Group()) : m.hip,
+      flip = !has(n).length;
+    if (by) bones[by].n.add(g);
+    g.position.set(...at);
+    g.quaternion.set(...turn);
+    const inner = /^(turret|gun)/.test(n) ? group(g, 0, 0, 0) : g;
+    bones[n] = {
+      n: g,
+      inner,
+      at: g.position.clone(),
+      q: g.quaternion.clone(),
+      was: g.quaternion.clone(),
+      from: g.position.clone(),
+      key: held(n),
+    };
+    all(put, flip ? n.replace('_R', '_L') : n, inner, [0, 0, 0], PLATES, flip);
   }
-  // where eyes would be there are plates, bolted on
-  for (const s of [-1, 1]) {
-    const e = group(B, s * 5, 5.2, -11.4);
-    e.rotation.set(0.5, -s * 0.6, 0);
-    mesh(new T.CylinderGeometry(1.5, 1.5, 0.5, 10).rotateX(Math.PI / 2), skin, null, 0, null, e);
-    mesh(tg(3.2, 0.5, 0.4), pk, [0, 0, -0.3], 0, null, e);
-  }
-  // the tracks at the back
-  for (const [key, s] of [
-    ['L2', -1],
-    ['R2', 1],
+  const g = n => bones[n].n;
+  Object.assign(m.at, {
+    WHEEL: g('collar'),
+    RACK: bones.turret.inner,
+    GL: g('gun_L'),
+    GR: g('gun_R'),
+    L1: g('shoulder_L'),
+    R1: g('shoulder_R'),
+    L2: g('track_L'),
+    R2: g('track_R'),
+  });
+  for (const [S, s] of [
+    ['L', -1],
+    ['R', 1],
   ]) {
-    const l = (m.at[key] = group(B, s * 8.6, -3.4, 7));
-    mesh(tg(4.6, 5.4, 17, 1, 0.74), f, null, 0, null, l);
-    mesh(tg(4.8, 1, 13), gold, [0, 3, 0], 0, null, l);
-    for (let i = 0; i < 9; i++) mesh(tg(5.2, 0.7, 0.8), skin, [0, -2.7, -7 + i * 1.75], 0, null, l);
-    for (let i = 0; i < 4; i++)
-      mesh(
-        new T.CylinderGeometry(1.5, 1.5, 4.9, 12).rotateZ(Math.PI / 2),
-        pale,
-        [0, -0.6, -5.2 + i * 3.5],
-        0,
-        null,
-        l,
-      );
-    m.legs.push({ key, s, l });
-    ball(m, key, l, 0, 0, -4, 3.6);
-    ball(m, key, l, 0, 0, 4, 3.6);
+    const l = g(`track_${S}`),
+      top = g(`shoulder_${S}`),
+      kn = g(`hand_${S}`),
+      gun = bones[`gun_${S}`];
+    m.legs.push({ key: `${S}2`, s, l });
+    ball(m, `${S}2`, l, 0, 0.5, -4, 3.6);
+    ball(m, `${S}2`, l, 0, 0.5, 4, 3.6);
+    // `lands`: where in a stroke its hand comes down
+    m.legs.push({ key: `${S}1`, s, l: top, kn, down: true, lands: s < 0 ? 0.25 : 0.75 });
+    ball(m, `${S}1`, kn, 0, -0.4, -4, 3.8);
+    ball(m, `${S}1`, top, s * 1.4, 0, 0, 2.6);
+    gun.n.userData.turn = gun.inner;
+    muzzle(m, `G${S}`, gun.inner, ...middle(J.mouths[`gun_${S}`]));
+    ball(m, `G${S}`, gun.n, 0, 0, -0.5, 2.6);
   }
-  // the claws in front: a short arm, and a hand like a shovel
-  for (const [key, s] of [
-    ['L1', -1],
-    ['R1', 1],
-  ]) {
-    const l = (m.at[key] = group(B, s * 7.4, -1, -7)),
-      kn = group(l, s * 4.6, -0.6, -2);
-    mesh(tg(6, 4, 4.6, 0.8, 0.8), gold, [s * 2, 0, 0], 0, null, l);
-    mesh(new T.SphereGeometry(2.7, 12, 8), f, null, 0, null, kn);
-    mesh(tg(5.4, 1.7, 6.4, 0.9, 0.8), pale, [0, -0.6, -4], 0, null, kn);
-    for (let i = 0; i < 4; i++) {
-      const c = mesh(
-        new T.ConeGeometry(0.75, 5.6, 6).rotateX(-Math.PI / 2),
-        tooth,
-        [(i - 1.5) * 1.5, -1, -9],
-        0,
-        null,
-        kn,
-      );
-      c.rotation.x = -0.25;
-    }
-    mesh(tg(5.6, 0.6, 1), pk, [0, 0.5, -6], 0, null, kn);
-    m.legs.push({ key, s, l, kn, down: true });
-    ball(m, key, kn, 0, -0.4, -4, 3.8);
-    ball(m, key, l, s * 1.4, 0, 0, 2.6);
-  }
-  // the drill
-  const w = (m.at.WHEEL = group(B, 0, 0.4, -12));
-  mesh(new T.CylinderGeometry(6.8, 7.4, 3, 24).rotateX(-Math.PI / 2), f, null, 0, null, w);
-  mesh(new T.TorusGeometry(7, 0.45, 6, 28), pk, [0, 0, -1.6], 0, null, w);
-  m.wheel = group(w, 0, 0, -6);
-  mesh(new T.ConeGeometry(6.2, 15, 20).rotateX(-Math.PI / 2), pale, [0, 0, -2.6], 0, null, m.wheel);
-  for (let k = 0; k < 3; k++)
-    for (let i = 0; i < 12; i++) {
-      const u = i / 12,
-        r = 6.3 * (1 - u) + 0.3,
-        a = k * 2.094 + u * 5.4,
-        t = mesh(new T.ConeGeometry(0.75 - u * 0.35, 2.4 - u, 5), i % 3 ? tooth : f, null, 0, null, m.wheel);
-      t.position.set(Math.cos(a) * r, Math.sin(a) * r, 4.6 - u * 14.6);
-      t.rotation.z = a - Math.PI / 2;
-    }
-  ball(m, 'WHEEL', w, 0, 0, -4.4, 6);
-  ball(m, 'WHEEL', w, 0, 0, -11, 3.4);
-  // guns on the shoulders
-  for (const [k, s] of [
-    ['GL', -1],
-    ['GR', 1],
-  ]) {
-    const q = (m.at[k] = group(B, s * 7.8, 3.6, -1)),
-      u = group(q, 0, 0.2, 0);
-    mesh(new T.SphereGeometry(2, 12, 8), gold, null, 0, null, q);
-    mesh(tg(2.6, 2.1, 2.8, 0.8, 0.8), f, [0, 0.3, 0], 0, null, u);
-    for (const y of [-0.6, 0.6]) {
-      mesh(cyl(0.4, 5.4), f, [y, 0.3, -3.6], 0, null, u);
-      mesh(cyl(0.58, 0.9), pk, [y, 0.3, -6.2], 0, null, u);
-    }
-    q.userData.turn = u;
-    muzzle(m, k, u, 0, 0.3, -6.8);
-    ball(m, k, q, 0, 0, -0.5, 2.6);
-  }
-  // missiles in a turret on its back
-  U.position.set(0, 8, 1);
-  const r = (m.at.RACK = group(U, 0, 0.6, 0));
-  mesh(new T.CylinderGeometry(3.4, 4, 1.6, 18), f, [0, -0.6, 0], 0, null, r);
-  mesh(tg(6.4, 3.4, 5.4, 0.92, 0.9), gold, [0, 1.8, 0], 0, null, r);
-  for (let i = 0; i < 8; i++)
-    mesh(cyl(0.5, 0.5), pk, [((i % 4) - 1.5) * 1.35, i > 3 ? 2.6 : 1.2, -2.8], 0, null, r);
-  muzzle(m, 'RACK', r, 0, 1.8, -3.4);
-  ball(m, 'RACK', r, 0, 1.6, 0, 3.2);
-  // the fan at the back that cools it: its weak spot
-  m.vent = group(B, 0, 1.4, 17);
-  mesh(new T.CylinderGeometry(4.4, 5, 2.4, 20).rotateX(Math.PI / 2), f, null, 0, null, m.vent);
-  mesh(new T.CircleGeometry(3.7, 20), hot, [0, 0, 1.25], 0, null, m.vent);
-  m.fan = group(m.vent, 0, 0, 1.5);
-  for (let i = 0; i < 3; i++) mesh(tg(7, 0.9, 0.2), f, null, 0, null, m.fan).rotation.z = (i * Math.PI) / 3;
-  ball(m, 'CT', B, 0, 1.4, 0, 6.8);
-  ball(m, 'CT', B, 0, 1, 9, 5.8);
-  ball(m, 'CT', m.vent, 0, 0, 1, 3.2, true);
+  // what grinds: the middle of the drill
+  m.wheel = group(g('drill'), 0, 0, -5);
+  ball(m, 'WHEEL', g('collar'), 0, 0, -4.4, 6);
+  ball(m, 'WHEEL', g('collar'), 0, 0, -11, 3.4);
+  muzzle(m, 'RACK', bones.turret.inner, ...middle(J.mouths.turret));
+  ball(m, 'RACK', bones.turret.inner, 0, 2.2, 0, 3.2);
+  // the fan at the back that cools it is its weak spot
+  ball(m, 'CT', m.hip, 0, 1.4, 0, 6.8);
+  ball(m, 'CT', m.hip, 0, 1, 9, 5.8);
+  ball(m, 'CT', g('vent'), 0, 0, 1, 3.2, true);
   m.hs.unshift(
     m.hs.splice(
       m.hs.findIndex(q => q.sec === 'CT'),
@@ -707,46 +665,101 @@ const mole = () => {
     )[0],
   );
   heap(m);
-  m.spin = 1;
-  m.dive = 0;
+  // step: how far it is through a stroke of its hands. rolled, drilled and blown: how far its wheels, drill and fan have turned
+  Object.assign(m, {
+    spin: 1,
+    dive: 0,
+    step: 0,
+    now: null,
+    fade: 1,
+    over: 0.2,
+    rolled: 0,
+    drilled: 0,
+    blown: 0,
+  });
   m.disc.scale.set(16, 1, 19);
   return m;
 };
+const MOLE = model('blindmole').joints.moves;
 const molePose = (m, dt) => {
-  m.ph += ((m.v / 6) * dt + Math.abs(m.turning || 0) * dt) * 1.2;
-  const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1),
+  const b = m.bones,
+    { stroke } = m.boss,
+    v = Math.abs(m.v) + Math.abs(m.turning || 0) * 9,
     lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0),
     under = m.dive > 0.95;
-  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
-  m.hip.position.y = 6.6 - m.sink * 1.8 + Math.sin(m.ph * 2) * 0.25 * stp;
-  // nose down on the way in, nose up on the way out
-  m.hip.rotation.x = lerp(
-    m.hip.rotation.x,
-    m.dig === 'in' ? -0.62 : m.dig === 'out' ? 0.7 : 0,
-    1 - Math.exp(-dt * 5),
-  );
-  m.hip.rotation.z = lerp(m.hip.rotation.z, clamp(lean * 0.05, -0.12, 0.12), dt * 2);
+
+  /* which move, and how far into it */
+  if (m.dig === 'out') m.rears = m.t0;
+  else if (m.rears != null && (m.rears += dt) > MOLE.BreakOut.time) m.rears = null;
+  let name, u;
+  if (m.down || !m.alive) {
+    m.fallen = (m.fallen ?? 0) + dt;
+    name = 'Collapse';
+    u = m.fallen / MOLE.Collapse.time;
+  } else if (m.dig === 'in' || m.dig === 'along' || m.dig === 'warn') {
+    name = 'DigIn';
+    u = m.dig === 'in' ? m.t0 / MOLE.DigIn.time : 1;
+  } else if (m.rears != null) {
+    name = 'BreakOut';
+    u = m.rears / MOLE.BreakOut.time;
+  } else {
+    m.fallen = 0;
+    name = v < 0.4 ? 'Idle' : 'Crawl';
+    m.step += (dt / MOLE[name].time) * (name === 'Crawl' ? clamp(v / stroke, 0.35, 2.2) : 1);
+    u = m.step % 1;
+  }
+  if (m.now !== name) {
+    // it is out of sight when it turns from nose down to nose up
+    m.over = { Collapse: 0.2, BreakOut: 0.01, DigIn: 0.15 }[name] ?? 0.3;
+    m.fade = dt ? 0 : 1;
+    m.now = name;
+    for (const n in b) {
+      b[n].was.copy(b[n].n.quaternion);
+      b[n].from.copy(b[n].n.position);
+    }
+  }
+  m.fade = Math.min(1, m.fade + dt / m.over);
+  const into = soft(m.fade);
+  for (const n in b) {
+    const B = b[n];
+    if (B.key && m.hp[B.key] <= 0) continue;
+    if (!frozen(MOLE, name, n, u, turned)) turned.copy(B.q);
+    B.n.quaternion.copy(B.was).slerp(turned, into);
+    if (!frozen(MOLE, name, `${n}@`, u, tall)) tall.copy(B.at);
+    B.n.position.copy(B.from).lerp(tall, into);
+  }
+
+  /* what the moves don't know: where you are, what is missing, and what spins */
+  m.list = lerp(m.list ?? 0, m.down ? 0 : clamp(lean * 0.05, -0.12, 0.12), dt * 2);
+  m.hip.quaternion.premultiply(q1.setFromEuler(tilt.set(0, 0, m.list)));
+  if (m.hp.RACK > 0) b.turret.inner.rotation.y = wrap(m.ty - m.yaw);
+  if (m.alive) {
+    m.blown += dt * 9;
+    m.rolled -= (m.v / stroke) * dt * 3;
+    if (m.hp.WHEEL > 0) m.drilled -= dt * (m.dig ? 11 : 4) * m.spin;
+  }
+  const spun = (n, x, y, z, a) => b[n].n.quaternion.multiply(q1.setFromAxisAngle(tall.set(x, y, z), a));
+  spun('fan', 0, 0, 1, m.blown);
+  if (m.hp.WHEEL > 0) spun('drill', 0, 0, 1, m.drilled);
+  for (const S of ['L', 'R'])
+    if (m.hp[`${S}2`] > 0) for (let i = 1; i < 5; i++) spun(`wheel_${S}${i}`, 1, 0, 0, m.rolled);
+  m.hip.visible = !under;
+  shift(m);
+
+  /* its hands */
+  if (name !== 'Crawl' || under) return;
   for (const l of m.legs) {
     if (m.hp[l.key] <= 0 || !l.kn) continue;
-    const q = m.ph + (l.s > 0 ? Math.PI : 0),
-      dn = Math.sin(q) > 0,
-      dig = m.dig === 'in' ? Math.sin(game.time * 14 + l.s) * 0.5 : 0;
-    l.kn.rotation.x = Math.max(0, -Math.sin(q)) * 0.5 * stp + dig;
-    l.kn.position.z = -2 + Math.cos(q) * 2.4 * stp;
-    if (dn && !l.down && stp > 0.3 && !under) {
+    const on = (((m.step - l.lands) % 1) + 1) % 1 < 0.5;
+    if (on && !l.down) {
       l.kn.getWorldPosition(spot);
       for (let i = 0; i < 4; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 9, 2, 2, 1.1, 2);
       const d = spot.distanceTo(game.pos);
       game.shake = Math.max(game.shake, 0.3 * clamp(1 - d / 120, 0, 1));
       snd.step(m, d * 0.5);
     }
-    l.down = dn;
+    l.down = on;
   }
-  m.torso.rotation.y = wrap(m.ty - m.yaw);
-  if (m.alive) m.fan.rotation.z += dt * 9;
-  if (m.alive && m.hp.WHEEL > 0) m.wheel.rotation.z -= dt * (m.dig ? 11 : 4) * m.spin;
-  m.hip.visible = !under;
-  shift(m);
 };
 
 /* ---------- the Landlord: a very old crocodile. One half of it is animal and the other machine, with plates and a mortar somebody bolted on. It comes as a 3D model, with its moves ---------- */
@@ -899,8 +912,8 @@ const croc = () => {
 };
 const CROC = model('croc').joints.moves;
 // one moment of one joint in one move, `u` from 0 to 1. False if the move leaves it as it is
-const frozen = (move, n, u, to) => {
-  const l = CROC[move][n];
+const frozen = (moves, move, n, u, to) => {
+  const l = moves[move][n];
   if (!l) return false;
   const k = clamp(u, 0, 1) * (l.length - 1),
     i = Math.min(k | 0, Math.max(0, l.length - 2)),
@@ -989,9 +1002,9 @@ const crocPose = (m, dt) => {
     const B = b[n];
     if (B.ram || (B.key && m.hp[B.key] <= 0)) continue;
     const [M, w] = shoots != null && B.key === 'SLING' ? ['MortarFire', shoots] : [name, u];
-    if (!frozen(M, n, w, turned)) turned.copy(B.q);
+    if (!frozen(CROC, M, n, w, turned)) turned.copy(B.q);
     B.n.quaternion.copy(B.was).slerp(turned, into);
-    if (!frozen(M, B.n === m.hip ? 'at' : `${n}@`, w, tall)) tall.copy(B.at);
+    if (!frozen(CROC, M, B.n === m.hip ? 'at' : `${n}@`, w, tall)) tall.copy(B.at);
     B.n.position.copy(B.from).lerp(tall, into);
   }
 

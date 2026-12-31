@@ -478,7 +478,8 @@ const shotStep = dt => {
     if (s.tube) {
       const [sl, n] = s.tube;
       // but not if it has dug itself in
-      if (s.m.alive && s.m.hp[sl] > 0 && !s.m.dig) s.o.copy(s.p.copy(mouth(s.m, sl, n, muzzle(s.m, null, s.p, sl))));
+      if (s.m.alive && s.m.hp[sl] > 0 && !s.m.dig)
+        s.o.copy(s.p.copy(mouth(s.m, sl, n, muzzle(s.m, null, s.p, sl))));
       s.tube = null;
     }
     s.l -= dt;

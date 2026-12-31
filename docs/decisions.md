@@ -573,3 +573,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: fists give way to guns.** `tools/model.mjs` keeps the fingers apart from the forearm, as `handL` and `handR`, and `src/frames.js` leaves them out when a gun is bolted on. Claws are for fighting, and stay.
 
 **2026-12-31: the right upper arm of the Great White is a mirror of the left.** In its file it is over a metre longer. `like: 'L'` in `tools/model.mjs` does this when the model is packed, so the file stays as it came. Most other mechs have one arm lower than the other as well, but on them it reads as a pose.
+
+**2026-12-31: the Blind Mole's own moves say how it moves, and the game what it does.** `molePose` in `src/giants.js` picks one of the five moves that came with the model, by whether it digs, walks or is down. The game itself turns the drill, the fan, the wheels, the guns and the missiles. Its file is as big as the old mole was, so the places you can hit, its reach and its strength are the same.

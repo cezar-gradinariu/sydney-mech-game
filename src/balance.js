@@ -3988,6 +3988,8 @@ const BOSS = {
     wheel: { reach: 13, dmg: 26, chew: 900 },
     // up: seconds it stays up, down: seconds it can stay down. fast: how much faster it goes down there. warn: seconds
     // the ground shakes before it breaks out. far and dmg: of the breaking out. deep: metres. claws: how many it needs
+    // metres a second at which its hands pull it along without slipping, and the wheels turn as fast as they roll
+    stroke: 5,
     burrow: { up: [16, 24], down: 14, fast: 2.3, warn: 1.5, far: 24, dmg: 21, deep: 24, claws: 1 },
     ram: 160,
     with: [

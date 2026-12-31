@@ -41,6 +41,7 @@ import cassowary from './models/mechs/cassowary.js';
 import cockatoo from './models/mechs/cockatoo.js';
 import cockatosaurus from './models/mechs/cockatosaurus.js';
 import crab from './models/mechs/crab.js';
+import blindmole from './models/mechs/blindmole.js';
 import croc from './models/mechs/croc.js';
 import dingo from './models/mechs/dingo.js';
 import diprotodon from './models/mechs/diprotodon.js';
@@ -72,6 +73,7 @@ import wren from './models/mechs/wren.js';
 
 const DATA = {
   bilby,
+  blindmole,
   brolga,
   cassowary,
   cockatoo,

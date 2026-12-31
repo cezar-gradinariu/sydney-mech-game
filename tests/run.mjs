@@ -4243,6 +4243,71 @@ const giant = (kind, place) => async () => {
   check(`${kind}: can be hunted down`, hunt[0] && !errors.length, errors[0] || `${hunt[1]} s`);
 };
 
+// the Blind Mole: its moves, and what turns on it
+const tunneller = async () => {
+  const { page, errors } = await open({ url: `${url}#opal` });
+  const r = await page.evaluate(async () => {
+    const { poseGiant } = await import('/src/giants.js');
+    const g = __g,
+      out = {};
+    Object.assign(g.WANT, { mission: 'mole', weather: 'clear', time: 'day' });
+    g.setMech();
+    document.getElementById('go').click();
+    for (let i = 0; i < 20; i++) g.step(1 / 30);
+    const { m } = g.S.boss,
+      b = m.bones,
+      seen = [],
+      y = n => b[n].n.getWorldPosition(m.p.clone()).y - m.p.y,
+      // `f` sets what the fight would, a thirtieth of a second at a time
+      run = (secs, f = () => {}) => {
+        for (let i = 0; i < secs * 30; i++) {
+          f(i / 30);
+          poseGiant(m, 1 / 30);
+          if (seen.at(-1) !== m.now) seen.push(m.now);
+        }
+      },
+      nose = () => y('drill') - y('vent');
+    m.dig = null;
+    m.dive = m.v = m.turning = 0;
+    run(1);
+    out.rest = nose();
+    const [wheel, fan, drill] = [m.rolled, m.blown, m.drilled];
+    run(2, () => (m.v = 8));
+    out.turns = [m.rolled < wheel, m.blown > fan, m.drilled < drill];
+    m.v = 0;
+    run(1.3, t => Object.assign(m, { dig: 'in', t0: t }));
+    out.in = nose();
+    run(0.2, t => Object.assign(m, { dig: 'out', t0: t }));
+    out.out = nose();
+    m.dig = null;
+    run(2);
+    out.level = nose();
+    // the missiles turn to where it looks, whatever its body does
+    m.ty = m.yaw + 1;
+    run(0.2);
+    out.looks = b.turret.inner.rotation.y;
+    m.down = true;
+    const high = y('turret');
+    run(2);
+    out.sinks = high - y('turret');
+    out.seen = seen.join();
+    return out;
+  });
+  check(
+    'the Blind Mole crawls, digs in nose first, breaks out nose up, and sinks when it is beaten',
+    r.seen === 'Idle,Crawl,DigIn,BreakOut,Idle,Collapse' &&
+      r.turns.every(Boolean) &&
+      r.in < r.rest - 10 &&
+      r.out > r.rest + 10 &&
+      Math.abs(r.level - r.rest) < 0.5 &&
+      Math.abs(r.looks - 1) < 0.01 &&
+      r.sinks > 1 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  await page.close();
+};
+
 // the Landlord: its moves, its throat, three bombs from three barrels, and the river
 const landlord = async () => {
   const { page, errors } = await open({ url: `${url}#jungle` });
@@ -11621,7 +11686,7 @@ const modelled = async () => {
       .readdirSync(new URL('src/models/mechs/', root))
       .map(f => f.replace('.js', ''))
       // the giants are put together in giants.js
-      .filter(k => !['crab', 'croc', 'diprotodon'].includes(k)),
+      .filter(k => !['crab', 'croc', 'diprotodon', 'blindmole'].includes(k)),
     { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(
     async ([kinds, SOLE]) => {
@@ -11675,7 +11740,8 @@ const modelled = async () => {
         for (const { g: pod } of Object.values(m.pods)) pod.traverse(o => bolted.add(o));
         m.root.traverseVisible(o => {
           const q = o.geometry;
-          if (o.isMesh && o !== m.disc && !bolted.has(o)) have += (q.index ?? q.attributes.position).count / 3;
+          if (o.isMesh && o !== m.disc && !bolted.has(o))
+            have += (q.index ?? q.attributes.position).count / 3;
         });
         out.n++;
         if (have !== want) out.bad.push(`${k} shows ${have} triangles, its model has ${want}`);
@@ -13719,6 +13785,7 @@ const parts = {
   mole: giant('mole', 'opal'),
   croc: giant('croc', 'jungle'),
   landlord,
+  tunneller,
   newMissions,
   lesson,
   levels,

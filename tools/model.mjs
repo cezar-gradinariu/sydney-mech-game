@@ -742,6 +742,22 @@ const MODELS = {
       ...{ MortarFire: 24, Hit: 8, Collapse: 12, Collapsed: 9, Death: 20 },
     },
   },
+  // the tunneller. It keeps every joint of its file too, and is as big there as it is in the game
+  blindmole: {
+    second: true,
+    beast: 1,
+    paints: {
+      Armor: 'armour',
+      ArmorB: 'brass',
+      Steel: 'steel',
+      Recess: 'dark',
+      Dark: 'dark',
+      Tooth: 'tooth',
+      Trim: 'trim',
+      Hot: 'weak',
+    },
+    moves: { Idle: 13, Crawl: 17, DigIn: 19, BreakOut: 15, Collapse: 13 },
+  },
   cassowary: {
     rack: [1.51, 2.15, 0.9],
     torso: { prow: [2, 6, 7], lid: [3, 4] },
@@ -1470,6 +1486,8 @@ const beast = (kind, M, { gltf, node, pieces, sort, read, parts }) => {
   const add = n => {
     const by = holds(n);
     joints.tree[n.name] = [bones.includes(by) ? by.name : null, game(n.translation), turned(n.rotation)];
+    // where its shots leave
+    if (n.extras?.muzzles) (joints.mouths ??= {})[n.name] = n.extras.muzzles.map(game);
     if ((!/_R\d?(_|$)/.test(n.name) || M.sides?.test(n.name)) && node(`${n.name}_mesh`))
       if (M.paints) sort(painted(n.name), n.name);
       else sort(n.name, ({ i, near, paint }) => own(n.name, near?.i ?? i, paint));
@@ -1477,8 +1495,10 @@ const beast = (kind, M, { gltf, node, pieces, sort, read, parts }) => {
   };
   add(bones.find(n => !bones.includes(holds(n))));
   // the feet: how far their soles are below the ankle
-  for (const q of pieces('foot_L')) sole = Math.min(sole, q.lo[1]);
-  joints.sole = +(-sole * SIZE).toFixed(3);
+  if (node('foot_L')) {
+    for (const q of pieces('foot_L')) sole = Math.min(sole, q.lo[1]);
+    joints.sole = +(-sole * SIZE).toFixed(3);
+  }
   // some moments of each move, evenly apart. The rams follow the limbs, so they are left out
   for (const [name, n] of Object.entries(M.moves)) {
     const { channels, samplers } = gltf.animations.find(a => a.name === name),
