@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Blind Mole has a new body.** It lies low on its tracks behind a great drill with three winding rows of teeth, under six hoops of armour. It pulls itself along with its two shovel hands, digs in nose first, and bursts out with both hands in the air. It is as tough as before, and its fan is still its weak spot
 - **A new place: the Tasman coast.** The cold end of Tasmania, with grey cliffs made of stone pillars, sea stacks, a lighthouse, and an old coal mine with its winding tower, engine house and a tramway out to the edge. The wind cools you near the cliffs, but one step too far is the end of you. Two odd jobs in the campaign are only there
 - **The campaign's pages look like the game.** On the Mechs page every mech is a small print of the real machine with its guns, dents and missing arms, and the one you choose has a big one. Headquarters shows the slip on Cockatoo Island: tents and tin huts at first, and each room you build goes up in the picture, with scaffolding while the builders are at it. Your mech stands on the rails and the Shearwater hangs overhead. Click a building to choose it
 - **Enemies work together.** One pins you down while another comes round the side, some stand by a heavy one and take your fire for it, and the badly hurt pull back behind the rest, or to a Pelican if there is one. When the one giving the orders falls, the others lose the thread for a few seconds: that is the moment to push. Ferg tells you what they are up to
