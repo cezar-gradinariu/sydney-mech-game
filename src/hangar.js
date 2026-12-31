@@ -65,6 +65,8 @@ const FIT = {
       'litho',
       'rotary',
       'burst',
+      'typhoon',
+      'furnace',
     ],
     sh: ['none', 'mg', 'llaser', 'micron', 'laser', 'missile', 'swarm', 'hornet'],
   },

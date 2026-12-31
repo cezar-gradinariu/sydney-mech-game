@@ -1,7 +1,21 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm, dice } from './core.js';
 import { S, game, note, ours, steepest } from './state.js';
-import { CREW, BLAST, BURST, HEAT, HOMING, JAM, OPAL, PILOT, TRAIL, WATER, WP, MOD } from './balance.js';
+import {
+  CREW,
+  BLAST,
+  BURST,
+  HEAT,
+  HOMING,
+  JAM,
+  OPAL,
+  PILOT,
+  ROCKET,
+  TRAIL,
+  WATER,
+  WP,
+  MOD,
+} from './balance.js';
 import { dig } from './craters.js';
 import { setOff } from './mines.js';
 import { MAP } from './maps.js';
@@ -33,8 +47,9 @@ import { launches, release } from './hornets.js';
 import { startle } from './life.js';
 import { blastLamps, snuff } from './streets.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
-import { burst, fuse, land } from './airburst.js';
-import { kicked } from './heavies.js';
+import { burst, fuse, land, scorch } from './airburst.js';
+import { lick } from './flamer.js';
+import { kicked, launch, tube } from './heavies.js';
 import { spent } from './litho.js';
 import { braced } from './claw.js';
 import { swing } from './melee.js';
@@ -178,17 +193,24 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   const held = loads(m, w, sl);
   // charging it was part of loading it
   // a quick gun makes up for the part of a frame it had to wait, or it would be slower on a slow computer
-  const late = D.spin ? clamp(m.cd[sl || w] ?? 0, -held, 0) : 0;
-  m.cd[sl || w] = held + late - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || w === 'burst') kicked(m, sl);
+  // (but the time its doors took to open is not such a wait, or two rockets would leave at once)
+  const opening = D.gap && !(m.works?.[sl]?.t < 2 * D.gap),
+    late = (D.spin || D.ty === 'fire') && !opening ? clamp(m.cd[sl || w] ?? 0, -(D.gap ?? held), 0) : 0,
+    // out of a dozen tubes, one after the other
+    one = D.gap && launch(m, w, sl),
+    share = one ? 1 / D.cnt : 1;
+  if (one) o.copy(tube(m, w, sl, one.n));
+  m.cd[sl || w] = (one ? one.wait : held) + late - (D.charge ? spent(m, w, sl) : 0);
+  if (D.spin || D.ty === 'fire' || w === 'burst') kicked(m, sl);
   k *= m.proto?.dmg ?? 1;
-  jam(m, sl, D, held);
+  jam(m, sl, D, held * share);
   if (ours(m)) heard(m);
   reveal(m);
   startle(m.p);
   heatUp(
     m,
     D.heat *
+      share *
       (D.charge ? (m.K.litho?.heat ?? 1) : 1) *
       (m === game.me ? 1 : PILOT.heat) *
       (1 - drill(m, 'cool')) *
@@ -296,6 +318,28 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       snd.pulse(m, D.min);
     } else snd.zap(m);
     beam(m, D, o, d, k);
+  } else if (one) {
+    msl.push({
+      w: 0,
+      p: o,
+      d,
+      l: ROCKET.life,
+      m,
+      // yours swing round to where you aim by then
+      aim: m === game.me ? aim : null,
+      dmg: D.dmg * k,
+      v: D.v,
+      tr: 0,
+    });
+    emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 2, 0, 0.8, 0.1, 3);
+    // and what comes out at the back
+    for (let i = 5; i < 8; i++) emit(smoke, o.x - d.x * i, o.y - d.y * i, o.z - d.z * i, 4, 2, 0.8, 0.8, 2.2);
+    snd.rocket(m);
+    if (m === game.me) game.shake = Math.max(game.shake, 0.14);
+  } else if (D.ty === 'fire') {
+    lick(m, o, d, k);
+    if (m.works[sl].fired % 3 === 1) snd.flame(m);
+    if (m === game.me) game.shake = Math.max(game.shake, 0.03);
   } else if (D.ty === 'drones') release(m, sl, o, tgt, D.dmg * k);
   else {
     const n = m === game.me ? D.cnt : PILOT.missiles[w];
@@ -405,27 +449,46 @@ const shotStep = dt => {
       msl.splice(i, 1);
       continue;
     }
-    const live = s.tgt?.alive;
+    // a rocket has nobody to follow
+    const free = !!s.v,
+      live = s.tgt?.alive;
     if (s.lure?.l > 0) s.aim.copy(s.lure.p);
     if (live) s.aim.copy(s.tgt.hs[0].w).add(s.j);
-    const to = tA.copy(s.aim).sub(s.p),
+    const to = s.aim ? tA.copy(s.aim).sub(s.p) : tA.copy(s.d).multiplyScalar(1e3),
       ds = to.length();
     to.normalize();
-    const tr = HOMING.life - s.l > 0.45 ? 1 - Math.exp(-dt * (ds < 60 ? HOMING.near : HOMING.turn)) : 0;
+    const steers = ds > ROCKET.near && to.dot(s.d) > ROCKET.cone;
+    const tr = free
+      ? steers
+        ? 1 - Math.exp(-dt * ROCKET.turn)
+        : 0
+      : HOMING.life - s.l > 0.45
+        ? 1 - Math.exp(-dt * (ds < 60 ? HOMING.near : HOMING.turn))
+        : 0;
     s.d.lerp(to, tr).normalize();
-    const len = (HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,
+    const len = (s.v ?? HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,
       h = cast(s.p, s.d, len),
-      trunk = inWay(s.p, s.d, h.t);
+      trunk = inWay(s.p, s.d, h.t, free ? 0 : 2);
     if (trunk) Object.assign(h, { t: trunk.t, hit: { tree: trunk.tree } });
     const q = struck(s.p, s.d, h, s.m);
     const gone = q ? q.t : h.t;
     // by distance, so a slow computer doesn't leave gaps
     for (s.tr -= gone; s.tr < 0; s.tr += TRAIL.gap) {
       const at = tB.copy(s.p).addScaledVector(s.d, clamp(gone + s.tr, 0, gone));
-      emit(trail, at.x, at.y, at.z, 1.2, 0.8, TRAIL.size, TRAIL.life, TRAIL.swell);
+      emit(
+        trail,
+        at.x,
+        at.y,
+        at.z,
+        1.2,
+        0.8,
+        TRAIL.size,
+        TRAIL.life * (free ? ROCKET.smoke : 1),
+        TRAIL.swell,
+      );
     }
     s.p.addScaledVector(s.d, gone);
-    if (q || h.hit || s.l < 0 || (!live && ds < 4)) {
+    if (q || h.hit || s.l < 0 || (!free && !live && ds < 4)) {
       if (q) {
         hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
         if (s.m === game.me) S.hit = 0.2;
@@ -433,8 +496,11 @@ const shotStep = dt => {
         // a near miss still shakes a bridge or a house
         const k = s.tgt?.span && s.p.distanceTo(s.aim) < 14 ? s.tgt.at : h.hit?.s;
         hitSolid(k, s.dmg * 1.3, s.d, s.m);
+        // a step back from it, or it would be in the way of the blast
+        if (free && h.hit) s.p.addScaledVector(s.d, -0.6);
       }
-      boom(s.p, 1);
+      if (free) scorch(s.p, s.dmg, s.m, q?.m);
+      boom(s.p, free ? 0.8 : 1);
       snd.pop(s.p);
       setOff(s.p, 5, s.m);
       blastTrees(s.p, s.dmg * 1.5, 'missile');

@@ -27,3 +27,9 @@ Next, in this order: 10, 15, then 2. The rest can come at any time.
 ## Models still to come
 
 17. **A smaller rail gun.** A `.glb` for the ordinary rail cannon, which is still plain boxes in the bay and on mechs without a moulded one. It should look related to the Litho-Strike, with the same split rails, copper coils, flat plates and material names, but have its own outline: long and thin, with two slim rails and three big coils, and no drum, big vents or scope. About two thirds as long and half as thick. It needs only one move, the kick and return, and fewer than 4,000 triangles for fights and 10,000 for the bay. Effort: small once the model is there.
+
+## From a look at all the guns, 31 December 2026
+
+18. **A stronger Dual-Pulse.** It does 16% more damage a second than the heavy laser, for 3 t, a slot and a fifth more heat. Each beam could do about 25 instead of 20. Effort: small.
+19. **A quicker Missile storm.** It does 35% more damage a second than Missiles, for 71% more weight. It could load in about 6.5 seconds instead of 8. It should stay, because its missiles home and the Typhoon's rockets don't. Effort: small.
+20. **Drones that repair.** The Drone swarm stops being a weapon and mends mechs instead. Twice in a battle, four drones circle you, or the squadmate you look at, for about 12 seconds and weld the worst section first. One launch gives back at most a quarter of a mech's armour, no section goes past 70%, and what is destroyed stays destroyed. They can be shot down, and a heavy hit stops the work for a moment. Green trim, and sparks from white to orange. In the campaign it is only tape, like other field repairs, so the damage still costs money. The raiders' Redback, which carries the swarm today, needs another weapon. Too much healing makes fights long and safe, so check it with `npm run balance`. Effort: medium.

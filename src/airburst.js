@@ -1,7 +1,7 @@
 // The shell of the Flak-Strike: it goes off beside whoever it was fired at, or at the end of its flight, and showers
 // everybody near. The numbers are `burst` in WP and BURST in balance.js.
 import { V, clamp, dice, lerp } from './core.js';
-import { BURST, WATER } from './balance.js';
+import { BURST, ROCKET, WATER } from './balance.js';
 import { cast } from './collision.js';
 import { hurt, inHead, waterBlast } from './damage.js';
 import { hitSolid } from './demolition.js';
@@ -82,4 +82,26 @@ const land = (s, hit) => {
   burst(s);
 };
 
-export { burst, fuse, land };
+// what one rocket does to everybody near, but for whoever it hit
+const scorch = (p, dmg, by, hit) => {
+  for (const m of foesOf(by)) {
+    if (m === hit) continue;
+    let near = null,
+      d = ROCKET.blast;
+    for (const h of parts(m)) {
+      const far = h.w.distanceTo(p) - h.r;
+      if (far < d) {
+        d = far;
+        near = h;
+      }
+    }
+    if (!near) continue;
+    way.copy(near.w).sub(p);
+    const long = way.length();
+    if (long > 1 && cast(p, way.divideScalar(long), long - near.r, true).hit) continue;
+    hurt(m, near.sec, dmg * ROCKET.share * (1 - clamp(d / ROCKET.blast, 0, 1)), by);
+    if (by === game.me) S.hit = 0.2;
+  }
+};
+
+export { burst, fuse, land, scorch };

@@ -519,3 +519,13 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: the second beam of a pulse laser follows your aim.** Two beams at the same point would have been one beam with more to look at. This way holding your aim on one section for a fifth of a second is worth something. Everybody else's second beam goes where their torso has turned to, so moving helps against them.
 
 **2026-12-31: a Micron-Pulse is drawn at two thirds of the size of a Dual-Pulse.** The two models are the same length and share their housing, and from a distance only the size tells them apart.
+
+**2026-12-31: the rockets of a Typhoon need no lock.** Both other missile weapons do, and a third would only have been a storm with a new look. Yours steer towards your crosshair, so they reward keeping it on somebody. A raider's fly straight on, because they lead their target already, and it leaves you something to dodge. An anti-missile laser shoots rockets down too, but flares don't fool them.
+
+**2026-12-31: the doors of a Typhoon open almost upright.** Its model opens them to 120 degrees, which looks like an awning and hides the noses of the rockets from above. They wear the second colour of the mech, or the box would be plain when they are shut.
+
+**2026-12-31: a raider's flames can't shut you down.** Yours can shut them down, which is what the Furnace is for. But ten seconds without control of your mech, because somebody else held a trigger, is no fun. Their flames take your heat up to 99, and your next shot does the rest. For the same reason flames don't heat up a raider who has shut down already, or one who had would never get up again.
+
+**2026-12-31: what makes the Furnace strong is heat, not damage.** Half as much damage again changed nothing in balance fights: a Wolf Spider won 19% of them, against 23%. Shutting people down in half the time, and making less heat itself, brought that to 54%, between the machine gun (13%) and the autocannon (63%). Raiders' flames do a smaller share than their other guns, so that yours could grow without theirs.
+
+**2026-12-31: the mounts on a shoulder find the armour by themselves.** They used to stand above the highest point of the shoulder, wherever that was, so on a mech with a tall rim or a sloping back they floated. A height for each mech by hand would have to be found again for every new model. Half of the edge of a mount may sink into the armour, or on some mechs it would stand on a column.

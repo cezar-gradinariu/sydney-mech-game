@@ -4479,7 +4479,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Frilled Lizard, 55 t,Wolf Spider, 55 t' &&
-      first.options === 20 + 20 + 23 &&
+      first.options === 20 + 20 + 25 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Frilled Lizard is ahead most in .*\. The Wolf Spider is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -6927,7 +6927,7 @@ const shop = async () => {
   check(
     'the port sells three kinds of gun and a fifth of the rest, a rare gun once in fifty, and the bay nothing else',
     odds.guns &&
-      odds.kinds === 37 &&
+      odds.kinds === 39 &&
       near(odds.e, 0.2, 0.02) &&
       near(odds.m, 0.2, 0.02) &&
       near(odds.c, 0.2, 0.03) &&
@@ -12038,6 +12038,443 @@ const pulses = async () => {
   await page.close();
 };
 
+// the rocket launcher: a dozen, one after the other, that fly where you aim
+const rockets = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        return g.me;
+      },
+      hold = (s, f = 60, on = 1) => {
+        for (let i = 0; i < s * f; i++) {
+          g.btn.cannon = on;
+          g.step(1 / f);
+        }
+        g.btn.cannon = 0;
+      },
+      total = m => Object.values(m.hp).reduce((a, n) => a + n, 0),
+      W = g.WP.typhoon;
+    out.fits = [
+      g.MINE.every(k => g.fits2('RA', k).includes('typhoon') === g.KIND[k].t >= 55),
+      g.MINE.some(k => g.fits2('LT', k).includes('typhoon')),
+    ];
+    let m = go('frilled', { RA: 'typhoon' });
+    // a full load, on a slow computer and on a fast one
+    out.volley = [30, 144].map(f => {
+      m.works = {};
+      m.heat = m.cd.RA = 0;
+      g.msl.length = 0;
+      let n = 0,
+        first = 0,
+        last = 0;
+      for (let i = 0; i < f * 3; i++) {
+        g.btn.cannon = 1;
+        const was = m.works.RA?.fired ?? 0;
+        g.step(1 / f);
+        const now = m.works.RA.fired;
+        if (now > was) {
+          n += now - was;
+          first ||= i / f;
+          last = i / f;
+        }
+      }
+      g.btn.cannon = 0;
+      return [n, +first.toFixed(2), +(last - first).toFixed(2), m.works.RA.dry, m.works.RA.left];
+    });
+    // nothing more until it is full again, with the doors shut
+    out.doors = [m.works.RA.k, m.moulds.RA.by.rocket5.visible];
+    let wait = 3;
+    while (m.works.RA.dry && wait < 20) {
+      hold(0.1, 60, 0);
+      wait += 0.1;
+    }
+    out.full = [+wait.toFixed(1), m.works.RA.left];
+    // let go early, keep the rest, and it fills up again by and by
+    hold(0.6);
+    const kept = m.works.RA.left;
+    hold(1, 60, 0);
+    const still = m.works.RA.left;
+    hold(9, 60, 0);
+    out.kept = [kept, still, m.works.RA.left];
+    // rockets fly to where you aim by then
+    const f = [-Math.sin(m.yaw), -Math.cos(m.yaw)],
+      side = [Math.cos(m.yaw), -Math.sin(m.yaw)],
+      e = g.send('koala', m.p.x + f[0] * 180, m.p.z + f[1] * 180),
+      chest = () => e.hs.find(h => h.sec === 'CT').w.clone(),
+      one = (from, to) => {
+        Object.assign(e.hp, e.max);
+        m.works = {};
+        m.cd.RA = 0;
+        const at = chest(),
+          was = total(e);
+        at.x += side[0] * from;
+        at.z += side[1] * from;
+        g.fireW(m, 'typhoon', at, e, 1, 0, 'RA');
+        at.x += side[0] * (to - from);
+        at.z += side[1] * (to - from);
+        for (let i = 0; i < 240 && g.msl.length; i++) {
+          e.v = 0;
+          g.step(1 / 60);
+        }
+        return +(was - total(e)).toFixed(1);
+      };
+    e.still = true;
+    e.cm = 'none';
+    out.aim = [one(0, 0), one(35, 0), one(0, 60)];
+    // somebody beside whoever is hit gets some of it
+    const by = g.send('magpie', e.p.x + side[0] * 7, e.p.z + side[1] * 7);
+    by.still = true;
+    by.p.x = e.p.x + side[0] * 7;
+    by.p.z = e.p.z + side[1] * 7;
+    g.step(1 / 60);
+    Object.assign(by.hp, by.max);
+    one(0, 0);
+    out.beside = +(total({ hp: by.max }) - total(by)).toFixed(1);
+    out.own = total(m) === total({ hp: m.max });
+    g.hurt(by, 'CT', 1e6);
+    g.hurt(e, 'CT', 1e6);
+    // a raider with one
+    g.S.wave = 2;
+    const o = g.send('cassowary', m.p.x + f[0] * 130, m.p.z + f[1] * 130);
+    o.sl = { RA: 'typhoon', LA: 'none', LT: 'none' };
+    o.cd.RA = 0;
+    m.took = 0;
+    let dry = false;
+    for (let i = 0; i < 60 * 25; i++) {
+      Object.assign(m.hp, m.max);
+      g.step(1 / 60);
+      dry ||= !!o.works?.RA?.dry;
+    }
+    out.raider = [+m.took.toFixed(0), dry];
+    g.hurt(o, 'CT', 1e6);
+    // on a left arm its lenses are on the outside
+    m = go('python', { LA: 'typhoon', RA: 'typhoon' });
+    const x = s =>
+      m.moulds[s].by.body.children.reduce(
+        (a, q) => {
+          q.geometry.computeBoundingBox();
+          return [Math.min(a[0], q.geometry.boundingBox.min.x), Math.max(a[1], q.geometry.boundingBox.max.x)];
+        },
+        [0, 0],
+      );
+    out.sides = [x('LA'), x('RA')];
+    return { ...out, W };
+  });
+  check('a Typhoon goes on the arms of mechs of 55 t and up', r.fits.join() === 'true,false', r.fits.join());
+  check(
+    'it opens its doors and fires twelve rockets, as fast on any computer',
+    r.volley.every(
+      ([n, first, long, dry, left]) =>
+        n === 12 &&
+        first >= r.W.spin - 0.05 &&
+        first < 0.4 &&
+        Math.abs(long - 11 * r.W.gap) < 0.1 &&
+        dry &&
+        !left,
+    ),
+    JSON.stringify(r.volley),
+  );
+  check(
+    'then its doors shut until all twelve are loaded',
+    r.doors.join() === '0,false' && Math.abs(r.full[0] - r.W.cd) < 0.7 && r.full[1] === 12,
+    JSON.stringify([r.doors, r.full]),
+  );
+  check(
+    'let go early and you keep the rest, and it fills up by itself',
+    r.kept[0] > 5 && r.kept[0] < 11 && r.kept[1] === r.kept[0] && r.kept[2] === 12,
+    r.kept.join(),
+  );
+  check(
+    'a rocket swings round to where you aim by then, and follows nobody',
+    r.aim[0] >= r.W.dmg && r.aim[1] >= r.W.dmg && r.aim[2] < r.W.dmg,
+    r.aim.join(),
+  );
+  check(
+    'its blast hurts whoever stands beside them, and not you',
+    r.beside > 0 && r.beside <= r.W.dmg / 2 && r.own,
+    JSON.stringify([r.beside, r.own]),
+  );
+  check('a raider fires a full load and loads again', r.raider[0] > 5 && r.raider[1], r.raider.join());
+  check(
+    'its lenses are on the outside of either arm',
+    -r.sides[0][0] > r.sides[0][1] + 0.05 && r.sides[1][1] > 0.05 - r.sides[1][0],
+    JSON.stringify(r.sides),
+  );
+  const b = await page.evaluate(() => {
+    const g = __g,
+      $ = id => document.getElementById(id);
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.HG.lo.frilled = { RA: 'typhoon', LA: 'none', LT: 'none', CM: 'none' };
+    g.setMech();
+    g.paintHangar();
+    $('fit').click();
+    for (let i = 0; i < 45; i++) g.step(0.04);
+    $('mv').click();
+    for (let i = 0; i < 3; i++) g.step(0.04);
+    const go = [...$('moves').children].find(q => /Typhoon/.test(q.textContent)),
+      G = g.B.m.moulds.RA.by,
+      seen = new Set();
+    go.click();
+    for (let i = 0; i < 30 * 8; i++) {
+      g.step(1 / 30);
+      if (G.door2.rotation.x > 2.5) seen.add('doors');
+      if (!G.rocket12.visible) seen.add('empty');
+      if (Math.abs(G.hatch.quaternion.z) > 0.5) seen.add('hatch');
+      if (G.spare2.visible && Math.abs(G.rack.position.x - G.rack.userData.home.x) > 0.6) seen.add('tray');
+      if (Math.abs(G.vent1.rotation.x) > 0.8) seen.add('louvres');
+    }
+    $('mv').click();
+    return [go.textContent, [...seen].sort().join()];
+  });
+  check(
+    'the bay shows how a Typhoon fires and loads',
+    b[0] === 'Fire: Typhoon' && b[1] === 'doors,empty,hatch,louvres,tray',
+    JSON.stringify(b),
+  );
+  check('no errors with the Typhoon', !errors.length, errors.join(' '));
+  await page.close();
+};
+
+// the flamethrower
+const flamer = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        return g.me;
+      },
+      total = m => Object.values(m.hp).reduce((a, n) => a + n, 0),
+      W = g.WP.furnace;
+    out.fits = [
+      g.MINE.every(k => g.fits2('RA', k).includes('furnace')),
+      g.MINE.some(k => g.fits2('LT', k).includes('furnace')),
+    ];
+    let m = go('dingo2', { RA: 'furnace' });
+    const f = [-Math.sin(m.yaw), -Math.cos(m.yaw)],
+      e = g.send('koala', m.p.x + f[0] * 26, m.p.z + f[1] * 26);
+    e.still = true;
+    e.cm = 'none';
+    // so many seconds of flame at somebody so far away, on a slow computer or a fast one
+    const burn = (far, s, fps = 60) => {
+      e.p.x = m.p.x + f[0] * far;
+      e.p.z = m.p.z + f[1] * far;
+      g.step(1 / 60);
+      Object.assign(e.hp, e.max);
+      e.heat = e.off = m.heat = m.cd.RA = 0;
+      m.works = {};
+      g.flames.length = 0;
+      let most = 0,
+        off = 0,
+        shot = 0;
+      for (let i = 0; i < s * fps; i++) {
+        e.v = 0;
+        const at = e.hs.find(h => h.sec === 'CT').w.clone();
+        if (g.fireW(m, 'furnace', at, e, 1, 0, 'RA')) shot++;
+        g.step(1 / fps);
+        most = Math.max(most, e.heat);
+        if (e.off > 0 && !off) off = i / fps;
+      }
+      return {
+        hurt: +(total({ hp: e.max }) - total(e)).toFixed(1),
+        most: +most.toFixed(0),
+        off: +off.toFixed(1),
+        own: +m.heat.toFixed(0),
+        shot,
+      };
+    };
+    out.near = burn(26, 2);
+    out.slow = burn(26, 2, 30);
+    out.far = burn(70, 2);
+    out.long = burn(26, 12);
+    const glow = m.works.RA.glow;
+    for (let i = 0; i < 60 * 4; i++) g.step(1 / 60);
+    out.glow = [glow, m.works.RA.glow, m.works.RA.lit];
+    g.hurt(e, 'CT', 1e6);
+    // theirs heats you up, but can't shut you down by itself
+    const o = g.send('dingo', m.p.x + f[0] * 25, m.p.z + f[1] * 25);
+    o.still = true;
+    o.p.x = m.p.x + f[0] * 25;
+    o.p.z = m.p.z + f[1] * 25;
+    m.heat = 90;
+    m.off = 0;
+    let top = 0,
+      off = 0;
+    for (let i = 0; i < 60 * 6; i++) {
+      o.cd.RA = o.heat = 0;
+      Object.assign(m.hp, m.max);
+      o.sl.RA = 'furnace';
+      g.fireW(o, 'furnace', m.hs[0].w.clone(), m, 1, 0, 'RA');
+      g.step(1 / 60);
+      top = Math.max(top, m.heat);
+      off = Math.max(off, m.off || 0);
+    }
+    out.you = [+top.toFixed(0), off];
+    g.hurt(o, 'CT', 1e6);
+    // a tree catches fire
+    const t = g.trees
+      .filter(t => t.h && !t.down && !t.burnt)
+      .sort((a, b) => Math.hypot(a.x - m.p.x, a.z - m.p.z) - Math.hypot(b.x - m.p.x, b.z - m.p.z))[0];
+    m.p.x = t.x + 18;
+    m.p.z = t.z;
+    m.heat = 0;
+    for (let i = 0; i < 20; i++) g.step(1 / 60);
+    const at = m.p.clone().set(t.x, t.y + 3, t.z);
+    for (let i = 0; i < 120 && t.fire == null && !t.burnt; i++) {
+      m.heat = 0;
+      g.fireW(m, 'furnace', at, null, 1, 0, 'RA');
+      g.step(1 / 60);
+    }
+    out.tree = t.fire != null || !!t.burnt;
+    return { ...out, W };
+  });
+  check('a Furnace goes on either arm of any mech', r.fits.join() === 'true,false', r.fits.join());
+  check(
+    'its flames burn whoever stands near, the same on any computer, and reach no further than 45 metres',
+    r.near.hurt > 20 && Math.abs(r.near.hurt - r.slow.hurt) < r.near.hurt * 0.2 && r.far.hurt === 0,
+    JSON.stringify([r.near, r.slow, r.far]),
+  );
+  check(
+    'they shut down whoever stays in them, and heat you up as well',
+    r.long.off > 2 && r.long.off < 6 && r.near.most > 10 && r.near.own > 5,
+    JSON.stringify(r.long),
+  );
+  check(
+    'its nozzle glows, and cools down again',
+    r.glow[0] > 0.5 && r.glow[1] === 0 && r.glow[2] === 0,
+    r.glow.join(),
+  );
+  check(
+    "a raider's flames can't shut you down by themselves",
+    r.you[0] >= 95 && r.you[0] < 100 && !r.you[1],
+    r.you.join(),
+  );
+  check('they set trees alight', r.tree);
+  const b = await page.evaluate(() => {
+    const g = __g,
+      $ = id => document.getElementById(id);
+    g.toHangar();
+    g.HG.kind = 'dingo2';
+    g.HG.lo.dingo2 = { RA: 'furnace', LA: 'none', LT: 'none', CM: 'none' };
+    g.setMech();
+    g.paintHangar();
+    $('fit').click();
+    for (let i = 0; i < 45; i++) g.step(0.04);
+    $('mv').click();
+    for (let i = 0; i < 3; i++) g.step(0.04);
+    const go = [...$('moves').children].find(q => /Furnace/.test(q.textContent)),
+      G = g.B.m.moulds.RA.by,
+      seen = new Set();
+    go.click();
+    for (let i = 0; i < 30 * 9; i++) {
+      g.step(1 / 30);
+      if (G.barrel.position.distanceTo(G.barrel.userData.home) > 0.02) seen.add('kick');
+      if (Math.abs(G.vent2.quaternion.x) > 0.6) seen.add('vents');
+      if (G.tank1.position.distanceTo(G.tank1.userData.home) > 0.5) seen.add('tanks');
+      if (Math.abs(G.cover.rotation.x) > 1) seen.add('cover');
+    }
+    $('mv').click();
+    return [go.textContent, [...seen].sort().join()];
+  });
+  check(
+    'the bay shows how a Furnace burns and is filled up',
+    b[0] === 'Fire: Furnace' && b[1] === 'cover,kick,tanks,vents',
+    JSON.stringify(b),
+  );
+  check('no errors with the Furnace', !errors.length, errors.join(' '));
+  await page.close();
+};
+
+// what is bolted on a shoulder stands on the mech, whatever its shape
+const seats = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      bad = [];
+    let n = 0;
+    for (const k of g.MINE)
+      for (const w of ['mg', 'hornet']) {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: w, RT: 'none', CM: 'ams' };
+        g.setMech();
+        const m = g.me;
+        m.root.updateMatrixWorld(true);
+        for (const mount of [m.pods.LT.g, m.cmg]) {
+          n++;
+          const back = m.torso.matrixWorld.clone().invert(),
+            points = (o, out, but) => {
+              if (!o.visible || o === but) return out;
+              const P = o.isMesh && o.geometry.attributes.position;
+              if (P) {
+                const M = back.clone().multiply(o.matrixWorld),
+                  I = o.geometry.index;
+                for (let i = 0; i < (I ?? P).count; i++)
+                  out.push(
+                    m.p
+                      .clone()
+                      .fromBufferAttribute(P, I ? I.getX(i) : i)
+                      .applyMatrix4(M),
+                  );
+              }
+              for (const c of o.children) points(c, out, but);
+              return out;
+            },
+            foot = Math.min(...points(mount, []).map(v => v.y)),
+            T = points(m.torso, [], mount),
+            { x, z } = mount.position;
+          // the highest armour under the middle of it, or close by
+          let top = -Infinity;
+          for (const [dx, dz] of [
+            [0, 0],
+            [0.5, 0],
+            [-0.5, 0],
+            [0, 0.5],
+            [0, -0.5],
+          ])
+            for (let i = 0; i < T.length; i += 3) {
+              const [a, b, c] = [T[i], T[i + 1], T[i + 2]],
+                area = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+              if (Math.abs(area) < 1e-9) continue;
+              const u = ((b.z - c.z) * (x + dx - c.x) + (c.x - b.x) * (z + dz - c.z)) / area,
+                v = ((c.z - a.z) * (x + dx - c.x) + (a.x - c.x) * (z + dz - c.z)) / area;
+              if (u >= 0 && v >= 0 && u + v <= 1) top = Math.max(top, u * a.y + v * b.y + (1 - u - v) * c.y);
+            }
+          if (!(foot < top)) bad.push(`${k} ${mount === m.cmg ? 'ams' : w} ${(foot - top).toFixed(2)}`);
+        }
+      }
+    return { n, bad };
+  });
+  check(
+    'guns, drones and laser turrets stand on the mech, and never hang over it',
+    r.n > 100 && !r.bad.length,
+    r.bad.join('; ') || `${r.n}`,
+  );
+  check('no errors with what stands on a shoulder', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 const grapple = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(SOLE => {
@@ -12410,6 +12847,9 @@ const parts = {
   litho,
   heavies,
   pulses,
+  rockets,
+  flamer,
+  seats,
   lots,
   compared,
   ewar,

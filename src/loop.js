@@ -36,6 +36,7 @@ import { ambienceTick } from './ambience.js';
 import { radioTick, say } from './radio.js';
 import { counterStep } from './counter.js';
 import { struck } from './damage.js';
+import { flameStep } from './flamer.js';
 import { heavyStep, spin } from './heavies.js';
 import { lithoStep, wind } from './litho.js';
 import { can, fireW, pulseStep, shotStep, tB, tC2 } from './weapons.js';
@@ -338,6 +339,7 @@ function step(dt) {
   screenStep(dt);
   counterStep(dt);
   shotStep(dt);
+  flameStep(dt);
   run(smoke, dt);
   run(trail, dt);
   run(blots, dt);
