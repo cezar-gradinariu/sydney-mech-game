@@ -406,10 +406,13 @@ const sellMech = m => {
 };
 // something there is only one of: a gun, or an extra. Nothing you have or could buy already, so there may be none left
 const oneOff = () => {
+  const heaviest = Math.max(...C.d.mechs.map(m => KIND[m.k].t));
   const l = ['w', 'm'].flatMap(k =>
     Object.keys(LISTS[k])
       // what only a faction sells isn't for anybody else
       .filter(x => LISTS[k][x].of && !LISTS[k][x].by)
+      // nor is a gun that none of your mechs could carry
+      .filter(x => !(LISTS[k][x].min > heaviest))
       .map(x => `${k}:${x}`)
       .filter(p => !owned(p).all && !C.d.counter?.includes(p) && !C.d.shop?.items.includes(p)),
   );

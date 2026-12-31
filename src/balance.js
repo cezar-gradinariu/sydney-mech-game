@@ -1436,7 +1436,7 @@ const MELEE = {
 };
 // Rare guns, only from Sunny and only one at a time. of: the ordinary gun it is made from, which it looks, sounds and is
 // used like. rare: what it costs beside other guns of its weight. jam: how much sooner than usual it jams. Each is
-// better at one thing and pays for it with another
+// better at one thing and pays for it with another. far: metres its flames reach, if not as far as FLAME says
 const RARE = {
   cicada: {
     of: 'mg',
@@ -1505,6 +1505,92 @@ const RARE = {
     heat: 11,
     jam: 1.8,
     d: 'A rail cannon that is ready a second sooner, runs hotter and jams more easily.',
+  },
+  jackhammer: {
+    of: 'cannon',
+    n: 'Jackhammer',
+    rare: 1.8,
+    dmg: 6.6,
+    cd: 0.28,
+    heat: 2.1,
+    sp: 0.006,
+    d: 'An autocannon that fires half as fast again. More damage in all, but it runs hotter and strays more at a distance.',
+  },
+  willy: {
+    of: 'rotary',
+    n: 'Willy-willy',
+    rare: 1.8,
+    t: 10,
+    spin: 0.3,
+    dmg: 2,
+    fa: [100, 320, 0.3],
+    d: 'A Caliber-Storm that is up to speed in a third of a second. 2 t lighter, a little weaker, and spent much sooner.',
+  },
+  thunder: {
+    of: 'burst',
+    n: 'Dry thunder',
+    rare: 1.7,
+    cnt: 10,
+    dmg: 7,
+    cd: 2.1,
+    heat: 15,
+    d: 'A Flak-Strike whose shell breaks into ten pieces, not six. Slower to load, and hot.',
+  },
+  kingfisher: {
+    of: 'micron',
+    n: 'Kingfisher laser',
+    rare: 2,
+    cnt: 3,
+    dmg: 8.5,
+    cd: 2.3,
+    heat: 13,
+    d: 'A Micron-Pulse with three beams to a shot. Hold your aim for all of them, and wait longer for the next.',
+  },
+  heron: {
+    of: 'dual',
+    n: 'Night heron',
+    rare: 1.8,
+    cd: 3,
+    heat: 14,
+    d: 'A Dual-Pulse with a third less heat, and a slightly longer wait between shots.',
+  },
+  swift: {
+    of: 'typhoon',
+    n: 'Swift rockets',
+    rare: 1.8,
+    v: 230,
+    dmg: 14.5,
+    sp: 0.004,
+    d: 'Rockets that fly nearly twice as fast, so few people get out of their way. Each has a smaller charge.',
+  },
+  firehawk: {
+    of: 'furnace',
+    n: 'Firehawk',
+    rare: 2,
+    far: 62,
+    v: 110,
+    heat: 0.85,
+    d: 'A Furnace that reaches 62 metres, and heats you up a good deal faster.',
+  },
+  wedgetail: {
+    of: 'litho',
+    n: 'Wedge-tail',
+    rare: 1.6,
+    charge: 1.1,
+    cd: 5.1,
+    heat: 21,
+    jam: 1.7,
+    d: 'A Litho-Strike that charges in about a second. It runs hotter and jams more easily.',
+  },
+  swallow: {
+    of: 'hornet',
+    n: 'Swallow drones',
+    rare: 1.8,
+    uses: 3,
+    mend: 0.09,
+    cd: 7,
+    heat: 9,
+    d: 'Repair drones that go out three times in a battle, not twice. Each flight welds less and makes more heat.',
   },
   // these are sold only by a faction that trusts you
   pilotfish: {
@@ -5710,9 +5796,11 @@ for (const w in RARE) {
   const { of, cnt } = RARE[w];
   for (const l of [PILOT.range, PILOT.dmg, PILOT.reload, PILOT.first, PILOT.steady, SQUAD.likes, RNG])
     if (l[of] != null) l[w] = l[of];
-  if (cnt) PILOT.missiles[w] = Math.round((PILOT.missiles[of] * cnt) / WP[of].cnt);
+  if (cnt && PILOT.missiles[of]) PILOT.missiles[w] = Math.round((PILOT.missiles[of] * cnt) / WP[of].cnt);
 }
 RNG.shearer = [175, '175 m'];
+RNG.willy = [320, '320 m'];
+RNG.firehawk = [62, '62 m'];
 // the mech bay's sounds: loudness of the engines, of work far off and of your own work, how dull they
 // are (Hz), and the shortest and longest quiet between two sounds, in seconds
 const SHOP = { bed: 0.07, yard: 0.9, own: 0.4, dull: 1100, gap: [7, 20] };

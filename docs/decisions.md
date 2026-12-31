@@ -575,3 +575,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: the right upper arm of the Great White is a mirror of the left.** In its file it is over a metre longer. `like: 'L'` in `tools/model.mjs` does this when the model is packed, so the file stays as it came. Most other mechs have one arm lower than the other as well, but on them it reads as a pose.
 
 **2026-12-31: the Blind Mole's own moves say how it moves, and the game what it does.** `molePose` in `src/giants.js` picks one of the five moves that came with the model, by whether it digs, walks or is down. The game itself turns the drill, the fan, the wheels, the guns and the missiles. Its file is as big as the old mole was, so the places you can hit, its reach and its strength are the same.
+
+**2026-12-31: Sunny still finds rare guns at the same pace.** There are more kinds now, not more of them, so each find is more of a surprise and none gets cheap. One that no mech of yours could carry would be a wasted find, so those wait until you own a heavier one.
+
+**2026-12-31: the card for something rare is green, like good news.** The colours of the groups of parts belong to the parts themselves, on the counter and in the bay.

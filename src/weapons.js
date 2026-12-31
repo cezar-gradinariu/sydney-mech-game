@@ -358,7 +358,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     snd.rocket(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.14);
   } else if (D.ty === 'fire') {
-    lick(m, o, d, k);
+    lick(m, o, d, k, D);
     if (m.works[sl].fired % 3 === 1) snd.flame(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.03);
   } else if (D.ty === 'drones') release(m, sl, o, tgt);

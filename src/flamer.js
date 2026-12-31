@@ -13,14 +13,14 @@ import { heatUp } from './weapons.js';
 
 const flames = [];
 // one lick leaves the nozzle at `p`
-const lick = (m, p, d, k) => {
-  const D = WP.furnace;
+// D: the gun, since a rare one reaches further
+const lick = (m, p, d, k, D = WP.furnace) => {
   // under water there is only steam
   if (inWater(p) && p.y < 0) {
     emit(spray, p.x + d.x, p.y + d.y, p.z + d.z, 3, 5, 0.9, 0.8, 1.5);
     return;
   }
-  flames.push({ p, d, v: D.v, m, dmg: D.dmg * k, hot: D.hot * k, r: 0, gap: 0 });
+  flames.push({ p, d, v: D.v, m, dmg: D.dmg * k, hot: D.hot * k, far: D.far ?? FLAME.far, r: 0, gap: 0 });
 };
 const warm = (s, m) => {
   // giants, turrets and drones don't overheat, and nor does whoever has shut down already
@@ -37,7 +37,7 @@ const warm = (s, m) => {
 const flameStep = dt => {
   for (let i = flames.length - 1; i >= 0; i--) {
     const s = flames[i],
-      len = Math.min(s.v * dt, FLAME.far - s.r),
+      len = Math.min(s.v * dt, s.far - s.r),
       h = cast(s.p, s.d, len),
       tr = inWay(s.p, s.d, h.t, 0);
     if (tr) Object.assign(h, { t: tr.t, hit: { tree: tr.tree } });
@@ -57,7 +57,7 @@ const flameStep = dt => {
       hitSolid(h.hit.s, s.dmg, s.d, s.m);
       if (h.hit.tree) hitTree(h.hit.tree, s.dmg, s.d, 'fire');
     }
-    if (!q && !h.hit && s.r < FLAME.far - 0.01) continue;
+    if (!q && !h.hit && s.r < s.far - 0.01) continue;
     // where it ends it curls up, and leaves some soot
     if (q || h.hit) puff(s.p, s.d.clone().set(0, 0.3, 0), s.r + 12);
     if (dice() < 0.25) emit(soot, s.p.x, s.p.y + 1, s.p.z, 2, 6, 0.8, 1.2, 1.4);

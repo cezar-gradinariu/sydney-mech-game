@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Nine more rare guns from Sunny.** Every gun you can buy now has a rare one, and the autocannon has two:
+  - **Jackhammer**, an autocannon that fires half as fast again, and strays more
+  - **Willy-willy**, a Caliber-Storm that is up to speed in a third of a second and spent sooner
+  - **Dry thunder**, a Flak-Strike that breaks into ten pieces, not six
+  - **Kingfisher laser**, a Micron-Pulse with three beams
+  - **Night heron**, a Dual-Pulse with a third less heat
+  - **Swift rockets**, a Typhoon whose rockets are nearly twice as fast, with smaller charges
+  - **Firehawk**, a Furnace that reaches 62 metres and runs hotter
+  - **Wedge-tail**, a Litho-Strike that charges in about a second, and jams more easily
+  - **Swallow drones**, repair drones that go out three times in a battle
+- **You can't miss it when Sunny has something rare.** The Work page has a green card with its name and price that leads straight there, and the Mechs tab and Sunny's counter are marked until it's sold. Sunny no longer offers guns that are too heavy for every mech you have
 - **The five plain guns have proper shapes and moving parts.** The autocannon squeezes a big spring and throws out its empty case. The machine gun has two barrels that take turns, and a drum that turns with every shot. The flak cannon breaks open like a shotgun to take new shells. A launcher of missiles now stands on the shoulder, where you can see it: it opens, its tubes empty one after the other, and just before it is ready again they are full. In the bay, Moves shows how each one is loaded. They weigh, hit and heat the same as before. Arms with a gun built into them keep their own, and so do the seven mechs with missile tubes of their own. Rare guns made from these five have the new shapes too
 - **The Missile storm hides in the shoulder.** All you see is a lid, level with the armour or close to it. It flips open, eighteen missiles go straight up one after the other and bend towards the target, the tubes smoke, and the lid shuts. In the caves, and under anything else overhead, they leave at a slant. It hits about as hard as before, but no longer misses quite so often at 45 metres
 - **Missiles leave from where the mech is now.** The last ones of a salvo used to start a second behind anybody who was walking

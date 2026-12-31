@@ -8280,6 +8280,137 @@ const finds = async () => {
     errors[0] || JSON.stringify(r),
   );
 };
+// every rare gun fires like the one it is made from, and the page says when Sunny has one
+const rarities = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      bad = [];
+    let n = 0;
+    for (const w of Object.keys(g.WP).filter(q => g.WP[q].of)) {
+      const D = g.WP[w],
+        sl = ['missile', 'swarm', 'hornet'].includes(D.of) ? 'LT' : 'RA',
+        // heavy enough, and with no gun of its own there
+        k = ['greatwhite', 'python', 'lorikeet', 'thylacine'].find(q => {
+          if (!g.fits2(sl, q).includes(w)) return false;
+          g.toHangar();
+          g.HG.kind = q;
+          g.HG.lo[q] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', [sl]: w };
+          g.setMech();
+          return g.KIND[q].t >= (D.min ?? 0) && (g.me.moulds?.[sl] || g.me.lithos?.[sl]);
+        });
+      n++;
+      if (!k) {
+        bad.push(`${w} goes on nobody`);
+        continue;
+      }
+      document.getElementById('go').click();
+      g.S.next = 1e9;
+      g.S.cock = false;
+      const m = g.me,
+        at = m.p.clone().add({ x: 0, y: 5, z: -300 }),
+        moves = m.moulds?.[sl]?.w ?? (m.lithos?.[sl] && 'litho');
+      for (let i = 0; i < 20; i++) g.step(1 / 30);
+      const fired = g.fireW(m, w, at, null, 1, 0, sl),
+        hot = m.heat;
+      for (let i = 0; i < 120; i++) g.step(1 / 60);
+      if (!fired || !(hot > 0) || ![m.heat, m.cd[sl]].every(Number.isFinite))
+        bad.push(`${w} ${fired} ${hot}`);
+      if (moves !== D.of) bad.push(`${w} looks like ${moves}`);
+    }
+    // the Firehawk burns somebody 55 metres away, and the Furnace doesn't
+    const burns = w => {
+      g.toHangar();
+      g.HG.kind = 'greatwhite';
+      g.HG.lo.greatwhite = { RA: w, LA: 'none', LT: 'none', RT: 'none', CM: 'none' };
+      g.setMech();
+      document.getElementById('go').click();
+      g.S.next = 1e9;
+      g.S.cock = false;
+      const m = g.me,
+        t = g.send('goanna', m.p.x, m.p.z - 60, 1),
+        armour = () => Object.values(t.hp).reduce((a, q) => a + q, 0),
+        was = armour();
+      for (let i = 0; i < 90; i++) {
+        t.off = 9;
+        t.p.set(m.p.x, g.terrain(m.p.x, m.p.z - 60), m.p.z - 60);
+        g.step(1 / 60);
+        m.heat = 0;
+        m.cd.RA = 0;
+        g.fireW(m, w, t.hs[0].w.clone(), t, 1, 0, 'RA');
+      }
+      const lost = was - armour();
+      t.alive = false;
+      return lost > 1;
+    };
+    return { n, bad, burns: [burns('furnace'), burns('firehawk')].join() };
+  });
+  await page.close();
+  const two = await open({ url: `${url}#sydney` }),
+    p = two.page;
+  await p.evaluate(() => document.getElementById('camp').click());
+  await p.click('[data-act=new]');
+  await p.click('#iskip');
+  const seen = () =>
+      p.evaluate(() => [
+        !!document.querySelector('#bbody .rarity'),
+        !!document.querySelector('#btabs [data-act="page:mechs"] .badge'),
+        !!document.querySelector('.stalls [data-act="stall:counter"] .badge'),
+      ]),
+    put = l =>
+      p.evaluate(l => {
+        const { C } = __g.company;
+        Object.assign(C.d.flags, { sunny: 1 });
+        Object.assign(C.d, { counter: l, money: 2000 });
+        __g.openBase();
+      }, l),
+    out = [];
+  // after the talk of the first day, if there is any
+  await p.evaluate(() => {
+    const { C, offers } = __g.company;
+    C.d.scenes = { crate: 1, first: 1 };
+    return offers().length;
+  });
+  await put(['w:laser', 's:ice']);
+  out.push(await seen());
+  await put(['w:kingfisher', 'w:laser', 's:ice']);
+  out.push(await seen());
+  await p.screenshot({ path: new URL('campaign-rarity.png', shots).pathname });
+  await p.click('.rarity');
+  await p.waitForTimeout(100);
+  out.push(await seen());
+  const there = await p.evaluate(() => {
+    const q = document.querySelector('.counter .rare').getBoundingClientRect();
+    return q.top >= 0 && q.bottom <= innerHeight;
+  });
+  await p.screenshot({ path: new URL('campaign-rarity-counter.png', shots).pathname });
+  await p.click('[data-act="counter:w:kingfisher"]');
+  out.push(await seen());
+  // nobody is offered a gun that none of their mechs could carry
+  const light = await p.evaluate(() => {
+    const { C } = __g.company,
+      l = new Set();
+    C.d.mechs = C.d.mechs.filter(m => __g.KIND[m.k].t < 55);
+    for (let i = 0; i < 600; i++) l.add(__g.deals.find());
+    return [C.d.mechs.length > 0, [...l].filter(q => q && __g.WP[q.slice(2)]?.min).length, l.size];
+  });
+  check(
+    'every rare gun fits, fires and looks like the one it is made from',
+    r.n > 20 && !r.bad.length && r.burns === 'false,true' && !errors.length,
+    errors[0] || r.bad.join('; ') || `${r.n}, burns: ${r.burns}`,
+  );
+  check(
+    'the campaign says when Sunny has something rare, leads there, and stops when it is sold',
+    JSON.stringify(out) === '[[false,false,false],[true,true,false],[false,true,true],[false,false,false]]' &&
+      there &&
+      light[0] &&
+      light[1] === 0 &&
+      light[2] > 5 &&
+      !two.errors.length,
+    two.errors[0] || JSON.stringify([out, there, light]),
+  );
+  await p.close();
+};
 // the biscuit tin before a fight: dragging, pressing, the keyboard, and what Sunny would do
 const biscuits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
@@ -13815,6 +13946,7 @@ const parts = {
   shop,
   counter,
   finds,
+  rarities,
   glasses,
   films,
   oldSaves,
