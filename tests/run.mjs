@@ -1597,9 +1597,14 @@ const fullGame = async () => {
   const line = [
     ['Magpie Magpie', 'Dingo Dingo'],
     ['Goanna Magpie Magpie', 'Dingo Dingo Kookaburra'],
-    ['Goanna Goanna Magpie', 'Koala Magpie Magpie', 'Dingo Dingo Redback'],
-    ['Cassowary Magpie Magpie', 'Dingo Koala Kookaburra'],
-    ['Cassowary Cassowary Goanna', 'Cassowary Koala Kookaburra', 'Cassowary Goanna Redback'],
+    ['Goanna Goanna Magpie', 'Koala Magpie Magpie', 'Dingo Dingo Redback', 'Gecko Gecko Wolf Spider'],
+    ['Cassowary Magpie Magpie', 'Dingo Koala Kookaburra', 'Gecko Gecko Kangaroo', 'Dingo Goanna Pelican'],
+    [
+      'Cassowary Cassowary Goanna',
+      'Cassowary Koala Kookaburra',
+      'Cassowary Goanna Redback',
+      'Dingo Great White Pelican',
+    ],
   ];
   check(
     'each wave sends the right mechs',
@@ -7608,12 +7613,30 @@ const oldSaves = async () => {
       fit: JSON.stringify(fit),
       loan: null,
     });
+    // and a Missile storm could be in an arm: with room above it they change places, and without it goes to the store
+    const storm = (id, lo) => {
+      const f = JSON.parse(c.freshFit('greatwhite'));
+      f[0] = { ...f[0], ...lo };
+      return { ...structuredClone(d.mechs[0]), id, k: 'greatwhite', fit: JSON.stringify(f), loan: null };
+    };
+    const storms = d.store['w:swarm'] ?? 0;
+    d.mechs.splice(
+      -1,
+      0,
+      storm(902, { LA: 'swarm', LT: 'laser' }),
+      storm(903, { LA: 'swarm', LT: 'hornet' }),
+    );
     d.going = { id: 'built', kind: 'devil', place: 'outback' };
     out.no = c.restore(JSON.stringify(d));
     out.same = c.C.d.mechs.slice(0, own.length).every((m, i) => m.k === own[i]);
     out.last = c.C.d.mechs.at(-1).k;
     // where it has a claw now, the gun is in the store
     out.gun = [JSON.parse(c.C.d.mechs.at(-1).fit)[0].LA ?? 'none', c.C.d.store['w:cannon'] - cannons];
+    out.storm = [902, 903]
+      .map(id => JSON.parse(c.C.d.mechs.find(m => m.id === id).fit)[0])
+      .flatMap(l => [l.LA, l.LT])
+      .concat(c.C.d.store['w:swarm'] - storms)
+      .join();
     out.going = [c.C.d.going.id, c.C.d.going.kind];
     // a Bilby that was chosen is the mech, and a mission by that name is the digger
     out.now = [renewed('{"kind":"bilby"}').kind, renewed('{"mission":"bilby"}').mission, renewed('null')];
@@ -7625,6 +7648,7 @@ const oldSaves = async () => {
       r.same &&
       r.last === 'saltie' &&
       r.gun.join() === 'none,1' &&
+      r.storm === 'laser,swarm,none,hornet,1' &&
       r.going.join() === 'built,crab' &&
       r.now.join() === 'bilby,diprotodon,' &&
       !errors.length,
@@ -8260,6 +8284,137 @@ const finds = async () => {
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
+};
+// every rare gun fires like the one it is made from, and the page says when Sunny has one
+const rarities = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      bad = [];
+    let n = 0;
+    for (const w of Object.keys(g.WP).filter(q => g.WP[q].of)) {
+      const D = g.WP[w],
+        sl = ['missile', 'swarm', 'hornet'].includes(D.of) ? 'LT' : 'RA',
+        // heavy enough, and with no gun of its own there
+        k = ['greatwhite', 'python', 'lorikeet', 'thylacine'].find(q => {
+          if (!g.fits2(sl, q).includes(w)) return false;
+          g.toHangar();
+          g.HG.kind = q;
+          g.HG.lo[q] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', [sl]: w };
+          g.setMech();
+          return g.KIND[q].t >= (D.min ?? 0) && (g.me.moulds?.[sl] || g.me.lithos?.[sl]);
+        });
+      n++;
+      if (!k) {
+        bad.push(`${w} goes on nobody`);
+        continue;
+      }
+      document.getElementById('go').click();
+      g.S.next = 1e9;
+      g.S.cock = false;
+      const m = g.me,
+        at = m.p.clone().add({ x: 0, y: 5, z: -300 }),
+        moves = m.moulds?.[sl]?.w ?? (m.lithos?.[sl] && 'litho');
+      for (let i = 0; i < 20; i++) g.step(1 / 30);
+      const fired = g.fireW(m, w, at, null, 1, 0, sl),
+        hot = m.heat;
+      for (let i = 0; i < 120; i++) g.step(1 / 60);
+      if (!fired || !(hot > 0) || ![m.heat, m.cd[sl]].every(Number.isFinite))
+        bad.push(`${w} ${fired} ${hot}`);
+      if (moves !== D.of) bad.push(`${w} looks like ${moves}`);
+    }
+    // the Firehawk burns somebody 55 metres away, and the Furnace doesn't
+    const burns = w => {
+      g.toHangar();
+      g.HG.kind = 'greatwhite';
+      g.HG.lo.greatwhite = { RA: w, LA: 'none', LT: 'none', RT: 'none', CM: 'none' };
+      g.setMech();
+      document.getElementById('go').click();
+      g.S.next = 1e9;
+      g.S.cock = false;
+      const m = g.me,
+        t = g.send('goanna', m.p.x, m.p.z - 60, 1),
+        armour = () => Object.values(t.hp).reduce((a, q) => a + q, 0),
+        was = armour();
+      for (let i = 0; i < 90; i++) {
+        t.off = 9;
+        t.p.set(m.p.x, g.terrain(m.p.x, m.p.z - 60), m.p.z - 60);
+        g.step(1 / 60);
+        m.heat = 0;
+        m.cd.RA = 0;
+        g.fireW(m, w, t.hs[0].w.clone(), t, 1, 0, 'RA');
+      }
+      const lost = was - armour();
+      t.alive = false;
+      return lost > 1;
+    };
+    return { n, bad, burns: [burns('furnace'), burns('firehawk')].join() };
+  });
+  await page.close();
+  const two = await open({ url: `${url}#sydney` }),
+    p = two.page;
+  await p.evaluate(() => document.getElementById('camp').click());
+  await p.click('[data-act=new]');
+  await p.click('#iskip');
+  const seen = () =>
+      p.evaluate(() => [
+        !!document.querySelector('#bbody .rarity'),
+        !!document.querySelector('#btabs [data-act="page:mechs"] .badge'),
+        !!document.querySelector('.stalls [data-act="stall:counter"] .badge'),
+      ]),
+    put = l =>
+      p.evaluate(l => {
+        const { C } = __g.company;
+        Object.assign(C.d.flags, { sunny: 1 });
+        Object.assign(C.d, { counter: l, money: 2000 });
+        __g.openBase();
+      }, l),
+    out = [];
+  // after the talk of the first day, if there is any
+  await p.evaluate(() => {
+    const { C, offers } = __g.company;
+    C.d.scenes = { crate: 1, first: 1 };
+    return offers().length;
+  });
+  await put(['w:laser', 's:ice']);
+  out.push(await seen());
+  await put(['w:kingfisher', 'w:laser', 's:ice']);
+  out.push(await seen());
+  await p.screenshot({ path: new URL('campaign-rarity.png', shots).pathname });
+  await p.click('.rarity');
+  await p.waitForTimeout(100);
+  out.push(await seen());
+  const there = await p.evaluate(() => {
+    const q = document.querySelector('.counter .rare').getBoundingClientRect();
+    return q.top >= 0 && q.bottom <= innerHeight;
+  });
+  await p.screenshot({ path: new URL('campaign-rarity-counter.png', shots).pathname });
+  await p.click('[data-act="counter:w:kingfisher"]');
+  out.push(await seen());
+  // nobody is offered a gun that none of their mechs could carry
+  const light = await p.evaluate(() => {
+    const { C } = __g.company,
+      l = new Set();
+    C.d.mechs = C.d.mechs.filter(m => __g.KIND[m.k].t < 55);
+    for (let i = 0; i < 600; i++) l.add(__g.deals.find());
+    return [C.d.mechs.length > 0, [...l].filter(q => q && __g.WP[q.slice(2)]?.min).length, l.size];
+  });
+  check(
+    'every rare gun fits, fires and looks like the one it is made from',
+    r.n > 20 && !r.bad.length && r.burns === 'false,true' && !errors.length,
+    errors[0] || r.bad.join('; ') || `${r.n}, burns: ${r.burns}`,
+  );
+  check(
+    'the campaign says when Sunny has something rare, leads there, and stops when it is sold',
+    JSON.stringify(out) === '[[false,false,false],[true,true,false],[false,true,true],[false,false,false]]' &&
+      there &&
+      light[0] &&
+      light[1] === 0 &&
+      light[2] > 5 &&
+      !two.errors.length,
+    two.errors[0] || JSON.stringify([out, there, light]),
+  );
+  await p.close();
 };
 // the biscuit tin before a fight: dragging, pressing, the keyboard, and what Sunny would do
 const biscuits = async () => {
@@ -10790,7 +10945,7 @@ const ewar = async () => {
   });
   check(
     'pilots get to know a mech, and rare extras are one of a kind',
-    known === '0,2,0,0,true,10,true',
+    known === '0,2,0,0,true,18,true',
     known,
   );
   const small = await open({
@@ -11707,7 +11862,7 @@ const modelled = async () => {
             g.pose(m, dt);
             m.root.updateMatrixWorld(true);
           };
-        // as it comes, it is the model and nothing else: as many triangles, with one leg drawn twice
+        // but for a launcher on its shoulder it is the model and nothing else: as many triangles, with one leg drawn twice
         const { parts } = (await import(`${location.origin}/src/models/mechs/${k}.js`)).default,
           // but a grapple, which is only there while it is thrown
           want = Object.entries(parts)
@@ -11717,9 +11872,12 @@ const modelled = async () => {
               0,
             );
         let have = 0;
+        const bolted = new Set();
+        for (const { g: pod } of Object.values(m.pods)) pod.traverse(o => bolted.add(o));
         m.root.traverseVisible(o => {
           const q = o.geometry;
-          if (o.isMesh && o !== m.disc) have += (q.index ?? q.attributes.position).count / 3;
+          if (o.isMesh && o !== m.disc && !bolted.has(o))
+            have += (q.index ?? q.attributes.position).count / 3;
         });
         out.n++;
         if (have !== want) out.bad.push(`${k} shows ${have} triangles, its model has ${want}`);
@@ -11821,7 +11979,7 @@ const cockatoo = async () => {
   check('its barrels turn while it fires, and stop', r.turned > 5 && r.still === 0, r.turned.toFixed(1));
   check(
     'it takes missiles on its left arm, and a Wombat does not, and shots leave from the ends of its guns',
-    r.racks.join() === '0,2,0' &&
+    r.racks.join() === '0,1,0' &&
       r.from[0][0] > 4 &&
       r.from[0][1] < -6 &&
       r.from[1][0] < -4 &&
@@ -13030,18 +13188,220 @@ const etch = async () => {
   await page.close();
 };
 
+// the five plain guns have models of their own: they kick, break open, or rise and empty their tubes, and come to rest again
+const workhorses = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        return g.me;
+      },
+      // where every part of it is, and whether it is there
+      pose = by =>
+        Object.entries(by).map(([n, o]) => [
+          n,
+          [...o.position.toArray(), ...o.quaternion.toArray()],
+          o.visible,
+        ]),
+      // the gun turns its drum and looks about with its eye, so those may be anywhere
+      differs = (a, b) =>
+        a
+          .filter(
+            ([n, p, on], i) =>
+              !['drum', 'eye'].includes(n) &&
+              (on !== b[i][2] || (on && p.some((v, j) => Math.abs(v - b[i][1][j]) > 0.004))),
+          )
+          .map(([n]) => n),
+      shot = (w, sl) => {
+        const m = go('lorikeet', { [sl]: w }),
+          G = m.moulds?.[sl];
+        if (!G) return { none: Object.keys(m.moulds ?? {}).join() };
+        const D = g.WP[w],
+          rest = pose(G.by),
+          moved = new Set(),
+          rockets = Object.keys(G.by).filter(n => n.startsWith('rocket')),
+          was = g.msl?.length;
+        g.fireW(m, w, m.p.clone().add({ x: 0, y: 5, z: -300 }), null, 1, 0, sl);
+        const cd = m.cd[sl],
+          mouths = g.msl
+            ? new Set(
+                g.msl.slice(was).map(q =>
+                  q.o
+                    .toArray()
+                    .map(v => v.toFixed(2))
+                    .join(),
+                ),
+              ).size
+            : 0;
+        let left = rockets.length,
+          full = 0,
+          up = g.msl ? Math.min(...g.msl.slice(was).map(q => q.d.y)) : 0,
+          t = 0,
+          still = null;
+        for (; t < cd + 1.5; t += 1 / 60) {
+          g.step(1 / 60);
+          for (const n of differs(pose(G.by), rest)) moved.add(n);
+          if (rockets.length) {
+            const n = rockets.filter(q => G.by[q].visible).length;
+            left = Math.min(left, n);
+            full = Math.max(full, n / rockets.length);
+          }
+          // the last look before it can fire again
+          if (still === null && m.cd[sl] <= 1 / 60) still = differs(pose(G.by), rest);
+        }
+        return {
+          cd: D.cd,
+          moved: [...moved].sort().join(),
+          still,
+          rest: differs(pose(G.by), rest),
+          left,
+          full,
+          up,
+          mouths,
+        };
+      };
+    for (const [w, ...at] of [
+      ['cannon', 'RA', 'LA'],
+      ['longarm', 'RA'],
+      ['mg', 'RA', 'LA', 'LT'],
+      ['rivet', 'LT'],
+      ['flak', 'RA', 'LA'],
+      ['blunder', 'RA'],
+      ['missile', 'LT', 'RT'],
+      ['bullant', 'LT'],
+      ['swarm', 'LT', 'RT'],
+      ['southerly', 'LT'],
+    ])
+      for (const sl of at) out[`${w} ${sl}`] = shot(w, sl);
+    return out;
+  });
+  const kick = {
+    cannon: 'barrel',
+    longarm: 'barrel',
+    mg: 'barrel1',
+    rivet: 'barrel1',
+    flak: 'break',
+    blunder: 'break',
+  };
+  for (const [k, v] of Object.entries(r)) {
+    const w = k.split(' ')[0],
+      moved = v.moved?.split(',') ?? [];
+    check(
+      `it moves when it fires and comes to rest: ${k}`,
+      !v.none &&
+        !v.rest?.length &&
+        (kick[w]
+          ? moved.includes(kick[w])
+          : // one opens its flaps, the other its lid, and only that one fires straight up
+            moved.includes(/swarm|southerly/.test(w) ? 'lid' : 'flap1') &&
+            v.up > 0.9 === /swarm|southerly/.test(w) &&
+            v.left === 0 &&
+            v.full > 0.6 &&
+            v.mouths > 1 &&
+            !v.still.some(n => n.startsWith('rocket'))) &&
+        (!/flak|blunder/.test(w) || !v.still.length),
+      JSON.stringify(v),
+    );
+  }
+  // all of them in one fight, right after they fired
+  await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.HG.kind = 'kangaroo';
+    g.HG.lo.kangaroo = { RA: 'flak', LA: 'cannon', LT: 'swarm', RT: 'missile', CM: 'none' };
+    g.setMech();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    for (let i = 0; i < 30; i++) g.step(1 / 30);
+    const at = g.me.p.clone().add({ x: 0, y: 5, z: -300 });
+    for (const [w, sl] of [
+      ['cannon', 'LA'],
+      ['flak', 'RA'],
+      ['swarm', 'LT'],
+      ['missile', 'RT'],
+    ])
+      g.fireW(g.me, w, at, null, 1, 0, sl);
+    for (let i = 0; i < 30; i++) g.step(1 / 60);
+  });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => {
+    if (__g.game.paused) document.getElementById('pause').click();
+    __g.step(1 / 60);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('workhorses.png', shots).pathname });
+  // in the bay you see each one being loaded, and it stops when it is full
+  const b = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      out = {};
+    for (const [w, sl] of [
+      ['cannon', 'RA'],
+      ['mg', 'RA'],
+      ['flak', 'RA'],
+      ['missile', 'LT'],
+      ['swarm', 'LT'],
+    ]) {
+      g.toHangar();
+      g.HG.kind = 'lorikeet';
+      g.HG.lo.lorikeet = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', [sl]: w };
+      g.setMech();
+      g.paintHangar();
+      $('fit').click();
+      for (let i = 0; i < 45; i++) g.step(0.04);
+      $('mv').click();
+      for (let i = 0; i < 3; i++) g.step(0.04);
+      const go = [...$('moves').children].find(q =>
+          q.textContent.toLowerCase().endsWith(g.WP[w].n.toLowerCase()),
+        ),
+        G = g.B.m.moulds[sl].by,
+        seen = new Set();
+      go?.click();
+      for (let i = 0; i < 30 * 6; i++) {
+        g.step(1 / 30);
+        for (const [n, o] of Object.entries(G))
+          if (o.visible && (o.position.distanceTo(o.userData.home) > 0.25 || Math.abs(o.quaternion.w) < 0.8))
+            seen.add(n.replace(/\d+$/, ''));
+      }
+      out[w] = go ? [...seen].sort().join() : [...$('moves').children].map(q => q.textContent).join('/');
+      $('mv').click();
+      $('fit').click();
+    }
+    return out;
+  });
+  const loads = { cannon: 'row', mg: 'lid', flak: 'latch', missile: 'rocket', swarm: 'lid' };
+  for (const [w, part] of Object.entries(loads))
+    check(`the bay shows how it is loaded: ${w}`, b[w].split(',').includes(part), b[w]);
+  check('no errors with the plain guns', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 // what is bolted on a shoulder stands on the mech, whatever its shape
 const seats = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
+    const { model } = await import('/src/model.js');
     const g = __g,
       bad = [];
     let n = 0;
     for (const k of g.MINE)
-      for (const w of ['mg', 'hornet']) {
+      for (const w of ['mg', 'hornet', 'missile', 'swarm']) {
         g.toHangar();
         g.HG.kind = k;
         g.HG.lo[k] = { RA: 'none', LA: 'none', LT: w, RT: 'none', CM: 'ams' };
+        // a second one on the other side must not get in the way either
+        if (w === 'swarm' && g.KIND[k].slots?.includes('RT')) g.HG.lo[k].RT = w;
         g.setMech();
         const m = g.me;
         m.root.updateMatrixWorld(true);
@@ -13085,17 +13445,168 @@ const seats = async () => {
                 v = ((c.z - a.z) * (x + dx - c.x) + (a.x - c.x) * (z + dz - c.z)) / area;
               if (u >= 0 && v >= 0 && u + v <= 1) top = Math.max(top, u * a.y + v * b.y + (1 - u - v) * c.y);
             }
+          // some launch missiles from a rack of their own, and carry nothing up here
+          if (foot === Infinity && /missile|swarm/.test(w) && model(k).joints.rack) continue;
           if (!(foot < top)) bad.push(`${k} ${mount === m.cmg ? 'ams' : w} ${(foot - top).toFixed(2)}`);
+          // and nothing of the mech comes up through the tubes of a storm, but perhaps an aerial
+          if (w !== 'swarm' || mount === m.cmg) continue;
+          const tubes = model('swarm').joints.tubes.map(q =>
+              m.pods.LT.g.children
+                .find(o => o.userData.moulds)
+                .localToWorld(m.p.clone().fromArray(q))
+                .applyMatrix4(back),
+            ),
+            blocked = tubes.filter(q => {
+              for (let i = 0; i < T.length; i += 3) {
+                const [a, b, c] = [T[i], T[i + 1], T[i + 2]],
+                  area = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                if (Math.abs(area) < 1e-9) continue;
+                const u = ((b.z - c.z) * (q.x - c.x) + (c.x - b.x) * (q.z - c.z)) / area,
+                  v = ((c.z - a.z) * (q.x - c.x) + (a.x - c.x) * (q.z - c.z)) / area;
+                if (u >= 0 && v >= 0 && u + v <= 1 && u * a.y + v * b.y + (1 - u - v) * c.y > q.y + 0.05)
+                  return true;
+              }
+              return false;
+            }).length;
+          if (blocked > 1) bad.push(`${k} has ${blocked} tubes blocked`);
         }
       }
     return { n, bad };
   });
   check(
-    'guns, drones and laser turrets stand on the mech, and never hang over it',
+    'guns, launchers, drones and laser turrets stand on the mech, and never hang over it',
     r.n > 100 && !r.bad.length,
     r.bad.join('; ') || `${r.n}`,
   );
   check('no errors with what stands on a shoulder', !errors.length, errors.join(' '));
+  await page.close();
+};
+
+// every gun in an arm is held by that arm
+const gripped = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      bad = [];
+    let n = 0;
+    for (const k of g.MINE)
+      for (const w of [
+        'cannon',
+        'mg',
+        'flak',
+        'llaser',
+        'laser',
+        'micron',
+        'dual',
+        'rail',
+        'rotary',
+        'burst',
+        'furnace',
+      ]) {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: w, LA: w, LT: 'none', RT: 'none', CM: 'none' };
+        g.setMech();
+        const m = g.me;
+        m.root.updateMatrixWorld(true);
+        for (const sl of ['RA', 'LA']) {
+          const G = m.moulds?.[sl];
+          // some have a gun of their own there
+          if (!G) continue;
+          n++;
+          const back = G.g.matrixWorld.clone().invert(),
+            points = (o, out, but) => {
+              if (!o.visible || o === but) return out;
+              const P = o.isMesh && o.geometry.attributes.position;
+              if (P) {
+                const M = back.clone().multiply(o.matrixWorld),
+                  I = o.geometry.index;
+                for (let i = 0; i < (I ?? P).count; i++)
+                  out.push(
+                    m.p
+                      .clone()
+                      .fromBufferAttribute(P, I ? I.getX(i) : i)
+                      .applyMatrix4(M),
+                  );
+              }
+              for (const c of o.children) points(c, out, but);
+              return out;
+            },
+            end = points(G.g, []),
+            z = Math.max(...end.map(v => v.z)),
+            l = end.filter(v => v.z > z - 0.08),
+            [x0, x1, y0, y1] = [
+              Math.min(...l.map(v => v.x)),
+              Math.max(...l.map(v => v.x)),
+              Math.min(...l.map(v => v.y)),
+              Math.max(...l.map(v => v.y)),
+            ],
+            T = points(m.arms[sl].g, [], G.g);
+          // some of the arm lies inside the outline of the gun's back end, and is not behind it but at it
+          let held = false;
+          for (let i = 0; i < T.length && !held; i += 3) {
+            const [a, b, c] = [T[i], T[i + 1], T[i + 2]],
+              area = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+            if (Math.abs(area) < 1e-9) continue;
+            for (const p of [0.12, 0.3, 0.5, 0.7, 0.88])
+              for (const q of [0.12, 0.3, 0.5, 0.7, 0.88]) {
+                const x = x0 + p * (x1 - x0),
+                  y = y0 + q * (y1 - y0),
+                  u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / area,
+                  v = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / area,
+                  at = u * a.z + v * b.z + (1 - u - v) * c.z;
+                if (u >= 0 && v >= 0 && u + v <= 1 && at < z + 0.01 && at > z - 1.2) held = true;
+              }
+          }
+          if (!held) bad.push(`${k} ${sl} ${w}`);
+        }
+      }
+    return { n, bad };
+  });
+  const q = await page.evaluate(async () => {
+    const { model } = await import('/src/model.js');
+    const g = __g,
+      out = {},
+      // how many pieces of mech and gun there are in that arm
+      arm = (k, sl, w) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', [sl]: w };
+        g.setMech();
+        let n = 0;
+        const G = g.me.moulds?.[sl]?.g;
+        const count = o => {
+          if (o === G) return;
+          if (o.isMesh) n++;
+          o.children.forEach(count);
+        };
+        count(g.me.arms[sl].g);
+        return n;
+      };
+    out.fists = g.MINE.filter(k => model(k).has?.('handR').length).map(k => [
+      k,
+      arm(k, 'RA', 'none') > arm(k, 'RA', 'rotary'),
+    ]);
+    out.arms = g.MINE.flatMap(k =>
+      ['LA', 'RA'].filter(s => g.fits2(s, k).some(w => (g.WP[w].of ?? w) === 'swarm')),
+    );
+    out.unfit = g.MINE.filter(k => {
+      g.standard?.(k);
+      return ['LA', 'RA'].some(s => g.KIND[k].def[s] === 'swarm');
+    });
+    const { elbowL: l, elbowR: r } = model('greatwhite').joints;
+    out.level = Math.abs(l[0] + r[0]) < 0.01 && Math.abs(l[1] - r[1]) < 0.01;
+    return out;
+  });
+  check(
+    'a gun takes the place of a fist, and an empty hand stays',
+    q.fists.length === 2 && q.fists.every(f => f[1]),
+    JSON.stringify(q.fists),
+  );
+  check('no arm takes a Missile storm', !q.arms.length && !q.unfit.length, JSON.stringify([q.arms, q.unfit]));
+  check('both arms of the Great White are as long', q.level);
+  check('every gun in an arm is held by it', r.n > 300 && !r.bad.length, r.bad.join('; ') || `${r.n}`);
+  check('no errors with guns in arms', !errors.length, errors.join(' '));
   await page.close();
 };
 
@@ -13440,6 +13951,7 @@ const parts = {
   shop,
   counter,
   finds,
+  rarities,
   glasses,
   films,
   oldSaves,
@@ -13475,7 +13987,9 @@ const parts = {
   rockets,
   flamer,
   etch,
+  workhorses,
   seats,
+  gripped,
   lots,
   compared,
   ewar,

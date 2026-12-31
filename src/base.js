@@ -388,6 +388,15 @@ const scenePage = q => {
   const t = talk(q.talk, `${q.id}/scene`);
   return `<h3>${esc(q.n)}</h3>${t.out}${t.open == null ? `<div class="foot">${btn(`passed:${q.id}`, 'Go on', 'class="go"')}</div>` : ''}`;
 };
+// something rare under Sunny's counter, or nothing
+const special = () => (here('sunny') ? C.d.counter?.find(rare) : null),
+  // and a card that says so, which leads there
+  tipOff = () => {
+    const p = special();
+    return p
+      ? `<button class="rarity" data-act="special">${drawing(p)}<span><i class="badge">Rare</i> <b>${part(p).n}</b><small>Sunny has one under the counter, for ${cash(cheap(p))}. There’s only the one.</small></span><u>Have a look</u></button>`
+      : '';
+  };
 const workPage = () => {
   if (C.d.over) return endPage();
   if (scene()) return scenePage(scene());
@@ -397,7 +406,7 @@ const workPage = () => {
     all = [...l, ...side],
     on = all.find(m => m.id === looked) ?? all[0],
     urgent = l.some(m => m.now);
-  return `<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
+  return `${tipOff()}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
     urgent
       ? 'No time. Go!'
       : C.d.money < 0
@@ -1271,7 +1280,13 @@ const mechPage = () => {
     .map(
       ([does, l]) =>
         `<div role="group" aria-label="${does}"><h3>${does}</h3>${l
-          .map(k => btn(`stall:${k}`, `${S[k][0]} <small>${S[k][1]}</small>`, `aria-pressed="${k === open}"`))
+          .map(k =>
+            btn(
+              `stall:${k}`,
+              `${S[k][0]} <small>${S[k][1]}</small>${k === 'counter' && special() ? ' <i class="badge">Rare</i>' : ''}`,
+              `aria-pressed="${k === open}"`,
+            ),
+          )
           .join('')}</div>`,
     )
     .join('')}</div>
@@ -1511,7 +1526,7 @@ const resultPage = () => {
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
     ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<div><p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p>${lessons(q)}</div></div>`).join('')}
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
-    ${R.found ? `${speak('sunny', STORY.helpers.sunny.found)}<p class="meta">Rare, and under the counter on the Mechs page: ${part(R.found).n}, ${cash(cheap(R.found))}.</p>` : ''}
+    ${R.found ? `${speak('sunny', STORY.helpers.sunny.found)}<div class="rarity">${drawing(R.found)}<span><i class="badge">Rare</i> <b>${part(R.found).n}</b><small>${part(R.found).d} ${cash(cheap(R.found))}, under the counter on the Mechs page.</small></span></div>` : ''}
     ${
       R.salvage?.length
         ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'} Four pieces of the same mech make a whole one, the raiders’ too. Finish one with a shot to the head, and its core stays whole.</p>
@@ -1635,7 +1650,9 @@ const paint = top => {
     .map(([k, [, n]]) =>
       btn(
         `page:${k}`,
-        n + (k === 'sick' && waiting ? ` (${waiting})` : k === 'crew' && better ? ` (${better})` : ''),
+        n +
+          (k === 'sick' && waiting ? ` (${waiting})` : k === 'crew' && better ? ` (${better})` : '') +
+          (k === 'mechs' && special() ? ' <i class="badge">Rare</i>' : ''),
         `aria-pressed="${page === k}"${k === 'crew' && better ? ' class="better"' : ''}`,
       ),
     )
@@ -1826,6 +1843,12 @@ const go = {
   },
   stall: k => {
     stall = k;
+  },
+  special: () => {
+    page = 'mechs';
+    stall = 'counter';
+    // once the page is there
+    setTimeout(() => document.querySelector('#bbody .counter .rare')?.scrollIntoView({ block: 'center' }));
   },
   sell: id => {
     if (sure !== `sell:${id}`) return void (sure = `sell:${id}`);

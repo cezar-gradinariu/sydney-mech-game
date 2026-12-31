@@ -1,12 +1,12 @@
 // A mech in the bay goes through its paces: everything it can do in a fight, one move after the other or one again and again.
 // It is posed as in a fight, by the same code, but it stays on the turntable, hits nobody and uses nothing up.
 import { $, J1, V, clamp, lerp, mdev } from './core.js';
-import { FLAME, JET, MELEE, MENDER, PACES, USUAL, WALK, WP } from './balance.js';
+import { FLAME, JET, MELEE, MENDER, PACES, HOMING, STORM, USUAL, WALK, WP } from './balance.js';
 import { braced } from './claw.js';
 import { O, beamI, emit, fire, mslI, puff, run, shotI, smoke, sparks, trail } from './effects.js';
 import { cut, draw } from './grapple.js';
 import { scene } from './ink.js';
-import { heavyStep, kicked, launch, spin, tube } from './heavies.js';
+import { heavyStep, kicked, launch, mouth, salvo, spin, tube } from './heavies.js';
 import { lithoStep, spent, wind } from './litho.js';
 import { pose } from './mechs.js';
 import { model } from './model.js';
@@ -34,11 +34,14 @@ const shoot = (m, w, sl, beam = 0) => {
     at.copy(tube(m, w, sl, one.n));
     m.cd[sl] = one.wait;
   } else if (!beam) m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || D.ty === 'laser' || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl, beam);
+  if (like === 'mg') mouth(m, sl, null, at);
+  if (D.ty === 'missile') salvo(m, sl, D.cnt);
+  else if (D.ty !== 'claw') kicked(m, sl, beam);
   if (D.pulse) at.copy(lens(m, w, sl, beam));
   if (m.claw && sl === 'RA') braced(m, D);
-  const fly = (I, v, l, wide, long, d = dir) =>
-      P.fly.push({ I, p: at.clone(), d: d.clone(), v, l, wide, long }),
+  // wait: seconds until it leaves
+  const fly = (I, v, l, wide, long, d = dir, wait = 0) =>
+      P.fly.push({ I, p: at.clone(), d: d.clone(), v, l, wide, long, wait }),
     flash = (n, s, l) => {
       while (n--) emit(fire, at.x + dir.x, at.y + dir.y, at.z + dir.z, 3, 0, s, l, 3);
     };
@@ -82,20 +85,22 @@ const shoot = (m, w, sl, beam = 0) => {
     emit(smoke, at.x, at.y, at.z, 3, 2, 0.8, 0.9, 1.8);
     if (D.ty === 'missile')
       for (let i = 0; i < D.cnt; i++) {
-        const d = dir.clone();
+        const storm = like === 'swarm',
+          d = storm ? V(0, 1, 0).addScaledVector(dir, STORM.lean) : dir.clone();
         d.x += J1() * 0.15;
-        d.y += 0.25 + J1() * 0.1;
-        fly(mslI, PACES.missile, 0.6 + i * 0.03, 1, 1, d.normalize());
+        if (!storm) d.y += 0.25 + J1() * 0.1;
+        mouth(m, sl, i, at);
+        fly(mslI, PACES.missile, 0.6, 1, 1, d.normalize(), (storm ? STORM.open : 0) + i * HOMING.apart);
       }
     snd.whoosh(m);
   }
 };
 const flyStep = dt => {
-  P.fly = P.fly.filter(s => (s.l -= dt) > 0);
+  P.fly = P.fly.filter(s => (s.wait -= dt) > 0 || (s.l -= dt) > 0);
   for (const I of SHOTS) I.count = 0;
   for (const s of P.fly) {
     const { I } = s;
-    if (I.count >= I.instanceMatrix.count) continue;
+    if (s.wait > 0 || I.count >= I.instanceMatrix.count) continue;
     s.p.addScaledVector(s.d, s.v * dt);
     if (I === mslI) emit(trail, s.p.x, s.p.y, s.p.z, 1, 0.8, 0.5, 0.6, 1);
     O.up.set(0, 1, 0);
@@ -129,15 +134,16 @@ const firing = (w, sls) => {
     // it has to spin up first
     ready = PACES.ready + (D.spin ?? 0),
     // and one with vents, or a shell to load, takes its time afterwards
-    rest = D.gap
-      ? PACES.load
-      : D.spin || D.rail || w === 'burst'
-        ? PACES.cool
-        : D.pulse
-          ? D.cd + PACES.cool
-          : D.ty === 'fire' || ['llaser', 'laser'].includes(D.of ?? w)
-            ? PACES.fuel
-            : PACES.rest;
+    rest =
+      D.gap || D.ty === 'missile'
+        ? PACES.load
+        : D.spin || D.rail || ['burst', 'cannon', 'mg', 'flak'].includes(D.of ?? w)
+          ? PACES.cool
+          : D.pulse
+            ? D.cd + PACES.cool
+            : D.ty === 'fire' || ['llaser', 'laser'].includes(D.of ?? w)
+              ? PACES.fuel
+              : PACES.rest;
   return {
     n: `Fire: ${D.min || D.pulse || D.ty === 'fire' ? D.n : D.n.toLowerCase()}`,
     long: ready + (n - 1) * every + (D.charge ? D.charge + PACES.cool : rest),

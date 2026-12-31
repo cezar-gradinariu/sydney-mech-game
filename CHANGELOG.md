@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **Nine more rare guns from Sunny.** Every gun you can buy now has a rare one, and the autocannon has two:
+  - **Jackhammer**, an autocannon that fires half as fast again, and strays more
+  - **Willy-willy**, a Caliber-Storm that is up to speed in a third of a second and spent sooner
+  - **Dry thunder**, a Flak-Strike that breaks into ten pieces, not six
+  - **Kingfisher laser**, a Micron-Pulse with three beams
+  - **Night heron**, a Dual-Pulse with a third less heat
+  - **Swift rockets**, a Typhoon whose rockets are nearly twice as fast, with smaller charges
+  - **Firehawk**, a Furnace that reaches 62 metres and runs hotter
+  - **Wedge-tail**, a Litho-Strike that charges in about a second, and jams more easily
+  - **Swallow drones**, repair drones that go out three times in a battle
+- **You can't miss it when Sunny has something rare.** The Work page has a green card with its name and price that leads straight there, and the Mechs tab and Sunny's counter are marked until it's sold. Sunny no longer offers guns that are too heavy for every mech you have
+- **The five plain guns have proper shapes and moving parts.** The autocannon squeezes a big spring and throws out its empty case. The machine gun has two barrels that take turns, and a drum that turns with every shot. The flak cannon breaks open like a shotgun to take new shells. A launcher of missiles now stands on the shoulder, where you can see it: it opens, its tubes empty one after the other, and just before it is ready again they are full. In the bay, Moves shows how each one is loaded. They weigh, hit and heat the same as before. Arms with a gun built into them keep their own, and so do the seven mechs with missile tubes of their own. Rare guns made from these five have the new shapes too
+- **The Missile storm hides in the shoulder.** All you see is a lid, level with the armour or close to it. It flips open, eighteen missiles go straight up one after the other and bend towards the target, the tubes smoke, and the lid shuts. In the caves, and under anything else overhead, they leave at a slant. It hits about as hard as before, but no longer misses quite so often at 45 metres
+- **Missiles leave from where the mech is now.** The last ones of a salvo used to start a second behind anybody who was walking
+- **The Missile storm only goes on a shoulder.** On an arm it looked like a typewriter in somebody's hands. The Great White now carries its own on the shoulder, and its heavy laser in the arm. In a saved campaign a storm in an arm changes places with the gun on the shoulder, or goes to your store if it can't. Ordinary missiles still go in the arms that have tubes of their own
+- **A gun takes the place of a fist.** Mechs with hands used to push a gun along in front of their knuckles. A hand is still there when it's empty, or has a gun built in beside it
+- **The Great White's arms are the same length**
+- **Guns no longer float in front of an arm.** The light laser hung a little way off the arm on nearly every mech, and a few other guns did on the left arm of some. Now every gun sits in the armour of the arm that carries it
 - **The Blind Mole has a new body.** It lies low on its tracks behind a great drill with three winding rows of teeth, under six hoops of armour. It pulls itself along with its two shovel hands, digs in nose first, and bursts out with both hands in the air. It is as tough as before, and its fan is still its weak spot
 - **A new place: the Tasman coast.** The cold end of Tasmania, with grey cliffs made of stone pillars, sea stacks, a lighthouse, and an old coal mine with its winding tower, engine house and a tramway out to the edge. The wind cools you near the cliffs, but one step too far is the end of you. Two odd jobs in the campaign are only there
 - **The campaign's pages look like the game.** On the Mechs page every mech is a small print of the real machine with its guns, dents and missing arms, and the one you choose has a big one. Headquarters shows the slip on Cockatoo Island: tents and tin huts at first, and each room you build goes up in the picture, with scaffolding while the builders are at it. Your mech stands on the rails and the Shearwater hangs overhead. Click a building to choose it

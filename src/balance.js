@@ -162,7 +162,7 @@ const KIND = {
     slots: ['RA', 'LA', 'LT', 'RT'],
     def: { RA: 'llaser', LA: 'missile', LT: 'llaser', RT: 'llaser', CM: 'flare' },
     desc: 'Light. Four small mounts on a fast chassis, and missiles where others have a hand. Get in close, bite, and slip away.',
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
   },
   // camo: it can hide, see EWAR. always: extras its ready-made layouts are built around
   possum: {
@@ -246,7 +246,7 @@ const KIND = {
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'rail', LA: 'llaser', LT: 'llaser', CM: 'flare' },
     desc: 'Medium. A radar on a long neck, and a rail cannon to go with it. It shoots over walls and falls over in a brawl.',
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
   },
   // stand: how high its hips are, for one on six legs
   funnelweb: {
@@ -272,7 +272,7 @@ const KIND = {
     eng: 'wallaby',
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { RA: ['missile', 'swarm'] },
+    also: { RA: ['missile'] },
     def: { RA: 'missile', LA: 'laser', LT: 'llaser', CM: 'flare' },
     desc: 'Medium. Six legs, so it turns on the spot and sits low behind things. It can’t see over them either, and it jumps like a table.',
   },
@@ -354,7 +354,7 @@ const KIND = {
     eng: 'wallaby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
     def: { RA: 'mg', LA: 'missile', LT: 'llaser', RT: 'llaser', CM: 'flare' },
     desc: 'Medium. Eight missiles on one arm, six barrels on the other and a crest of radiators. Half cockatoo, half something older.',
   },
@@ -439,7 +439,7 @@ const KIND = {
     eng: 'wallaby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
     def: { RA: 'cannon', LA: 'missile', LT: 'laser', CM: 'flare' },
     desc: 'Medium. A gun platform that jumps, with six barrels on one arm and missiles on the other. Never stops drumming.',
   },
@@ -521,8 +521,8 @@ const KIND = {
     eng: 'brumby',
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { LA: ['missile', 'swarm'] },
-    def: { RA: 'cannon', LA: 'swarm', LT: 'laser', CM: 'flare' },
+    also: { LA: ['missile'] },
+    def: { RA: 'cannon', LA: 'laser', LT: 'swarm', CM: 'flare' },
     desc: 'Heavy. Quick for its weight, thickly armoured, and one mount short. Get in close and stay there.',
   },
   saltie: {
@@ -721,7 +721,7 @@ const KIND = {
     cm: 'ams',
     fits: [
       { n: 'missiles', LA: 'missile', LT: 'laser', range: 270, role: 'standoff' },
-      { n: 'missile storm', LA: 'swarm', range: 340, role: 'standoff' },
+      { n: 'missile storm', LT: 'swarm', range: 340, role: 'standoff' },
       { n: 'autocannons', RA: 'cannon', LA: 'cannon', range: 170, role: 'skirmish' },
     ],
   },
@@ -891,7 +891,7 @@ Object.assign(KIND, {
     eng: 'wallaby',
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
-    also: { LA: ['missile', 'swarm'] },
+    also: { LA: ['missile'] },
     def: { RA: 'cannon', LA: 'missile', LT: 'llaser', CM: 'ams' },
     desc: 'Medium. Slow, steady and full of missiles. It takes more of a beating than a Frilled Lizard and walks away later.',
   }),
@@ -984,7 +984,7 @@ Object.assign(KIND, {
     spd: 14,
     cm: 'flare',
     fits: [
-      { n: 'long teeth', RA: 'cannon', LA: 'swarm', range: 230, role: 'skirmish' },
+      { n: 'long teeth', RA: 'cannon', LT: 'swarm', range: 230, role: 'skirmish' },
       { n: 'close work', RA: 'rotary', LA: 'laser', range: 110, role: 'brawl' },
       { n: 'pulse lasers', RA: 'dual', LA: 'dual', range: 190, role: 'skirmish' },
     ],
@@ -1436,7 +1436,7 @@ const MELEE = {
 };
 // Rare guns, only from Sunny and only one at a time. of: the ordinary gun it is made from, which it looks, sounds and is
 // used like. rare: what it costs beside other guns of its weight. jam: how much sooner than usual it jams. Each is
-// better at one thing and pays for it with another
+// better at one thing and pays for it with another. far: metres its flames reach, if not as far as FLAME says
 const RARE = {
   cicada: {
     of: 'mg',
@@ -1505,6 +1505,92 @@ const RARE = {
     heat: 11,
     jam: 1.8,
     d: 'A rail cannon that is ready a second sooner, runs hotter and jams more easily.',
+  },
+  jackhammer: {
+    of: 'cannon',
+    n: 'Jackhammer',
+    rare: 1.8,
+    dmg: 6.6,
+    cd: 0.28,
+    heat: 2.1,
+    sp: 0.006,
+    d: 'An autocannon that fires half as fast again. More damage in all, but it runs hotter and strays more at a distance.',
+  },
+  willy: {
+    of: 'rotary',
+    n: 'Willy-willy',
+    rare: 1.8,
+    t: 10,
+    spin: 0.3,
+    dmg: 2,
+    fa: [100, 320, 0.3],
+    d: 'A Caliber-Storm that is up to speed in a third of a second. 2 t lighter, a little weaker, and spent much sooner.',
+  },
+  thunder: {
+    of: 'burst',
+    n: 'Dry thunder',
+    rare: 1.7,
+    cnt: 10,
+    dmg: 7,
+    cd: 2.1,
+    heat: 15,
+    d: 'A Flak-Strike whose shell breaks into ten pieces, not six. Slower to load, and hot.',
+  },
+  kingfisher: {
+    of: 'micron',
+    n: 'Kingfisher laser',
+    rare: 2,
+    cnt: 3,
+    dmg: 8.5,
+    cd: 2.3,
+    heat: 13,
+    d: 'A Micron-Pulse with three beams to a shot. Hold your aim for all of them, and wait longer for the next.',
+  },
+  heron: {
+    of: 'dual',
+    n: 'Night heron',
+    rare: 1.8,
+    cd: 3,
+    heat: 14,
+    d: 'A Dual-Pulse with a third less heat, and a slightly longer wait between shots.',
+  },
+  swift: {
+    of: 'typhoon',
+    n: 'Swift rockets',
+    rare: 1.8,
+    v: 230,
+    dmg: 14.5,
+    sp: 0.004,
+    d: 'Rockets that fly nearly twice as fast, so few people get out of their way. Each has a smaller charge.',
+  },
+  firehawk: {
+    of: 'furnace',
+    n: 'Firehawk',
+    rare: 2,
+    far: 62,
+    v: 110,
+    heat: 0.85,
+    d: 'A Furnace that reaches 62 metres, and heats you up a good deal faster.',
+  },
+  wedgetail: {
+    of: 'litho',
+    n: 'Wedge-tail',
+    rare: 1.6,
+    charge: 1.1,
+    cd: 5.1,
+    heat: 21,
+    jam: 1.7,
+    d: 'A Litho-Strike that charges in about a second. It runs hotter and jams more easily.',
+  },
+  swallow: {
+    of: 'hornet',
+    n: 'Swallow drones',
+    rare: 1.8,
+    uses: 3,
+    mend: 0.09,
+    cd: 7,
+    heat: 9,
+    d: 'Repair drones that go out three times in a battle, not twice. Each flight welds less and makes more heat.',
   },
   // these are sold only by a faction that trusts you
   pilotfish: {
@@ -4732,8 +4818,9 @@ const SILT = {
   blast: [9, 0.7, 0.6],
 };
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
-// homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
-const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
+// homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near. apart: seconds
+// between two of a salvo. bend: seconds before one starts to steer
+const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7, apart: 0.07, bend: 0.45 };
 // the smoke they leave: metres between puffs, how big each starts, how fast it swells, and seconds until it is gone
 const TRAIL = { gap: 1.3, size: 0.3, swell: 0.95, life: 1.5 };
 // how far your shots stray, in radians: always, and what running flat out or being in the air adds. Zoomed in, it is
@@ -4761,6 +4848,23 @@ const BURST = { life: 1.4, fuse: 7, far: 14, least: 0.3, wide: 5, hit: 0.5, size
 // take to cool. kick: how far each beam pushes the barrel back, and light: that of the light laser. turn: how far the focus ring winds up. It opens its vents
 // once it has been loaded for `rest` seconds
 const PULSE = { charge: 0.6, fade: 0.7, kick: 0.16, light: 0.05, turn: 1.05, rest: 0.35 };
+// how the plain guns move. kick: how far a barrel of the machine gun jumps back, bolt: and its bolt, and fade: how fast both
+// return. feed: how far its drum turns with every shot. out: metres an empty case flies, in `gone` seconds. rest: seconds
+// before one is loaded in the bay. up: seconds a launcher takes to open, and hold: how long it stays open after the last
+// missile. fill: seconds before it is ready again that the first new missile is in its tube. look: how far its eye turns
+const GUNS = {
+  kick: 0.06,
+  bolt: 0.05,
+  fade: 25,
+  feed: 0.3927,
+  out: 0.4,
+  gone: 0.09,
+  rest: 0.5,
+  up: 0.15,
+  hold: 0.5,
+  fill: 0.8,
+  look: 0.35,
+};
 // the Typhoon. life: seconds a rocket burns. turn: how fast yours swing round to where you aim. near: metres from there at
 // which they stop doing so. cone: how far off that may be, as a cosine: look away and they fly straight on. blast: metres it reaches, and share: how much of the damage others get there, less further out.
 // lull: seconds without a shot before the empty tubes are filled again, one by one. down: seconds its doors take to shut.
@@ -4801,9 +4905,35 @@ const FLAME = {
   rest: 0.3,
   lid: 1.5,
 };
+// the Missile storm, which lies in the shoulder. open: seconds its lid takes to open, before the first missile. smoke: how long
+// it stays open after the last one, and wisps: puffs a second meanwhile. Its missiles go straight up, and `bend` seconds later
+// they turn for their target. near: how hard they turn close to it, which is less than others do, or a storm would be as good
+// at 40 metres as at 400. clear: metres of open air they need over them for that. Under a roof they go off at a slant. lean,
+// stray: how far they lean ahead, and apart
+const STORM = { open: 0.2, smoke: 0.6, wisps: 14, bend: 0.2, near: 6, clear: 70, lean: 0.12, stray: 0.1 };
 // what stands on a shoulder. wide: metres from its middle at which its foot is measured, in eight places. over: how many of
 // them may be higher than its foot. deep: how far down its plate reaches at most, and sunk: how far into the armour
 const SEAT = { wide: 0.6, over: 4, deep: 1.4, sunk: 0.12 };
+// the well of a Missile storm in a shoulder. aside, along: metres it may move to where the armour is flattest, looked at every
+// `step` metres, and slide: what a metre of that weighs against a metre it sticks out. half: half its width and length, and
+// open: those of its mouth. plate: how high its tubes end. back: metres it keeps from the middle of what rides on the back,
+// and clash: what a metre too close to that, or to a storm on the other shoulder, weighs
+const NEST = {
+  aside: 0.6,
+  along: 0.9,
+  step: 0.15,
+  slide: 0.3,
+  half: [0.9, 0.65],
+  open: [0.72, 0.46],
+  plate: 0.13,
+  back: 0.7,
+  clash: 3,
+};
+// a gun on an arm. sunk: how far its back goes into the armour. bite: metres of its back end that count as touching, and least: how
+// many of nine lines through that end have to meet armour there. step
+// and wide: how far apart, and how far out, it looks for armour if there is none behind it. slide: how much a metre back
+// weighs against a metre aside
+const GRIP = { sunk: 0.08, bite: 1, least: 4, step: 0.25, wide: 2, slide: 0.5 };
 const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
   track: 10,
@@ -5666,9 +5796,11 @@ for (const w in RARE) {
   const { of, cnt } = RARE[w];
   for (const l of [PILOT.range, PILOT.dmg, PILOT.reload, PILOT.first, PILOT.steady, SQUAD.likes, RNG])
     if (l[of] != null) l[w] = l[of];
-  if (cnt) PILOT.missiles[w] = Math.round((PILOT.missiles[of] * cnt) / WP[of].cnt);
+  if (cnt && PILOT.missiles[of]) PILOT.missiles[w] = Math.round((PILOT.missiles[of] * cnt) / WP[of].cnt);
 }
 RNG.shearer = [175, '175 m'];
+RNG.willy = [320, '320 m'];
+RNG.firehawk = [62, '62 m'];
 // the mech bay's sounds: loudness of the engines, of work far off and of your own work, how dull they
 // are (Hz), and the shortest and longest quiet between two sounds, in seconds
 const SHOP = { bed: 0.07, yard: 0.9, own: 0.4, dull: 1100, gap: [7, 20] };
@@ -5728,7 +5860,10 @@ export {
   FLAME,
   ROCKET,
   SEAT,
+  GRIP,
   SPIN,
+  STORM,
+  NEST,
   CLAIMS,
   STREET,
   SUBURB,
@@ -5819,6 +5954,7 @@ export {
   SCOUT,
   PACES,
   PILOT,
+  GUNS,
   PLACE,
   OPAL,
   SAMPLES,

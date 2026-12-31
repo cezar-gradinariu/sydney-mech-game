@@ -25,7 +25,7 @@ import {
 } from './balance.js';
 import { S, game } from './state.js';
 import { STORY } from './paper.js';
-import { BUILT, HG, MINE, SOLD, bare, plate, setMech, unfit } from './hangar.js';
+import { BUILT, HG, MINE, SOLD, bare, crammed, fits2, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste, trim } from './layouts.js';
 import { WANT, phaseOn, settle, turn } from './weather.js';
 import { reset, tape } from './waves.js';
@@ -135,6 +135,27 @@ const disarm = () => {
     });
   }
 };
+// a Missile storm only goes on a shoulder now. One in an arm changes places with the gun up there, or goes to the store
+const shoulder = () => {
+  for (const m of [...C.d.mechs, ...C.d.yard]) {
+    const all = JSON.parse(m.fit),
+      lo = all[0];
+    for (const arm of ['LA', 'RA'].filter(s => (WP[lo[s]]?.of ?? lo[s]) === 'swarm')) {
+      const sl = ['LT', 'RT'].find(
+          s => KIND[m.k].slots.includes(s) && fits2(arm, m.k).includes(lo[s] ?? 'none'),
+        ),
+        moved = sl && JSON.stringify([{ ...lo, [arm]: lo[sl] ?? 'none', [sl]: lo[arm] }, ...all.slice(1)]);
+      if (moved && !fitted({ ...m, fit: moved }, k => crammed(k))) {
+        m.fit = moved;
+        break;
+      }
+      const p = 'w:' + lo[arm];
+      if (C.d.mechs.includes(m) && !m.loan) C.d.store[p] = (C.d.store[p] || 0) + 1;
+      lo[arm] = 'none';
+      m.fit = JSON.stringify(all);
+    }
+  }
+};
 // older saves could have work in a place the campaign doesn't go to any more, and know nothing of factions
 const recall = () => {
   C.d.standing ??= {};
@@ -152,6 +173,7 @@ const load = () => {
       C.d = d;
       unpair();
       disarm();
+      shoulder();
       recall();
       catchUp();
     }
@@ -177,6 +199,7 @@ const restore = text => {
   C.d = d;
   unpair();
   disarm();
+  shoulder();
   recall();
   catchUp();
   save();
@@ -383,10 +406,13 @@ const sellMech = m => {
 };
 // something there is only one of: a gun, or an extra. Nothing you have or could buy already, so there may be none left
 const oneOff = () => {
+  const heaviest = Math.max(...C.d.mechs.map(m => KIND[m.k].t));
   const l = ['w', 'm'].flatMap(k =>
     Object.keys(LISTS[k])
       // what only a faction sells isn't for anybody else
       .filter(x => LISTS[k][x].of && !LISTS[k][x].by)
+      // nor is a gun that none of your mechs could carry
+      .filter(x => !(LISTS[k][x].min > heaviest))
       .map(x => `${k}:${x}`)
       .filter(p => !owned(p).all && !C.d.counter?.includes(p) && !C.d.shop?.items.includes(p)),
   );

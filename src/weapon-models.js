@@ -219,6 +219,86 @@ const HEAVY = {
       ...Object.fromEntries([1, 2, 3, 4].map(n => [`vent${n}`, ['Vents', [0, 1.6, 0.4]]])),
     },
   },
+  // the plain guns, from the Keyblock to the Cloudburst
+  cannon: {
+    size: 1.35,
+    at: [0, -0.51, -2.85],
+    on: {},
+    parts: {
+      body: ['Receiver', [0, 0, 0.6]],
+      barrel: ['Barrel', [0, 0, -1.6]],
+      spring: ['Recoil spring', [0, 0, -0.7]],
+      breech: ['Breech', [0, 0, 1.6]],
+      case: ['Spent case', [1.6, 0, 0.4]],
+      ...Object.fromEntries([1, 2, 3, 4].map(n => [`row${n}`, ['Shells', [0, 0.6 + n * 0.3, 0.6]]])),
+    },
+  },
+  mg: {
+    size: 1.5,
+    at: [0, -0.425, -2.57],
+    on: { lid: 'drum', shells: 'drum' },
+    parts: {
+      body: ['Receiver', [0, 0, 0.4]],
+      barrel1: ['Barrels', [-0.25, 0, -1.4]],
+      barrel2: ['Barrels', [0.25, 0, -1.4]],
+      drum: ['Ammunition drum', [0, 0.7, 0.4]],
+      shells: ['Shells', [0, 1.1, 0.4]],
+      lid: ['Drum lid', [0, 1.6, 0.4]],
+      bolt: ['Bolt', [0, 0, 1.2]],
+      case: ['Spent case', [1.2, 0, 0.4]],
+    },
+  },
+  flak: {
+    size: 1.45,
+    at: [0, -0.7, -2.8],
+    on: { barrel: 'break', shells: 'break' },
+    parts: {
+      body: ['Receiver', [0, 0, 0.7]],
+      break: ['Barrel block', [0, 0, -0.5]],
+      barrel: ['Barrels', [0, 0, -1.7]],
+      shells: ['Pellet shells', [0, 0, 0]],
+      latch: ['Latch', [0, 1.1, 0.3]],
+      rams: ['Recoil cylinders', [0, 0, 1.6]],
+    },
+  },
+  missile: {
+    size: 1.35,
+    at: [0, -1, 0],
+    on: {
+      flap1: 'pods',
+      flap2: 'pods',
+      lens: 'eye',
+      ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`rocket${i + 1}`, 'pods'])),
+    },
+    parts: {
+      body: ['Turntable', [0, -0.6, 0]],
+      pods: ['Launch pods', [0, 0, 0]],
+      flap1: ['Exhaust flaps', [0, 0, 1]],
+      flap2: ['Exhaust flaps', [0, 0, 1]],
+      eye: ['Seeker eye', [0, 1.1, 0]],
+      lens: ['Seeker eye', [0, 1.1, -0.5]],
+      ...Object.fromEntries(
+        Array.from({ length: 10 }, (_, i) => [`rocket${i + 1}`, ['Missiles', [0, 0, -1.8]]]),
+      ),
+    },
+  },
+  swarm: {
+    size: 1.4,
+    at: [0, -1, 0],
+    on: { rod1: 'sleeve1', rod2: 'sleeve2' },
+    parts: {
+      body: ['Armoured well', [0, 0, 0]],
+      lid: ['Launch lid', [0, 1.8, 0.6]],
+      ...Object.fromEntries(
+        [1, 2].flatMap(n =>
+          ['sleeve', 'rod'].map(p => [`${p}${n}`, ['Lid rams', [n === 1 ? -0.7 : 0.7, 1, 0]]]),
+        ),
+      ),
+      ...Object.fromEntries(
+        Array.from({ length: 18 }, (_, i) => [`rocket${i + 1}`, ['Missiles', [0, 1.1, 0]]]),
+      ),
+    },
+  },
   dual: {
     size: 1.3,
     at: [0, -0.68, -2.4],
@@ -238,6 +318,9 @@ const HEAVY = {
     },
   },
 };
+// what stands on a shoulder by itself, and not in a turret
+const RACKS = ['missile', 'swarm'],
+  stands = gun => gun === 'hornet' || RACKS.includes(WP[gun]?.of ?? gun);
 // the others are 3D models too, and in a mirror on a left arm, so that belts and doors are on the outside. See heavies.js
 const mould = (q, w, a, b, bay, left) => {
   const { size, at, on, parts } = HEAVY[w],
@@ -245,7 +328,8 @@ const mould = (q, w, a, b, bay, left) => {
     paints = {
       plate: a,
       steel: mats.mineG,
-      coil: mats.coil,
+      // the noses of missiles are pink on an enemy, and green on yours
+      coil: RACKS.includes(w) ? mats.pink : mats.coil,
       dark: mats.frame,
       mark: mats.pink,
       lens: mats.glass,
@@ -281,6 +365,8 @@ const mould = (q, w, a, b, bay, left) => {
   // the empty case is only there while it flies out
   if (by.case) by.case.visible = false;
   for (const n of [1, 2, 3]) if (by[`spare${n}`]) by[`spare${n}`].visible = false;
+  // nobody sees the missiles of a storm while its lid is shut
+  if (w === 'swarm' && !bay) for (const part in by) if (part.startsWith('rocket')) by[part].visible = false;
   g.userData.moulds = { w, by, left, bay, g };
   return g.userData.moulds;
 };
@@ -320,72 +406,6 @@ const gunOn = (q, gun, a, b, bay, left) => {
     pk = mats.pink,
     G = (...r) => GP(q, ...r);
   switch (w) {
-    case 'cannon':
-      G(cyl(0.36, 4.2), f, 0, 0.1, -3.8, 'Barrel', [0, 0, -2.6]);
-      G(cyl(0.52, 0.9), f, 0, 0.1, -5.6, 'Muzzle brake', [0, 0, -4.6]);
-      G(tg(0.8, 1.2, 1.4), a, 0, -1.1, -0.8, 'Ammunition box', [0, -2.2, 0]);
-      if (bay) {
-        G(tg(0.95, 0.95, 1.6), mats.mineG, 0, 0.1, -1.3, 'Breech', [0, 0, -0.6]);
-        G(cyl(0.2, 1.7), pk, 0, 0.5, -1.6, 'Recoil spring', [0, 1.9, -0.6]);
-        for (let i = 0; i < 4; i++)
-          G(cyl(0.13, 0.8, 0.09), mats.mineL, -0.27 + i * 0.18, -1.1, -0.8, 'Shells', [
-            (-0.27 + i * 0.18) * 2.4,
-            -4,
-            0,
-          ]);
-      }
-      return -6.2;
-    case 'flak':
-      for (const [x, y] of [
-        [-0.42, 0.5],
-        [0.42, 0.5],
-        [-0.42, -0.34],
-        [0.42, -0.34],
-      ]) {
-        const sy = y - 0.08;
-        G(cyl(0.4, 2), f, x, y, -3.3, 'Barrels', [x * 2.2, sy * 2.2, -1.8]);
-        G(cyl(0.47, 0.35), pk, x, y, -4.2, 'Choke rings', [x * 2.2, sy * 2.2, -3.8]);
-        if (bay) G(cyl(0.24, 0.9), mats.mineL, x, y, -2.7, 'Loaded shells', [x * 2.2, sy * 2.2, 1]);
-      }
-      G(tg(2.1, 1.9, 0.7), a, 0, 0.08, -2.6, 'Breech block', [0, 0, -0.4]);
-      G(
-        new T.CylinderGeometry(0.95, 0.95, 1.5, 12).rotateZ(Math.PI / 2),
-        f,
-        0,
-        -1.2,
-        -0.5,
-        'Shell drum',
-        [0, -2, 0],
-      );
-      if (bay)
-        for (let i = 0; i < 6; i++) {
-          const t = i * 1.047;
-          G(
-            new T.CylinderGeometry(0.18, 0.18, 1.2, 8).rotateZ(Math.PI / 2),
-            pk,
-            0,
-            -1.2 + Math.sin(t) * 0.6,
-            -0.5 + Math.cos(t) * 0.6,
-            'Pellet shells',
-            [0, -4.3, 0],
-          );
-        }
-      return -4.6;
-    case 'mg':
-      for (let i = 0; i < 5; i++) {
-        const x = Math.cos(i * 1.257),
-          y = Math.sin(i * 1.257);
-        G(cyl(0.13, 2.6), f, x * 0.33, 0.1 + y * 0.33, -3.5, 'Barrels', [x * 0.7, y * 0.7, -1.8]);
-      }
-      G(cyl(0.5, 0.35), f, 0, 0.1, -3, 'Barrel collar', [0, 0, -0.7]);
-      G(cyl(0.5, 0.25), pk, 0, 0.1, -4.5, 'Muzzle ring', [0, 0, -3.6]);
-      G(new T.CylinderGeometry(0.6, 0.6, 1, 12), a, 0, -0.95, -0.6, 'Ammunition drum', [0, -1.9, 0]);
-      if (bay) {
-        G(cyl(0.34, 0.9), mats.mineG, 0, 0.1, -1.9, 'Motor', [0, 0, 0.2]);
-        for (let i = 0; i < 9; i++)
-          G(cyl(0.07, 0.5, 0.04), pk, -0.4 + i * 0.1, -0.95, -0.6, 'Belt', [(-0.4 + i * 0.1) * 2.5, -3.4, 0]);
-      }
-      return -4.9;
     case 'litho': {
       // the Litho-Strike comes as a 3D model, which moves and glows. See litho.js
       const D = model(bay ? 'litho-bay' : 'litho'),
@@ -422,6 +442,9 @@ const gunOn = (q, gun, a, b, bay, left) => {
       for (const o of coils) by.barrel.attach(o);
       return LITHO_AT[2] + D.joints.muzzle[2] * LITHO_SIZE;
     }
+    case 'cannon':
+    case 'mg':
+    case 'flak':
     case 'rail':
     case 'rotary':
     case 'burst':
@@ -447,6 +470,43 @@ const rig = (m, sl, g) =>
     if (o.userData.litho) (m.lithos ??= {})[sl] = o.userData.litho;
     if (o.userData.moulds) (m.moulds ??= {})[sl] = o.userData.moulds;
   });
+// the back end of a gun, where an arm holds it, as a box, or nothing for one without a model of its own. The bay's models
+// have more in them, so it is measured on the one for fights
+const heels = {},
+  heel = (gun, left) => {
+    const w = WP[gun]?.of ?? gun;
+    if (!HEAVY[w]) return null;
+    if (!heels[w]) {
+      const { size, at } = HEAVY[w],
+        { joints, all } = model(w),
+        l = [];
+      for (const part in joints.at)
+        all(
+          geo => {
+            const P = geo.attributes.position;
+            for (let i = 0; i < P.count; i++)
+              l.push(
+                [P.getX(i), P.getY(i), P.getZ(i)].map((v, k) => at[k] + (v + joints.at[part][k]) * size),
+              );
+            return new T.Object3D();
+          },
+          part,
+          null,
+          null,
+          { plate: 1, steel: 1, coil: 1, dark: 1, mark: 1, lens: 1 },
+        );
+      const z = Math.max(...l.map(p => p[2])),
+        end = l.filter(p => p[2] > z - 0.08);
+      heels[w] = [Math.min, Math.max].map(f => [0, 1, 2].map(k => f(...end.map(p => p[k]))));
+    }
+    const [lo, hi] = heels[w];
+    return left
+      ? [
+          [-hi[0], lo[1], lo[2]],
+          [-lo[0], hi[1], hi[2]],
+        ]
+      : [lo, hi];
+  };
 // shoulder mounts: racks sit straight on the plate, guns get a small turret
 const rackOn = (g, gun, a, b, bay) => {
   const w = WP[gun]?.of ?? gun;
@@ -455,24 +515,9 @@ const rackOn = (g, gun, a, b, bay) => {
     G = (...r) => GP(g, ...r);
   if (w === 'none') return -2;
   if (w === 'missile' || w === 'swarm') {
-    const big = w === 'swarm',
-      n = big ? 4 : 3,
-      h = big ? 3 : 2,
-      X = big ? 2.9 : 2.3,
-      Yh = big ? 2.5 : 1.9;
-    G(tg(X, Yh, 3, 0.95, 0.9), a, 0, 0, 0, 'Armoured housing', [0, 0, 2.6]);
-    G(tg(X - 0.3, Yh - 0.3, 0.2), f, 0, 0, -1.6, 'Tube face', [0, 0, -1.4]);
-    for (let i = 0; i < n * h; i++) {
-      const x = ((i % n) - (n - 1) / 2) * 0.62,
-        y = (((i / n) | 0) - (h - 1) / 2) * 0.72;
-      G(cyl(0.24, 0.3), pk, x, y, -1.7, 'Tube caps', [x * 0.9, y * 0.9, -3]);
-      if (bay) {
-        G(cyl(0.17, 1.9), mats.mineL, x, y, -0.3, 'Missiles', [x * 0.5, y * 0.5, -0.2]);
-        G(cyl(0.17, 0.5, 0.02), pk, x, y, -1.45, 'Warheads', [x * 0.5, y * 0.5, -0.5]);
-      }
-    }
-    if (bay) G(tg(0.7, 0.5, 0.9), mats.mineG, 0, Yh / 2 - 0.3, 0.7, 'Seeker computer', [0, 2.1, 1.6]);
-    return -2;
+    const { size, at } = HEAVY[w];
+    mould(g, w, a, b, bay);
+    return at[2] + model(w).joints.muzzle[2] * size;
   }
   if (w === 'hornet') {
     const M = mould(g, w, a, b, bay);
@@ -507,20 +552,20 @@ const rackOn = (g, gun, a, b, bay) => {
 // what fills the gap under a mount where the armour slopes away. down: from where to where, in metres below the mount
 const footOn = (g, gun, down) => {
   if (!down) return;
-  const [from, to] = down,
-    h = to - from,
+  const [from, to] = down;
+  if ((WP[gun]?.of ?? gun) === 'swarm') {
+    // its well goes down into the shoulder by itself, unless that falls away steeply
+    const { size } = HEAVY.swarm,
+      deep = 1 + 0.4 * size,
+      h = to - deep;
+    if (h > 0)
+      GP(g, tg(1.7 * size, h, 1.2 * size), mats.frame, 0, -deep - h / 2, 0, 'Mounting plate', [0, -1.2, 0]);
+    return;
+  }
+  const h = to - from,
     small = gun === 'ams',
     shape = new T.CylinderGeometry(small ? 0.62 : 0.92, small ? 0.7 : 0.98, h, 10);
-  GP(
-    g,
-    shape,
-    mats.frame,
-    0,
-    -from - h / 2,
-    small || gun === 'hornet' ? 0 : 0.3,
-    'Mounting plate',
-    [0, -1.2, 0],
-  );
+  GP(g, shape, mats.frame, 0, -from - h / 2, small || stands(gun) ? 0 : 0.3, 'Mounting plate', [0, -1.2, 0]);
 };
 
 // the countermeasure mount: a rack of flares, a small laser turret, or one of each
@@ -552,4 +597,4 @@ const counterOn = (g, kind, a, bay) => {
   }
 };
 
-export { counterOn, footOn, GP, gunOn, mender, menderPaint, rackOn, rig };
+export { counterOn, footOn, GP, gunOn, HEAVY, heel, mender, menderPaint, rackOn, rig };

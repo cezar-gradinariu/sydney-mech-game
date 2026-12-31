@@ -112,6 +112,32 @@ const FINS = { vent1: ['fin_1'], vent2: ['fin_2'], vent3: ['fin_3'] };
 // the Broadline has five of them, and two power cells
 const FIVE = Object.fromEntries([1, 2, 3, 4, 5].map(n => [`vent${n}`, [`fin_${n}`]]));
 const COILS = Object.fromEntries([1, 2, 3].map(n => [`coil${n}`, [`coil_${n}`]]));
+// what the parts of the plain guns are called here
+const numbered = (part, joint, n, each = 1) =>
+  Object.fromEntries(
+    Array.from({ length: n / each }, (_, i) => [
+      `${part}${i + 1}`,
+      Array.from({ length: each }, (_, k) => `${joint}_${i * each + k + 1}`),
+    ]),
+  );
+const TWO = { barrel1: ['barrel_L'], barrel2: ['barrel_R'] },
+  FLAPS = { flap1: ['flap_L'], flap2: ['flap_R'] },
+  // the lid of the Missile storm, and the ram on each side that lifts it
+  HATCH = {
+    lid: ['lid'],
+    sleeve1: ['sleeve_L'],
+    sleeve2: ['sleeve_R'],
+    rod1: ['rod_L'],
+    rod2: ['rod_R'],
+  };
+const GOUGE = {
+  body: ['cradle', 'mount'],
+  break: ['break'],
+  barrel: ['barrel'],
+  shells: ['shells'],
+  latch: ['latch'],
+  rams: ['rams'],
+};
 const MODELS = {
   // a gun, for fights and in more detail for the bay. bodies: which joints of its file make one part here. moves: how many
   // moments of each move are kept
@@ -122,7 +148,7 @@ const MODELS = {
     moves: { Fire: 13, Vent: 13 },
   },
   // frames: how many moments of each move are kept for the parts named, with where they are, how they are turned and
-  // whether they can be seen
+  // whether they can be seen. A name before that number is what the file calls the move
   rotary: {
     file: '../weapons/caliber-storm.glb',
     out: '../guns/',
@@ -415,6 +441,109 @@ const MODELS = {
       rounds: [1, 2, 3, 4, 5, 6, 7].map(n => `round_${n}`),
     },
   },
+  // the plain guns. What fires fast is moved in the game, the rest by the file. In a fight missiles go in twos and threes,
+  // so that there is less to draw
+  cannon: {
+    file: '../weapons/keyblock.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'row_1', 'row_2', 'row_3', 'row_4'],
+      barrel: ['barrel'],
+      spring: ['spring'],
+      breech: ['breech'],
+      case: ['case'],
+    },
+    frames: { Fire: [23, 'barrel', 'breech', 'case'] },
+  },
+  'cannon-bay': {
+    file: '../weapons/keyblock-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel'],
+      spring: ['spring'],
+      breech: ['breech'],
+      case: ['case'],
+      ...numbered('row', 'row', 4),
+    },
+    frames: { Reload: [61, 'breech', 'row1', 'row2', 'row3', 'row4'] },
+  },
+  mg: {
+    file: '../weapons/stipple.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      ...TWO,
+      drum: ['drum'],
+      lid: ['lid'],
+      bolt: ['bolt'],
+      case: ['case'],
+    },
+  },
+  'mg-bay': {
+    file: '../weapons/stipple-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      ...TWO,
+      drum: ['drum'],
+      lid: ['lid'],
+      shells: ['shells'],
+      bolt: ['bolt'],
+      case: ['case'],
+    },
+    frames: { Reload: [61, 'drum', 'lid', 'bolt'] },
+  },
+  flak: {
+    file: '../weapons/gouge.glb',
+    out: '../guns/',
+    bodies: GOUGE,
+    frames: { Fire: [13, 'barrel', 'rams'], Reload: [31, 'break', 'shells', 'latch'] },
+  },
+  'flak-bay': {
+    file: '../weapons/gouge-bay.glb',
+    out: '../guns/',
+    bodies: GOUGE,
+    frames: { Reload: [61, 'break', 'shells', 'latch'] },
+  },
+  missile: {
+    file: '../weapons/crosshatch.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['base'],
+      pods: ['pods'],
+      ...FLAPS,
+      eye: ['eye'],
+      lens: ['lens'],
+      ...numbered('rocket', 'missile', 10, 2),
+    },
+    frames: { Raise: [13, 'pods', 'flap1', 'flap2'], Lower: [13, 'pods', 'flap1', 'flap2'] },
+  },
+  'missile-bay': {
+    file: '../weapons/crosshatch-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['base'],
+      pods: ['pods'],
+      ...FLAPS,
+      eye: ['eye'],
+      lens: ['lens'],
+      ...numbered('rocket', 'missile', 10),
+    },
+    frames: { Reload: [61, 'flap1', 'flap2', ...run(1, 10).map(n => `rocket${n}`)] },
+  },
+  swarm: {
+    file: '../weapons/cloudburst.glb',
+    out: '../guns/',
+    bodies: { body: ['base'], ...HATCH, ...numbered('rocket', 'missile', 18, 3) },
+    frames: { Open: [10, ...Object.keys(HATCH)], Close: [10, ...Object.keys(HATCH)] },
+  },
+  'swarm-bay': {
+    file: '../weapons/cloudburst-bay.glb',
+    out: '../guns/',
+    bodies: { body: ['base'], ...HATCH, ...numbered('rocket', 'missile', 18) },
+    frames: { Reload: [61, ...Object.keys(HATCH), ...run(1, 18).map(n => `rocket${n}`)] },
+  },
   cockatoo: {},
   bilby: second({
     torso: { prow: [1, 2, 3] },
@@ -651,7 +780,8 @@ const MODELS = {
     lamp: [1.86, 2, 1.6],
     torso: { prow: [2, 9, 10, 14, 15, 16, 17, 18], lid: [3, 4, 5, 6, 7, 8], mast: [19, 20, 21] },
     L: { strut: 5, fore: 13, house: [13, 14], mark: [2], aim: [18, 20], tubes: 24 },
-    R: { strut: 5, fore: 13, house: [13, 14, 15, 16, 17], mark: [2], aim: [18, 22] },
+    // in the file this upper arm is over a metre longer than the other one
+    R: { strut: 5, fore: 13, house: [13, 14, 15, 16, 17], mark: [2], aim: [18, 22], like: 'L' },
   },
   kangaroo: {
     lamp: [1.75, 1.38, 1.6],
@@ -1055,12 +1185,32 @@ const convert = kind => {
           ({ i }) => (kind === 'quoll' ? 'flankL' : i === 22 ? 'jetsR' : 'flankR'),
           q => plus(q, L === 'L' ? shoulder : [-shoulder[0], shoulder[1], shoulder[2]]),
         );
+        // `like`: this upper arm is the other one in a mirror, and the forearm hangs from its elbow
+        const twin =
+          A.like &&
+          (() => {
+            const B = M[A.like],
+              l = pieces(`${limb}_${A.like}`),
+              pin = l.find(q => q.i > B.strut && q.l.length === 468);
+            return {
+              elbow: [-l.find(q => q.i === B.fore).mid[0], pin.mid[1], pin.mid[2]],
+              upper: l
+                .filter(q => (q.paint === 'dark' ? q.mid[1] >= -0.9 : q.i < B.fore))
+                .map(q => ({
+                  ...q,
+                  // the other way round, or they would face inwards
+                  l: q.l.map((_, i) => q.l[i - (i % 3) + ((3 - (i % 3)) % 3)]).map(([x, y, z]) => [-x, y, z]),
+                })),
+            };
+          })();
         let far = null;
-        for (const q of all.filter(q => !lost(q))) {
-          if (low(q)) {
+        for (const q of [...all.filter(q => !lost(q) && !(twin && !low(q))), ...(twin?.upper ?? [])]) {
+          if (!twin?.upper.includes(q) && low(q)) {
             const stays = q.paint !== 'dark' && (A.hand ? q.i <= A.hand : A.house.includes(q.i)),
-              l = q.l.map(put);
-            add(stays ? `fore${L}` : `gun${L}`, q.paint, l);
+              l = q.l.map(put),
+              // the fingers and the thumb: what is left of a hand after the forearm and the wrist
+              fist = A.hand && q.i > A.fore + 2;
+            add(stays ? (fist ? `hand${L}` : `fore${L}`) : `gun${L}`, q.paint, l);
             // the end of the barrel, and of the forearm without it
             const end = l.reduce((m, p) => Math.max(m, p[2]), -Infinity),
               mid = [0, 1].map(a => (Math.min(...l.map(p => p[a])) + Math.max(...l.map(p => p[a]))) / 2);
@@ -1081,13 +1231,13 @@ const convert = kind => {
             );
           }
         }
-        joints[`elbow${L}`] = game(elbow);
+        joints[`elbow${L}`] = game(twin?.elbow ?? elbow);
         if (far !== null) joints[`front${L}`] = +(-far * SIZE).toFixed(4);
         // barrels that turn have a joint of their own
         const own = M.second || limb === 'wing',
           turns = own ? `barrels_${L}` : 'barrels';
         for (const n of A.more ?? []) sort(n, `gun${L}`, q => put(place(n, `arm_${L}`)(q)));
-        if (node(`grip_${L}`)) sort(`grip_${L}`, `fore${L}`, q => put(place(`grip_${L}`, `arm_${L}`)(q)));
+        if (node(`grip_${L}`)) sort(`grip_${L}`, `hand${L}`, q => put(place(`grip_${L}`, `arm_${L}`)(q)));
         if (A.spin) {
           sort(A.spin, `spin${L}`);
           joints[`spin${L}`] = game(put(node(A.spin).translation));
@@ -1425,8 +1575,13 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
     }
   }
   // where the shot leaves
-  const mouth = node(node('barrel')?.extras?.muzzle ? 'barrel' : 'cradle');
+  const mouth = node(node('barrel')?.extras?.muzzle ? 'barrel' : 'cradle') ?? node('base');
   if (mouth) joints.muzzle = game(out(mouth, mouth.extras.muzzle));
+  // and each missile
+  const tubes = M.bodies.rocket1 && (node('pods') ?? node('base'));
+  if (tubes?.extras?.muzzles) joints.tubes = tubes.extras.muzzles.map(q => game(out(tubes, q)));
+  // and where their smoke comes out
+  if (tubes?.extras?.exhausts) joints.exhausts = tubes.extras.exhausts.map(q => game(out(tubes, q)));
   // and where drones lie in their box
   const { nests } = node('body')?.extras ?? {};
   if (nests) joints.nests = nests.map(game);
@@ -1451,8 +1606,10 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
       });
     }
   }
-  for (const [name, [n, ...list]] of Object.entries(M.frames ?? {})) {
-    const { channels, samplers } = gltf.animations.find(a => a.name === name),
+  for (const [name, of] of Object.entries(M.frames ?? {})) {
+    const its = typeof of[0] === 'string' ? of[0] : name,
+      [n, ...list] = its === name ? of : of.slice(1),
+      { channels, samplers } = gltf.animations.find(a => a.name === its),
       move = (joints.moves[name] = {
         time: +Math.max(...samplers.map(q => gltf.accessors[q.input].max[0])).toFixed(3),
       });
@@ -1463,10 +1620,18 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
         track = (path, w, f) => {
           const c = channels.find(q => gltf.nodes[q.target.node].name === joint && q.target.path === path);
           if (!c) return undefined;
-          const l = read(samplers[c.sampler].output),
+          const { input, output, interpolation } = samplers[c.sampler],
+            l = read(output),
+            times = read(input),
             got = Array.from({ length: n }, (_, k) => {
-              const i = Math.round((k * (l.length / w - 1)) / (n - 1)) * w;
-              return f(l.slice(i, i + w));
+              // what only appears or goes may have a few moments of its own, and stays as it is until the next
+              const t = (k * move.time) / (n - 1),
+                next = times.findIndex(q => q > t + 1e-4),
+                i =
+                  interpolation === 'STEP'
+                    ? (next < 0 ? times.length : Math.max(1, next)) - 1
+                    : Math.round((k * (times.length - 1)) / (n - 1));
+              return f(l.slice(i * w, i * w + w));
             });
           return got.some(q => JSON.stringify(q) !== JSON.stringify(got[0])) ? got : undefined;
         };
