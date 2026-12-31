@@ -13225,6 +13225,92 @@ const seats = async () => {
   await page.close();
 };
 
+// every gun in an arm is held by that arm
+const gripped = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      bad = [];
+    let n = 0;
+    for (const k of g.MINE)
+      for (const w of [
+        'cannon',
+        'mg',
+        'flak',
+        'llaser',
+        'laser',
+        'micron',
+        'dual',
+        'rail',
+        'rotary',
+        'burst',
+        'furnace',
+      ]) {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: w, LA: w, LT: 'none', RT: 'none', CM: 'none' };
+        g.setMech();
+        const m = g.me;
+        m.root.updateMatrixWorld(true);
+        for (const sl of ['RA', 'LA']) {
+          const G = m.moulds?.[sl];
+          // some have a gun of their own there
+          if (!G) continue;
+          n++;
+          const back = G.g.matrixWorld.clone().invert(),
+            points = (o, out, but) => {
+              if (!o.visible || o === but) return out;
+              const P = o.isMesh && o.geometry.attributes.position;
+              if (P) {
+                const M = back.clone().multiply(o.matrixWorld),
+                  I = o.geometry.index;
+                for (let i = 0; i < (I ?? P).count; i++)
+                  out.push(
+                    m.p
+                      .clone()
+                      .fromBufferAttribute(P, I ? I.getX(i) : i)
+                      .applyMatrix4(M),
+                  );
+              }
+              for (const c of o.children) points(c, out, but);
+              return out;
+            },
+            end = points(G.g, []),
+            z = Math.max(...end.map(v => v.z)),
+            l = end.filter(v => v.z > z - 0.08),
+            [x0, x1, y0, y1] = [
+              Math.min(...l.map(v => v.x)),
+              Math.max(...l.map(v => v.x)),
+              Math.min(...l.map(v => v.y)),
+              Math.max(...l.map(v => v.y)),
+            ],
+            T = points(m.arms[sl].g, [], G.g);
+          // some of the arm lies inside the outline of the gun's back end, and is not behind it but at it
+          let held = false;
+          for (let i = 0; i < T.length && !held; i += 3) {
+            const [a, b, c] = [T[i], T[i + 1], T[i + 2]],
+              area = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+            if (Math.abs(area) < 1e-9) continue;
+            for (const p of [0.12, 0.3, 0.5, 0.7, 0.88])
+              for (const q of [0.12, 0.3, 0.5, 0.7, 0.88]) {
+                const x = x0 + p * (x1 - x0),
+                  y = y0 + q * (y1 - y0),
+                  u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / area,
+                  v = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / area,
+                  at = u * a.z + v * b.z + (1 - u - v) * c.z;
+                if (u >= 0 && v >= 0 && u + v <= 1 && at < z + 0.01 && at > z - 1.2) held = true;
+              }
+          }
+          if (!held) bad.push(`${k} ${sl} ${w}`);
+        }
+      }
+    return { n, bad };
+  });
+  check('every gun in an arm is held by it', r.n > 300 && !r.bad.length, r.bad.join('; ') || `${r.n}`);
+  check('no errors with guns in arms', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 const grapple = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(SOLE => {
@@ -13602,6 +13688,7 @@ const parts = {
   etch,
   workhorses,
   seats,
+  gripped,
   lots,
   compared,
   ewar,

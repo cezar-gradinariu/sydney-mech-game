@@ -5,11 +5,11 @@ import { game } from './state.js';
 import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TAIL, TURRET, WP } from './balance.js';
 import { C, U, ink, own, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
-import { seat } from './seat.js';
+import { grip, seat } from './seat.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
-import { counterOn, footOn, gunOn, rackOn, rig } from './weapon-models.js';
+import { counterOn, footOn, gunOn, heel, rackOn, rig } from './weapon-models.js';
 import { beltPose } from './belt.js';
 import { clawPose } from './claw.js';
 import { print, slosh } from './underfoot.js';
@@ -172,6 +172,8 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     if (own) return mz.position.set(...own);
     const z = gunOn(g, w, a, b, bay, sec === 'LA');
     rig(m, sec, g);
+    const end = heel(w, sec === 'LA');
+    if (end) grip(X, `${sec} ${WP[w].of ?? w}`, e.parent, e, g, end);
     mz.position.set(g.position.x, g.position.y + 0.1, g.position.z + z);
   };
   const podOn = (s, par, w, sec) => {

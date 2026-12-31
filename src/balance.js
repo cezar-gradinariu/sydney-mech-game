@@ -4820,6 +4820,11 @@ const FLAME = {
 // what stands on a shoulder. wide: metres from its middle at which its foot is measured, in eight places. over: how many of
 // them may be higher than its foot. deep: how far down its plate reaches at most, and sunk: how far into the armour
 const SEAT = { wide: 0.6, over: 4, deep: 1.4, sunk: 0.12 };
+// a gun on an arm. sunk: how far its back goes into the armour. bite: metres of its back end that count as touching, and least: how
+// many of nine lines through that end have to meet armour there. step
+// and wide: how far apart, and how far out, it looks for armour if there is none behind it. slide: how much a metre back
+// weighs against a metre aside
+const GRIP = { sunk: 0.08, bite: 1, least: 4, step: 0.25, wide: 2, slide: 0.5 };
 const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
   track: 10,
@@ -5744,6 +5749,7 @@ export {
   FLAME,
   ROCKET,
   SEAT,
+  GRIP,
   SPIN,
   CLAIMS,
   STREET,

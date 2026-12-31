@@ -561,3 +561,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: in a fight the missiles in a launcher are drawn in twos and threes.** Eighteen of them, each a moving part, on every mech that carries a Missile storm cost too much. Those of one group leave within a fifth of a second, so nobody can tell. The bay has every one.
 
 **2026-12-31: the noses of loaded missiles are pink on enemies and green on yours,** like their markings. A launcher on somebody's shoulder is a warning.
+
+**2026-12-31: the game works out itself where a gun meets an arm.** No two arms end alike, so one fixed distance left gaps. `grip` in `src/seat.js` slides each gun back until its end is in the armour, or aside to the nearest armour if there is none behind it. It does so once for each kind of mech, arm and gun. Where shots leave moves with it, by less than a metre for most.

@@ -472,6 +472,43 @@ const rig = (m, sl, g) =>
     if (o.userData.litho) (m.lithos ??= {})[sl] = o.userData.litho;
     if (o.userData.moulds) (m.moulds ??= {})[sl] = o.userData.moulds;
   });
+// the back end of a gun, where an arm holds it, as a box, or nothing for one without a model of its own. The bay's models
+// have more in them, so it is measured on the one for fights
+const heels = {},
+  heel = (gun, left) => {
+    const w = WP[gun]?.of ?? gun;
+    if (!HEAVY[w]) return null;
+    if (!heels[w]) {
+      const { size, at } = HEAVY[w],
+        { joints, all } = model(w),
+        l = [];
+      for (const part in joints.at)
+        all(
+          geo => {
+            const P = geo.attributes.position;
+            for (let i = 0; i < P.count; i++)
+              l.push(
+                [P.getX(i), P.getY(i), P.getZ(i)].map((v, k) => at[k] + (v + joints.at[part][k]) * size),
+              );
+            return new T.Object3D();
+          },
+          part,
+          null,
+          null,
+          { plate: 1, steel: 1, coil: 1, dark: 1, mark: 1, lens: 1 },
+        );
+      const z = Math.max(...l.map(p => p[2])),
+        end = l.filter(p => p[2] > z - 0.08);
+      heels[w] = [Math.min, Math.max].map(f => [0, 1, 2].map(k => f(...end.map(p => p[k]))));
+    }
+    const [lo, hi] = heels[w];
+    return left
+      ? [
+          [-hi[0], lo[1], lo[2]],
+          [-lo[0], hi[1], hi[2]],
+        ]
+      : [lo, hi];
+  };
 // shoulder mounts: racks sit straight on the plate, guns get a small turret
 const rackOn = (g, gun, a, b, bay) => {
   const w = WP[gun]?.of ?? gun;
@@ -553,4 +590,4 @@ const counterOn = (g, kind, a, bay) => {
   }
 };
 
-export { counterOn, footOn, GP, gunOn, mender, menderPaint, rackOn, rig };
+export { counterOn, footOn, GP, gunOn, heel, mender, menderPaint, rackOn, rig };
