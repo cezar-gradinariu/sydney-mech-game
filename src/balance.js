@@ -4731,8 +4731,8 @@ const SILT = {
 };
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near. apart: seconds
-// between two of a salvo
-const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7, apart: 0.07 };
+// between two of a salvo. bend: seconds before one starts to steer
+const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7, apart: 0.07, bend: 0.45 };
 // the smoke they leave: metres between puffs, how big each starts, how fast it swells, and seconds until it is gone
 const TRAIL = { gap: 1.3, size: 0.3, swell: 0.95, life: 1.5 };
 // how far your shots stray, in radians: always, and what running flat out or being in the air adds. Zoomed in, it is
@@ -4817,9 +4817,30 @@ const FLAME = {
   rest: 0.3,
   lid: 1.5,
 };
+// the Missile storm, which lies in the shoulder. open: seconds its lid takes to open, before the first missile. smoke: how long
+// it stays open after the last one, and wisps: puffs a second meanwhile. Its missiles go straight up, and `bend` seconds later
+// they turn for their target. near: how hard they turn close to it, which is less than others do, or a storm would be as good
+// at 40 metres as at 400. clear: metres of open air they need over them for that. Under a roof they go off at a slant. lean,
+// stray: how far they lean ahead, and apart
+const STORM = { open: 0.2, smoke: 0.6, wisps: 14, bend: 0.2, near: 6, clear: 70, lean: 0.12, stray: 0.1 };
 // what stands on a shoulder. wide: metres from its middle at which its foot is measured, in eight places. over: how many of
 // them may be higher than its foot. deep: how far down its plate reaches at most, and sunk: how far into the armour
 const SEAT = { wide: 0.6, over: 4, deep: 1.4, sunk: 0.12 };
+// the well of a Missile storm in a shoulder. aside, along: metres it may move to where the armour is flattest, looked at every
+// `step` metres, and slide: what a metre of that weighs against a metre it sticks out. half: half its width and length, and
+// open: those of its mouth. plate: how high its tubes end. back: metres it keeps from the middle of what rides on the back,
+// and clash: what a metre too close to that, or to a storm on the other shoulder, weighs
+const NEST = {
+  aside: 0.6,
+  along: 0.9,
+  step: 0.15,
+  slide: 0.3,
+  half: [0.9, 0.65],
+  open: [0.72, 0.46],
+  plate: 0.13,
+  back: 0.7,
+  clash: 3,
+};
 // a gun on an arm. sunk: how far its back goes into the armour. bite: metres of its back end that count as touching, and least: how
 // many of nine lines through that end have to meet armour there. step
 // and wide: how far apart, and how far out, it looks for armour if there is none behind it. slide: how much a metre back
@@ -5751,6 +5772,8 @@ export {
   SEAT,
   GRIP,
   SPIN,
+  STORM,
+  NEST,
   CLAIMS,
   STREET,
   SUBURB,

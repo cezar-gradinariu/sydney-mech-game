@@ -1,7 +1,7 @@
 // A mech in the bay goes through its paces: everything it can do in a fight, one move after the other or one again and again.
 // It is posed as in a fight, by the same code, but it stays on the turntable, hits nobody and uses nothing up.
 import { $, J1, V, clamp, lerp, mdev } from './core.js';
-import { FLAME, JET, MELEE, MENDER, PACES, USUAL, WALK, WP } from './balance.js';
+import { FLAME, JET, MELEE, MENDER, PACES, HOMING, STORM, USUAL, WALK, WP } from './balance.js';
 import { braced } from './claw.js';
 import { O, beamI, emit, fire, mslI, puff, run, shotI, smoke, sparks, trail } from './effects.js';
 import { cut, draw } from './grapple.js';
@@ -39,8 +39,9 @@ const shoot = (m, w, sl, beam = 0) => {
   else if (D.ty !== 'claw') kicked(m, sl, beam);
   if (D.pulse) at.copy(lens(m, w, sl, beam));
   if (m.claw && sl === 'RA') braced(m, D);
-  const fly = (I, v, l, wide, long, d = dir) =>
-      P.fly.push({ I, p: at.clone(), d: d.clone(), v, l, wide, long }),
+  // wait: seconds until it leaves
+  const fly = (I, v, l, wide, long, d = dir, wait = 0) =>
+      P.fly.push({ I, p: at.clone(), d: d.clone(), v, l, wide, long, wait }),
     flash = (n, s, l) => {
       while (n--) emit(fire, at.x + dir.x, at.y + dir.y, at.z + dir.z, 3, 0, s, l, 3);
     };
@@ -84,21 +85,22 @@ const shoot = (m, w, sl, beam = 0) => {
     emit(smoke, at.x, at.y, at.z, 3, 2, 0.8, 0.9, 1.8);
     if (D.ty === 'missile')
       for (let i = 0; i < D.cnt; i++) {
-        const d = dir.clone();
+        const storm = like === 'swarm',
+          d = storm ? V(0, 1, 0).addScaledVector(dir, STORM.lean) : dir.clone();
         d.x += J1() * 0.15;
-        d.y += 0.25 + J1() * 0.1;
+        if (!storm) d.y += 0.25 + J1() * 0.1;
         mouth(m, sl, i, at);
-        fly(mslI, PACES.missile, 0.6 + i * 0.03, 1, 1, d.normalize());
+        fly(mslI, PACES.missile, 0.6, 1, 1, d.normalize(), (storm ? STORM.open : 0) + i * HOMING.apart);
       }
     snd.whoosh(m);
   }
 };
 const flyStep = dt => {
-  P.fly = P.fly.filter(s => (s.l -= dt) > 0);
+  P.fly = P.fly.filter(s => (s.wait -= dt) > 0 || (s.l -= dt) > 0);
   for (const I of SHOTS) I.count = 0;
   for (const s of P.fly) {
     const { I } = s;
-    if (I.count >= I.instanceMatrix.count) continue;
+    if (s.wait > 0 || I.count >= I.instanceMatrix.count) continue;
     s.p.addScaledVector(s.d, s.v * dt);
     if (I === mslI) emit(trail, s.p.x, s.p.y, s.p.z, 1, 0.8, 0.5, 0.6, 1);
     O.up.set(0, 1, 0);

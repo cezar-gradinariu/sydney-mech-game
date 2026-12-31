@@ -122,7 +122,14 @@ const numbered = (part, joint, n, each = 1) =>
   );
 const TWO = { barrel1: ['barrel_L'], barrel2: ['barrel_R'] },
   FLAPS = { flap1: ['flap_L'], flap2: ['flap_R'] },
-  THREE = numbered('flap', 'flap', 3);
+  // the lid of the Missile storm, and the ram on each side that lifts it
+  HATCH = {
+    lid: ['lid'],
+    sleeve1: ['sleeve_L'],
+    sleeve2: ['sleeve_R'],
+    rod1: ['rod_L'],
+    rod2: ['rod_R'],
+  };
 const GOUGE = {
   body: ['cradle', 'mount'],
   break: ['break'],
@@ -528,27 +535,14 @@ const MODELS = {
   swarm: {
     file: '../weapons/cloudburst.glb',
     out: '../guns/',
-    bodies: {
-      body: ['base', 'seeker'],
-      lens: ['lens'],
-      ...numbered('drawer', 'drawer', 3),
-      ...THREE,
-      ...numbered('rocket', 'missile', 18, 3),
-    },
-    frames: { Raise: ['Open', 10, ...Object.keys(THREE)], Lower: ['Close', 10, ...Object.keys(THREE)] },
+    bodies: { body: ['base'], ...HATCH, ...numbered('rocket', 'missile', 18, 3) },
+    frames: { Open: [10, ...Object.keys(HATCH)], Close: [10, ...Object.keys(HATCH)] },
   },
   'swarm-bay': {
     file: '../weapons/cloudburst-bay.glb',
     out: '../guns/',
-    bodies: {
-      body: ['base'],
-      eye: ['seeker'],
-      lens: ['lens'],
-      ...numbered('drawer', 'drawer', 3),
-      ...THREE,
-      ...numbered('rocket', 'missile', 18),
-    },
-    frames: { Reload: [81, 'drawer1', 'drawer2', 'drawer3', ...run(1, 18).map(n => `rocket${n}`)] },
+    bodies: { body: ['base'], ...HATCH, ...numbered('rocket', 'missile', 18) },
+    frames: { Reload: [61, ...Object.keys(HATCH), ...run(1, 18).map(n => `rocket${n}`)] },
   },
   cockatoo: {},
   bilby: second({
@@ -1566,6 +1560,8 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
   // and each missile
   const tubes = M.bodies.rocket1 && (node('pods') ?? node('base'));
   if (tubes?.extras?.muzzles) joints.tubes = tubes.extras.muzzles.map(q => game(out(tubes, q)));
+  // and where their smoke comes out
+  if (tubes?.extras?.exhausts) joints.exhausts = tubes.extras.exhausts.map(q => game(out(tubes, q)));
   // and where drones lie in their box
   const { nests } = node('body')?.extras ?? {};
   if (nests) joints.nests = nests.map(game);

@@ -11661,7 +11661,7 @@ const modelled = async () => {
             g.pose(m, dt);
             m.root.updateMatrixWorld(true);
           };
-        // as it comes, it is the model and nothing else: as many triangles, with one leg drawn twice
+        // but for a launcher on its shoulder it is the model and nothing else: as many triangles, with one leg drawn twice
         const { parts } = (await import(`${location.origin}/src/models/mechs/${k}.js`)).default,
           // but a grapple, which is only there while it is thrown
           want = Object.entries(parts)
@@ -11671,9 +11671,11 @@ const modelled = async () => {
               0,
             );
         let have = 0;
+        const bolted = new Set();
+        for (const { g: pod } of Object.values(m.pods)) pod.traverse(o => bolted.add(o));
         m.root.traverseVisible(o => {
           const q = o.geometry;
-          if (o.isMesh && o !== m.disc) have += (q.index ?? q.attributes.position).count / 3;
+          if (o.isMesh && o !== m.disc && !bolted.has(o)) have += (q.index ?? q.attributes.position).count / 3;
         });
         out.n++;
         if (have !== want) out.bad.push(`${k} shows ${have} triangles, its model has ${want}`);
@@ -13040,12 +13042,18 @@ const workhorses = async () => {
               ).size
             : 0;
         let left = rockets.length,
+          full = 0,
+          up = g.msl ? Math.min(...g.msl.slice(was).map(q => q.d.y)) : 0,
           t = 0,
           still = null;
         for (; t < cd + 1.5; t += 1 / 60) {
           g.step(1 / 60);
           for (const n of differs(pose(G.by), rest)) moved.add(n);
-          if (rockets.length) left = Math.min(left, rockets.filter(n => G.by[n].visible).length);
+          if (rockets.length) {
+            const n = rockets.filter(q => G.by[q].visible).length;
+            left = Math.min(left, n);
+            full = Math.max(full, n / rockets.length);
+          }
           // the last look before it can fire again
           if (still === null && m.cd[sl] <= 1 / 60) still = differs(pose(G.by), rest);
         }
@@ -13055,6 +13063,8 @@ const workhorses = async () => {
           still,
           rest: differs(pose(G.by), rest),
           left,
+          full,
+          up,
           mouths,
         };
       };
@@ -13090,8 +13100,11 @@ const workhorses = async () => {
         !v.rest?.length &&
         (kick[w]
           ? moved.includes(kick[w])
-          : moved.includes('flap1') &&
+          : // one opens its flaps, the other its lid, and only that one fires straight up
+            moved.includes(/swarm|southerly/.test(w) ? 'lid' : 'flap1') &&
+            v.up > 0.9 === /swarm|southerly/.test(w) &&
             v.left === 0 &&
+            v.full > 0.6 &&
             v.mouths > 1 &&
             !v.still.some(n => n.startsWith('rocket'))) &&
         (!/flak|blunder/.test(w) || !v.still.length),
@@ -13165,7 +13178,7 @@ const workhorses = async () => {
     }
     return out;
   });
-  const loads = { cannon: 'row', mg: 'lid', flak: 'latch', missile: 'rocket', swarm: 'drawer' };
+  const loads = { cannon: 'row', mg: 'lid', flak: 'latch', missile: 'rocket', swarm: 'lid' };
   for (const [w, part] of Object.entries(loads))
     check(`the bay shows how it is loaded: ${w}`, b[w].split(',').includes(part), b[w]);
   check('no errors with the plain guns', !errors.length, errors.join(' '));
@@ -13185,6 +13198,8 @@ const seats = async () => {
         g.toHangar();
         g.HG.kind = k;
         g.HG.lo[k] = { RA: 'none', LA: 'none', LT: w, RT: 'none', CM: 'ams' };
+        // a second one on the other side must not get in the way either
+        if (w === 'swarm' && g.KIND[k].slots?.includes('RT')) g.HG.lo[k].RT = w;
         g.setMech();
         const m = g.me;
         m.root.updateMatrixWorld(true);
@@ -13231,6 +13246,27 @@ const seats = async () => {
           // some launch missiles from a rack of their own, and carry nothing up here
           if (foot === Infinity && /missile|swarm/.test(w) && model(k).joints.rack) continue;
           if (!(foot < top)) bad.push(`${k} ${mount === m.cmg ? 'ams' : w} ${(foot - top).toFixed(2)}`);
+          // and nothing of the mech comes up through the tubes of a storm, but perhaps an aerial
+          if (w !== 'swarm' || mount === m.cmg) continue;
+          const tubes = model('swarm').joints.tubes.map(q =>
+              m.pods.LT.g.children
+                .find(o => o.userData.moulds)
+                .localToWorld(m.p.clone().fromArray(q))
+                .applyMatrix4(back),
+            ),
+            blocked = tubes.filter(q => {
+              for (let i = 0; i < T.length; i += 3) {
+                const [a, b, c] = [T[i], T[i + 1], T[i + 2]],
+                  area = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                if (Math.abs(area) < 1e-9) continue;
+                const u = ((b.z - c.z) * (q.x - c.x) + (c.x - b.x) * (q.z - c.z)) / area,
+                  v = ((c.z - a.z) * (q.x - c.x) + (a.x - c.x) * (q.z - c.z)) / area;
+                if (u >= 0 && v >= 0 && u + v <= 1 && u * a.y + v * b.y + (1 - u - v) * c.y > q.y + 0.05)
+                  return true;
+              }
+              return false;
+            }).length;
+          if (blocked > 1) bad.push(`${k} has ${blocked} tubes blocked`);
         }
       }
     return { n, bad };

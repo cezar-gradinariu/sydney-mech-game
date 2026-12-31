@@ -11,6 +11,7 @@ import {
   OPAL,
   PILOT,
   ROCKET,
+  STORM,
   TRAIL,
   WATER,
   WP,
@@ -75,6 +76,16 @@ const muzzle = (m, w, o, sl) => {
   const a = m.pods[sl] || m.arms[sl] || Object.values(m.arms)[0];
   a.mz.getWorldPosition(o);
   return o;
+};
+// a Missile storm fires straight up, if nothing is in the way there
+const skyward = (o, d) => {
+  const up = V(0, 1, 0);
+  // never under a roof with holes in it either: they would not find the way back in
+  if (MAP.under || cast(o, up, STORM.clear).t < STORM.clear) return null;
+  return () =>
+    V(R1() * STORM.stray, 1, R1() * STORM.stray)
+      .addScaledVector(d, STORM.lean)
+      .normalize();
 };
 const heatUp = (m, h) => {
   m.heat += h;
@@ -354,16 +365,24 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   else {
     const n = m === game.me ? D.cnt : PILOT.missiles[w];
     salvo(m, sl, n);
+    const storm = (D.of ?? w) === 'swarm',
+      rises = storm ? skyward(o, d) : null;
     for (let i = 0; i < n; i++) {
       const p = mouth(m, sl, i, o.clone());
       msl.push({
-        w: i * HOMING.apart,
+        // the lid has to open first
+        w: (storm ? STORM.open : 0) + i * HOMING.apart,
+        tube: [sl, i],
         o: p.clone(),
         p,
-        d: d
-          .clone()
-          .add(V(R1() * 0.16, 0.28 + dice() * 0.22, R1() * 0.16))
-          .normalize(),
+        d:
+          rises?.() ??
+          d
+            .clone()
+            .add(V(R1() * 0.16, 0.28 + dice() * 0.22, R1() * 0.16))
+            .normalize(),
+        bend: rises ? STORM.bend : HOMING.bend,
+        near: rises ? STORM.near : HOMING.near,
         l: HOMING.life,
         m,
         tgt,
@@ -455,6 +474,13 @@ const shotStep = dt => {
   for (let i = msl.length - 1; i >= 0; i--) {
     const s = msl[i];
     if ((s.w -= dt) > 0) continue;
+    // whoever fired it may have walked on since
+    if (s.tube) {
+      const [sl, n] = s.tube;
+      // but not if it has dug itself in
+      if (s.m.alive && s.m.hp[sl] > 0 && !s.m.dig) s.o.copy(s.p.copy(mouth(s.m, sl, n, muzzle(s.m, null, s.p, sl))));
+      s.tube = null;
+    }
     s.l -= dt;
     if (s.shot) {
       boom(s.p, 0.6);
@@ -475,8 +501,8 @@ const shotStep = dt => {
       ? steers
         ? 1 - Math.exp(-dt * ROCKET.turn)
         : 0
-      : HOMING.life - s.l > 0.45
-        ? 1 - Math.exp(-dt * (ds < 60 ? HOMING.near : HOMING.turn))
+      : HOMING.life - s.l > (s.bend ?? HOMING.bend)
+        ? 1 - Math.exp(-dt * (ds < 60 ? (s.near ?? HOMING.near) : HOMING.turn))
         : 0;
     s.d.lerp(to, tr).normalize();
     const len = (s.v ?? HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,

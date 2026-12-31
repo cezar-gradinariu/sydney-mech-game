@@ -556,7 +556,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-31: the cliffs of the Tasman coast are real pillars in front of the land.** The grid of the ground is too coarse for columns of rock, and drawn on it they looked like stripes. Nobody can stand on them: past the edge you fall, as on the Nullarbor.
 
-**2026-12-31: launchers of homing missiles stand on the shoulder.** They were hidden in the flank, and their missiles came out through the plates. Now that they have models of their own, with tubes that empty, they should be seen. Lasers on a shoulder stay inside. The seven mechs with a rack of missiles in their own model keep it, and carry nothing extra.
+**2026-12-31: the launcher of homing missiles stands on the shoulder.** Launchers were hidden in the flank, and missiles came out through the plates. Now that there is a model with tubes that empty, it should be seen. Lasers on a shoulder stay inside. The seven mechs with a rack of missiles in their own model keep it, and carry nothing extra.
 
 **2026-12-31: in a fight the missiles in a launcher are drawn in twos and threes.** Eighteen of them, each a moving part, on every mech that carries a Missile storm cost too much. Those of one group leave within a fifth of a second, so nobody can tell. The bay has every one.
 
@@ -565,6 +565,10 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: the game works out itself where a gun meets an arm.** No two arms end alike, so one fixed distance left gaps. `grip` in `src/seat.js` slides each gun back until its end is in the armour, or aside to the nearest armour if there is none behind it. It does so once for each kind of mech, arm and gun. Where shots leave moves with it, by less than a metre for most.
 
 **2026-12-31: the Missile storm is for shoulders only.** No arm has eighteen tubes of its own, so in an arm it was always a big box held in front. Ordinary missiles stay in the arms that have tubes built in, where nothing is bolted on.
+
+**2026-12-31: the Missile storm is a hatch in the shoulder.** As a big box it looked bolted on wherever it stood. `nest` in `src/seat.js` finds the flattest armour near the mount and lifts the well just enough that none of it comes up through the tubes. On a mech with narrow shoulders it still stands out a little. The seven mechs with a rack of their own keep that and get no hatch.
+
+**2026-12-31: a storm goes straight up, and steers less close to its target.** Coming down from above, it hit more than half its missiles at 30 metres, where it is meant to be poor. With `near` in `STORM` lower than for other missiles it was tested against the old one at seven distances: weak inside 40 metres, a little better at 45 and 60, a little worse at 90, and the same from 150 on. Under the roof of the caves it goes off at a slant, because missiles that left through a hole never came back.
 
 **2026-12-31: fists give way to guns.** `tools/model.mjs` keeps the fingers apart from the forearm, as `handL` and `handR`, and `src/frames.js` leaves them out when a gun is bolted on. Claws are for fighting, and stay.
 

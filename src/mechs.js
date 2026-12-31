@@ -5,11 +5,11 @@ import { game } from './state.js';
 import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TAIL, TURRET, WP } from './balance.js';
 import { C, U, ink, own, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
-import { grip, seat } from './seat.js';
+import { grip, nest, seat } from './seat.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
-import { counterOn, footOn, gunOn, heel, rackOn, rig } from './weapon-models.js';
+import { HEAVY, counterOn, footOn, gunOn, heel, rackOn, rig } from './weapon-models.js';
 import { beltPose } from './belt.js';
 import { clawPose } from './claw.js';
 import { print, slosh } from './underfoot.js';
@@ -188,7 +188,13 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     else {
       mz.position.z = rackOn(g, w, a, b, bay);
       // it stands on what is under it
-      footOn(g, w, seat(X, T1, g, w === 'hornet' ? 0.85 : 1));
+      footOn(
+        g,
+        w,
+        (WP[w].of ?? w) === 'swarm'
+          ? nest(X, T1, g, HEAVY.swarm.size)
+          : seat(X, T1, g, w === 'hornet' ? 0.85 : 1),
+      );
     }
     rig(m, sec, g);
     g.add(mz);

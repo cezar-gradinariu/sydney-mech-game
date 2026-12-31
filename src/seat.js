@@ -1,6 +1,6 @@
 // Finds the armour under a shoulder mount and behind a gun on an arm, so that they sit on the mech and don't hang in the air.
 import { V } from './core.js';
-import { GRIP, SEAT } from './balance.js';
+import { GRIP, NEST, SEAT } from './balance.js';
 
 const found = new WeakMap(),
   A = V(0, 0, 0),
@@ -61,6 +61,52 @@ const seat = (X, torso, g, foot) => {
   g.position.y = top + foot * k;
   const low = l.filter(y => y > top - SEAT.deep).pop();
   return [foot - 0.1, foot + (top - low) / k + SEAT.sunk];
+};
+// sinks the well of a Missile storm into the armour near mount `g`, where it sticks out least and no armour comes up
+// through its tubes. `size`: how big the storm is on its mount. Says from where to where its plate has to reach, like `seat`
+const nest = (X, torso, g, size) => {
+  const { x, z } = g.position,
+    { aside, along, step, half, open, plate, slide, back, clash } = NEST,
+    k = g.scale.y,
+    u = size * k,
+    known = found.get(X) ?? new Map(),
+    id = `nest ${x.toFixed(2)} ${z.toFixed(2)}`;
+  found.set(X, known);
+  if (!known.has(id)) {
+    const [nx, nz] = [aside + half[0] * u, along + half[1] * u].map(n => Math.ceil(n / step)),
+      spots = [];
+    for (let i = -nx; i <= nx; i++) for (let j = -nz; j <= nz; j++) spots.push([x + i * step, z + j * step]);
+    const tops = heights(torso, spots, g).map((y, n) => ({ y, x: spots[n][0], z: spots[n][1] }));
+    let best = null,
+      least = Infinity;
+    for (let dx = -aside; dx <= aside + 1e-6; dx += step)
+      for (let dz = -along; dz <= along + 1e-6; dz += step) {
+        const within = ([a, b]) =>
+            tops
+              .filter(q => Math.abs(q.x - x - dx) <= a * u && Math.abs(q.z - z - dz) <= b * u)
+              .map(q => q.y),
+          // an aerial may stick out of it
+          top = within(open).sort((p, q) => q - p)[1],
+          all = within(half);
+        if (!(top > -Infinity)) continue;
+        const ax = Math.abs(x + dx) - half[0] * u,
+          az = Math.max(0, Math.abs(z + dz - X.back[1]) - half[1] * u),
+          close = Math.max(0, -ax) + Math.max(0, back - Math.hypot(Math.max(0, ax), az));
+        // beside the shoulder there is only air
+        const low = all.map(y => Math.max(y, top - SEAT.deep)),
+          cost =
+            top - low.reduce((p, q) => p + q, 0) / low.length + Math.hypot(dx, dz) * slide + close * clash;
+        if (cost < least)
+          [best, least] = [{ dx, dz, top, low: Math.min(...all.filter(y => y > top - SEAT.deep)) }, cost];
+      }
+    known.set(id, best);
+  }
+  const l = known.get(id);
+  if (!l) return null;
+  g.position.x += l.dx;
+  g.position.z += l.dz;
+  g.position.y = l.top + (1 - plate * size) * k;
+  return [1, (g.position.y - l.low) / k + SEAT.sunk];
 };
 
 // every triangle of `arm`, as seen from group `e`, without what is in `but`
@@ -142,4 +188,4 @@ const grip = (X, id, arm, e, g, end) => {
   g.position.z += z;
 };
 
-export { grip, seat };
+export { grip, nest, seat };

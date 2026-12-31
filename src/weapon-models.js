@@ -285,18 +285,17 @@ const HEAVY = {
   swarm: {
     size: 1.4,
     at: [0, -1, 0],
-    on: {
-      lens: 'eye',
-      ...Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`rocket${i + 1}`, null])),
-    },
+    on: { rod1: 'sleeve1', rod2: 'sleeve2' },
     parts: {
-      body: ['Armoured housing', [0, 0, 0.6]],
-      eye: ['Seeker eye', [0, 1, 0.6]],
-      lens: ['Seeker eye', [0, 1, 0]],
-      ...Object.fromEntries([1, 2, 3].map(n => [`drawer${n}`, ['Drawers', [0, 0, -0.9]]])),
-      ...Object.fromEntries([1, 2, 3].map(n => [`flap${n}`, ['Exhaust flaps', [0, 0, 1.6]]])),
+      body: ['Armoured well', [0, 0, 0]],
+      lid: ['Launch lid', [0, 1.8, 0.6]],
       ...Object.fromEntries(
-        Array.from({ length: 18 }, (_, i) => [`rocket${i + 1}`, ['Missiles', [0, 0.5, -1.8]]]),
+        [1, 2].flatMap(n =>
+          ['sleeve', 'rod'].map(p => [`${p}${n}`, ['Lid rams', [n === 1 ? -0.7 : 0.7, 1, 0]]]),
+        ),
+      ),
+      ...Object.fromEntries(
+        Array.from({ length: 18 }, (_, i) => [`rocket${i + 1}`, ['Missiles', [0, 1.1, 0]]]),
       ),
     },
   },
@@ -350,10 +349,7 @@ const mould = (q, w, a, b, bay, left) => {
     const own = /^(door|tank|lid)/.test(part) ? { ...paints, plate: b, steel: b } : paints;
     D.all((geo, m) => GP(o, geo, m, 0, 0, 0, name, [left ? -x : x, y, z]), part, o, null, own, left);
   }
-  // missiles lie in the drawer of their row
-  const rows = Object.keys(by).filter(n => n.startsWith('rocket')).length / 3,
-    under = part => on[part] ?? `drawer${Math.ceil(part.replace('rocket', '') / rows)}`;
-  for (const part in on) if (by[part]) by[under(part)]?.attach(by[part]);
+  for (const part in on) if (by[part]) by[on[part]]?.attach(by[part]);
   for (const part in by)
     Object.assign(by[part].userData, {
       home: by[part].position.clone(),
@@ -369,6 +365,8 @@ const mould = (q, w, a, b, bay, left) => {
   // the empty case is only there while it flies out
   if (by.case) by.case.visible = false;
   for (const n of [1, 2, 3]) if (by[`spare${n}`]) by[`spare${n}`].visible = false;
+  // nobody sees the missiles of a storm while its lid is shut
+  if (w === 'swarm' && !bay) for (const part in by) if (part.startsWith('rocket')) by[part].visible = false;
   g.userData.moulds = { w, by, left, bay, g };
   return g.userData.moulds;
 };
@@ -554,8 +552,17 @@ const rackOn = (g, gun, a, b, bay) => {
 // what fills the gap under a mount where the armour slopes away. down: from where to where, in metres below the mount
 const footOn = (g, gun, down) => {
   if (!down) return;
-  const [from, to] = down,
-    h = to - from,
+  const [from, to] = down;
+  if ((WP[gun]?.of ?? gun) === 'swarm') {
+    // its well goes down into the shoulder by itself, unless that falls away steeply
+    const { size } = HEAVY.swarm,
+      deep = 1 + 0.4 * size,
+      h = to - deep;
+    if (h > 0)
+      GP(g, tg(1.7 * size, h, 1.2 * size), mats.frame, 0, -deep - h / 2, 0, 'Mounting plate', [0, -1.2, 0]);
+    return;
+  }
+  const h = to - from,
     small = gun === 'ams',
     shape = new T.CylinderGeometry(small ? 0.62 : 0.92, small ? 0.7 : 0.98, h, 10);
   GP(g, shape, mats.frame, 0, -from - h / 2, small || stands(gun) ? 0 : 0.3, 'Mounting plate', [0, -1.2, 0]);
@@ -590,4 +597,4 @@ const counterOn = (g, kind, a, bay) => {
   }
 };
 
-export { counterOn, footOn, GP, gunOn, heel, mender, menderPaint, rackOn, rig };
+export { counterOn, footOn, GP, gunOn, HEAVY, heel, mender, menderPaint, rackOn, rig };

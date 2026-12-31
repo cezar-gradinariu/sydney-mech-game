@@ -2,11 +2,11 @@
 // shows how it loads. The lenses of the pulse lasers glow before they fire. The Typhoon opens its doors, and counts its
 // rockets. The Furnace glows and lets its heat out. The coils of a rail cannon glow after a shot. The box of the repair
 // drones opens its lids. The autocannon squeezes its spring, the machine gun turns its drum, the flak cannon breaks open to
-// be loaded, and the launchers of homing missiles rise and empty their tubes. Here is how fast each one turns and how they move. Their shapes are in
-// weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME, ETCH, MENDER, GUNS and `spin` in balance.js. What the shell of the
+// be loaded, the launcher of homing missiles rises and empties its tubes, and the lid of the Missile storm opens. Here is how fast
+// each one turns and how they move. Their shapes are in weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME, ETCH, MENDER, GUNS, STORM and `spin` in balance.js. What the shell of the
 // Flak-Strike does is in airburst.js, and flames are in flamer.js.
 import { V, clamp, dice } from './core.js';
-import { ETCH, FLAME, HOMING, MENDER, GUNS, PULSE, ROCKET, SPIN, WP } from './balance.js';
+import { ETCH, FLAME, HOMING, MENDER, GUNS, PULSE, ROCKET, SPIN, STORM, WP } from './balance.js';
 import { emit, smoke } from './effects.js';
 import { HOT } from './mechs.js';
 import { model, play } from './model.js';
@@ -35,7 +35,7 @@ const kicked = (m, sl, n = 0) => {
 // so many missiles have left
 const salvo = (m, sl, n) => {
   kicked(m, sl);
-  m.works[sl].salvo = n;
+  Object.assign(m.works[sl], { salvo: n, gone: 0 });
 };
 // where a plain gun fires from, if it has more than one mouth: the barrel whose turn it is, or the n-th tube
 const mouth = (m, sl, n, o) => {
@@ -46,6 +46,7 @@ const mouth = (m, sl, n, o) => {
     // measured with the launcher level, and it may have risen
     const { pods } = G.by;
     o.fromArray(tubes[n % tubes.length]);
+    // a storm has none, and stays where it is
     return pods ? pods.localToWorld(o.sub(pods.userData.home)) : G.g.localToWorld(o);
   }
   if (G.w === 'mg')
@@ -310,14 +311,14 @@ const breaks = (m, w, sl, c, G) => {
   play(G, Reload, u);
   if (u >= 1) c.fired = 0;
 };
-// the launchers of homing missiles: up they go, the tubes empty one after the other, and shortly before they are ready
+// the launcher of homing missiles: up it goes, the tubes empty one after the other, and shortly before they are ready
 // again they are full. In the bay you see how that is done
 const silos = (m, w, sl, c, G) => {
   const { by, bay } = G,
     { Raise, Lower } = model(w).joints.moves,
     all = model(w).joints.tubes.length;
   // nothing to do but look around
-  if (by.pods) by.eye.rotation.y = GUNS.look * Math.sin(c.t * 0.8);
+  by.eye.rotation.y = GUNS.look * Math.sin(c.t * 0.8);
   if (!c.fired) return;
   G.rockets ??= Object.keys(by).filter(n => n.startsWith('rocket')).length;
   const each = all / G.rockets,
@@ -340,7 +341,45 @@ const silos = (m, w, sl, c, G) => {
   }
   if (full && c.t > down + Lower.time) c.fired = 0;
 };
-const OWN = { cannon: slides, mg: chatters, flak: breaks, missile: silos, swarm: silos };
+// the Missile storm lies in the shoulder under a lid. The lid goes up, the tubes empty one after the other, they smoke for a
+// moment, and it shuts. New missiles come from below, where nobody sees them but in the bay
+const hatch = (m, w, sl, c, G, dt) => {
+  if (!c.fired) return;
+  const { by, bay, g } = G,
+    { moves, tubes, exhausts } = model(w).joints,
+    { Open, Close } = moves,
+    n = Math.min(tubes.length, c.salvo),
+    last = STORM.open + (n - 1) * HOMING.apart,
+    shut = last + STORM.smoke,
+    done = shut + Close.time,
+    left = clamp(Math.floor((c.t - STORM.open) / HOMING.apart) + 1, 0, n),
+    puffs = (l, i, up, size) => {
+      g.localToWorld(at.fromArray(l[i % l.length]));
+      emit(smoke, at.x, at.y, at.z, 1.2, up, size, 0.9, 1.4);
+    };
+  if (c.t < shut) play(G, Open, c.t / STORM.open);
+  else if (c.t < done + dt) play(G, Close, (c.t - shut) / Close.time);
+  for (let i = c.gone ?? 0; i < left; i++) {
+    puffs(exhausts, i, 1, 0.5);
+    puffs(tubes, i, 5, 0.45);
+  }
+  c.gone = left;
+  if (left === n && c.t < shut + Close.time / 2 && Math.random() < STORM.wisps * dt)
+    puffs(tubes, (Math.random() * tubes.length) | 0, 3, 0.4);
+  const rockets = (G.rockets ??= Object.keys(by).filter(q => q.startsWith('rocket')).length),
+    each = tubes.length / rockets;
+  if (c.t < done + GUNS.rest || !bay)
+    for (let i = 0; i < rockets; i++) by[`rocket${i + 1}`].visible = (bay || c.t < done) && i * each >= left;
+  if (c.t < done) return;
+  if (bay) {
+    const { Reload } = model(`${w}-bay`).joints.moves,
+      u = (c.t - done - GUNS.rest) / Reload.time;
+    if (u > 0) play(G, Reload, u);
+    if (u < 1) return;
+  }
+  c.fired = 0;
+};
+const OWN = { cannon: slides, mg: chatters, flak: breaks, missile: silos, swarm: hatch };
 const animate = (m, w, sl, c, G, dt) => {
   const D = WP[w],
     { Fire, Vent } = model(w).joints.moves,
