@@ -12965,15 +12965,204 @@ const etch = async () => {
   await page.close();
 };
 
+// the five plain guns have models of their own: they kick, break open, or rise and empty their tubes, and come to rest again
+const workhorses = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      go = (k, lo) => {
+        g.toHangar();
+        g.HG.kind = k;
+        g.HG.lo[k] = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', ...lo };
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+        g.S.cock = false;
+        for (let i = 0; i < 30; i++) g.step(1 / 60);
+        return g.me;
+      },
+      // where every part of it is, and whether it is there
+      pose = by =>
+        Object.entries(by).map(([n, o]) => [
+          n,
+          [...o.position.toArray(), ...o.quaternion.toArray()],
+          o.visible,
+        ]),
+      // the gun turns its drum and looks about with its eye, so those may be anywhere
+      differs = (a, b) =>
+        a
+          .filter(
+            ([n, p, on], i) =>
+              !['drum', 'eye'].includes(n) &&
+              (on !== b[i][2] || (on && p.some((v, j) => Math.abs(v - b[i][1][j]) > 0.004))),
+          )
+          .map(([n]) => n),
+      shot = (w, sl) => {
+        const m = go('lorikeet', { [sl]: w }),
+          G = m.moulds?.[sl];
+        if (!G) return { none: Object.keys(m.moulds ?? {}).join() };
+        const D = g.WP[w],
+          rest = pose(G.by),
+          moved = new Set(),
+          rockets = Object.keys(G.by).filter(n => n.startsWith('rocket')),
+          was = g.msl?.length;
+        g.fireW(m, w, m.p.clone().add({ x: 0, y: 5, z: -300 }), null, 1, 0, sl);
+        const cd = m.cd[sl],
+          mouths = g.msl
+            ? new Set(
+                g.msl.slice(was).map(q =>
+                  q.o
+                    .toArray()
+                    .map(v => v.toFixed(2))
+                    .join(),
+                ),
+              ).size
+            : 0;
+        let left = rockets.length,
+          t = 0,
+          still = null;
+        for (; t < cd + 1.5; t += 1 / 60) {
+          g.step(1 / 60);
+          for (const n of differs(pose(G.by), rest)) moved.add(n);
+          if (rockets.length) left = Math.min(left, rockets.filter(n => G.by[n].visible).length);
+          // the last look before it can fire again
+          if (still === null && m.cd[sl] <= 1 / 60) still = differs(pose(G.by), rest);
+        }
+        return {
+          cd: D.cd,
+          moved: [...moved].sort().join(),
+          still,
+          rest: differs(pose(G.by), rest),
+          left,
+          mouths,
+        };
+      };
+    for (const [w, ...at] of [
+      ['cannon', 'RA', 'LA'],
+      ['longarm', 'RA'],
+      ['mg', 'RA', 'LA', 'LT'],
+      ['rivet', 'LT'],
+      ['flak', 'RA', 'LA'],
+      ['blunder', 'RA'],
+      ['missile', 'LT', 'RT'],
+      ['bullant', 'LT'],
+      ['swarm', 'LT', 'RT'],
+      ['southerly', 'LT'],
+    ])
+      for (const sl of at) out[`${w} ${sl}`] = shot(w, sl);
+    return out;
+  });
+  const kick = {
+    cannon: 'barrel',
+    longarm: 'barrel',
+    mg: 'barrel1',
+    rivet: 'barrel1',
+    flak: 'break',
+    blunder: 'break',
+  };
+  for (const [k, v] of Object.entries(r)) {
+    const w = k.split(' ')[0],
+      moved = v.moved?.split(',') ?? [];
+    check(
+      `it moves when it fires and comes to rest: ${k}`,
+      !v.none &&
+        !v.rest?.length &&
+        (kick[w]
+          ? moved.includes(kick[w])
+          : moved.includes('flap1') &&
+            v.left === 0 &&
+            v.mouths > 1 &&
+            !v.still.some(n => n.startsWith('rocket'))) &&
+        (!/flak|blunder/.test(w) || !v.still.length),
+      JSON.stringify(v),
+    );
+  }
+  // all of them in one fight, right after they fired
+  await page.evaluate(() => {
+    const g = __g;
+    g.toHangar();
+    g.HG.kind = 'kangaroo';
+    g.HG.lo.kangaroo = { RA: 'flak', LA: 'cannon', LT: 'swarm', RT: 'missile', CM: 'none' };
+    g.setMech();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    for (let i = 0; i < 30; i++) g.step(1 / 30);
+    const at = g.me.p.clone().add({ x: 0, y: 5, z: -300 });
+    for (const [w, sl] of [
+      ['cannon', 'LA'],
+      ['flak', 'RA'],
+      ['swarm', 'LT'],
+      ['missile', 'RT'],
+    ])
+      g.fireW(g.me, w, at, null, 1, 0, sl);
+    for (let i = 0; i < 30; i++) g.step(1 / 60);
+  });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => {
+    if (__g.game.paused) document.getElementById('pause').click();
+    __g.step(1 / 60);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('workhorses.png', shots).pathname });
+  // in the bay you see each one being loaded, and it stops when it is full
+  const b = await page.evaluate(() => {
+    const g = __g,
+      $ = i => document.getElementById(i),
+      out = {};
+    for (const [w, sl] of [
+      ['cannon', 'RA'],
+      ['mg', 'RA'],
+      ['flak', 'RA'],
+      ['missile', 'LT'],
+      ['swarm', 'LT'],
+    ]) {
+      g.toHangar();
+      g.HG.kind = 'lorikeet';
+      g.HG.lo.lorikeet = { RA: 'none', LA: 'none', LT: 'none', RT: 'none', CM: 'none', [sl]: w };
+      g.setMech();
+      g.paintHangar();
+      $('fit').click();
+      for (let i = 0; i < 45; i++) g.step(0.04);
+      $('mv').click();
+      for (let i = 0; i < 3; i++) g.step(0.04);
+      const go = [...$('moves').children].find(q =>
+          q.textContent.toLowerCase().endsWith(g.WP[w].n.toLowerCase()),
+        ),
+        G = g.B.m.moulds[sl].by,
+        seen = new Set();
+      go?.click();
+      for (let i = 0; i < 30 * 6; i++) {
+        g.step(1 / 30);
+        for (const [n, o] of Object.entries(G))
+          if (o.visible && (o.position.distanceTo(o.userData.home) > 0.25 || Math.abs(o.quaternion.w) < 0.8))
+            seen.add(n.replace(/\d+$/, ''));
+      }
+      out[w] = go ? [...seen].sort().join() : [...$('moves').children].map(q => q.textContent).join('/');
+      $('mv').click();
+      $('fit').click();
+    }
+    return out;
+  });
+  const loads = { cannon: 'row', mg: 'lid', flak: 'latch', missile: 'rocket', swarm: 'drawer' };
+  for (const [w, part] of Object.entries(loads))
+    check(`the bay shows how it is loaded: ${w}`, b[w].split(',').includes(part), b[w]);
+  check('no errors with the plain guns', !errors.length, errors.join(' '));
+  await page.close();
+};
+
 // what is bolted on a shoulder stands on the mech, whatever its shape
 const seats = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
+    const { model } = await import('/src/model.js');
     const g = __g,
       bad = [];
     let n = 0;
     for (const k of g.MINE)
-      for (const w of ['mg', 'hornet']) {
+      for (const w of ['mg', 'hornet', 'missile', 'swarm']) {
         g.toHangar();
         g.HG.kind = k;
         g.HG.lo[k] = { RA: 'none', LA: 'none', LT: w, RT: 'none', CM: 'ams' };
@@ -13020,13 +13209,15 @@ const seats = async () => {
                 v = ((c.z - a.z) * (x + dx - c.x) + (a.x - c.x) * (z + dz - c.z)) / area;
               if (u >= 0 && v >= 0 && u + v <= 1) top = Math.max(top, u * a.y + v * b.y + (1 - u - v) * c.y);
             }
+          // some launch missiles from a rack of their own, and carry nothing up here
+          if (foot === Infinity && /missile|swarm/.test(w) && model(k).joints.rack) continue;
           if (!(foot < top)) bad.push(`${k} ${mount === m.cmg ? 'ams' : w} ${(foot - top).toFixed(2)}`);
         }
       }
     return { n, bad };
   });
   check(
-    'guns, drones and laser turrets stand on the mech, and never hang over it',
+    'guns, launchers, drones and laser turrets stand on the mech, and never hang over it',
     r.n > 100 && !r.bad.length,
     r.bad.join('; ') || `${r.n}`,
   );
@@ -13409,6 +13600,7 @@ const parts = {
   rockets,
   flamer,
   etch,
+  workhorses,
   seats,
   lots,
   compared,

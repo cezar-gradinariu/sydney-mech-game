@@ -6,7 +6,7 @@ import { braced } from './claw.js';
 import { O, beamI, emit, fire, mslI, puff, run, shotI, smoke, sparks, trail } from './effects.js';
 import { cut, draw } from './grapple.js';
 import { scene } from './ink.js';
-import { heavyStep, kicked, launch, spin, tube } from './heavies.js';
+import { heavyStep, kicked, launch, mouth, salvo, spin, tube } from './heavies.js';
 import { lithoStep, spent, wind } from './litho.js';
 import { pose } from './mechs.js';
 import { model } from './model.js';
@@ -34,7 +34,9 @@ const shoot = (m, w, sl, beam = 0) => {
     at.copy(tube(m, w, sl, one.n));
     m.cd[sl] = one.wait;
   } else if (!beam) m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || D.ty === 'laser' || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl, beam);
+  if (like === 'mg') mouth(m, sl, null, at);
+  if (D.ty === 'missile') salvo(m, sl, D.cnt);
+  else if (D.ty !== 'claw') kicked(m, sl, beam);
   if (D.pulse) at.copy(lens(m, w, sl, beam));
   if (m.claw && sl === 'RA') braced(m, D);
   const fly = (I, v, l, wide, long, d = dir) =>
@@ -85,6 +87,7 @@ const shoot = (m, w, sl, beam = 0) => {
         const d = dir.clone();
         d.x += J1() * 0.15;
         d.y += 0.25 + J1() * 0.1;
+        mouth(m, sl, i, at);
         fly(mslI, PACES.missile, 0.6 + i * 0.03, 1, 1, d.normalize());
       }
     snd.whoosh(m);
@@ -129,15 +132,16 @@ const firing = (w, sls) => {
     // it has to spin up first
     ready = PACES.ready + (D.spin ?? 0),
     // and one with vents, or a shell to load, takes its time afterwards
-    rest = D.gap
-      ? PACES.load
-      : D.spin || D.rail || w === 'burst'
-        ? PACES.cool
-        : D.pulse
-          ? D.cd + PACES.cool
-          : D.ty === 'fire' || ['llaser', 'laser'].includes(D.of ?? w)
-            ? PACES.fuel
-            : PACES.rest;
+    rest =
+      D.gap || D.ty === 'missile'
+        ? PACES.load
+        : D.spin || D.rail || ['burst', 'cannon', 'mg', 'flak'].includes(D.of ?? w)
+          ? PACES.cool
+          : D.pulse
+            ? D.cd + PACES.cool
+            : D.ty === 'fire' || ['llaser', 'laser'].includes(D.of ?? w)
+              ? PACES.fuel
+              : PACES.rest;
   return {
     n: `Fire: ${D.min || D.pulse || D.ty === 'fire' ? D.n : D.n.toLowerCase()}`,
     long: ready + (n - 1) * every + (D.charge ? D.charge + PACES.cool : rest),

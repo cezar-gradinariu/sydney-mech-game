@@ -412,7 +412,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-29: old saves are translated when they are read.** `src/saves.js` renames mechs and missions in the text of a save before anything else sees it. The story's mission is still called `devil` inside, because saves remember which ones are done.
 
-**2026-12-29: lasers and missiles on a shoulder sit inside the flank.** The models have no place for them and nothing may be added to a model, so shots leave through its plates. The bay's exploded view still shows what is fitted. Machine guns and drone racks stay outside.
+**2026-12-29: lasers and missiles on a shoulder sit inside the flank.** The models have no place for them and nothing may be added to a model, so shots leave through its plates. The bay's exploded view still shows what is fitted. Machine guns and drone racks stay outside. (For missiles this changed on 2026-12-31, below.)
 
 **2026-12-29: a mech with six legs moves three at a time,** the first and last of one side with the middle one of the other. It still has two leg sections in a fight, one for each side, so that every rule about legs holds.
 
@@ -555,3 +555,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: Tall timber stays in Tasmania, beside the Tasman coast.** It was only meant to stand in until the island had a place of its own. But Tallwood is in the story, in lines that are already recorded, and there is room for two on the map.
 
 **2026-12-31: the cliffs of the Tasman coast are real pillars in front of the land.** The grid of the ground is too coarse for columns of rock, and drawn on it they looked like stripes. Nobody can stand on them: past the edge you fall, as on the Nullarbor.
+
+**2026-12-31: launchers of homing missiles stand on the shoulder.** They were hidden in the flank, and their missiles came out through the plates. Now that they have models of their own, with tubes that empty, they should be seen. Lasers on a shoulder stay inside. The seven mechs with a rack of missiles in their own model keep it, and carry nothing extra.
+
+**2026-12-31: in a fight the missiles in a launcher are drawn in twos and threes.** Eighteen of them, each a moving part, on every mech that carries a Missile storm cost too much. Those of one group leave within a fifth of a second, so nobody can tell. The bay has every one.
+
+**2026-12-31: the noses of loaded missiles are pink on enemies and green on yours,** like their markings. A launcher on somebody's shoulder is a warning.

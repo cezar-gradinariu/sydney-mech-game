@@ -4730,8 +4730,9 @@ const SILT = {
   blast: [9, 0.7, 0.6],
 };
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
-// homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near
-const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7 };
+// homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near. apart: seconds
+// between two of a salvo
+const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7, apart: 0.07 };
 // the smoke they leave: metres between puffs, how big each starts, how fast it swells, and seconds until it is gone
 const TRAIL = { gap: 1.3, size: 0.3, swell: 0.95, life: 1.5 };
 // how far your shots stray, in radians: always, and what running flat out or being in the air adds. Zoomed in, it is
@@ -4759,6 +4760,23 @@ const BURST = { life: 1.4, fuse: 7, far: 14, least: 0.3, wide: 5, hit: 0.5, size
 // take to cool. kick: how far each beam pushes the barrel back, and light: that of the light laser. turn: how far the focus ring winds up. It opens its vents
 // once it has been loaded for `rest` seconds
 const PULSE = { charge: 0.6, fade: 0.7, kick: 0.16, light: 0.05, turn: 1.05, rest: 0.35 };
+// how the plain guns move. kick: how far a barrel of the machine gun jumps back, bolt: and its bolt, and fade: how fast both
+// return. feed: how far its drum turns with every shot. out: metres an empty case flies, in `gone` seconds. rest: seconds
+// before one is loaded in the bay. up: seconds a launcher takes to open, and hold: how long it stays open after the last
+// missile. fill: seconds before it is ready again that the first new missile is in its tube. look: how far its eye turns
+const GUNS = {
+  kick: 0.06,
+  bolt: 0.05,
+  fade: 25,
+  feed: 0.3927,
+  out: 0.4,
+  gone: 0.09,
+  rest: 0.5,
+  up: 0.15,
+  hold: 0.5,
+  fill: 0.8,
+  look: 0.35,
+};
 // the Typhoon. life: seconds a rocket burns. turn: how fast yours swing round to where you aim. near: metres from there at
 // which they stop doing so. cone: how far off that may be, as a cosine: look away and they fly straight on. blast: metres it reaches, and share: how much of the damage others get there, less further out.
 // lull: seconds without a shot before the empty tubes are filled again, one by one. down: seconds its doors take to shut.
@@ -5817,6 +5835,7 @@ export {
   SCOUT,
   PACES,
   PILOT,
+  GUNS,
   PLACE,
   OPAL,
   SAMPLES,

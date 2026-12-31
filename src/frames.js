@@ -121,8 +121,6 @@ const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back }) => {
       box.flankL[0][1] * 0.6 + box.flankL[1][1] * 0.4,
       box.flankL[0][2],
     ],
-    // and missiles, behind a hatch near its top
-    rack = joints.rack ?? [lamp[0], box.flankL[0][1] * 0.25 + box.flankL[1][1] * 0.75, lamp[2] + 0.8],
     pad = s => has(`pad${LR(s)}`)[0],
     // an arm that is a claw, with every joint of the model's own
     clawed = s => joints.claw && s < 0;
@@ -252,17 +250,15 @@ const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back }) => {
         return [g.position.x, g.position.y, z + rackOn(g, w, mats[a], mats[b])];
       return null;
     },
-    // what goes on a shoulder. The model has places for lasers and missiles in its flanks, and some have launchers up
-    // there. `to` is for what only the bay shows
+    // what goes on a shoulder. The model has places for lasers in its flanks, and some have launchers up there.
+    // `to` is for what only the bay shows
     chest: (put, to, w, s, g) => {
       const launch = /missile|swarm/.test(w);
-      if (!launch && !/laser/.test(w)) return null;
-      const [x, y, z] = launch ? rack : lamp;
+      // a launcher stands on the shoulder, unless the model has one of its own
+      if (launch ? !joints.rack : !/laser/.test(w)) return null;
+      const [x, y, z] = launch ? joints.rack : lamp;
       g.position.set(-s * x, y, z);
-      if (launch) {
-        if (to && !joints.rack) rackOn(to, w, mats[a], mats[b], true);
-        return [0, 0, -0.4];
-      }
+      if (launch) return [0, 0, -0.4];
       g.scale.setScalar(1);
       if (to) {
         const r = w === 'laser' ? 0.3 : 0.2;

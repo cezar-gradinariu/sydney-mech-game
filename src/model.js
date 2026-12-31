@@ -4,6 +4,16 @@ import { V, clamp } from './core.js';
 import { KIND } from './balance.js';
 import burst from './models/guns/burst.js';
 import burstBay from './models/guns/burst-bay.js';
+import cannon from './models/guns/cannon.js';
+import cannonBay from './models/guns/cannon-bay.js';
+import flak from './models/guns/flak.js';
+import flakBay from './models/guns/flak-bay.js';
+import mg from './models/guns/mg.js';
+import mgBay from './models/guns/mg-bay.js';
+import missile from './models/guns/missile.js';
+import missileBay from './models/guns/missile-bay.js';
+import swarm from './models/guns/swarm.js';
+import swarmBay from './models/guns/swarm-bay.js';
 import dual from './models/guns/dual.js';
 import dualBay from './models/guns/dual-bay.js';
 import hornet from './models/guns/hornet.js';
@@ -81,6 +91,16 @@ const DATA = {
   kookaburra,
   burst,
   'burst-bay': burstBay,
+  cannon,
+  'cannon-bay': cannonBay,
+  flak,
+  'flak-bay': flakBay,
+  mg,
+  'mg-bay': mgBay,
+  missile,
+  'missile-bay': missileBay,
+  swarm,
+  'swarm-bay': swarmBay,
   dual,
   'dual-bay': dualBay,
   hornet,

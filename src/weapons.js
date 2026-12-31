@@ -49,7 +49,7 @@ import { blastLamps, snuff } from './streets.js';
 import { blastTrees, hitTree, inWay } from './trees.js';
 import { burst, fuse, land, scorch } from './airburst.js';
 import { lick } from './flamer.js';
-import { kicked, launch, tube } from './heavies.js';
+import { kicked, launch, mouth, salvo, tube } from './heavies.js';
 import { spent } from './litho.js';
 import { braced } from './claw.js';
 import { swing } from './melee.js';
@@ -204,8 +204,9 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     one = D.gap && launch(m, w, sl),
     share = one ? 1 / D.cnt : 1;
   if (one) o.copy(tube(m, w, sl, one.n));
+  if (like === 'mg') mouth(m, sl, null, o);
   m.cd[sl || w] = (one ? one.wait : held) + late - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || D.ty === 'fire' || D.rail || w === 'burst') kicked(m, sl);
+  if (D.spin || D.ty === 'fire' || D.rail || ['burst', 'cannon', 'mg', 'flak'].includes(like)) kicked(m, sl);
   k *= m.proto?.dmg ?? 1;
   // whoever you point at, by an order or with your sights
   if (m.ally && tgt && (tgt === S.order.tgt || tgt === S.tgt)) k *= 1 + drill(m, 'orders', 'help');
@@ -352,11 +353,13 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   } else if (D.ty === 'drones') release(m, sl, o, tgt);
   else {
     const n = m === game.me ? D.cnt : PILOT.missiles[w];
-    for (let i = 0; i < n; i++)
+    salvo(m, sl, n);
+    for (let i = 0; i < n; i++) {
+      const p = mouth(m, sl, i, o.clone());
       msl.push({
-        w: i * 0.07,
-        o: o.clone(),
-        p: o.clone(),
+        w: i * HOMING.apart,
+        o: p.clone(),
+        p,
         d: d
           .clone()
           .add(V(R1() * 0.16, 0.28 + dice() * 0.22, R1() * 0.16))
@@ -370,6 +373,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
         j: V(R1() * 3, R1() * 3, R1() * 3),
         tr: 0,
       });
+    }
     snd.whoosh(m);
   }
   return true;
