@@ -10,6 +10,10 @@ import micron from './models/guns/micron.js';
 import micronBay from './models/guns/micron-bay.js';
 import rotary from './models/guns/rotary.js';
 import rotaryBay from './models/guns/rotary-bay.js';
+import furnace from './models/guns/furnace.js';
+import furnaceBay from './models/guns/furnace-bay.js';
+import typhoon from './models/guns/typhoon.js';
+import typhoonBay from './models/guns/typhoon-bay.js';
 import bilby from './models/mechs/bilby.js';
 import brolga from './models/mechs/brolga.js';
 import cassowary from './models/mechs/cassowary.js';
@@ -74,6 +78,10 @@ const DATA = {
   'micron-bay': micronBay,
   rotary,
   'rotary-bay': rotaryBay,
+  furnace,
+  'furnace-bay': furnaceBay,
+  typhoon,
+  'typhoon-bay': typhoonBay,
   lorikeet,
   magpie,
   pelican,

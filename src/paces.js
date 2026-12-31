@@ -1,12 +1,12 @@
 // A mech in the bay goes through its paces: everything it can do in a fight, one move after the other or one again and again.
 // It is posed as in a fight, by the same code, but it stays on the turntable, hits nobody and uses nothing up.
 import { $, J1, V, clamp, lerp, mdev } from './core.js';
-import { JET, MELEE, PACES, USUAL, WALK, WP } from './balance.js';
+import { FLAME, JET, MELEE, PACES, USUAL, WALK, WP } from './balance.js';
 import { braced } from './claw.js';
-import { O, beamI, emit, fire, mslI, run, shotI, smoke, sparks, trail } from './effects.js';
+import { O, beamI, emit, fire, mslI, puff, run, shotI, smoke, sparks, trail } from './effects.js';
 import { cut, draw } from './grapple.js';
 import { scene } from './ink.js';
-import { heavyStep, kicked, spin } from './heavies.js';
+import { heavyStep, kicked, launch, spin, tube } from './heavies.js';
 import { lithoStep, spent, wind } from './litho.js';
 import { pose } from './mechs.js';
 import { model } from './model.js';
@@ -29,8 +29,12 @@ const shoot = (m, w, sl, beam = 0) => {
     like = D.of ?? w;
   (m.pods[sl] || m.arms[sl]).mz.getWorldPosition(at);
   dir.set(0, Math.sin(m.pitch), -Math.cos(m.pitch)).transformDirection(m.torso.matrixWorld).normalize();
-  if (!beam) m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
-  if (D.spin || D.pulse || w === 'burst') kicked(m, sl, beam);
+  const one = D.gap && launch(m, w, sl);
+  if (one) {
+    at.copy(tube(m, w, sl, one.n));
+    m.cd[sl] = one.wait;
+  } else if (!beam) m.cd[sl] = loads(m, w, sl) - (D.charge ? spent(m, w, sl) : 0);
+  if (D.spin || D.pulse || D.ty === 'fire' || w === 'burst') kicked(m, sl, beam);
   if (D.pulse) at.copy(lens(m, w, sl, beam));
   if (m.claw && sl === 'RA') braced(m, D);
   const fly = (I, v, l, wide, long, d = dir) =>
@@ -64,6 +68,13 @@ const shoot = (m, w, sl, beam = 0) => {
     flash(9, 0.7, 0.13);
     for (let i = 0; i < 6; i++) emit(smoke, at.x + dir.x * i, at.y, at.z + dir.z * i, 6, 3, 0.9, 1.1, 2.6);
     snd.flak(m);
+  } else if (one) {
+    fly(mslI, PACES.missile, 0.6, 1, 1);
+    flash(1, 0.8, 0.1);
+    snd.rocket(m);
+  } else if (D.ty === 'fire') {
+    for (let u = 0.6; u < 13; u += FLAME.gap) puff(at.clone().addScaledVector(dir, u), dir, u);
+    if (m.works[sl].fired % 3 === 1) snd.flame(m);
   } else if (D.ty === 'laser') {
     fly(beamI, 0, 0.26, 0.75 * (D.bw || 1), PACES.beam);
     D.pulse ? snd.pulse(m, D.min) : snd.zap(m);
@@ -102,17 +113,31 @@ const flyStep = dt => {
 // every gun of one sort, together
 const firing = (w, sls) => {
   const D = WP[w],
-    n = D.cd < 1 ? Math.ceil(PACES.burst / D.cd) : 1,
+    // seconds between two shots
+    every = D.gap ?? D.cd,
+    n = D.gap ? D.cnt : D.cd < 1 ? Math.ceil(PACES.burst / D.cd) : 1,
     // it has to spin up first
     ready = PACES.ready + (D.spin ?? 0),
     // and one with vents, or a shell to load, takes its time afterwards
-    rest = D.spin || w === 'burst' ? PACES.cool : D.pulse ? D.cd + PACES.cool : PACES.rest;
+    rest = D.gap
+      ? PACES.load
+      : D.spin || w === 'burst'
+        ? PACES.cool
+        : D.pulse
+          ? D.cd + PACES.cool
+          : D.ty === 'fire'
+            ? PACES.fuel
+            : PACES.rest;
   return {
-    n: `Fire: ${D.n.toLowerCase().replace(/^(\w+)-(\w)(?=trike|torm|ulse)/, (_, a, b) => `${a[0].toUpperCase()}${a.slice(1)}-${b.toUpperCase()}`)}`,
-    long: ready + (n - 1) * D.cd + (D.charge ? D.charge + PACES.cool : rest),
-    start: m => sls.forEach(sl => (m.cd[sl] = 0)),
+    n: `Fire: ${D.min || D.pulse || D.ty === 'fire' ? D.n : D.n.toLowerCase()}`,
+    long: ready + (n - 1) * every + (D.charge ? D.charge + PACES.cool : rest),
+    start: m =>
+      sls.forEach(sl => {
+        m.cd[sl] = 0;
+        if (D.gap) delete m.works?.[sl];
+      }),
     step: (m, t) => {
-      if (D.spin && t < ready + n * D.cd) for (const sl of sls) spin(m, w, sl, true);
+      if (D.spin && t < ready + n * every) for (const sl of sls) spin(m, w, sl, true);
     },
     after: (m, t, from) => {
       if (D.charge) {
@@ -120,7 +145,7 @@ const firing = (w, sls) => {
         return;
       }
       for (let i = 0; i < n; i++) {
-        const due = ready + i * D.cd;
+        const due = ready + i * every;
         for (let b = 0; b < (D.pulse ? D.cnt : 1); b++) {
           const then = due + b * (D.pulse ?? 0);
           if (from <= then && t > then) for (const sl of sls) shoot(m, w, sl, b);

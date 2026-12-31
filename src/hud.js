@@ -12,6 +12,7 @@ import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
 import { paintAims } from './aims.js';
 import { ewarHud, eyeHud } from './ewar.js';
+import { rockets } from './heavies.js';
 import { launches } from './hornets.js';
 import { terrain } from './geography.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
@@ -173,8 +174,16 @@ const hud = dt => {
       if (WP[w].uses) e.firstChild.textContent = `${WP[w].n}: ${many}`;
       // a rail cannon: first the wait after a shot, and then its charge
       const k = game.me.wind?.[sl]?.k || 0,
-        full = k || clamp(1 - game.me.cd[sl] / (WP[w].cd - (WP[w].charge ?? 0)), 0, 1),
+        // how many rockets are left
+        tubes = WP[w].gap && rockets(game.me, w, sl),
+        full =
+          k ||
+          (tubes?.left ? tubes.left / WP[w].cnt : 0) ||
+          clamp(1 - game.me.cd[sl] / (WP[w].cd - (WP[w].charge ?? 0)), 0, 1),
+        said = tubes && `${WP[w].n}: ${tubes.left || 'loading'}`,
         told = k >= 1 ? 'Let go to fire' : k ? 'Charging' : WP[w].n;
+      if (tubes && ok && !(game.me.jam?.[sl] > 0) && e.firstChild.textContent !== said)
+        e.firstChild.textContent = said;
       if (WP[w].charge && ok && !(game.me.jam?.[sl] > 0) && e.firstChild.textContent !== told)
         e.firstChild.textContent = told;
       const stuck = ok && game.me.jam?.[sl] > 0;

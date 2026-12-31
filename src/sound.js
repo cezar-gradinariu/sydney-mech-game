@@ -120,6 +120,23 @@ const snd = {
     tone('sawtooth', 1500 * k, 320 * k, 0.15, 0.2 * v);
     blast(4200 * k, 1100 * k, 0.14, 0.2 * v, 3, 'bandpass');
   },
+  // a few licks of flame together. One runs into the next
+  flame: m => {
+    const v = vol(m.p);
+    blast(520, 260, 0.5, 0.5 * v);
+    blast(1500, 900, 0.32, 0.16 * v, 0.7, 'bandpass');
+  },
+  // one rocket out of a dozen, and the doors in front of them
+  rocket: m => {
+    const v = vol(m.p);
+    blast(700, 2400, 0.4, 0.34 * v, 1.1, 'bandpass');
+    blast(1500, 120, 0.12, 0.3 * v);
+  },
+  doors: m => {
+    const v = vol(m.p);
+    tone('square', 210, 90, 0.07, 0.12 * v);
+    blast(1800, 500, 0.08, 0.2 * v);
+  },
   whoosh: m => blast(500, 2600, 0.9, 0.45 * vol(m.p), 1.2, 'bandpass'),
   pop: p => {
     const v = vol(p);

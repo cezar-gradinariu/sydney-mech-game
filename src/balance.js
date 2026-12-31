@@ -703,6 +703,7 @@ const KIND = {
     fits: [
       { n: 'raider', RA: 'mg', LA: 'llaser', range: 85, role: 'brawl' },
       { n: 'light lasers', RA: 'llaser', LA: 'llaser', range: 190, role: 'skirmish' },
+      { n: 'flamethrower', RA: 'furnace', LA: 'llaser', range: 34, role: 'brawl' },
       { n: 'missiles', LT: 'missile', range: 300, role: 'standoff', cm: 'flare' },
     ],
   },
@@ -803,6 +804,7 @@ const KIND = {
       { n: 'all-rounder', RA: 'cannon', LA: 'laser', LT: 'missile', range: 190, role: 'skirmish' },
       { n: 'siege', RA: 'litho', LA: 'laser', LT: 'missile', range: 350, role: 'standoff' },
       { n: 'close quarters', RA: 'flak', LA: 'laser', LT: 'missile', range: 65, role: 'brawl' },
+      { n: 'rockets', RA: 'typhoon', LA: 'laser', range: 170, role: 'skirmish' },
       { n: 'heavy flak', RA: 'burst', LA: 'laser', LT: 'missile', range: 220, role: 'skirmish' },
     ],
   },
@@ -1180,6 +1182,43 @@ const WP = {
     zoom: 2,
     min: 55,
     d: 'Heavy pulse laser, 11 t, for mechs of 55 t and up. One lens fires, then the other. Hits hard at any range, and runs very hot.',
+  },
+
+  // spin: seconds its doors take to open. gap: seconds between two rockets. cd: from the first of a full load to the next
+  // full load, and heat: of a full load. See ROCKET
+  typhoon: {
+    n: 'Typhoon',
+    s: 'Rockets',
+    slots: 4,
+    t: 13,
+    ty: 'rocket',
+    cnt: 12,
+    gap: 0.13,
+    dmg: 18,
+    cd: 7,
+    heat: 26,
+    sp: 0.006,
+    v: 130,
+    spin: 0.25,
+    zoom: 2,
+    min: 55,
+    d: 'Rocket launcher, 13 t, for mechs of 55 t and up. Hold the trigger for up to twelve rockets that fly where you aim, without a lock. Each one goes off with a blast.',
+  },
+
+  // the flamethrower. dmg, heat and cd: of each lick of flame. hot: heat it gives whoever it hits, if they weigh 55 t. See FLAME
+  furnace: {
+    n: 'Furnace',
+    s: 'Flamer',
+    slots: 2,
+    t: 6,
+    ty: 'fire',
+    dmg: 2.2,
+    cd: 0.07,
+    heat: 0.65,
+    hot: 3.2,
+    sp: 0.02,
+    v: 85,
+    d: 'Flamethrower, 6 t. Reaches 45 metres. It heats up whoever it hits until they shut down, and you as well, so use it in bursts. Useless in water.',
   },
 
   // part of the mech that has one, see `built` in KIND. dmg and cd: of an ordinary blow
@@ -3854,6 +3893,8 @@ const SQUAD = {
     burst: 220,
     micron: 180,
     dual: 200,
+    typhoon: 160,
+    furnace: 32,
     missile: 290,
     swarm: 320,
     hornet: 260,
@@ -4460,6 +4501,8 @@ const PACES = {
   rest: 1.2,
   burst: 1.4,
   cool: 3.6,
+  load: 7,
+  fuel: 7.5,
   beam: 90,
   missile: 90,
   twist: 1.2,
@@ -4557,6 +4600,49 @@ const BURST = { life: 1.4, fuse: 7, far: 14, least: 0.3, wide: 5, hit: 0.5, size
 // take to cool. kick: how far each beam pushes the barrel back. turn: how far the focus ring winds up. It opens its vents
 // once it has been loaded for `rest` seconds
 const PULSE = { charge: 0.6, fade: 0.7, kick: 0.16, turn: 1.05, rest: 0.35 };
+// the Typhoon. life: seconds a rocket burns. turn: how fast yours swing round to where you aim. near: metres from there at
+// which they stop doing so. cone: how far off that may be, as a cosine: look away and they fly straight on. blast: metres it reaches, and share: how much of the damage others get there, less further out.
+// lull: seconds without a shot before the empty tubes are filled again, one by one. down: seconds its doors take to shut.
+// doors: how far they open. apart: metres between two tubes, before the size of the mech.
+// smoke: how long its trail lasts beside a missile's, so that a dozen don't hide who you are aiming at
+const ROCKET = {
+  life: 4.4,
+  turn: 5,
+  near: 8,
+  cone: 0.9,
+  blast: 9,
+  share: 0.5,
+  lull: 1.4,
+  down: 0.7,
+  doors: 2.95,
+  apart: 0.348,
+  smoke: 0.45,
+  across: 4,
+};
+// the Furnace. far: metres a flame reaches. gap: metres between two puffs of it, size: of the first, and swell: how much
+// each metre adds. ragged: how far they stray from a straight line, beside their size. cools: share of its colour that a
+// puff has lost for each metre. weigh: the least and the most that the weight of whoever it hits changes the heat. ours: heat at which
+// it stops for you and your squad, so that only your own guns can shut you down. hot: seconds until the nozzle glows
+// white, and cool: until it is dark again. vent: licks before it has something to cool. rest: seconds before it does.
+// lid: how far its cover opens in the bay
+const FLAME = {
+  far: 45,
+  gap: 1.3,
+  size: 0.42,
+  swell: 0.04,
+  ragged: 1.5,
+  cools: 0.018,
+  weigh: [0.6, 1.4],
+  ours: 99,
+  hot: 2.5,
+  cool: 3,
+  vent: 12,
+  rest: 0.3,
+  lid: 1.5,
+};
+// what stands on a shoulder. wide: metres from its middle at which its foot is measured, in eight places. over: how many of
+// them may be higher than its foot. deep: how far down its plate reaches at most, and sunk: how far into the armour
+const SEAT = { wide: 0.6, over: 4, deep: 1.4, sunk: 0.12 };
 const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
   track: 10,
@@ -4582,6 +4668,8 @@ const PILOT = {
     burst: 400,
     micron: 400,
     dual: 340,
+    typhoon: 320,
+    furnace: 43,
     missile: 520,
     swarm: 520,
     hornet: 420,
@@ -4602,6 +4690,8 @@ const PILOT = {
     burst: 0.4,
     micron: 0.4,
     dual: 0.33,
+    typhoon: 0.4,
+    furnace: 0.35,
     missile: 0.62,
     swarm: 0.55,
     hornet: 0.5,
@@ -4621,6 +4711,8 @@ const PILOT = {
     burst: 1.8,
     micron: 1.6,
     dual: 1.5,
+    typhoon: 1.6,
+    furnace: 1,
     missile: 1.5,
     swarm: 1.6,
     hornet: 2,
@@ -4641,6 +4733,8 @@ const PILOT = {
     burst: 2,
     micron: 1.5,
     dual: 2,
+    typhoon: 3,
+    furnace: 1,
     missile: 4,
     swarm: 5,
     hornet: 6,
@@ -5080,7 +5174,7 @@ const TREES = {
   near: 24,
   spread: 0.035,
   most: 45,
-  light: { laser: 0.5, missile: 0.3, shell: 0.04, rail: 0.25 },
+  light: { fire: 1, laser: 0.5, missile: 0.3, shell: 0.04, rail: 0.25 },
   // heat a second for a mech standing beside a burning tree
   heat: 5,
 };
@@ -5359,6 +5453,8 @@ const RNG = {
   burst: [450, '450 m'],
   micron: [900, '900 m'],
   dual: [900, '900 m'],
+  typhoon: [570, '570 m'],
+  furnace: [45, '45 m'],
   missile: [750, '40–750 m'],
   swarm: [750, '40–750 m'],
   hornet: [500, '500 m'],
@@ -5428,6 +5524,9 @@ export {
   BURST,
   LITHO,
   PULSE,
+  FLAME,
+  ROCKET,
+  SEAT,
   SPIN,
   CLAIMS,
   STREET,

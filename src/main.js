@@ -70,6 +70,7 @@ import { CAST, talking, voice } from './voices.js';
 import { level } from './level.js';
 import { VO, loadTape, say, setRadio, tape } from './radio.js';
 import { hurt, waterBlast } from './damage.js';
+import { flames } from './flamer.js';
 import { fireW, msl, shotStep, shots } from './weapons.js';
 import './movement.js';
 import { place, reset, send, startWave } from './waves.js';
@@ -365,6 +366,7 @@ window.__g = {
   msl,
   fireW,
   shotStep,
+  flames,
   waterBlast,
   callEvac,
   airship,

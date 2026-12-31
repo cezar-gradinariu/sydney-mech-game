@@ -97,6 +97,57 @@ const HEAVY = {
       vent3: ['Vents', [0, 0.9, 0.9]],
     },
   },
+  typhoon: {
+    size: 1.2,
+    at: [0, -0.75, -1.8],
+    on: { spare1: 'rack', spare2: 'rack', spare3: 'rack' },
+    parts: {
+      body: ['Launcher housing', [0, 0, 0.7]],
+      sight: ['Aiming lenses', [1, 0, 0]],
+      hatch: ['Reload hatch', [1.1, 0, 0.7]],
+      rack: ['Loading tray', [1.9, 0, 0.7]],
+      door1: ['Blast doors', [0, 1.1, -1.4]],
+      door2: ['Blast doors', [0, 1.1, -1.4]],
+      door3: ['Blast doors', [0, 1.1, -1.4]],
+      vent1: ['Exhaust louvres', [0, 0, 1.7]],
+      vent2: ['Exhaust louvres', [0, 0, 1.7]],
+      vent3: ['Exhaust louvres', [0, 0, 1.7]],
+      ...Object.fromEntries([1, 2, 3].map(n => [`spare${n}`, ['Rockets', [1.9, 0, 0.7]]])),
+      ...Object.fromEntries(
+        Array.from({ length: 12 }, (_, i) => [`rocket${i + 1}`, ['Rockets', [0, 0, -2.4]]]),
+      ),
+    },
+  },
+  furnace: {
+    size: 1.15,
+    at: [0, -0.92, -2],
+    on: {
+      nozzle: 'barrel',
+      liner: 'barrel',
+      prong1: 'barrel',
+      prong2: 'barrel',
+      prong3: 'barrel',
+      vent1: 'cover',
+      vent2: 'cover',
+      vent3: 'cover',
+      vent4: 'cover',
+    },
+    parts: {
+      body: ['Burner housing', [0, 0, 0.4]],
+      barrel: ['Heat shield', [0, 0, -0.9]],
+      nozzle: ['Flame nozzle', [0, 0, -1.8]],
+      liner: ['Flame nozzle', [0, 0, -1.8]],
+      needle: ['Fuel gauge', [0.9, 0, 0.2]],
+      hose: ['Fuel hose', [1, 0.3, 1]],
+      cover: ['Vent cover', [0, 1.2, 0.4]],
+      pump: ['Fuel pump', [0, 0.6, 0.4]],
+      valves: ['Fuel valves', [0, 0, 1.1]],
+      tank1: ['Fuel tanks', [0.3, 0, 1.8]],
+      tank2: ['Fuel tanks', [-0.3, 0, 1.8]],
+      ...Object.fromEntries([1, 2, 3].map(n => [`prong${n}`, ['Igniters', [0, 0, -2.4]]])),
+      ...Object.fromEntries([1, 2, 3, 4].map(n => [`vent${n}`, ['Vents', [0, 1.6, 0.4]]])),
+    },
+  },
   dual: {
     size: 1.3,
     at: [0, -0.68, -2.4],
@@ -267,7 +318,9 @@ const gunOn = (q, gun, a, b, bay, left) => {
     case 'rotary':
     case 'burst':
     case 'micron':
-    case 'dual': {
+    case 'dual':
+    case 'furnace':
+    case 'typhoon': {
       // 3D models too, and in a mirror on a left arm, so that belts and doors are on the outside. See heavies.js
       const { size, at, on, parts } = HEAVY[w],
         D = model(bay ? `${w}-bay` : w),
@@ -283,9 +336,11 @@ const gunOn = (q, gun, a, b, bay, left) => {
         o.position.set(...D.joints.at[part]);
         if (left) o.position.x *= -1;
         g.add(o);
-        D.all((geo, m) => GP(o, geo, m, 0, 0, 0, name, [left ? -x : x, y, z]), part, o, null, paints, left);
+        // doors and tanks in the second colour of the mech, so that they can be told from the housing
+        const own = /^(door|tank)/.test(part) ? { ...paints, plate: b, steel: b } : paints;
+        D.all((geo, m) => GP(o, geo, m, 0, 0, 0, name, [left ? -x : x, y, z]), part, o, null, own, left);
       }
-      for (const part in on) if (by[part]) by[on[part]].attach(by[part]);
+      for (const part in on) if (by[part]) by[on[part]]?.attach(by[part]);
       for (const part in by)
         Object.assign(by[part].userData, {
           home: by[part].position.clone(),
@@ -297,7 +352,8 @@ const gunOn = (q, gun, a, b, bay, left) => {
         o.userData.lens = o.material === mats.glass;
       // the empty case is only there while it flies out
       if (by.case) by.case.visible = false;
-      g.userData.moulds = { w, by, left, bay };
+      for (const n of [1, 2, 3]) if (by[`spare${n}`]) by[`spare${n}`].visible = false;
+      g.userData.moulds = { w, by, left, bay, g };
       return at[2] + D.joints.muzzle[2] * size;
     }
     default:
@@ -364,6 +420,27 @@ const rackOn = (g, gun, a, b, bay) => {
   return gunOn(q, w, a, b, bay) * 0.82 + 0.9;
 };
 
+// what fills the gap under a mount where the armour slopes away. down: from where to where, in metres below the mount
+const footOn = (g, gun, down) => {
+  if (!down) return;
+  const [from, to] = down,
+    h = to - from,
+    drones = gun === 'hornet',
+    shape = drones
+      ? tg(2.2, h, 2.7, 0.95, 0.95)
+      : new T.CylinderGeometry(gun === 'ams' ? 0.62 : 0.92, gun === 'ams' ? 0.7 : 0.98, h, 10);
+  GP(
+    g,
+    shape,
+    mats.frame,
+    0,
+    -from - h / 2,
+    gun === 'ams' || drones ? 0 : 0.3,
+    'Mounting plate',
+    [0, -1.2, 0],
+  );
+};
+
 // the countermeasure mount: a rack of flares, a small laser turret, or one of each
 const counterOn = (g, kind, a, bay) => {
   const f = mats.frame,
@@ -393,4 +470,4 @@ const counterOn = (g, kind, a, bay) => {
   }
 };
 
-export { counterOn, GP, gunOn, rackOn, rig };
+export { counterOn, footOn, GP, gunOn, rackOn, rig };

@@ -78,6 +78,21 @@ const PAINTS = {
 // the six barrels of the Caliber-Storm turn together, with the rings that hold them. In the bay each kind is a part of its own
 const SIX = [1, 2, 3, 4, 5, 6].map(n => `barrel_${n}`),
   VENTS = { vent1: ['vent_1'], vent2: ['vent_2'], vent3: ['vent_3'] };
+// what moves on a flamethrower, or has a colour of its own
+const FLAMER = {
+    liner: ['liner'],
+    needle: ['needle'],
+    ...Object.fromEntries([1, 2, 3].map(n => [`prong${n}`, [`prong_${n}`]])),
+    ...Object.fromEntries([1, 2].map(n => [`tank${n}`, [`tank_${n}`]])),
+    ...Object.fromEntries([1, 2, 3, 4].map(n => [`vent${n}`, [`vent_${n}`]])),
+  },
+  LICK = ['barrel', 'prong1', 'prong2', 'prong3', 'vent1', 'vent2', 'vent3', 'vent4', 'needle'],
+  FLAMING = {
+    Ignite: [10, ...LICK],
+    Burn: [19, ...LICK, 'tank1', 'tank2'],
+    Stop: [13, ...LICK],
+    Vent: [18, 'vent1', 'vent2', 'vent3', 'vent4'],
+  };
 // the parts of the Litho-Strike that move or light up. What no part names belongs to its body
 const LITHO = {
   body: ['cradle', 'mount', 'bolt', 'sensor', 'sensor_head'],
@@ -217,6 +232,58 @@ const MODELS = {
       ...VENTS,
     },
     frames: { Vent: [13, 'core', 'vent1', 'vent2', 'vent3'] },
+  },
+  // the rocket launcher. Its doors and louvres are moved in the game
+  typhoon: {
+    file: '../weapons/typhoon.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'sensor'],
+      ...Object.fromEntries([1, 2, 3].map(n => [`door${n}`, [`door_${n}`]])),
+      ...Object.fromEntries(run(1, 12).map(n => [`rocket${n}`, [`rocket_${n}`]])),
+      ...VENTS,
+    },
+  },
+  'typhoon-bay': {
+    file: '../weapons/typhoon-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      sight: ['sensor'],
+      ...Object.fromEntries([1, 2, 3].map(n => [`door${n}`, [`door_${n}`]])),
+      ...Object.fromEntries(run(1, 12).map(n => [`rocket${n}`, [`rocket_${n}`]])),
+      hatch: ['hatch'],
+      rack: ['rack'],
+      ...Object.fromEntries([1, 2, 3].map(n => [`spare${n}`, [`spare_${n}`]])),
+      ...VENTS,
+    },
+    frames: { Reload: [33, 'hatch', 'rack', 'spare1', 'spare2', 'spare3'] },
+  },
+  // the flamethrower
+  furnace: {
+    file: '../weapons/furnace.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount', 'hose'],
+      barrel: ['barrel', 'shield', 'pipe', 'nozzle'],
+      ...FLAMER,
+    },
+    frames: FLAMING,
+  },
+  'furnace-bay': {
+    file: '../weapons/furnace-bay.glb',
+    out: '../guns/',
+    bodies: {
+      body: ['cradle', 'mount'],
+      barrel: ['barrel', 'shield', 'pipe'],
+      nozzle: ['nozzle'],
+      ...FLAMER,
+      hose: ['hose'],
+      cover: ['cover'],
+      pump: ['pump'],
+      valves: ['valve_1', 'valve_2'],
+    },
+    frames: { ...FLAMING, Refuel: [41, 'tank1', 'tank2', 'hose', 'needle'] },
   },
   'litho-bay': {
     file: '../weapons/litho-strike-bay.glb',
@@ -1224,7 +1291,7 @@ const weapon = (kind, M, { gltf, node, read, parts }) => {
     }
   }
   // where the shot leaves
-  const mouth = node(node('barrel').extras?.muzzle ? 'barrel' : 'cradle');
+  const mouth = node(node('barrel')?.extras?.muzzle ? 'barrel' : 'cradle');
   joints.muzzle = game(out(mouth, mouth.extras.muzzle));
   for (const [name, n] of Object.entries(M.moves ?? {})) {
     const { channels, samplers } = gltf.animations.find(a => a.name === name),

@@ -1,12 +1,15 @@
 // The guns with moving parts. The Caliber-Storm has to spin up before it fires, and the Flak-Strike kicks, and in the bay
-// shows how it loads. The lenses of the pulse lasers glow before they fire. Here is how fast each one turns and how they move. Their shapes are in weapon-models.js, and
-// the numbers are SPIN, PULSE and `spin` in balance.js. What the shell of the Flak-Strike does is in airburst.js.
+// shows how it loads. The lenses of the pulse lasers glow before they fire. The Typhoon opens its doors, and counts its
+// rockets. The Furnace glows and lets its heat out. Here is how fast each one turns and how they move. Their shapes are in
+// weapon-models.js, and the numbers are SPIN, PULSE, ROCKET, FLAME and `spin` in balance.js. What the shell of the
+// Flak-Strike does is in airburst.js, and flames are in flamer.js.
 import { V, clamp, dice } from './core.js';
-import { PULSE, SPIN, WP } from './balance.js';
+import { FLAME, PULSE, ROCKET, SPIN, WP } from './balance.js';
 import { emit, smoke } from './effects.js';
 import { HOT } from './mechs.js';
 import { model } from './model.js';
 import { snd } from './sound.js';
+import { loads } from './weapons.js';
 
 const at = V(0, 0, 0);
 // k: how fast it turns, up to 1. held: the trigger is. fired: shots since it last cooled. t: seconds since the last one
@@ -15,7 +18,7 @@ const turns = (m, sl) => !(m.off > 0) && !(m.jam?.[sl] > 0) && m.hp[sl] > 0 && m
 // the trigger is held, or not. True once it is fast enough to fire
 const spin = (m, w, sl, held) => {
   const c = state(m, sl);
-  c.held = !!held && turns(m, sl);
+  c.held = !!held && turns(m, sl) && !c.dry;
   return c.held && c.k >= 1;
 };
 const spun = (m, sl) => m.works?.[sl]?.k >= 1;
@@ -28,6 +31,45 @@ const kicked = (m, sl, n = 0) => {
   (c.hot ??= [0, 0])[n % 2] = 1;
 };
 
+/* ---------- rockets ---------- */
+// left: rockets in the tubes. dry: it has fired the last one, and waits for a full load. fill: part of the next one
+const rockets = (m, w, sl) => {
+  const c = state(m, sl);
+  c.left ??= WP[w].cnt;
+  return c;
+};
+// one of them leaves. Says which, and how long until the next one can
+const launch = (m, w, sl) => {
+  const c = rockets(m, w, sl),
+    { cnt, gap } = WP[w],
+    n = cnt - c.left;
+  c.left--;
+  c.fill = 0;
+  c.dry = c.left <= 0;
+  return { n, wait: c.dry ? Math.max(gap, loads(m, w, sl) - cnt * gap) : gap };
+};
+// the mouth of the n-th tube, in rows from the top left
+const tube = (m, w, sl, n) => {
+  const { across, apart } = ROCKET,
+    { mz } = m.pods[sl] || m.arms[sl],
+    x = ((n % across) - (across - 1) / 2) * apart;
+  return mz.localToWorld(V(sl === 'LA' ? -x : x, (1 - Math.floor(n / across)) * apart, 0));
+};
+const refill = (m, w, sl, dt) => {
+  const c = rockets(m, w, sl),
+    { cnt } = WP[w];
+  if (c.dry) {
+    if (m.cd[sl] > 0) return;
+    c.dry = false;
+    c.left = cnt;
+  } else if (c.left < cnt && c.t > ROCKET.lull) {
+    c.fill += (dt * cnt) / loads(m, w, sl);
+    if (c.fill < 1) return;
+    c.fill = 0;
+    c.left++;
+  }
+};
+
 /* ---------- how it looks ---------- */
 // one of the moves that came with the model, at `u` of the way through it. soft: how much of the way it goes at once.
 // On a left arm everything is the other way round
@@ -35,7 +77,8 @@ const play = (G, move, u, soft = 1) => {
   for (const part in move) {
     const o = G.by[part],
       { at: l, turn, seen } = move[part];
-    if (!o) continue;
+    // some parts stand still through a whole move
+    if (!o || !(l ?? turn ?? seen)) continue;
     const n = (l ?? turn ?? seen).length - 1,
       i = clamp(u, 0, 1) * n,
       a = Math.min(n - 1, i | 0),
@@ -91,6 +134,67 @@ const pulses = (m, w, sl, c, G, dt) => {
   play(G, Vent, 1);
   c.fired = 0;
 };
+// the Typhoon: its doors swing up one after the other, its tubes empty, and its louvres let out the exhaust
+const racks = (m, w, sl, c, G, dt) => {
+  const { by } = G,
+    { cnt } = WP[w];
+  for (const n of [1, 2, 3])
+    by[`door${n}`].rotation.x = ROCKET.doors * clamp(c.k * 1.4 - (n - 1) * 0.2, 0, 1);
+  // nobody sees them behind shut doors, but for the bay, where it can be taken apart
+  for (let n = 0; n < cnt; n++) by[`rocket${n + 1}`].visible = (G.bay || c.k > 0) && n >= cnt - c.left;
+  c.kick *= Math.exp(-dt * 16);
+  G.home ??= G.g.position.z;
+  G.g.position.z = G.home + c.kick * SPIN.kick;
+  // open wide for a moment after the last one
+  const airs = c.dry && c.t < 1.5;
+  c.airs = clamp((c.airs ?? 0) + (airs ? dt * 6 : -dt * 2.5), 0, 1);
+  for (const n of [1, 2, 3]) by[`vent${n}`].rotation.x = -Math.max(c.kick * 0.5, c.airs);
+  if (airs && c.t > 0.1) steam(G);
+  if (!G.bay) return;
+  const { Reload } = model(`${w}-bay`).joints.moves;
+  if (c.dry || c.loading) play(G, Reload, c.dry ? (c.t - 1.2) / Reload.time : 1);
+  c.loading = c.dry;
+};
+// the Furnace: its prongs snap in and it shakes for as long as it burns. Then it lets the heat out, and in the bay it is
+// filled up again as well
+const burner = (m, w, sl, c, G, dt) => {
+  const { by, bay } = G,
+    { Ignite, Burn, Stop, Vent, Refuel } = model(bay ? `${w}-bay` : w).joints.moves,
+    burns = c.t < WP[w].cd * 2.5;
+  c.glow = clamp((c.glow ?? 0) + (burns ? dt / FLAME.hot : -dt / FLAME.cool), 0, 1);
+  // the inside of the nozzle, from red to white
+  for (const o of by.liner.children) {
+    o.userData.cold ??= o.material;
+    o.material = c.glow > 0.12 ? HOT[Math.min(3, (c.glow * 4) | 0)] : o.userData.cold;
+  }
+  if (burns) {
+    c.lit = (c.lit ?? 0) + dt;
+    c.out = 0;
+    if (c.lit < Ignite.time) play(G, Ignite, c.lit / Ignite.time);
+    else play(G, Burn, ((c.lit - Ignite.time) % Burn.time) / Burn.time);
+    return;
+  }
+  if (!c.lit) return;
+  const was = c.out,
+    vents = c.fired >= FLAME.vent,
+    from = Stop.time + FLAME.rest,
+    until = vents ? from + Vent.time : Stop.time,
+    fills = bay && vents;
+  c.out += dt;
+  if (was < Stop.time) play(G, Stop, c.out / Stop.time);
+  if (vents && c.out > from && was < until) {
+    play(G, Vent, (c.out - from) / Vent.time);
+    if (c.out > from + 0.3 && c.out < until - 0.5) steam(G);
+  }
+  if (fills && c.out > until) {
+    const u = (c.out - until) / Refuel.time;
+    play(G, Refuel, u);
+    // with the cover up you can see the pump
+    by.cover.rotation.x = FLAME.lid * clamp(Math.min(u, 1 - u) * 6, 0, 1);
+  }
+  if (c.out < (fills ? until + Refuel.time : until)) return;
+  c.lit = c.fired = 0;
+};
 const animate = (m, w, sl, c, G, dt) => {
   const D = WP[w],
     { Fire, Vent } = model(w).joints.moves,
@@ -129,12 +233,18 @@ const heavyStep = (m, dt) => {
     if (D.spin) {
       const was = c.k;
       // whoever sets it going has to keep hold of it
-      c.k = c.held && turns(m, sl) ? Math.min(1, c.k + dt / D.spin) : Math.max(0, c.k - dt / SPIN.down);
-      if (c.held && Math.floor(c.k * SPIN.steps) > Math.floor(was * SPIN.steps)) snd.spin(m, c.k);
+      c.k =
+        c.held && turns(m, sl)
+          ? Math.min(1, c.k + dt / D.spin)
+          : Math.max(0, c.k - dt / (D.gap ? ROCKET.down : SPIN.down));
+      if (D.gap) {
+        if (c.k > 0 !== was > 0) snd.doors(m);
+      } else if (c.held && Math.floor(c.k * SPIN.steps) > Math.floor(was * SPIN.steps)) snd.spin(m, c.k);
       c.held = false;
     }
-    if (G) (D.pulse ? pulses : animate)(m, w, sl, c, G, dt);
+    if (D.gap) refill(m, w, sl, dt);
+    if (G) (D.pulse ? pulses : D.gap ? racks : D.ty === 'fire' ? burner : animate)(m, w, sl, c, G, dt);
   }
 };
 
-export { heavyStep, kicked, spin, spun };
+export { heavyStep, kicked, launch, rockets, spin, spun, tube };

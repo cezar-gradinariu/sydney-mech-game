@@ -5,7 +5,7 @@ import { game } from './state.js';
 import { sd } from './geography.js';
 import { C, OCHRE, PINK, SUN, TINT, U, ink, scene } from './ink.js';
 import { MAP } from './maps.js';
-import { BLAST, SILT } from './balance.js';
+import { BLAST, FLAME, SILT } from './balance.js';
 import { stir } from './silt.js';
 import { boxG } from './geometry.js';
 import { terrain } from './collision.js';
@@ -341,7 +341,20 @@ for (const I of [shotI, beamI, flareI, mslI]) {
   scene.add(I);
 }
 
+// one puff of a flame, `far` metres from the nozzle
+const puff = (p, d, far) => {
+  const s = FLAME.size + far * FLAME.swell,
+    off = () => (Math.random() - 0.5) * s * FLAME.ragged,
+    q = emit(fire, p.x + off(), p.y + off(), p.z + off(), 2 + far * 0.1, 1 + far * 0.08, s, 0.16, 2);
+  // white at the nozzle, and red further out, as it cools
+  q.L = q.l / (1 - Math.min(0.75, far * FLAME.cools));
+  // it goes on the way it came
+  q.vx += d.x * 26;
+  q.vy += d.y * 26;
+  q.vz += d.z * 26;
+};
 export {
+  puff,
   STEEL,
   clods,
   earth,

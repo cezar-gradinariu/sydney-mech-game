@@ -503,7 +503,8 @@ const clearTrees = (x, z, r) => {
 };
 // the first standing trunk along a shot
 let stamp = 0;
-const inWay = (o, d, len) => {
+// skip: metres ahead in which none counts. 0 for what flies in short steps, or it would slip through between two of them
+const inWay = (o, d, len, skip = 2) => {
   let t = len,
     hit = null;
   stamp++;
@@ -519,7 +520,7 @@ const inWay = (o, d, len) => {
         u = (dx * d.x + dz * d.z) / l,
         off = Math.abs(dx * d.z - dz * d.x) / l,
         s = u / l;
-      if (u < 2 || off > q.r + 0.25 || s > t) continue;
+      if (u < skip || off > q.r + 0.25 || s > t) continue;
       const y = o.y + d.y * s - q.y;
       if (y < 0 || y > q.h * 0.95) continue;
       t = s;

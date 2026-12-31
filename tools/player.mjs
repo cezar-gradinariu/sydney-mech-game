@@ -70,6 +70,8 @@ export const player = () => {
         burst: 220,
         micron: 180,
         dual: 200,
+        typhoon: 160,
+        furnace: 32,
         missile: 290,
         swarm: 320,
         hornet: 260,
@@ -138,7 +140,13 @@ export const player = () => {
         if (claw) K.KeyE = d < 36 && Math.abs(wrap(y - g.aim.y)) < 0.5;
         if (on) {
           // never the shot that would shut it down
-          const ok = s => !m.sl[s] || m.heat + (g.WP[m.sl[s]].heat || 0) < (cool ? 92 : 70);
+          const ok = s => {
+            const D = g.WP[m.sl[s]];
+            // no flames at somebody they can't reach
+            if (D?.ty === 'fire' && d > 43) return false;
+            // of a dozen rockets, the next one
+            return !D || m.heat + (D.heat || 0) / (D.gap ? D.cnt : 1) < (cool ? 92 : 70);
+          };
           K.KeyF = ok('RA');
           if (!claw) K.KeyE = !K.KeyF || m.cd.RA > 0 ? ok('LA') : ok('LA') && m.heat < 60;
           // one key fires both shoulders, so both have to be cooled
