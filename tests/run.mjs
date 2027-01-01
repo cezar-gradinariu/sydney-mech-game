@@ -516,6 +516,7 @@ const bayAndFights = async () => {
   const body = await page.evaluate(() => {
     const g = __g,
       bad = [];
+    // the Black Rock isn't built like a walker, and stands as it is behind them
     for (const k of [...g.MINE.filter(q => q !== 'frilled' && !g.KIND[q].by), 'frilled']) {
       document.querySelector(`[data-mech=${k}]`).click();
       for (let i = 0; i < 60; i++) g.step(0.04);
@@ -533,7 +534,7 @@ const bayAndFights = async () => {
     const g = __g,
       out = [];
     // the factions' own mechs aren't in the hangar
-    for (const k of g.MINE.filter(k => !g.KIND[k].by)) {
+    for (const k of g.MINE.filter(k => !g.KIND[k].by || g.KIND[k].rare)) {
       document.getElementById('nextm').click();
       for (let i = 0; i < 120; i++) g.step(0.04);
       const r = q => document.querySelector(`.sec[data-sec=${q}]`).getBoundingClientRect();
@@ -545,7 +546,7 @@ const bayAndFights = async () => {
   check(
     'the arrows change mech, and bigger ones fill more of the same bay',
     sizes.map(s => s[0]).join() ===
-      'wolfspider,cockatosaurus,wombat,echidna2,cockatoo,pelican,kangaroo,greatwhite,saltie,wren,bilby,lorikeet,stingray,gecko,quoll,possum,wallaby,brolga,funnelweb,frilled' &&
+      'wolfspider,cockatosaurus,wombat,echidna2,cockatoo,pelican,kangaroo,blackrock,greatwhite,saltie,wren,bilby,lorikeet,stingray,gecko,quoll,possum,wallaby,brolga,funnelweb,frilled' &&
       tall('wren') < tall('bilby') - 10 &&
       tall('bilby') < tall('frilled') - 25 &&
       tall('frilled') < tall('saltie') - 25 &&
@@ -570,7 +571,7 @@ const bayAndFights = async () => {
         dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
         return said;
       };
-    for (const k of g.MINE.filter(k => !K[k].by)) {
+    for (const k of g.MINE.filter(k => !K[k].by || K[k].rare)) {
       click(`[data-mech=${k}]`);
       click('#std');
       for (let i = 0; i < 40; i++) g.step(0.04);
@@ -1915,9 +1916,9 @@ const combat = async () => {
       g.fireW(g.me, 'laser', at(m).clone(), m, 1, 0, 'LA');
       out[name + 'Skulls'].push(drawn(), g.G1.heads, g.G1.kills);
     }
-    // the fastest each gets, in metres a second, on two legs, one and none
+    // the fastest each gets, in metres a second, on two legs and on one
     out.limp = ['magpie', 'dingo', 'cassowary', 'you'].map(kind =>
-      [[], ['LL'], ['LL', 'RL']].map(gone => {
+      [[], ['LL']].map(gone => {
         const m = foe(kind === 'you' ? 'dingo' : kind, 0, 330),
           who = kind === 'you' ? g.me : m;
         g.me.p.set(200, g.ground(200, 180, 60), 180);
@@ -2129,8 +2130,8 @@ const combat = async () => {
     JSON.stringify(r.stays),
   );
   check(
-    'on one leg everybody limps, on none they crawl',
-    r.limp.every(([two, one, none]) => two > 9 && one > 0.5 && one <= 4.6 && none <= 1.6),
+    'on one leg everybody limps',
+    r.limp.every(([two, one]) => two > 9 && one > 0.5 && one <= 4.6),
     JSON.stringify(r.limp),
   );
   check(
@@ -3526,11 +3527,11 @@ const strangers = async () => {
     out.mend = [flown, Object.values(dog.hp).reduce((a, b) => a + b, 0) > was];
     return out;
   });
-  check('the raiders have five stolen mechs, in their own paint', r.n === 5 && !r.odd.length, r.odd.join());
+  check('the raiders have six stolen mechs, in their own paint', r.n === 6 && !r.odd.length, r.odd.join());
   check('a Wolf Spider throws its hook at you', r.hook[0], JSON.stringify(r.hook));
   check('a Kangaroo jumps about', r.air >= 4, `${r.air} of 40 seconds in the air`);
   check('a Pelican mends whoever is worst off', r.mend[0] === 4 && r.mend[1], JSON.stringify(r.mend));
-  // all five in one picture
+  // all six in one picture
   await page.evaluate(() => {
     const g = __g;
     g.reset();
@@ -3549,6 +3550,286 @@ const strangers = async () => {
   });
   await page.screenshot({ path: new URL('strangers.png', shots).pathname });
   check('no errors with stolen mechs', !errors.length, errors.join(' '));
+};
+
+// the Black Rock: it charges only while it stands, fires where its hull points, stings whoever is close, never jumps, and
+// loses its tail. Theirs does the same, and nobody sells one
+const scorpion = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      out = {},
+      { KIND, keys, aim } = g,
+      me = () => g.me,
+      total = m => Object.values(m.hp).reduce((a, b) => a + b, 0),
+      st = (s, f = () => {}) => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          f(i);
+          g.step(1 / 30);
+        }
+      },
+      // somebody who only stands there, straight ahead
+      dummy = far => {
+        g.reset();
+        g.S.next = 1e9;
+        const a = me().yaw,
+          m = g.send('cassowary', me().p.x - Math.sin(a) * far, me().p.z - Math.cos(a) * far, 1);
+        m.ai.calm = 1e9;
+        const stay = () => {
+          const x = me().p.x - Math.sin(a) * far,
+            z = me().p.z - Math.cos(a) * far;
+          m.p.set(x, g.ground(x, z, 60), z);
+          m.v = 0;
+          const e = g.cam.position,
+            h = m.hs[0].w;
+          aim.y = Math.atan2(-(h.x - e.x), -(h.z - e.z));
+          aim.p = Math.atan2(h.y - e.y, Math.hypot(h.x - e.x, h.z - e.z));
+        };
+        return [m, stay];
+      };
+    g.toHangar();
+    g.HG.kind = 'blackrock';
+    g.setMech();
+    document.getElementById('go').click();
+    g.S.cock = false;
+    st(0.5);
+    out.fit = g.unfit('blackrock');
+    out.shops = [
+      KIND.blackrock.by,
+      !!document.querySelector('[data-mech=blackrock]'),
+      g.SOLD.includes('blackrock'),
+    ];
+    // no feet in the air or under the ground, standing or walking
+    const feet = () =>
+        me().legs.flatMap(l =>
+          l.six.map(q => q.sh.localToWorld(me().p.clone().set(0, -0.6, 0)).y - me().p.y),
+        ),
+      low = [feet()];
+    keys.KeyW = true;
+    keys.Space = true;
+    let up = 0;
+    st(3, () => {
+      up += me().air;
+      low.push([Math.min(...feet())]);
+    });
+    keys.Space = false;
+    out.up = up;
+    out.feet = Math.max(...low.flat().map(Math.abs));
+    // walking, it doesn't charge
+    const charge = () => me().wind?.CT?.k ?? 0;
+    keys.KeyW = false;
+    keys.KeyQ = true;
+    st(0.3);
+    keys.KeyQ = false;
+    keys.KeyW = true;
+    st(1.2);
+    out.walks = [charge(), Math.round(me().v)];
+    keys.KeyW = false;
+    st(2);
+    // one press charges all of it, and it waits for the next
+    const [far, aimFar] = dummy(150);
+    let when = null;
+    st(4.5, i => {
+      keys.KeyQ = i < 3;
+      aimFar();
+      if (when === null && charge() >= 1) when = i / 30;
+    });
+    out.charge = [when, me().spine.brace, me().v < 0.5];
+    const was = total(far);
+    // it goes off as the key goes down, and doesn't charge again while it stays down
+    keys.KeyQ = true;
+    st(0.1, aimFar);
+    out.now = me().cd.CT > 0;
+    st(0.6, aimFar);
+    keys.KeyQ = false;
+    out.shot = Math.round(was - total(far));
+    out.zoom = g.KIND.blackrock.zoom;
+    // a low wall in front of its rail, which the pilot looks over: the shot comes up over it. Over a high one it can't
+    const { route } = await import('/src/spine.js'),
+      { cast, enter } = await import('/src/collision.js');
+    {
+      const m = me(),
+        f = [-Math.sin(m.yaw), -Math.cos(m.yaw)],
+        at = (d, y) => m.p.clone().set(m.p.x + f[0] * d, m.p.y + y, m.p.z + f[1] * d),
+        to = at(120, 7);
+      out.over = [5.3, 60].map(high => {
+        const s = {
+          x: at(60, 0).x,
+          z: at(60, 0).z,
+          w: 12,
+          d: 12,
+          c: 1,
+          s: 0,
+          y0: m.p.y - 9,
+          y1: m.p.y + high,
+        };
+        enter(s);
+        const clear = o => {
+          const v = to.clone().sub(o),
+            l = v.length();
+          return cast(o, v.normalize(), l).t > l - 4;
+        };
+        const o = at(8.1, 1.9),
+          was = clear(o),
+          now = clear(route(m, o, to));
+        s.dead = true;
+        return [was, now];
+      });
+      // and a block right before its mouth, which you look over from outside: there is a cross
+      const bar = () => document.getElementById('bar').style.display !== 'none',
+        look = () => ((aim.y = m.yaw), (aim.p = -0.02));
+      st(0.5, look);
+      const before = bar(),
+        b = { x: at(13, 0).x, z: at(13, 0).z, w: 2, d: 2, c: 1, s: 0, y0: m.p.y - 9, y1: m.p.y + 6.5 };
+      enter(b);
+      st(0.5, look);
+      out.bar = [before, bar()];
+      b.dead = true;
+    }
+    // the sting: a third of a charge, on somebody in front of it
+    st(2);
+    const [near, aimNear] = dummy(12);
+    me().cd.CT = me().heat = 0;
+    st(1.6, i => {
+      keys.KeyQ = i < 3;
+      aimNear();
+    });
+    const [hp, heat] = [total(near), near.heat];
+    st(1.3, i => (keys.KeyQ = i < 3));
+    out.sting = [Math.round(hp - total(near)), Math.round(near.heat - heat) > 30];
+    // without its tail: no sting, half the speed, and the arms stay on
+    st(4);
+    g.hurt(me(), 'LT', 1e4);
+    me().cd.CT = 0;
+    keys.KeyQ = true;
+    st(3.5);
+    out.tail = [charge().toFixed(1), me().hp.LA > 0, me().alive, me().pods.LT.off];
+    keys.KeyQ = false;
+    // theirs stands, charges and fires
+    g.toHangar();
+    g.HG.kind = 'wombat';
+    g.setMech();
+    document.getElementById('go').click();
+    g.reset();
+    const foe = g.send('blackrockR', g.me.p.x, g.me.p.z - 260, 1);
+    foe.ai.mem = 10;
+    let most = 0,
+      last = total(g.me),
+      stood = true;
+    st(30, () => {
+      g.S.time = 100;
+      const now = total(g.me);
+      most = Math.max(most, last - now);
+      Object.assign(g.me.hp, g.me.max);
+      last = total(g.me);
+      if (foe.wind?.CT?.k > 0.5 && Math.abs(foe.v) > 1) stood = false;
+    });
+    out.theirs = [Math.round(most), stood, g.me.alive];
+    // never two, however strong you are
+    const many = Array.from(
+      { length: 60 },
+      () => g.muster(['blackrockR', 'dingo', 'dingo'], 4).f.filter(k => k === 'blackrockR').length,
+    );
+    out.many = Math.max(...many);
+    return out;
+  });
+  check(
+    'the Black Rock can fight as it comes, and nobody sells it',
+    !r.fit && r.shops.join() === 'raiders,true,false',
+    JSON.stringify(r),
+  );
+  check(
+    'it walks with its feet on the ground, and never jumps',
+    r.up === 0 && r.feet < 0.15,
+    `${r.up} ${r.feet}`,
+  );
+  check('its rail doesn’t charge while it walks', r.walks[0] === 0 && r.walks[1] > 5, r.walks.join());
+  check(
+    'one press charges it in three and a half seconds, down on its legs, and the next fires for 180',
+    r.now &&
+      Math.abs(r.charge[0] - 3.5) < 0.2 &&
+      r.charge[1] === 1 &&
+      r.charge[2] &&
+      r.shot > 150 &&
+      r.shot <= 200,
+    `${r.charge} ${r.shot}`,
+  );
+  check(
+    'its shot clears what the pilot looks over',
+    r.over.join() === 'false,true,false,false',
+    r.over.join(),
+  );
+  check('a cross shows where a shot is blocked', r.bar.join() === 'false,true', r.bar.join());
+  check('its sting does 60 damage and heats them up', r.sting[0] === 60 && r.sting[1], r.sting.join());
+  check(
+    'without its tail it charges at half speed, and keeps its arms',
+    r.tail.join() === '0.5,true,true,true',
+    r.tail.join(),
+  );
+  check(
+    'theirs stands to charge, and its shot is no more than a core can take',
+    r.theirs[0] > 60 && r.theirs[0] < 125 && r.theirs[1] && r.theirs[2],
+    r.theirs.join(),
+  );
+  check('there is never more than one Black Rock', r.many === 1, `${r.many}`);
+  await page.evaluate(() => {
+    const g = __g,
+      { x, z } = g.me.p;
+    g.reset();
+    g.S.next = 1e9;
+    const m = g.send('blackrockR', x, z - 40, 1);
+    m.ai.calm = 1e9;
+    m.p.set(x - 4, g.ground(x - 4, z - 40, 60), z - 40);
+    m.yaw = m.ty = Math.PI - 0.7;
+    m.v = 0;
+    g.me.yaw = g.me.ty = g.aim.y = g.aim.p = 0;
+    g.pose(m, 0);
+    g.step(1 / 60);
+    g.draw();
+  });
+  await page.screenshot({ path: new URL('scorpion.png', shots).pathname });
+  check('no errors with a Black Rock', !errors.length, errors.join(' '));
+};
+
+// with both legs gone a mech is out of the fight. It falls over, and nothing in it blows up
+const legless = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    const { x, z } = g.me.p,
+      m = g.send('cassowary', x, z - 60, 1);
+    m.ai.calm = 1e9;
+    for (let i = 0; i < 10; i++) g.step(1 / 30);
+    g.hurt(m, 'LL', 1e4, g.me);
+    out.one = m.alive;
+    g.hurt(m, 'RL', 1e4, g.me);
+    out.two = [m.alive, g.G1.kills, m.hp.CT > 0, !!m.arms.LA.off];
+    out.said = document.getElementById('note').textContent;
+    for (let i = 0; i < 60; i++) {
+      g.S.next = 1e9;
+      g.step(1 / 30);
+    }
+    out.lies = m.root.rotation.x < -1;
+    g.hurt(g.me, 'RL', 1e4);
+    out.me = [g.me.alive];
+    g.hurt(g.me, 'LL', 1e4);
+    out.me.push(g.me.alive);
+    for (let i = 0; i < 120 && g.S.mode === 'play'; i++) g.step(1 / 30);
+    out.end = g.S.mode;
+    return out;
+  });
+  check('one leg gone is only a limp', r.one && r.me[0]);
+  check(
+    'with both gone a mech falls over in one piece, and counts as beaten',
+    r.two.join() === 'false,1,true,false' && r.lies && /legs/.test(r.said),
+    JSON.stringify(r),
+  );
+  check('and so do you', !r.me[1] && r.end === 'end', JSON.stringify(r));
+  check('no errors without legs', !errors.length, errors.join(' '));
 };
 
 // the plans: copied unseen, copied in a hurry, and lost
@@ -5260,7 +5541,7 @@ const compared = async () => {
     'any two mechs can be compared, with the figures the fight uses',
     first.open &&
       first.names.join() === 'Frilled Lizard, 55 t,Wolf Spider, 55 t' &&
-      first.options === 20 + 20 + 25 + 13 &&
+      first.options === 21 + 21 + 25 + 15 &&
       Object.values(first.rows).every(r => !/undefined|NaN|–/.test(r.join())) &&
       /The Frilled Lizard is ahead most in .*\. The Wolf Spider is ahead most/.test(first.says) &&
       foe.rows.Weight.join() === ':30 t,:30 t' &&
@@ -11405,7 +11686,7 @@ const ewar = async () => {
     for (let i = 0; i < 8; i++) g.crew.flew(p, 'bilby');
     out.push(g.crew.knows(p, 'bilby'), g.crew.knows(p, 'quoll'), g.crew.knows(C.d, 'bilby'));
     const odd = new Set();
-    for (let i = 0; i < 300; i++) odd.add(c.oneOff());
+    for (let i = 0; i < 3000; i++) odd.add(c.oneOff());
     out.push(odd.has('m:hush'), odd.size, c.price('m:hush') > c.price('m:jammer') * 2);
     return out.join();
   });
@@ -12288,7 +12569,8 @@ const modelled = async () => {
       .readdirSync(new URL('src/models/mechs/', root))
       .map(f => f.replace('.js', ''))
       // the giants are put together in giants.js
-      .filter(k => !['crab', 'croc', 'diprotodon', 'blindmole'].includes(k)),
+      // and the scorpion in scorpion.js: see `scorpion` below
+      .filter(k => !['crab', 'croc', 'diprotodon', 'blindmole', 'blackrock'].includes(k)),
     { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(
     async ([kinds, SOLE]) => {
@@ -12592,9 +12874,12 @@ const claws = async () => {
     // it braces only for the slow ones, and this one has to charge first
     m.sl.RA = 'litho';
     g.btn.cannon = 1;
-    step(130);
+    step(4);
     g.btn.cannon = 0;
+    step(126);
+    g.btn.cannon = 1;
     step(10);
+    g.btn.cannon = 0;
     out.kneel = high - m.hip.position.y;
     step(120);
     out.up = Math.abs(high - m.hip.position.y);
@@ -12668,7 +12953,7 @@ const claws = async () => {
 };
 
 // the Wolf Spider, which hauls people in on a hook, or itself to them
-// the rail cannon: held it charges, let go it fires, and let go too soon it doesn't
+// the rail cannon: one press charges it, and the next one fires it, but not before it is full
 const litho = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(() => {
@@ -12693,21 +12978,20 @@ const litho = async () => {
       { cd, charge, dmg } = g.WP.litho;
     step(30, 0);
     const cold = paint();
-    // one short press is enough: it charges, and fires by itself
-    out.tap = [step(4, 1) > 0, step(20, 0) > 0.15, m.cd.RA > 0];
-    step(110, 0);
-    out.tap.push(m.cd.RA > 0);
-    step(330, 0);
-    m.heat = 0;
-    out.half = step(Math.round(charge * 30), 1);
+    // one short press is enough
+    step(4, 1);
+    out.half = step(Math.round(charge * 30) - 4, 0);
     const warm = paint();
-    out.full = step(Math.round(charge * 40), 1);
+    // another one too soon changes nothing
+    step(4, 1);
+    out.full = step(Math.round(charge * 40), 0);
     out.glows = cold !== warm && warm !== paint();
-    // kept charged it doesn't fire by itself, but it makes heat
+    // full, it doesn't fire by itself, but it makes heat
     const heat = m.heat;
-    step(60, 1);
+    step(60, 0);
     out.kept = [m.cd.RA > 0, m.heat > heat || m.heat > 0];
-    step(3, 0);
+    // and it goes off at once, as the trigger goes down
+    step(2, 1);
     out.fired = [
       m.cd.RA > 0,
       m.lithos.RA.slug.visible,
@@ -12717,13 +13001,17 @@ const litho = async () => {
     let shots = 0,
       was = 0;
     const from = g.S.time;
+    step(1, 0);
     while (g.S.time - from < cd * 5) {
       m.heat = 0;
-      step(1, !((m.wind?.RA?.k ?? 0) >= 1));
+      const c = m.wind.RA;
+      step(1, !c.down && (!c.on || c.k >= 1));
       if (m.cd.RA > was + 0.5) shots++;
       was = m.cd.RA;
     }
     out.shots = shots;
+    // what it has begun to charge would glow for as long as it waits
+    m.wind.RA.on = false;
     step(300, 0);
     out.cold = paint() === cold && m.lithos.RA.slug.visible;
     // a raider charges where you can see it, and then hits
@@ -12747,17 +13035,12 @@ const litho = async () => {
     return out;
   });
   check(
-    'one press charges a Litho-Strike and fires it',
-    r.tap.join() === 'true,true,false,true',
-    JSON.stringify(r.tap),
-  );
-  check(
-    'held, it charges and its coils glow',
+    'one press charges a Litho-Strike, and its coils glow',
     r.half > 0.4 && r.half < 0.6 && r.full === 1 && r.glows,
     JSON.stringify([r.half, r.full, r.glows]),
   );
   check(
-    'held, it waits to be let go',
+    'full, it waits, and the next press fires it at once',
     r.kept.join() === 'false,true' && r.fired.join() === 'true,false,true',
     JSON.stringify([r.kept, r.fired]),
   );
@@ -12770,7 +13053,8 @@ const litho = async () => {
       out = {};
     out.arms = g.MINE.filter(k => ['RA', 'LA', 'LT', 'RT'].some(s => g.fits2(s, k).includes('litho')));
     out.light = out.arms.filter(k => g.KIND[k].t < 80);
-    out.all = g.MINE.filter(k => g.KIND[k].t >= 80).length;
+    // the Black Rock has a rail of its own, and takes light guns
+    out.all = g.MINE.filter(k => g.KIND[k].t >= 80 && !g.KIND[k].only).length;
     out.other = out.arms.filter(k => ['LA', 'LT', 'RT'].some(s => g.fits2(s, k).includes('litho')));
     out.rail = g.fits2('RA', 'brolga').includes('rail') && !g.WP.rail.charge;
     out.saltie = [g.unfit('saltie'), g.KIND.saltie.def.RA];
@@ -13196,7 +13480,7 @@ const rockets = async () => {
       total = m => Object.values(m.hp).reduce((a, n) => a + n, 0),
       W = g.WP.typhoon;
     out.fits = [
-      g.MINE.every(k => g.fits2('RA', k).includes('typhoon') === g.KIND[k].t >= 55),
+      g.MINE.every(k => g.fits2('RA', k).includes('typhoon') === (g.KIND[k].t >= 55 && !g.KIND[k].only)),
       g.MINE.some(k => g.fits2('LT', k).includes('typhoon')),
     ];
     let m = go('frilled', { RA: 'typhoon' });
@@ -13398,7 +13682,7 @@ const flamer = async () => {
       total = m => Object.values(m.hp).reduce((a, n) => a + n, 0),
       W = g.WP.furnace;
     out.fits = [
-      g.MINE.every(k => g.fits2('RA', k).includes('furnace')),
+      g.MINE.every(k => !!g.KIND[k].only || g.fits2('RA', k).includes('furnace')),
       g.MINE.some(k => g.fits2('LT', k).includes('furnace')),
     ];
     let m = go('dingo2', { RA: 'furnace' });
@@ -13479,7 +13763,11 @@ const flamer = async () => {
     out.tree = t.fire != null || !!t.burnt;
     return { ...out, W };
   });
-  check('a Furnace goes on either arm of any mech', r.fits.join() === 'true,false', r.fits.join());
+  check(
+    'a Furnace goes on either arm of any mech but the Black Rock',
+    r.fits.join() === 'true,false',
+    r.fits.join(),
+  );
   check(
     'its flames burn whoever stands near, the same on any computer, and reach no further than 45 metres',
     r.near.hurt > 20 && Math.abs(r.near.hurt - r.slow.hurt) < r.near.hurt * 0.2 && r.far.hurt === 0,
@@ -13871,7 +14159,8 @@ const seats = async () => {
         g.setMech();
         const m = g.me;
         m.root.updateMatrixWorld(true);
-        for (const mount of [m.pods.LT.g, m.cmg]) {
+        // where others have a shoulder, the Black Rock has its tail
+        for (const mount of g.KIND[k].spine ? [m.cmg] : [m.pods.LT.g, m.cmg]) {
           n++;
           const back = m.torso.matrixWorld.clone().invert(),
             points = (o, out, but) => {
@@ -13892,8 +14181,11 @@ const seats = async () => {
               return out;
             },
             foot = Math.min(...points(mount, []).map(v => v.y)),
-            T = points(m.torso, [], mount),
-            { x, z } = mount.position;
+            // its hull is no part of what turns
+            T = points(g.KIND[k].spine ? m.root : m.torso, [], mount),
+            { x, z } = g.KIND[k].spine
+              ? mount.getWorldPosition(m.p.clone()).applyMatrix4(back)
+              : mount.position;
           // the highest armour under the middle of it, or close by
           let top = -Infinity;
           for (const [dx, dz] of [
@@ -13955,7 +14247,8 @@ const gripped = async () => {
     const g = __g,
       bad = [];
     let n = 0;
-    for (const k of g.MINE)
+    // on the Black Rock they lie on top of the claws
+    for (const k of g.MINE.filter(k => !g.KIND[k].spine))
       for (const w of [
         'cannon',
         'mg',
@@ -14470,6 +14763,8 @@ const parts = {
   heads,
   pack,
   strangers,
+  scorpion,
+  legless,
   broken: wild('front'),
   forest: wild('forest'),
   outback: wild('outback'),

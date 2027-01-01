@@ -61,7 +61,7 @@ const move = (m, th, turn, jump, dt) => {
         : (terrain(m.p.x - Math.sin(m.yaw) * 7 * way, m.p.z - Math.cos(m.yaw) * 7 * way) -
             terrain(m.p.x, m.p.z)) /
           7;
-  const [left, most] = !lame ? [1, 1e3] : lame > 1 ? WALK.crippled : WALK.lame;
+  const [left, most] = lame ? WALK.lame : [1, 1e3];
   m.limp = left;
   const full =
     K.spd *
@@ -102,7 +102,7 @@ const move = (m, th, turn, jump, dt) => {
     m.p.z += m.tow.z * dt;
   }
   let hit = false;
-  const r = 3.4 * sc,
+  const r = (K.girth ?? 3.4) * sc,
     ht = 13 * sc;
   for (const s of near(m.p.x, m.p.z)) {
     if (s.roof && bump(m, s, ht)) continue;
@@ -206,7 +206,7 @@ const move = (m, th, turn, jump, dt) => {
   const g = (m.g = ground(m.p.x, m.p.z, m.p.y));
   const boost = kit(m, 'jets'),
     jv = (K.jv || 1) * (1 + boost * MOD.jets.lift);
-  if (jump && m.fuel > 0 && lame < 2) {
+  if (jump && m.fuel > 0 && K.jv !== 0) {
     if (!m.air) {
       m.vy = Math.max(m.vy, JET.kick);
       m.air = true;

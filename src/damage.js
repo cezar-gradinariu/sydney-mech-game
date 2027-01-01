@@ -56,7 +56,8 @@ const paintDoll = (d, m) => {
 };
 const bits = [];
 const shed = (m, k) => {
-  const a = m.arms[k];
+  // an arm, or the tail of a scorpion
+  const a = m.arms[k] ?? (m.spine && m.pods[k]);
   if (!a || a.off) return;
   a.off = true;
   const g = a.g,
@@ -121,6 +122,7 @@ const cripple = (m, hp) => {
       a.g.scale.setScalar(0.001);
     }
     if (m.pods[s]) m.pods[s].g.visible = false;
+    if (m.spine && m.pods[s]) m.pods[s].off = true;
   }
 };
 // `by` is who did it, if anybody, and `head` says the shot hit the cockpit
@@ -162,7 +164,7 @@ const wound = (m, sec, d, by, head) => {
     S.reach[1] += d;
   }
   if (m.mod?.[sec]?.pad) d *= 1 - MOD.pad.cut;
-  if (sec === 'HD') d *= HEAD.thick;
+  if (sec === 'HD') d = Math.min(d * HEAD.thick, head ? m.max.HD * HEAD.most : Infinity);
   const was = m.hp[sec];
   m.hp[sec] = Math.max(0, was - d);
   if (sec === 'HD' && m === game.me && m.hp.HD > 0) {
@@ -173,26 +175,31 @@ const wound = (m, sec, d, by, head) => {
     }
   }
   if (m.hp[sec] > 0) return;
-  // nobody goes on without a head
-  const fatal = sec === 'CT' || sec === 'HD';
+  // nobody goes on without a head, or with both legs gone. One without legs only falls over: nothing in it blows up
+  const legless = sec[1] === 'L' && m.hp.LL <= 0 && m.hp.RL <= 0,
+    fatal = sec === 'CT' || sec === 'HD' || legless;
   const lost =
     m === game.me
-      ? ({ LA: ['LA'], RA: ['RA'], LT: ['LT', 'LA'], RT: ['RT', 'RA'] }[sec] || [])
+      ? ({ LA: ['LA'], RA: ['RA'], LT: ['LT', !m.spine && 'LA'], RT: ['RT', !m.spine && 'RA'] }[sec] || [])
           .filter(q => m.sl[q] && m.sl[q] !== 'none' && (q === sec || m.hp[q] > 0))
           .map(q => WP[m.sl[q]].n)
       : [];
   const w = m.hs.find(h => h.sec === sec).w;
-  boom(w, fatal ? 3 : 1.8);
+  if (!legless) boom(w, fatal ? 3 : 1.8);
   // scrap flies off, some of it burning, and stays where it lands
-  fling(w, fatal ? 34 : 14, 17, 0.42 * m.K.sc, STEEL, 0.35);
-  snd.boom(m.p, 1);
+  fling(w, fatal && !legless ? 34 : 14, 17, 0.42 * m.K.sc, STEEL, legless ? 0 : 0.35);
+  if (legless) snd.crunch(m.p);
+  else snd.boom(m.p, 1);
   if (sec === 'LA' || sec === 'RA') shed(m, sec);
-  if (sec === 'LT') {
+  // a scorpion's tail comes off by itself, and its arms don't hang on its sides
+  if (m.spine) {
+    if (sec === 'LT') shed(m, 'LT');
+  } else if (sec === 'LT') {
     shed(m, 'LA');
     m.hp.LA = 0;
     if (m.pods.LT) m.pods.LT.g.visible = false;
   }
-  if (sec === 'RT') {
+  if (sec === 'RT' && !m.spine) {
     shed(m, 'RA');
     m.hp.RA = 0;
     if (m.pods.RT) m.pods.RT.g.visible = false;
@@ -201,8 +208,8 @@ const wound = (m, sec, d, by, head) => {
     const what = {
       LA: 'Left arm gone',
       RA: 'Right arm gone',
-      LT: 'Left torso breached',
-      RT: 'Right torso breached',
+      LT: m.spine ? 'Tail gone' : 'Left torso breached',
+      RT: m.spine ? 'Rear hull breached' : 'Right torso breached',
       LL: 'Left leg crippled',
       RL: 'Right leg crippled',
     }[sec];
@@ -213,15 +220,16 @@ const wound = (m, sec, d, by, head) => {
       {
         LA: 'Arm off',
         RA: 'Arm off',
-        LT: 'Torso breached',
-        RT: 'Torso breached',
+        LT: m.spine ? 'Tail off' : 'Torso breached',
+        RT: m.spine ? 'Hull breached' : 'Torso breached',
         LL: 'Leg crippled',
         RL: 'Leg crippled',
       }[sec],
     );
   if (fatal) {
     m.alive = false;
-    if (m !== game.me && game.physics) for (const a of ['LA', 'RA']) shed(m, a);
+    m.felled = legless;
+    if (m !== game.me && game.physics && !legless) for (const a of ['LA', 'RA']) shed(m, a);
     m.die = 0;
     m.disc.visible = false;
     game.shake = Math.max(game.shake, m.ally ? 0.3 : 0.6);
@@ -236,8 +244,8 @@ const wound = (m, sec, d, by, head) => {
       }
       note(
         (m.rival ? `${m.pilot}’s ${m.K.name}` : m.K.name) +
-          ' destroyed' +
-          (by?.ally ? ' by ' + by.pilot : skull ? ' by a headshot' : ''),
+          (legless ? ' has lost its legs: out of the fight' : ' destroyed') +
+          (legless ? '' : by?.ally ? ' by ' + by.pilot : skull ? ' by a headshot' : ''),
       );
       const n = foes().filter(o => !o.K.fixed).length;
       if (m.still) return;
@@ -254,6 +262,7 @@ const wound = (m, sec, d, by, head) => {
       S.dead = 3;
       hush();
       if (sec === 'HD') note('Your head is gone');
+      else if (legless) note('Both legs are gone');
       say('ctl', `${game.me.K.name} is doon. I say again, ${game.me.K.name} is doon.`, 3, 'dead', 1);
     }
   }

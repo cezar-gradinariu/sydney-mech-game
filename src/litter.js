@@ -108,7 +108,7 @@ const seen = root => {
   return l;
 };
 const hulk = (m, ...loose) =>
-  hulks.push({ x: m.p.x, y: m.p.y, z: m.p.z, l: bake([m.root, ...loose].flatMap(seen)) });
+  hulks.push({ x: m.p.x, y: m.p.y, z: m.p.z, cold: m.felled, l: bake([m.root, ...loose].flatMap(seen)) });
 const sweep = () => {
   beds.forEach(b => b.clear());
   for (const h of hulks) unbake(h.l);

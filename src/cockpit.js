@@ -376,7 +376,7 @@ const instruments = dt => {
     now = [
       Math.abs(m.v) / (m.K.spd * 1.3),
       m.heat / 100,
-      m.fuel,
+      m.K.jv ? m.fuel : 0,
       Object.keys(m.max).reduce((a, k) => a + Math.max(0, m.hp[k]), 0) /
         Object.values(m.max).reduce((a, b) => a + b, 0),
     ];
@@ -392,7 +392,7 @@ const instruments = dt => {
       [left, 2, (m.hp.LL <= 0 || m.hp.RL <= 0) && lit.pink],
       [left, 3, off && blink && lit.pink],
       [right, 0, blink && Math.min(share(m, 'CT'), share(m, 'HD')) < COCKPIT.hurt && lit.pink],
-      [right, 1, m.fuel > 0.98 && !off && lit.green],
+      [right, 1, m.K.jv && m.fuel > 0.98 && !off && lit.green],
       [right, 2, S.lock >= 1 && lit.green],
       [right, 3, !off && lit.green],
     ];

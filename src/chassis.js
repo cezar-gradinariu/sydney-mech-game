@@ -350,6 +350,9 @@ const STOLEN = {
 };
 for (const [k, more] of Object.entries(STOLEN))
   CHASSIS[k] = frame(KIND[k].as, { a: 'foe', b: 'foeL', mark: 'pink', ...more });
+// the scorpion is put together in scorpion.js, and only its paints are asked for here
+CHASSIS.blackrock = { a: 'rock', b: 'mineG', waist: 0 };
+CHASSIS.blackrockR = { a: 'foe', b: 'foeL', waist: 0 };
 // bolts a mech's own trimmings to its torso, each knowing its name and where it goes when exploded
 const trim = (X, mats, torso) =>
   X.trim((g, paint, at, comp, ex, turn) => {

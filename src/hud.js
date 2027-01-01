@@ -4,7 +4,7 @@ import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
 import { blankMap, paintMap } from './minimap.js';
 import { mounts } from './kit.js';
-import { CM, FLARE, HEAT, JAM, WP } from './balance.js';
+import { CM, FLARE, HEAT, JAM, SPINE, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
 import { words } from './weather.js';
@@ -13,6 +13,7 @@ import { lines, mission } from './missions.js';
 import { paintAims } from './aims.js';
 import { ewarHud, eyeHud } from './ewar.js';
 import { rockets } from './heavies.js';
+import { full as charged, prey } from './spine.js';
 import { launches } from './menders.js';
 import { terrain } from './geography.js';
 import { evacGoal, evacWords, leaving } from './evac.js';
@@ -177,15 +178,17 @@ const hud = dt => {
         // how many rockets are left
         tubes = WP[w].gap && rockets(game.me, w, sl),
         full =
+          (WP[w].tail ? clamp(charged(game.me) / SPINE.sting.least, 0, 1) : 0) ||
           k ||
           (tubes?.left ? tubes.left / WP[w].cnt : 0) ||
           clamp(1 - game.me.cd[sl] / (WP[w].cd - (WP[w].charge ?? 0)), 0, 1),
         said = tubes && `${WP[w].n}: ${tubes.left || 'loading'}`,
-        told = k >= 1 ? 'Let go to fire' : k ? 'Charging' : WP[w].n;
+        told = k >= 1 ? 'Press to fire' : k ? 'Charging' : WP[w].n;
       if (tubes && ok && !(game.me.jam?.[sl] > 0) && e.firstChild.textContent !== said)
         e.firstChild.textContent = said;
       if (WP[w].charge && ok && !(game.me.jam?.[sl] > 0) && e.firstChild.textContent !== told)
         e.firstChild.textContent = told;
+      if (WP[w].tail && ok) e.firstChild.textContent = prey(game.me) ? 'Press to sting' : WP[w].n;
       const stuck = ok && game.me.jam?.[sl] > 0;
       e.classList.toggle('off', !ok);
       if (e.classList.contains('stuck') !== stuck) {
@@ -194,8 +197,8 @@ const hud = dt => {
       }
       e.lastChild.firstChild.style.transform = `scaleX(${!ok ? 0 : stuck ? 1 - game.me.jam[sl] / JAM.clear : full})`;
       if (WP[w].uses) continue;
-      const b = $({ RA: 'bC', LA: 'bL', LT: 'bM', RT: 'bM' }[sl]);
-      if (sl !== 'RT' || game.me.sl.LT === 'none')
+      const b = $({ RA: 'bC', LA: 'bL', LT: 'bM', RT: 'bM', CT: 'bM' }[sl]);
+      if (!WP[w].tail && (sl !== 'RT' || game.me.sl.LT === 'none'))
         b.style.opacity = ok && !stuck && game.me.cd[sl] <= 0 ? 1 : 0.45;
     }
     ewarHud();

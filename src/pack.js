@@ -57,8 +57,8 @@ const packGoal = m => {
     sore = left(m) < PACK.sore,
     // whoever has a claw waits for its moment, unless there is nothing to be afraid of any more
     now = b.down || b.cd.stomp > PACK.moment || b.cd.maul > PACK.moment || b.weld;
-  if (m.K.built && !sore && now) return [b.p.x, b.p.z];
-  const want = m.K.built ? safe : clamp(m.fit.range * 0.85, safe, PACK.far),
+  if (m.K.built?.LA && !sore && now) return [b.p.x, b.p.z];
+  const want = m.K.built?.LA ? safe : clamp(m.fit.range * 0.85, safe, PACK.far),
     // they share out the ground on both sides of yours
     side = i % 2 ? -1 : 1,
     a = Math.atan2(game.pos.x - b.p.x, game.pos.z - b.p.z) + side * ((i >> 1) + 1) * PACK.apart,

@@ -4,7 +4,7 @@ import { fitDeal, fromBay } from './base.js';
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, sm, tmp } from './core.js';
 import { S, game } from './state.js';
-import { ACTUATOR, ENGINE, KIND, SEC, USUAL, WP } from './balance.js';
+import { ACTUATOR, ENGINE, KIND, SEC, USUAL, WP, SPINE } from './balance.js';
 import { cam, scene } from './ink.js';
 import { boxG, mesh, surf } from './geometry.js';
 import { GP, counterOn, gunOn, rackOn } from './weapon-models.js';
@@ -14,7 +14,7 @@ import { hush } from './radio.js';
 import { roomTone, shop, sound } from './sound.js';
 import { hall, workshop } from './workshop.js';
 import { drop, letGo } from './controls.js';
-import { HG, SLOT, SOLD, inMount, inside, paintHangar, plate, toHangar } from './hangar.js';
+import { HG, SLOT, PICK, inMount, inside, paintHangar, plate, toHangar } from './hangar.js';
 import {
   H,
   about,
@@ -80,11 +80,11 @@ const FACT = {
   RA: ['Right arm', 'Carries your left-click weapon. It can be shot clean off.'],
   LL: [
     'Left leg',
-    'One crippled leg leaves you limping at a fifth of your speed. Two leave you crawling, with no jump jets.',
+    'One crippled leg leaves you limping at a fifth of your speed. Lose both and you’re out of the fight.',
   ],
   RL: [
     'Right leg',
-    'One crippled leg leaves you limping at a fifth of your speed. Two leave you crawling, with no jump jets.',
+    'One crippled leg leaves you limping at a fifth of your speed. Lose both and you’re out of the fight.',
   ],
   gyro: ['Gyro', 'Keeps the machine upright and swings the torso.'],
   hips: ['Hips', 'The turret ring lets you aim one way and walk another.'],
@@ -92,6 +92,27 @@ const FACT = {
   aerial: ['Radio aerial', 'Harbour Control’s line to you.'],
   dish: ['Dish and spotlight', 'One finds them, the other lets them know.'],
 };
+// a scorpion has other things in those places
+const SCORPION = {
+    LT: [
+      'Tail',
+      'Holds the sting, and the coils that charge the rail. Lose it and the rail charges at half speed.',
+    ],
+    RT: ['Rear of the hull', 'Anchors the tail and the hind legs.'],
+    LA: ['Left claw', 'Carries your right-click weapon, and holds whoever gets the sting.'],
+    RA: ['Right claw', 'Carries your left-click weapon, and holds whoever gets the sting.'],
+    LL: [
+      'Left legs',
+      'All three give way together, and leave you limping. Lose both sides and you’re out of the fight.',
+    ],
+    RL: [
+      'Right legs',
+      'All three give way together, and leave you limping. Lose both sides and you’re out of the fight.',
+    ],
+  },
+  fact = c => (KIND[HG.kind].spine && SCORPION[c]) || FACT[c],
+  // where a weapon is, or nothing
+  place = s => (KIND[HG.kind].spine && { CT: 'Core', LT: 'Tail' }[s]) || SLOT[s];
 const NOTE = {
   Barrel: 'Guides the shell. Longer means straighter.',
   Breech: 'Loads and seals each round.',
@@ -208,6 +229,23 @@ const EX = (o, x, y, z) => {
     return o;
   };
 const dress = m => {
+  // it was given its names as it was put together
+  if (m.spine) {
+    const e = m.engine;
+    if (e.power > 0)
+      TAG(
+        mesh(
+          new T.CylinderGeometry(0.62, 0.62, 0.4 + 0.25 * e.slots, 12).rotateX(Math.PI / 2),
+          mats.lens,
+          [0, 0.2, -1.5],
+          0,
+          null,
+          m.bones.body.n,
+        ),
+        'reactor',
+      );
+    return;
+  }
   const T1 = m.torso,
     M = T1.children.filter(o => o.isMesh),
     aer = m.aerial,
@@ -341,10 +379,10 @@ const open = (m, room) => {
     delete u.fx;
   });
   // on its own, a mech stands as it was built
-  if (room < 0) {
+  if (room < 0 || m.spine) {
     m.root.updateMatrixWorld(true);
     B.tall = B.own = new T.Box3().setFromObject(m.root).max.y;
-    B.room = room;
+    B.room = room || B.own;
     return;
   }
   const boxOf = (g, s) => {
@@ -400,7 +438,7 @@ const clear = (...keep) => {
   for (const o of [...bay.children]) if (o !== hall && !LENT.includes(o) && !keep.includes(o)) junk(o);
 };
 const nameOf = c =>
-  B.solo ? c : c[0] === 'w' && SLOT[c.slice(1)] ? inMount(HG.kind, c.slice(1)).n : FACT[c][0];
+  B.solo ? c : c[0] === 'w' && place(c.slice(1)) ? inMount(HG.kind, c.slice(1)).n : fact(c)[0];
 const buildBay = () => {
   const k = HG.kind,
     lo = HG.lo[k];
@@ -486,12 +524,12 @@ const paintInfo = it => {
   } else if (B.solo) {
     n = c;
     d = c === 'Forearm mount' ? 'Bolts the weapon to the arm.' : NOTE[c] || '';
-  } else if (c[0] === 'w' && SLOT[c.slice(1)]) {
+  } else if (c[0] === 'w' && place(c.slice(1))) {
     const w = inMount(HG.kind, c.slice(1));
     n = w.n;
-    d = `${SLOT[c.slice(1)]}. ${w.d}`;
+    d = `${place(c.slice(1))}. ${w.d}`;
   } else {
-    [n, d] = FACT[c];
+    [n, d] = fact(c);
     const s = c === 'cockpit' ? 'HD' : c === 'core' ? 'CT' : c;
     if (SEC.includes(s)) h = `${Math.round(plate(HG.kind, s))} armour`;
     if (c === 'reactor') [n, h] = [ENGINE[HG.eng[HG.kind]].n, `${ENGINE[HG.eng[HG.kind]].power} power`];
@@ -568,7 +606,7 @@ const swapMech = d => {
   if (B.slide) return;
   // in a campaign you change the one you came for
   if (C.on) return;
-  const to = SOLD[(SOLD.indexOf(HG.kind) + d + SOLD.length) % SOLD.length];
+  const to = PICK[(PICK.indexOf(HG.kind) + d + PICK.length) % PICK.length];
   document.querySelector(`[data-mech=${to}]`).click();
 };
 const openBay = () => {
@@ -717,7 +755,10 @@ const bayStep = dt => {
   const D =
     (fit
       ? (HALL * h) / (2 * tn * full * 0.96) + 3
-      : Math.max(B.ry / tv, (B.rx * (B.solo ? 1.1 : 0.86)) / th) + B.rx * 0.35) * B.zoom;
+      : Math.max(B.ry / tv, (B.rx * (B.solo ? 1.1 : 0.86)) / th) + B.rx * 0.35) *
+    B.zoom *
+    // without the cards, its claws and feet reach out under the edge of the picture
+    (fit && B.bare && B.m?.spine ? SPINE.bay : 1);
   B.cx ??= V(0, 0, 0);
   B.cx.lerp(fit ? B.axis : B.cxz, 1 - Math.exp(-dt * 8));
   const cy = fit ? HALL / 2 : B.cy;

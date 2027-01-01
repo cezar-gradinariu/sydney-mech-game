@@ -932,10 +932,60 @@ Object.assign(KIND, {
 });
 // and mechs like yours that the raiders have stolen, in their grey and pink. as: whose looks, size and pace each has. leap: the
 // chance that a dodge is a jump, for one that likes jumping. mends: seconds between two launches of its repair drones
+// what only the scorpion has is copied with the rest
 const stolen = (as, more) => {
-  const { name, t, sc, spd, turn, w, leg, low, fore, stand, jv, built } = KIND[as];
-  return { as, name, t, sc, spd, turn, w, leg, low, fore, stand, jv, ...(built && { built }), ...more };
+  const { name, t, sc, spd, turn, w, leg, low, fore, stand, jv, built, spine, twist, girth, places } =
+    KIND[as];
+  return {
+    ...{ as, name, t, sc, spd, turn, w, leg, low, fore, stand, jv },
+    ...(built && { built }),
+    ...(spine && { spine, twist, girth, places }),
+    ...more,
+  };
 };
+// a scorpion with a rail cannon for a spine. Nobody sells one: it has to be put together from the raiders' wrecks, so
+// `rare` keeps it out of the campaign's shops. In an instant fight anybody can have one.
+// spine: what it does is in spine.js, and how it looks in scorpion.js. jv: it can't jump at all. zoom: added to the sight
+// of its gun. twist: how far it can look to either side of its hull, in radians. girth: half its width, for walls.
+// only: the guns its claws can hold. places: what its sections are called, where they aren't those of a walker
+Object.assign(KIND, {
+  blackrock: {
+    name: 'Black Rock',
+    by: 'raiders',
+    rare: 1,
+    t: 90,
+    sc: 1,
+    hp: 2.1,
+    spd: 13,
+    turn: 0.7,
+    w: 0.8,
+    leg: 0.6,
+    low: 2,
+    fore: 0,
+    mine: 1,
+    acc: 1.3,
+    tors: 2.6,
+    jv: 0,
+    burn: 1,
+    re: 1,
+    cool: 1.5,
+    base: 43,
+    need: 180,
+    room: { HD: 4, CT: 14, LT: 5, RT: 6, LA: 4, RA: 4, HP: 5, LL: 6, RL: 6 },
+    eng: 'brumby',
+    mod: { CT: { sink: 3 } },
+    built: { CT: 'spine', LT: 'sting' },
+    slots: ['RA', 'LA'],
+    only: ['none', 'mg', 'llaser', 'micron'],
+    def: { RA: 'mg', LA: 'llaser', CM: 'flare' },
+    spine: 1,
+    zoom: 2,
+    twist: 1.2,
+    girth: 5,
+    places: { LT: 'Tail', RT: 'Rear hull', LA: 'Left claw', RA: 'Right claw' },
+    desc: 'Heavy. A scorpion with a rail cannon for a spine. It stands still, braces its legs and charges, and one shot goes through most things. Whoever comes too close gets the sting, which hurts and heats them up. It is slow, turns like a ship and can’t jump.',
+  },
+});
 Object.assign(KIND, {
   geckoR: stolen('gecko', {
     hp: 0.46,
@@ -989,10 +1039,22 @@ Object.assign(KIND, {
       { n: 'pulse lasers', RA: 'dual', LA: 'dual', range: 190, role: 'skirmish' },
     ],
   }),
+  // it stands off, braces and fires. Never more than one at a time
+  blackrockR: stolen('blackrock', {
+    rare: 1,
+    hp: 1.45,
+    cm: 'flare',
+    fits: [
+      { n: 'spinal rail', RA: 'mg', LA: 'llaser', range: 330, role: 'standoff' },
+      { n: 'spinal rail', RA: 'llaser', LA: 'llaser', range: 330, role: 'standoff' },
+    ],
+  }),
 });
 // from the second act on an odd job may have one of these in place of somebody who weighs about as much: how often
+// rare: one that comes alone in place of `instead`, from that act of the campaign on, and seldom
 const STRANGERS = {
   chance: 0.25,
+  rare: { k: 'blackrockR', instead: 'cassowary', act: 2, chance: 0.12 },
   for: {
     dingo: ['geckoR'],
     goanna: ['wolfspiderR'],
@@ -1033,7 +1095,8 @@ const TAIL = { sway: 0.07, lag: 0.6 };
 // a hit on the cockpit: how much worse it is, and seconds before another one counts. low: how much of its armour is left
 // when you are warned. Without its head a mech of yours is out of the fight, so
 // it takes only a share of each hit, `thick`
-const HEAD = { dmg: 1.6, gap: 0.8, low: 0.5, thick: 0.5 };
+// most: the share of its armour that one shot can take, so that not even a spinal rail ends a fight by luck
+const HEAD = { dmg: 1.6, gap: 0.8, low: 0.5, thick: 0.5, most: 0.7 };
 /* ---------- weapons ---------- */
 const WP = {
   none: { n: 'Empty', s: '', t: 0, d: 'Nothing fitted. Saves weight, and spare weight makes you faster.' },
@@ -1174,7 +1237,7 @@ const WP = {
     dmg: 140,
     cd: 6,
     heat: 14,
-    v: 950,
+    v: 2850,
     rail: 1,
     zoom: 3,
     // the lightest mech that can carry one, and the only mount it goes in, so nobody has two
@@ -1182,7 +1245,7 @@ const WP = {
     mount: 'RA',
     // of the seconds in `cd`, how many go into charging it for the next shot. See LITHO
     charge: 2,
-    d: 'Heavy rail cannon, 20 t, for mechs of 80 t and up. It charges for two seconds, then fires. Hold the trigger to pick your moment.',
+    d: 'Heavy rail cannon, 20 t, for mechs of 80 t and up. One press charges it, which takes two seconds, and the next one fires.',
   },
 
   // spin: seconds until its barrels turn fast enough to fire
@@ -1332,7 +1395,86 @@ const WP = {
     heat: 0,
     d: 'Grapple claw, part of the mech. The hook flies 90 metres. It hauls in anybody no heavier than you, and hauls you to anybody heavier. Then the claw, the fangs and a shove. Makes no heat.',
   },
+  // the Black Rock's: the gun that runs through it, and the end of its tail. tail: spine.js fires it, nobody else
+  spine: {
+    n: 'Spinal rail',
+    s: 'Spine',
+    slots: 3,
+    t: 0,
+    built: 1,
+    ty: 'shell',
+    dmg: 180,
+    cd: 9,
+    heat: 40,
+    v: 2850,
+    rail: 1,
+    zoom: 3,
+    charge: 3.5,
+    d: 'Spinal rail, part of the mech. One press charges it, standing still, for three and a half seconds. The next one fires, within a few degrees of where the hull points. Nobody can shoot it off.',
+  },
+  sting: {
+    n: 'Tail sting',
+    s: 'Sting',
+    slots: 2,
+    t: 0,
+    built: 1,
+    tail: 1,
+    ty: 'claw',
+    dmg: 60,
+    cd: 9,
+    heat: 12,
+    d: 'Tail sting, part of the mech. It uses the charge of the spinal rail on somebody within 15 metres: the claws hold them, and the sting does damage and adds 45 to their heat. Without the tail the rail charges at half speed.',
+  },
 };
+// how the Black Rock fights. brace: seconds to get down on its legs, and up again. steady: the share its shots and its
+// view still wander when it is down. arc: how far from the hull the rail can point, in radians, and up: the same down and
+// up. slow: how fast it charges without its tail. free: seconds after a shot until it can walk again.
+// look: the hull follows your view from this far off when you stand, and when you walk. cool: seconds until the coils are
+// cold. warn: how full an enemy's charge is when you are told
+// sting: far: metres to the nearest part of somebody. least: how full the charge has to be. grab, ready: seconds the claws
+// take, and the tail. at: seconds of the blow until it lands. hold: metres from its middle where it holds them, pull: how
+// fast they are dragged there at most, and until: seconds it keeps them after the blow. reach: how far away they can
+// still be hit. heat: what they get. goes: where it goes in
+// bay: how many times further off you see the whole of it from in the mech bay
+const SPINE = {
+  bay: 1.4,
+  // where the mouth of its rail is once it is down: metres ahead and up. join: how far ahead a shot comes up to where the
+  // pilot looks, if the ground is in the way down there. near: metres short of it that still count as there
+  mouth: [8.1, 1.9],
+  join: 20,
+  near: 4,
+  brace: 0.9,
+  steady: 0.4,
+  arc: 0.13,
+  up: [-0.35, 0.5],
+  slow: 0.5,
+  free: 0.7,
+  look: [0.04, 0.8],
+  cool: 2.5,
+  warn: 0.25,
+  // metres walked in one round of its legs, and how fast it marches on the spot to turn
+  stride: 6,
+  pivot: 2.6,
+  // seconds from one move into the next
+  ease: 0.18,
+  sting: {
+    far: 15,
+    least: 0.35,
+    grab: 0.4,
+    ready: 0.35,
+    at: 0.2,
+    hold: 10.5,
+    pull: 16,
+    until: 0.9,
+    reach: 18,
+    heat: 45,
+    goes: ['CT', 'LT', 'RT'],
+    reel: 1,
+  },
+};
+// the cross where your shots would end. every: seconds between looks. short: metres they must fall short by. turned:
+// radians your torso may still have to turn
+const BARRED = { every: 0.1, short: 5, turned: 0.15 };
 // how far up most mechs can look and shoot, in radians
 const STEEP = 0.9;
 // fighting with a claw. reach: metres from the middle of the mech to the nearest part of somebody else. high: how far
@@ -2787,6 +2929,10 @@ const WAVES = [
       call: 'Last wave. A Great White, a Pelican and a Dingo. This is it, lad.',
       f: ['greatwhiteR', 'pelicanR', 'dingo'],
     },
+    {
+      call: "Last wave. A Black Rock and two Dingoes. If it crouches doon, lad, don't be in front of it.",
+      f: ['blackrockR', 'dingo', 'dingo'],
+    },
   ],
 ];
 // each wave picks a direction. How far away they start, how wide they spread (radians), how far
@@ -4224,7 +4370,8 @@ const SQUAD = {
     ['magpie', 'dingo', 'geckoR'],
     ['goanna', 'kookaburra', 'wolfspiderR'],
     ['koala', 'cassowary', 'kangarooR', 'pelicanR', 'greatwhiteR'],
-    // one is plenty, so it brings lighter friends
+    // one is plenty of these, so they bring lighter friends
+    ['goanna', 'magpie', 'dingo', 'blackrockR'],
     ['dingo', 'magpie', 'dingo', 'redback'],
   ],
   // places beside and behind you
@@ -4860,7 +5007,8 @@ const ROLE = [
 // step adds to top speed, to how fast it gets going, and to turning (legs and torso)
 const ACTUATOR = { max: 2, t: 0.015, spd: 0.18, acc: 0.6, turn: 0.3 };
 // used when a mech doesn't set its own
-const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24 };
+// twist: how far the torso turns from the legs, in radians
+const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24, twist: 2.2 };
 // a mech going through its paces in the bay. ready: seconds before a shot. rest: after a move. burst: seconds of a quick
 // gun. cool: until a charged gun has cooled. beam: metres of a laser. missile: metres a second. twist, up: how far it aims, in
 // radians. jump: seconds in all, and of thrust. hook: metres it flies, and seconds out and back
@@ -4888,10 +5036,9 @@ const WALK = {
   firm: 0.25,
   // how muddy open ground gets in the rain
   rain: 0.22,
-  // with one leg gone, and with both: the share of your speed left, and the most that can be in metres a second, so
-  // that a light mech limps too. `limp` is the share left of your turning
+  // with one leg gone: the share of your speed left, and the most that can be in metres a second, so that a light mech
+  // limps too. `limp` is the share left of your turning. With both gone the fight is over
   lame: [0.2, 4.5],
-  crippled: [0.08, 1.5],
   limp: 0.5,
   hot: 0.8,
   hotAt: 78,
@@ -5090,6 +5237,8 @@ const PILOT = {
     claw: 40,
     maul: 29,
     hook: 85,
+    spine: 560,
+    sting: 15,
   },
   // how much tougher all of them are than their machines, and how much harder they hit, on top of what follows
   armour: 1.2,
@@ -5114,6 +5263,8 @@ const PILOT = {
     claw: 0.5,
     maul: 0.5,
     hook: 0.5,
+    spine: 0.53,
+    sting: 0.5,
   },
   reload: {
     mg: 1.6,
@@ -5135,6 +5286,8 @@ const PILOT = {
     claw: 1.5,
     maul: 1.5,
     hook: 1.5,
+    spine: 1.3,
+    sting: 1.3,
   },
   // seconds before the first shot, plus up to `more` at random
   first: {
@@ -5156,10 +5309,11 @@ const PILOT = {
     claw: 1,
     maul: 1,
     hook: 3,
+    spine: 4,
     more: 1.5,
   },
   // snipers aim better: share of the usual error
-  steady: { rail: 0.3, litho: 0.3, llaser: 0.7 },
+  steady: { rail: 0.3, litho: 0.3, spine: 0.3, llaser: 0.7 },
   // how a standoff pilot keeps away: too close below the first share of the range, content between the two
   keep: [0.72, 1.15],
   // an enemy who is crowded walks backwards, facing you, for `time` seconds, and then stands for `rest`. Nearer than
@@ -5919,6 +6073,8 @@ const RNG = {
   claw: [35, '35 m'],
   maul: [24, '24 m'],
   hook: [90, '90 m'],
+  spine: [1500, '1,500 m'],
+  sting: [15, '15 m'],
 };
 // a rare gun is used like the ordinary one
 for (const w in RARE) {
@@ -5991,6 +6147,8 @@ export {
   SEAT,
   GRIP,
   SPIN,
+  SPINE,
+  BARRED,
   STORM,
   NEST,
   CLAIMS,

@@ -20,7 +20,7 @@ const free = m =>
   !m.still &&
   !m.leave &&
   !m.K.fixed &&
-  !m.K.built &&
+  !m.K.built?.LA &&
   !m.ai.flee &&
   !m.ai.home &&
   !m.ai.prey &&

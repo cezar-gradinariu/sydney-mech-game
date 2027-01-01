@@ -351,9 +351,11 @@ const grounded = m =>
       ? `In the workshop, ready in ${inShop(m)} ${inShop(m) === 1 ? 'day' : 'days'}`
       : m.hp.HD <= 0
         ? 'Its head is gone'
-        : KIND[m.k].slots.every(s => m.hp[s] <= 0)
-          ? 'Both its gun arms are gone'
-          : fitted(m, k => unfit(k));
+        : m.hp.LL <= 0 && m.hp.RL <= 0
+          ? 'Both its legs are gone'
+          : KIND[m.k].slots.every(s => m.hp[s] <= 0)
+            ? 'Both its gun arms are gone'
+            : fitted(m, k => unfit(k));
 
 const pay = (n, why) => {
   C.d.money += n;
@@ -813,6 +815,21 @@ const strange = q =>
       : q?.constructor === Object
         ? Object.fromEntries(Object.entries(q).map(([k, v]) => [k, strange(v)]))
         : q;
+// and seldom something worse, never more than one
+const worse = q => {
+  const { k, instead, act: from, chance } = STRANGERS.rare;
+  if (stage() < from || dice() >= chance) return q;
+  let done = false;
+  const swap = v =>
+    Array.isArray(v)
+      ? v.map(swap)
+      : v === instead && !done
+        ? ((done = true), k)
+        : v?.constructor === Object
+          ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, swap(x)]))
+          : v;
+  return swap(q);
+};
 // into the fight
 let was = null;
 const launch = () => {
@@ -827,7 +844,7 @@ const launch = () => {
   game.plan = {
     kind: J.kind,
     with: J.with && {
-      ...(J.job && stage() > 1 ? strange(J.with) : J.with),
+      ...(J.job && stage() > 1 ? strange(worse(J.with)) : J.with),
       ...(J.less && { less: J.less }),
       ...(J.with.beside && { beside: J.with.beside.filter(q => has(q.if)) }),
       // only what is true this time is said
@@ -884,7 +901,7 @@ const launch = () => {
 const state = m => {
   tape(m);
   return Object.fromEntries(
-    SEC.map(s => [s, m.alive || s !== 'CT' ? +clamp(m.worst[s], 0, 1).toFixed(3) : 0]),
+    SEC.map(s => [s, m.alive || m.felled || s !== 'CT' ? +clamp(m.worst[s], 0, 1).toFixed(3) : 0]),
   );
 };
 // whose pieces a wreck comes apart into: its own kind's. A raider's are those of the same mech in your paint,
@@ -939,7 +956,7 @@ const debrief = how => {
     // Dot's people start on the way home, on whatever is still there
     const mended = built('bay');
     for (const s of SEC) if (mended && m.hp.CT > 0 && m.hp[s] > 0) m.hp[s] += (1 - m.hp[s]) * mended;
-    R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive });
+    R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive && !f.felled });
   };
   put(myMech(), game.me, 'You');
   if (how !== 'left') flew(C.d, myMech().k);

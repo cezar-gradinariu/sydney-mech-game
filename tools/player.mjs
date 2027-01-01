@@ -78,7 +78,7 @@ export const player = () => {
       },
       arms = m.K.slots.map(s => m.sl[s]).filter(w => w !== 'none'),
       tons = arms.reduce((a, w) => a + g.WP[w].t, 0),
-      claw = !!m.K.built,
+      claw = !!m.K.built?.LA,
       // a brawler goes right up to them
       want = claw ? 14 : tons / arms.reduce((a, w) => a + g.WP[w].t / likes[w], 0),
       dt = 1 / 30,
@@ -154,7 +154,7 @@ export const player = () => {
           K.KeyQ = m.heat + both < (cool ? 92 : 70) && m.heat < 60;
           out.on++;
         }
-        // what charges is held from the moment they are seen, and let go when it bears
+        // what charges gets one press when they are seen, and another when it bears
         for (const [sl, key] of [
           ['RA', 'KeyF'],
           ['LA', 'KeyE'],
@@ -162,8 +162,8 @@ export const player = () => {
           ['RT', 'KeyQ'],
         ])
           if (g.WP[m.sl[sl]]?.charge) {
-            const c = m.wind?.[sl]?.k ?? 0;
-            K[key] = foe.track > 0 && m.heat + g.WP[m.sl[sl]].heat < 92 && !(on && c >= 1);
+            const c = m.wind?.[sl] ?? {};
+            K[key] = !c.down && m.heat + g.WP[m.sl[sl]].heat < 92 && (c.on ? on && c.k >= 1 : foe.track > 0);
           }
       }
       // nobody near: stay with whatever it is looking after

@@ -28,6 +28,7 @@ Yours come in three classes. No two should win the same way.
 - **Palm Cockatoo** (65 t) shoots all the time, and jumps to where it can shoot from. As heavy as a Wombat, faster, and not nearly as tough.
 - **Pelican** (75 t) fires racks of missiles from behind a hill.
 - **Kangaroo** (75 t) jumps far for its weight with a big gun, and is thinner than the others of its class.
+- **Black Rock** (90 t) is the gun it was built around. One shot can settle a fight, but it has to stand still for it, facing them, for three and a half seconds. Get behind it and it has only two small guns, and its sting for whoever comes too close. In the campaign it can't be bought, only put together from wrecks.
 - **Great White** (95 t) closes in faster than anything near its weight, and has only three mounts to do it with.
 - **Saltie** (100 t) has the most armour and is the slowest. A big gun keeps people at a distance and a big claw punishes those who come close. It can't chase anybody, and can't get out of trouble quickly.
 
@@ -38,7 +39,9 @@ Four more belong to factions, and are sold only to a friend:
 - **Red-bellied Black** (70 t) jumps further than anything near its weight, and is thin when it lands.
 - **Diamond Python** (85 t) runs cool and takes its time.
 
-Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Koala walks straight at you, and the Cassowary is the one to fear. The Redback hides, and helps the others to hurt you: find it first. Later on they also drive five stolen mechs, among them a Pelican that mends the rest.
+Enemies follow the same rules, and each kind comes with several load-outs. The load-out decides how it fights: brawlers close in, skirmishers circle, and long-range fits keep away. When crowded they back off facing you for a few seconds, and then stand and fight, so that anybody can catch them. The Magpie and Dingo are quick, the Goanna and Kookaburra prefer distance, the Koala walks straight at you, and the Cassowary is the one to fear. The Redback hides, and helps the others to hurt you: find it first. Later on they also drive five stolen mechs, among them a Pelican that mends the rest, and once in a while a Black Rock. You see it crouch and glow before it fires, which leaves time to get out from in front of it or to shoot its tail off.
+
+Legs decide as much as armour does. On one leg a mech limps. Without either it falls over and is out of the fight, whole enough to be worth salvaging.
 
 A group works together. One keeps you busy while another comes round the side, a light one stands between you and a heavy leader, and the badly hurt pull back. All of it can be read and answered: shoot the one coming round, or the leader, and the others are lost for a few seconds.
 

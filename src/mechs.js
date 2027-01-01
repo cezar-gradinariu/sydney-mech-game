@@ -12,6 +12,7 @@ import { snd } from './sound.js';
 import { HEAVY, counterOn, footOn, gunOn, heel, rackOn, rig } from './weapon-models.js';
 import { beltPose } from './belt.js';
 import { clawPose } from './claw.js';
+import { scorpion } from './scorpion.js';
 import { print, slosh } from './underfoot.js';
 
 /* ---------- building a mech: original machines, named for the locals ---------- */
@@ -22,6 +23,9 @@ const mats = {
   mineD: FL('#486a53', 0.5, 0.5, 0.92, 0.36),
   mineG: FL('#7d7d7d', 0.3, 0.3, 0.8, 0.28),
   mineL: FL('#b9b9b9', 0.25, 0.18, 0.7, 0.2),
+  // the Black Rock's plates, and the rings round its tail while they are cold
+  rock: FL('#59656b', 0.55, 0.45, 0.9, 0.34),
+  ring: FL('#33466b', 0.5, 0.45, 0.9, 0.3),
   foe: FL('#4b4b4b', 0.7, 0.45, 0.9, 0.35),
   foeL: FL('#8d8d8d', 0.4, 0.3, 0.8, 0.28),
   pink: FL('#df6189', 0.55, 0.65, 0.95, 0.15),
@@ -127,6 +131,13 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   };
   for (const s of SEC)
     m.hp[s] = m.max[s] = ARMOUR[s] * K.hp * (1 + (ar?.[s] || 0) * PLATE.step) * PLATING[pl].k;
+  if (K.spine) {
+    m.sl.CT = K.built.CT;
+    scorpion(m, lo, bay);
+    if (inside) greens(root);
+    m.disc = mesh(discG, discM, null, 0, [7, 1, 8]);
+    return m;
+  }
   const put = (g, c, at, to, turn) => {
     const o = mesh(g, mats[c], at, 0, null, to);
     if (turn) o.rotation.set(...turn);
@@ -519,4 +530,4 @@ const foot = (m, l) => {
   snd.step(m, d);
 };
 
-export { HOT, FL, cyl, free, greens, mats, mk, mkTurret, paint, pose, stride, tg };
+export { HOT, FL, cyl, foot, free, greens, mats, mk, mkTurret, paint, pose, stride, tg };
