@@ -6251,7 +6251,7 @@ const jobsFront = async () => {
       word,
       going: C.d.going,
       now: board().some(j => j.place === 'front'),
-      shown: document.querySelectorAll('#base .pin:not(.main)').length,
+      shown: document.querySelectorAll('#base .pin:not(.main):not(.practice)').length,
       still: 'front' in __g.PLACE,
     };
   });
@@ -6798,7 +6798,7 @@ const campaign = async () => {
   // out with a broken arm: it stays broken, whatever the field repairs do
   await act('page:work');
   // whichever easy one it is today
-  await page.click('#base .pin:not(.main)');
+  await page.click('#base .pin:not(.main):not(.practice)');
   await page.click('.bench [data-act^="chore:"]');
   await act('launch');
   const armless = await page.evaluate(() => {
@@ -6817,7 +6817,7 @@ const campaign = async () => {
   // getting out is a loss too, and the loan mech goes out when nothing else can
   await act('page:work');
   // whichever easy one it is today
-  await page.click('#base .pin:not(.main)');
+  await page.click('#base .pin:not(.main):not(.practice)');
   await page.click('.bench [data-act^="chore:"]');
   const grounded = await page.isDisabled('[data-act="launch"]');
   const wren = await page.evaluate(
@@ -10023,7 +10023,7 @@ const slip = async () => {
   });
   const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.bot.work .ic').length)];
   // press an odd job, and it is the one in full
-  const odd = page.locator('#base .pin').last();
+  const odd = page.locator('#base .pin:not(.main):not(.practice)').last();
   work.push((await text('.bench .task')).length > 20, (await odd.getAttribute('title')).split(': ')[1]);
   await odd.click();
   work.push(await text('.bench h4'), await page.$$eval('.bench .facts li', l => l.length));
