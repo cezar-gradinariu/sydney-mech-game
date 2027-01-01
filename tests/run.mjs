@@ -12874,9 +12874,12 @@ const claws = async () => {
     // it braces only for the slow ones, and this one has to charge first
     m.sl.RA = 'litho';
     g.btn.cannon = 1;
-    step(130);
+    step(4);
     g.btn.cannon = 0;
+    step(126);
+    g.btn.cannon = 1;
     step(10);
+    g.btn.cannon = 0;
     out.kneel = high - m.hip.position.y;
     step(120);
     out.up = Math.abs(high - m.hip.position.y);
