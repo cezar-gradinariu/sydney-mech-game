@@ -1,12 +1,11 @@
-// Opera House, Harbour Bridge, Circular Quay, Fort Denison, Luna Park wheel and boats.
+// Opera House, Circular Quay, Fort Denison, Luna Park wheel and boats.
 import * as T from 'three';
 import { V, lerp, rnd } from './core.js';
 import { MAP } from './maps.js';
-import { BD, BL, BS, H, ll, onB, sd } from './geography.js';
+import { ll, sd } from './geography.js';
 import { C, FADE, GRN, HEAD, PINK, U, ink, scene } from './ink.js';
-import { beams, block, boxG, mesh, solid, solids, surf } from './geometry.js';
-import { SPAN } from './balance.js';
-import { span } from './works.js';
+import { block, boxG, mesh, solid, solids, surf } from './geometry.js';
+import './harbourbridge.js';
 import { hg, mDark, mGreen, mInk, mPink, mSand, mStone, mWhite } from './city.js';
 
 const shellMeshes = [],
@@ -137,95 +136,6 @@ if (MAP.city) {
       [-38, 78, 14, 22, 0.1, 11, 24],
     ])
       at(...a).mv = 1;
-  }
-  /* ---------- Harbour Bridge ---------- */
-  {
-    const P = (s, o, y) => {
-        const [x, z] = onB(s, o);
-        return V(x, y, z);
-      },
-      ry = Math.atan2(BD[0], BD[1]);
-    const B = [],
-      n = 28,
-      lo = t => 9 + 107 * (1 - t * t),
-      up = t => 64 + 70 * (1 - Math.pow(Math.abs(t), 2.1));
-    for (const o of [-15, 15])
-      for (let i = 0; i < n; i++) {
-        const s0 = (i / n) * BL,
-          s1 = ((i + 1) / n) * BL,
-          t0 = (i / n) * 2 - 1,
-          t1 = ((i + 1) / n) * 2 - 1;
-        B.push(
-          [P(s0, o, lo(t0)), P(s1, o, lo(t1)), 3.4, 3.6],
-          [P(s0, o, up(t0)), P(s1, o, up(t1)), 3, 3.2],
-          [P(s0, o, lo(t0)), P(s0, o, up(t0)), 1.8],
-        );
-        B.push(
-          i < n / 2 ? [P(s0, o, up(t0)), P(s1, o, lo(t1)), 1.6] : [P(s0, o, lo(t0)), P(s1, o, up(t1)), 1.6],
-        );
-        const l = lo(t0);
-        if (i) B.push([P(s0, o, Math.min(l, 55)), P(s0, o, Math.max(l, 55)), l > 55 ? 0.9 : 1.6]);
-        if (o < 0) {
-          B.push(
-            [P(s0, -15, up(t0)), P(s0, 15, up(t0)), 1.3],
-            [P(s0, -15, lo(t0)), P(s0, 15, lo(t0)), 1.3],
-            [P(s0, i % 2 ? -15 : 15, up(t0)), P(s1, i % 2 ? 15 : -15, up(t1)), 1.1],
-          );
-        }
-      }
-    B.push([P(BL, -15, 9), P(BL, -15, 64), 2], [P(BL, 15, 9), P(BL, 15, 64), 2]);
-    beams(ink({ c: C('#4d565e'), id: 0.95, lo: 0.6, hi: 0.96, ink: 0.45 }), B);
-    // the part over the water is in sections that can be shot away. The approaches stay
-    const n0 = Math.round((BL + 60) / 56),
-      over = Array.from({ length: n0 }, (_, i) => [
-        -30 + ((BL + 60) * i) / n0,
-        -30 + ((BL + 60) * (i + 1)) / n0,
-        55,
-        55,
-        SPAN.steel,
-      ]);
-    span({
-      at: BS,
-      dir: BD,
-      wide: 46,
-      mat: mDark,
-      secs: [
-        [-640, -420, H(...onB(-640, 0)) - 0.5, 42],
-        [-420, -60, 42, 55],
-        [-60, -30, 55, 55],
-        ...over,
-        [BL + 30, BL + 60, 55, 55],
-        [BL + 60, BL + 380, 55, 50],
-        [BL + 380, BL + 600, 50, H(...onB(BL + 600, 0)) - 0.5],
-      ],
-    });
-    for (const s of [-60, -120, -180, -240, -300, BL + 60, BL + 120, BL + 180, BL + 240])
-      for (const o of [-14, 14]) {
-        const [x, z] = onB(s, o);
-        block(mStone, x, 0, z, 7, 48, 5, ry, false);
-      }
-    for (const s of [-12, BL + 12])
-      for (const o of [-27, 27]) {
-        const [x, z] = onB(s, o);
-        block(mSand, x, -3, z, 19, 60, 26, ry);
-        block(mSand, x, 55, z, 15, 28, 21, ry);
-        block(mSand, x, 83, z, 17, 3, 23, ry);
-        block(mSand, x, 86, z, 11, 4, 16, ry);
-      }
-    for (const s of [-12, BL + 12]) {
-      const [x, z] = onB(s, 0);
-      block(mSand, x, -3, z, 74, 14, 34, ry);
-    }
-    for (const o of [-6, 6]) {
-      const p = P(BL / 2, o, 134);
-      mesh(new T.CylinderGeometry(0.35, 0.5, 18, 5), mInk, [p.x, 143, p.z]);
-      mesh(
-        surf(8, 3, (i, j) => V(i * 11, j * 5.5, Math.sin(i * 6) * 1.1)),
-        ink({ c: PINK, id: 0.2, lo: 0.7, hi: 0.95, ink: 0.1, two: 1 }),
-        [p.x, 146, p.z],
-        0.5,
-      );
-    }
   }
   /* ---------- Circular Quay ---------- */
   for (let i = 0; i < 5; i++) {

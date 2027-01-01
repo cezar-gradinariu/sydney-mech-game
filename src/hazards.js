@@ -15,9 +15,14 @@ import { snd } from './sound.js';
 import { mineStep, relay, setOff } from './mines.js';
 import { hush, shellStep } from './shells.js';
 import { onSpan, showTank, spans, tanks } from './works.js';
+import { collapseStep, lostRoad, raise } from './collapse.js';
 
 /* ---------- bridges ---------- */
+// what is on its way down. half: metres from its middle within which it hits somebody. hit: who it has hit already. rest:
+// how far above the ground its middle ends up. big: it throws up water along its whole length
 const dropping = [];
+const tumble = (o, { spin, half = 23, hit = new Set(), rest = 0.6, big = 0 }) =>
+  dropping.push({ o, half, hit, rest, big, r: spin, v: 0 });
 const riders = k =>
   mechs.filter(m => {
     if (!m.alive || m.air) return false;
@@ -33,7 +38,7 @@ const drop = (k, by) => {
     s.dead = true;
     leave(s);
   }
-  dropping.push({ k, v: 0, r: R1() * 0.25, hit: new Set(on) });
+  tumble(k.o, { spin: R1() * 0.25, half: k.b.half, hit: new Set(on) });
   const { x, y, z } = k.o.position,
     deep = y - Math.max(0, terrain(x, z));
   for (const m of on) {
@@ -46,11 +51,13 @@ const drop = (k, by) => {
   fling(k.o.position, 14, 9, 0.5, STEEL);
   snd.boom(k.o.position, 1);
   snd.crack(k.o.position);
+  lostRoad(k, by);
 };
 const strike = (k, d, by) => {
-  if (!k.dead && (k.hp -= d) <= 0) drop(k, by);
+  if (!k.dead && (k.hp -= d) <= 0) (k.fall ?? drop)(k, by);
 };
 const spanStep = dt => {
+  collapseStep(dt);
   for (const b of spans) {
     if (!b.limit) continue;
     // too much on any one section, for too long
@@ -100,18 +107,20 @@ const spanStep = dt => {
   }
   for (let i = dropping.length - 1; i >= 0; i--) {
     const f = dropping[i],
-      { o } = f.k,
+      { o } = f,
       { x, z } = o.position,
-      bed = terrain(x, z) + 0.6,
+      bed = terrain(x, z) + f.rest,
       wet = sd(x, z) < 0;
     f.v += 30 * MAP.grav * dt;
     const was = o.position.y;
     o.position.y -= f.v * dt;
     o.rotateX(f.r * dt);
     o.rotateZ(f.r * 0.6 * dt);
-    if (wet && was > 0 && o.position.y <= 0) {
+    if (wet && !f.wet && o.position.y <= Math.max(0, bed) + 0.5) {
+      f.wet = true;
       f.v *= 0.35;
       splash(x, z, 5);
+      if (f.big) for (let q = 0; q < 6; q++) splash(x + R1() * 24, z + R1() * 24, 4);
       snd.deep(o.position);
     }
     // whoever is underneath
@@ -119,7 +128,7 @@ const spanStep = dt => {
       if (
         m.alive &&
         !f.hit.has(m) &&
-        Math.hypot(m.p.x - x, m.p.z - z) < f.k.b.half + 4 &&
+        Math.hypot(m.p.x - x, m.p.z - z) < f.half + 4 &&
         o.position.y < m.p.y + 14 * m.K.sc &&
         was > m.p.y
       ) {
@@ -236,6 +245,7 @@ const rebuild = () => {
       }
     }
   }
+  raise();
   tanks.forEach((t, i) => {
     t.s.hp = FUEL.hp;
     if (!t.s.dead) return;
@@ -245,4 +255,4 @@ const rebuild = () => {
   });
 };
 
-export { hazardStep, light as igniteFuel, rebuild, shock, strike };
+export { drop, hazardStep, light as igniteFuel, rebuild, shock, strike, tumble };
