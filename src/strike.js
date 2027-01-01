@@ -1,6 +1,7 @@
 // Two moves that belong to one mech each: the Kangaroo kicks whoever it comes down on, and the Great White rams whoever it
 // runs into. No key for either, only how you move. The numbers are KICK and RAM in balance.js.
 import { R1, V, clamp, dice, wrap } from './core.js';
+import { canJump } from './kit.js';
 import { S, game, note, ours } from './state.js';
 import { KICK, RAM } from './balance.js';
 import { hurt } from './damage.js';
@@ -84,7 +85,7 @@ const lunge = (m, d) => {
   if (!Q || !A.see || !A.foe || A.foe.boss || A.foe.K.fixed || !legs(m)) return null;
   if (!(A.charge > game.time)) {
     if (d < Q.ai.near || d > Q.ai.far || A.charged > game.time || dice() > Q.ai.odds) return null;
-    if (m.K.kick && m.fuel < 0.6) return null;
+    if (m.K.kick && !canJump(m, 0.6)) return null;
     A.charge = game.time + Q.ai.secs;
     A.charged = game.time + Q.ai.every;
     if (m.K.ram && A.foe === game.me) note(`The ${m.K.name} is charging at you. Step aside`);

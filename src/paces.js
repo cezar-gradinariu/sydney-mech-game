@@ -1,6 +1,7 @@
 // A mech in the bay goes through its paces: everything it can do in a fight, one move after the other or one again and again.
 // It is posed as in a fight, by the same code, but it stays on the turntable, hits nobody and uses nothing up.
 import { $, J1, V, clamp, lerp, mdev } from './core.js';
+import { jets } from './kit.js';
 import { FLAME, JET, MELEE, MENDER, PACES, HOMING, STORM, USUAL, WALK, WP } from './balance.js';
 import { braced } from './claw.js';
 import { O, beamI, emit, fire, mslI, puff, run, shotI, smoke, sparks, trail } from './effects.js';
@@ -240,7 +241,7 @@ const jump = {
   },
   step: (m, t, dt) => {
     if (!m.air) return;
-    const jv = m.K.jv || 1;
+    const jv = (m.K.jv || 1) * jets(m).lift;
     if (t < PACES.jump.burn) m.vy = Math.min(JET.top * jv, m.vy + JET.lift * jv * dt);
     else m.vy -= JET.fall * dt;
     m.p.y += m.vy * dt;
@@ -289,7 +290,7 @@ const movesOf = m => {
           m.pitch = Math.max(0, Math.sin((t / 5) * Math.PI * 4)) * PACES.up;
         },
       },
-      ...(K.jv === 0 ? [] : [jump]),
+      ...(jets(m).lift ? [jump] : []),
     ],
     guns = {};
   for (const sl of K.slots) if (m.sl[sl] !== 'none') (guns[m.sl[sl]] ??= []).push(sl);

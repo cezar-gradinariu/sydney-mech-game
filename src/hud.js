@@ -3,11 +3,11 @@ import { $, V, clamp, tmp, wrap } from './core.js';
 import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
 import { blankMap, paintMap } from './minimap.js';
-import { mounts } from './kit.js';
+import { jets, mounts } from './kit.js';
 import { CM, FLARE, HEAT, JAM, SPINE, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
-import { words } from './weather.js';
+import { airNow, words } from './weather.js';
 import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
 import { paintAims } from './aims.js';
@@ -127,6 +127,7 @@ const hud = dt => {
     [hot, worst] = HEAT.bar;
   $('heat').style.transform = `scaleX(${Math.min(1, heat / 100)})`;
   $('heat').className = heat >= worst ? 'worst' : heat >= hot ? 'hot' : '';
+  $('fl').hidden = !jets(game.me).lift;
   $('fuel').style.transform = `scaleX(${game.me.fuel})`;
   if ((game.hudTime -= dt) < 0) {
     game.hudTime = 0.12;
@@ -146,7 +147,7 @@ const hud = dt => {
     }
     if (leaving()) $('lf').textContent = evacWords();
     if (dark) $('lf').textContent = 'Sensors down';
-    $('wx').textContent = words();
+    $('wx').textContent = `${words()}, ${airNow()}`;
     paintGait(Math.round(a * 57.3));
     paintDoll(dolls.me, game.me);
     if (t?.alive) {

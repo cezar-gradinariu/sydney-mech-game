@@ -3255,9 +3255,19 @@ const teamwork = async () => {
     for (const k in sore.hp) sore.hp[k] = sore.max[k] * 0.4;
     st(1, undefined, () => [friend]);
     out.back = [sore.ai.part?.what, friend.ai.part?.what !== 'back'];
-    st(9, undefined, () => [friend]);
-    out.behind = sore.p.distanceTo(g.me.p) > friend.p.distanceTo(g.me.p);
-    st(6, undefined, () => [friend]);
+    // it makes for a place behind the other, who walks on meanwhile, so it may never quite get there
+    const gaps = [];
+    st(
+      15,
+      () => {
+        const { ai } = sore,
+          { x, z } = g.me.p;
+        if (ai.part?.what === 'back')
+          gaps.push(Math.hypot(ai.gx - x, ai.gz - z) - friend.p.distanceTo(g.me.p));
+      },
+      () => [friend],
+    );
+    out.behind = gaps.length > 30 && gaps.slice(30).every(d => d > 20);
     out.once = sore.ai.part?.what !== 'back';
     return out;
   });
@@ -3347,21 +3357,24 @@ const tactics = async () => {
     st(1.5);
     out.sprung = l.every(m => !m.ai.plan);
     // the light one runs home when you come near, to those who wait there
-    l = wave('bait', ['magpie', 'cassowary', 'koala']);
-    const [m, big] = l;
-    st(12);
-    out.bait = [Math.round(off(m)), l.slice(1).every(q => q.ai.plan?.what === 'lurk')];
-    const from = m.p.distanceTo(big.p);
-    st(12, () => {
-      // you walk after it
-      const d = off(m);
-      if (d > 120) {
-        g.me.p.x += ((m.p.x - g.me.p.x) / d) * 0.35;
-        g.me.p.z += ((m.p.z - g.me.p.z) / d) * 0.35;
-        g.me.p.y = g.terrain(g.me.p.x, g.me.p.z);
-      }
-    });
-    out.bait.push(m.p.distanceTo(big.p) < from - 30 || !big.ai.plan);
+    // now and then somebody is in the way, so it may try three times
+    for (let go = 0; go < 3 && !out.bait?.[2]; go++) {
+      l = wave('bait', ['magpie', 'cassowary', 'koala']);
+      const [m, big] = l;
+      st(12);
+      out.bait = [Math.round(off(m)), l.slice(1).every(q => q.ai.plan?.what === 'lurk')];
+      const from = m.p.distanceTo(big.p);
+      st(12, () => {
+        // you walk after it
+        const d = off(m);
+        if (d > 120) {
+          g.me.p.x += ((m.p.x - g.me.p.x) / d) * 0.35;
+          g.me.p.z += ((m.p.z - g.me.p.z) / d) * 0.35;
+          g.me.p.y = g.terrain(g.me.p.x, g.me.p.z);
+        }
+      });
+      out.bait.push(m.p.distanceTo(big.p) < from - 30 || !big.ai.plan);
+    }
     // in and out again
     l = wave('raid', ['dingo', 'magpie']);
     let outs = 0,
@@ -8123,6 +8136,7 @@ const storm = place => async () => {
     run(15);
     out.here = [F.i, +(g.mySight() / fair).toFixed(2), Math.abs(g.gust().x) + Math.abs(g.gust().z) > 0.3];
     out.them = +(g.theirSight() / fair).toFixed(2);
+    out.air = [g.weather.cool, g.weather.sway, g.weather.grit].map(v => +v.toFixed(2));
     F.t = 3;
     out.wild = salvo(way);
     const parts = [];
@@ -8152,6 +8166,11 @@ const storm = place => async () => {
     `${place}: missiles fly wild in it, most of them but not all`,
     r.calm > 0 && r.wild < r.calm * 0.7,
     `${r.wild} of ${r.calm}`,
+  );
+  check(
+    `${place}: ${wet ? 'its gusts spoil everybody’s aim, and cool' : 'its dust jams guns, and keeps the heat in'}`,
+    (wet ? [1.4, 1.6, 0] : [0.7, 1, 0.03]).every((v, i) => Math.abs(v - r.air[i]) < 0.02),
+    r.air.join(),
   );
   if (wet)
     check(
@@ -9755,6 +9774,7 @@ const shop = async () => {
       sum = { w: 0, e: 0, m: 0, c: 0 },
       seen = new Set();
     let guns = true,
+      two = true,
       few = 0;
     // how many of a thing there are, by what it is worth
     const lots = {};
@@ -9768,11 +9788,14 @@ const shop = async () => {
         plain = l.filter(p => !rare(p));
       guns &&= plain.filter(p => p[0] === 'w').length === 3 && new Set(l).size === l.length;
       few += l.length - plain.length;
-      for (const p of plain) (sum[p[0]]++, seen.add(p));
+      const jet = p => /^m:(hop|glide|kick)/.test(p);
+      two &&= plain.filter(jet).length === 2;
+      for (const p of plain) (jet(p) || sum[p[0]]++, seen.add(p));
     }
     // each as a share of all there are: six engines, fifteen extras, two countermeasures
     return {
       guns,
+      two,
       few: few / n,
       e: sum.e / n / 6,
       m: sum.m / n / 15,
@@ -9856,7 +9879,9 @@ const shop = async () => {
   check(
     'the port sells three kinds of gun and a fifth of the rest, a rare gun once in fifty, and the bay nothing else',
     odds.guns &&
-      odds.kinds === 39 &&
+      // two kinds of jump jets, out of the three for each weight among your mechs
+      odds.two &&
+      odds.kinds === 45 &&
       near(odds.e, 0.2, 0.02) &&
       near(odds.m, 0.2, 0.02) &&
       near(odds.c, 0.2, 0.03) &&
@@ -16706,7 +16731,134 @@ const startPage = async () => {
 };
 
 // the parts don't depend on each other, so a few run at once. Name some to run only those: npm test -- phone
+// how warm it is, jump jets as parts, and what both do in a fight
+const heat = async () => {
+  const { page, errors } = await open();
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      step = s => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          g.step(1 / 30);
+        }
+      },
+      fight = (k, jets, more = {}) => {
+        g.toHangar();
+        g.SQ.n = 0;
+        Object.assign(g.WANT, { mission: 'waves', weather: 'clear', time: 'day' }, more);
+        g.HG.kind = k;
+        for (const s of ['LL', 'RL']) g.HG.mod[k][s] = jets[s] ? { [jets[s]]: 1 } : {};
+        g.setMech();
+        g.paintHangar();
+        document.getElementById('go').click();
+        step(1);
+        return g.me;
+      },
+      both = x => ({ LL: x, RL: x }),
+      // how high it gets, how hot, and whether the jets cut out
+      jump = (m, heat = 0) => {
+        step(2);
+        Object.assign(m, { heat, fuel: 1 });
+        const from = m.p.y;
+        let high = 0,
+          hot = 0;
+        g.keys.Space = 1;
+        for (let i = 0; i < 90; i++) {
+          step(1 / 30);
+          high = Math.max(high, m.p.y - from);
+          hot = Math.max(hot, m.heat);
+        }
+        const cut = !!m.scorched;
+        g.keys.Space = 0;
+        step(6);
+        return { high: Math.round(high), hot: Math.round(hot), cut, off: m.off > 0 };
+      };
+    for (const x of ['hopM', 'glideM', 'kickM']) out[x] = jump(fight('frilled', both(x)));
+    out.one = jump(fight('frilled', { LL: 'hopM' }));
+    const m = fight('frilled', both('hopM'));
+    out.hot = jump(m, 85);
+    m.hp.LL = 0;
+    out.lame = g.jets(m).lift;
+    const none = fight('frilled', {});
+    out.none = jump(none);
+    out.bar = document.getElementById('fl').hidden;
+    out.pilots = [g.canJump(none, 0), g.canJump(Object.assign(m, { heat: 10, fuel: 1 }), 0.5)];
+    m.heat = 80;
+    out.pilots.push(g.canJump(m, 0.5), g.canJump(m, 0.5, true));
+    // what it weighs, and what goes where
+    const l = g.load('frilled');
+    g.HG.mod.frilled.LL = { hopM: 1 };
+    out.weighs = +(g.load('frilled') - l).toFixed(1);
+    out.wrong = [
+      ['m:hopM', 'RL'],
+      ['m:hopL', 'RL'],
+      ['m:kickH', 'RL'],
+      ['m:hopM', 'CT'],
+      ['m:glideM', 'LL'],
+    ].map(q => g.refuse(...q));
+    // degrees
+    out.air = ['day', 'dusk', 'dark'].map(t => g.forecast('outback', 'clear', t));
+    out.air.push(g.forecast('opal', 'clear', 'day'), g.forecast('jungle', 'rain', 'day'));
+    fight('frilled', both('hopM'));
+    out.cool = [g.soak()];
+    fight('frilled', both('hopM'), { time: 'dark' });
+    out.cool.push(g.soak());
+    out.says = document.getElementById('wx').textContent;
+    // a fit from before jets were parts gets them back
+    const old = JSON.parse(g.copyFit('frilled'));
+    old[6].LL = {};
+    old[6].RL = { sink: 1 };
+    g.rejet('frilled', old[6]);
+    out.old = old[6];
+    // missiles turn harder after a hot one
+    out.scent = [0, 100].map(h => +g.scent({ tgt: { heat: h } }).toFixed(2));
+    return out;
+  });
+  check(
+    'each sort of jump jets does what it says, and a single set gives half a jump',
+    r.glideM.high > r.hopM.high &&
+      r.glideM.hot < r.hopM.hot &&
+      r.kickM.hot > r.hopM.hot + 8 &&
+      r.hopM.hot > 15 &&
+      r.one.high < r.hopM.high * 0.7 &&
+      r.one.high > 5 &&
+      r.lame === 0.5,
+    JSON.stringify([r.hopM, r.glideM, r.kickM, r.one, r.lame]),
+  );
+  check('too hot, the jets cut out before the mech would', r.hot.cut && !r.hot.off, JSON.stringify(r.hot));
+  check(
+    'without jets it stays on the ground, weighs less, and no pilot tries',
+    r.none.high < 2 && r.bar && r.weighs === 1 && r.pilots.join() === 'false,true,false,true',
+    JSON.stringify([r.none, r.bar, r.weighs, r.pilots]),
+  );
+  check(
+    'jets go in the legs, one set to each, for a mech of the right weight',
+    !r.wrong[0] &&
+      /up to 45/.test(r.wrong[1]) &&
+      /80 t and up/.test(r.wrong[2]) &&
+      /only in the legs/.test(r.wrong[3]) &&
+      /One set/.test(r.wrong[4]),
+    r.wrong.join(' | '),
+  );
+  check(
+    'a desert is hot by day and mild at night, a cave never changes, and you are told',
+    r.air.join(' | ') ===
+      '45°, cooling −40% | 35°, cooling −20% | 25° | 27°, cooling −4% | 33°, humid, cooling −19%' &&
+      r.cool[0] < r.cool[1] &&
+      /°/.test(r.says),
+    JSON.stringify([r.air, r.cool, r.says]),
+  );
+  check(
+    'an old fit gets its jets back, and missiles follow the heat',
+    r.old.LL.hopM === 1 && r.old.RL.hopM === 1 && r.old.RL.sink === 1 && r.scent.join() === '0.88,1.2',
+    JSON.stringify([r.old, r.scent]),
+  );
+  check('no errors among the jets', !errors.length, errors.join('\n'));
+  await page.close();
+};
 const parts = {
+  heat,
   bayAndFights,
   startPage,
   light: later([

@@ -17,9 +17,9 @@ import {
   USUAL,
   WP,
 } from './balance.js';
-import { kit } from './kit.js';
+import { canJump, kit } from './kit.js';
 import { clearTo } from './contacts.js';
-import { sightWith, theirSight } from './weather.js';
+import { sightWith, theirSight, weather } from './weather.js';
 import { say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
 import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js';
@@ -56,7 +56,7 @@ const dodge = (m, dt) => {
   if (A.ev > 0 || !(hurt || A.on > E.notice)) return;
   // a good dodger is ready for the next one sooner
   A.ev = E.every * (0.6 + dice() * 0.8) * (1 - (m.skills?.dodge ?? 0) * 0.2);
-  if (dice() < (m.K.leap ?? E.jump) && m.fuel > 0.5) A.jump = 0.6;
+  if (dice() < (m.K.leap ?? E.jump) && canJump(m, 0.5)) A.jump = 0.6;
   else if (dice() < 0.5) A.back = E.time;
   else {
     A.dodge = E.time;
@@ -260,7 +260,7 @@ const think = (m, dt) => {
     A.lz = m.p.z;
     if (A.st > 3) {
       A.st = 0;
-      if (dice() < 0.55 && m.fuel > 0.6) A.jump = 1.5;
+      if (dice() < 0.55 && canJump(m, 0.6, true)) A.jump = 1.5;
       else {
         A.dodge = 2.2;
         A.dy = m.yaw + (dice() < 0.5 ? 1.7 : -1.7);
@@ -365,6 +365,7 @@ const think = (m, dt) => {
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
         (A.skill ?? 1) *
+        weather.sway *
         trait(m, 'stray', { o: T }) *
         (m.ally ? 1 : level().miss * teamAim(m)) *
         (T.proto?.aim ?? 1);

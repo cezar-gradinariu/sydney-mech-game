@@ -59,6 +59,7 @@ import { braced } from './claw.js';
 import { swing } from './melee.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
 import { shake, trait } from './traits.js';
+import { weather } from './weather.js';
 
 const aim_y = d => Math.atan2(-d.x, -d.z);
 const shots = [],
@@ -117,8 +118,10 @@ const jam = (m, sl, D, held) => {
   const from = m.clear ?? JAM.heat,
     hot = clamp((m.heat - from) / (HEAT.max - from), 0, 1),
     hurt = m.clear ? 0 : clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
+    // dust gets into everything
+    grit = m.clear ? 0 : weather.grit,
     risk =
-      (hot * JAM.rate[0] + hurt * JAM.rate[1]) *
+      (hot * JAM.rate[0] + hurt * JAM.rate[1] + grit) *
       held *
       (D.jam ?? 1) *
       (1 - drill(m, 'guns', 'jam')) *
@@ -126,9 +129,14 @@ const jam = (m, sl, D, held) => {
   if (!(dice() < risk)) return;
   (m.jam ??= {})[sl] = JAM.clear + (m.craft?.clear ?? 0);
   if (m !== game.me) return;
-  note(`${D.n} jammed: ${hot > hurt ? 'too hot' : 'damaged'}`);
+  note(
+    `${D.n} jammed: ${grit > Math.max(hot * JAM.rate[0], hurt * JAM.rate[1]) ? 'dust in it' : hot > hurt ? 'too hot' : 'damaged'}`,
+  );
   snd.jam();
 };
+// how hard a missile turns after whoever it follows: the hotter, the easier to follow
+const scent = s =>
+  s.lure?.l > 0 || s.tgt?.heat == null ? 1 : lerp(...HOMING.warm, clamp(s.tgt.heat / HEAT.max, 0, 1));
 // how long this mech takes to load it
 const loads = (m, w, sl) =>
   WP[w].cd *
@@ -529,7 +537,7 @@ const shotStep = dt => {
         ? 1 - Math.exp(-dt * ROCKET.turn)
         : 0
       : HOMING.life - s.l > (s.bend ?? HOMING.bend)
-        ? 1 - Math.exp(-dt * (ds < 60 ? (s.near ?? HOMING.near) : HOMING.turn))
+        ? 1 - Math.exp(-dt * (ds < 60 ? (s.near ?? HOMING.near) : HOMING.turn) * scent(s))
         : 0;
     s.d.lerp(to, tr).addScaledVector(gust(), dt).normalize();
     const len = (s.v ?? HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,
@@ -631,4 +639,20 @@ const shotStep = dt => {
   }
 };
 
-export { beamsL, can, fireW, loads, heatUp, lens, msl, muzzle, pulseStep, shotStep, shots, tA, tB, tC2 };
+export {
+  scent,
+  beamsL,
+  can,
+  fireW,
+  loads,
+  heatUp,
+  lens,
+  msl,
+  muzzle,
+  pulseStep,
+  shotStep,
+  shots,
+  tA,
+  tB,
+  tC2,
+};

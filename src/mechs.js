@@ -1,6 +1,7 @@
 // Builds every mech, and animates the walk.
 import * as T from 'three';
 import { R1, V, clamp, lerp, wrap } from './core.js';
+import { jets } from './kit.js';
 import { game } from './state.js';
 import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TAIL, TURRET, WP } from './balance.js';
 import { C, U, ink, own, scene } from './ink.js';
@@ -79,7 +80,11 @@ const ownPaint = m => {
 // `lo` is what's fitted, `ar` the armour steps chosen for each section, and `inside` the engine, plating and extras
 const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) => {
   const K = KIND[kind],
-    { eng, pl, mod } = inside || { eng: K.eng, pl: 'none', mod: lo.kit || K.mod || {} },
+    { eng, pl, mod } = inside || {
+      eng: K.eng,
+      pl: 'none',
+      mod: lo.kit ? { ...(K.room && K.mod), ...lo.kit } : K.mod || {},
+    },
     // how it is put together
     X = CHASSIS[kind],
     a = mats[X.a],
@@ -332,6 +337,12 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   if (inside) greens(root);
   if (K.camo && !bay) ownPaint(m);
   m.disc = mesh(discG, discM, null, 0, [5 * K.sc, 1, 4.4 * K.sc]);
+  // the jets on its back are only there if it has any
+  if (K.room && !jets(m).lift)
+    for (const g of Object.values(side))
+      for (const o of g.children)
+        if (o.isMesh && (o.userData.comp ? o.userData.comp === 'jets' : o.position.z > 2))
+          Object.assign(o, { visible: false }).userData.none = true;
   born(m);
   return m;
 };

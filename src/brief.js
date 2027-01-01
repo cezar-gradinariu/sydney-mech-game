@@ -3,7 +3,7 @@
 import { $ } from './core.js';
 import { BOSS, LEVEL, PLACE, WEATHER } from './balance.js';
 import { S, game } from './state.js';
-import { WANT, settle, skyName, stormy, turn } from './weather.js';
+import { WANT, forecast, settle, skyName, stormy, turn } from './weather.js';
 import { MAP, goTo, here } from './maps.js';
 import { MISSIONS, fits, job } from './missions.js';
 import { TINTS } from './ink.js';
@@ -101,7 +101,9 @@ const paintPlan = () => {
     focus = document.activeElement?.dataset;
   paintView();
   $('pname').textContent = P.n;
-  $('pdesc').textContent = P.d;
+  // how warm it will be, unless nobody knows yet
+  $('pdesc').textContent =
+    `${P.d}${now('time') === 'random' ? '' : ` ${forecast(pick.place, now('weather'), now('time'))}.`}`;
   $('omission').innerHTML = missions()
     .map(
       q =>

@@ -3,7 +3,7 @@
 import { $ } from './core.js';
 import { ARMOUR, CM, ENGINE, EWAR, KIND, MOD, RNG, SEC, SIGHT, USUAL, WP } from './balance.js';
 import { S } from './state.js';
-import { mounts } from './kit.js';
+import { jets, mounts } from './kit.js';
 import { HG, SLOT, PICK, cooling, lively, load, off, plate, quick, sight } from './hangar.js';
 import { fitted } from './squad.js';
 import { copy } from './layouts.js';
@@ -68,7 +68,7 @@ const mine = (k, hp) => {
   const K = KIND[k],
     act = lively(k),
     has = ENGINE[HG.eng[k]].power > 0,
-    jets = (HG.mod[k].LL.jets || 0) + (HG.mod[k].RL.jets || 0);
+    J = jets({ K, mod: HG.mod[k], hp: {} });
   return {
     ...chassis(K),
     room: K.t - K.base,
@@ -78,8 +78,9 @@ const mine = (k, hp) => {
     start: has ? 2.3 / ((K.acc || USUAL.acc) * act.acc) : Infinity,
     turn: K.turn * act.turn * 57.3,
     torso: (K.tors || USUAL.tors) * act.turn * 57.3,
-    jump: K.burn * (1 + jets * MOD.jets.burn),
-    lift: K.jv * (1 + jets * MOD.jets.lift) * 100,
+    jump: J.lift ? K.burn * J.burn : 0,
+    lift: K.jv * J.lift * 100,
+    burns: J.hot,
     armour: sum(SEC, s => plate(k, s) * (hp?.[s] ?? 1)),
     core: plate(k, 'CT') * (hp?.CT ?? 1),
     still: cooling(k, 0),
@@ -131,6 +132,7 @@ const ROWS = [
   ['Body turns', 1, 'torso', v => `${nf(v)}° a second`],
   ['Jets burn for', 1, 'jump', v => `${nf(v, 1)} s`],
   ['Jets lift, against a Frilled Lizard', 1, 'lift', v => `${nf(v)}%`, 'jumping'],
+  ['Heat of the jets, a second', -1, 'burns', v => nf(v, 1)],
   ['Lasting'],
   ['Armour', 1, 'armour', v => nf(v), 'armour'],
   ['Armour on the core', 1, 'core', v => nf(v)],

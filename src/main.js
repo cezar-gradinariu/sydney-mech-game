@@ -27,7 +27,7 @@ import {
   WP,
   YARDS,
 } from './balance.js';
-import { classOf, heatFlow, leafy } from './kit.js';
+import { canJump, classOf, heatFlow, jets, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
 import { darks, pooled, prints } from './underfoot.js';
@@ -59,7 +59,19 @@ import { fortStep, startFort } from './fort.js';
 import { MISSIONS, mission } from './missions.js';
 import { bare, lost } from './bosses.js';
 import { gust } from './storm.js';
-import { WANT, mySight, nextSight, setSight, settle, stormy, theirSight, turn, weather } from './weather.js';
+import {
+  WANT,
+  cooling as soak,
+  forecast,
+  mySight,
+  nextSight,
+  setSight,
+  settle,
+  stormy,
+  theirSight,
+  turn,
+  weather,
+} from './weather.js';
 import { contactStep, hint, known } from './contacts.js';
 import { burning, fell, leaves, light, trees, veil } from './trees.js';
 import { cast, deckAt, ground } from './collision.js';
@@ -77,7 +89,7 @@ import { level } from './level.js';
 import { VO, loadTape, say, setRadio, tape } from './radio.js';
 import { hurt, waterBlast } from './damage.js';
 import { flames } from './flamer.js';
-import { fireW, loads, msl, shotStep, shots } from './weapons.js';
+import { fireW, loads, msl, scent, shotStep, shots } from './weapons.js';
 import './movement.js';
 import { place, reset, send, startWave } from './waves.js';
 import { dash } from './cockpit.js';
@@ -93,13 +105,14 @@ import {
   load,
   off,
   paintHangar,
+  rejet,
   setMech,
   stage,
   toHangar,
   unfit,
   used,
 } from './hangar.js';
-import { fitRole } from './layouts.js';
+import { copy as copyFit, fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import { sightOf, think } from './enemies.js';
 import { SQ, deploy, lineUp, mates, might, muster, paintSquad, strength } from './squad.js';
@@ -116,7 +129,7 @@ import { hulks } from './litter.js';
 import { choices, front } from './brief.js';
 import { closeBase, openBase, resume } from './base.js';
 import { STORY } from './paper.js';
-import { BIN } from './fitting.js';
+import { BIN, refuse } from './fitting.js';
 import { call, support } from './support.js';
 import { callEvac, evacGoal } from './evac.js';
 import { airship, airshipStep } from './airship.js';
@@ -278,6 +291,14 @@ window.__g = {
   classOf,
   heatFlow,
   leafy,
+  canJump,
+  jets,
+  scent,
+  copyFit,
+  refuse,
+  rejet,
+  soak,
+  forecast,
   load,
   used,
   WP,

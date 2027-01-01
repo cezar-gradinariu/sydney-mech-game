@@ -1938,8 +1938,13 @@ const FLARE = { cnt: 8, cd: 12, life: 3.2, range: 260, fool: 0.75, v: 24 };
 // reach, seconds between shots, share that hit, heat a shot, and the heat above which it stops
 const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 /* ---------- places ---------- */
-// start: x, z and, in the harbour, which way you face. edge: how far the paper goes. cool: how well mechs lose
-// heat there. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x and z of the middle of the houses, see VILLAGE.
+// the heat of the air. fair: degrees at which a mech cools as it was drawn to. step: how much worse it cools for each
+// degree above that, and better for each below. from, to: as bad and as good as that gets. dusk: the share of a night's
+// cold there is at sunset
+const AIR = { fair: 25, step: 0.02, from: 0.45, to: 1.5, dusk: 0.5 };
+// start: x, z and, in the harbour, which way you face. edge: how far the paper goes. temp: degrees by day, which say how
+// well mechs lose heat there (see AIR). humid: degrees hotter it is for a machine, because the air is wet. night: degrees
+// more or less after dark. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x and z of the middle of the houses, see VILLAGE.
 // fort: where the fortress stands. fuel: where somebody keeps fuel, a group of
 // tanks on the nearest flat ground to each x, z. level: how high the ground is at the fortress and where you start, 9
 // unless it says so. dust: what hides things there is dust, not fog. soft: what the ground that slows you is called. under: there is a roof over it, see OPAL. sheer: the land ends in a cliff. flat: no ranges on the horizon. light: a lighthouse. bridges: roughly where they cross the river. The shape of the land itself is in src/maps.js
@@ -1958,7 +1963,8 @@ const PLACE = {
       [-1108, -886],
       [300, -1340],
     ],
-    cool: 1,
+    temp: 25,
+    night: -5,
     grav: 1,
     fort: [-40, 680],
   },
@@ -1978,7 +1984,8 @@ const PLACE = {
       [-420, -100],
       [620, -100],
     ],
-    cool: 1.05,
+    temp: 22,
+    night: -7,
     grav: 1,
     trees: 5200,
     scrub: 700,
@@ -1997,7 +2004,8 @@ const PLACE = {
       [250, 0],
       [430, 60],
     ],
-    cool: 0.6,
+    temp: 45,
+    night: -20,
     grav: 1,
     trees: 420,
     scrub: 1500,
@@ -2019,7 +2027,8 @@ const PLACE = {
       [180, -250],
       [560, -200],
     ],
-    cool: 1.25,
+    temp: 12,
+    night: -10,
     grav: 1,
     trees: 2600,
     scrub: 500,
@@ -2038,7 +2047,8 @@ const PLACE = {
       [-330, 830],
       [-600, 750],
     ],
-    cool: 0.95,
+    temp: 27,
+    night: -7,
     grav: 1,
     trees: 900,
     scrub: 500,
@@ -2057,7 +2067,9 @@ const PLACE = {
       [-505, 820],
     ],
     bridges: [[-450, 760]],
-    cool: 0.7,
+    temp: 32,
+    humid: 8,
+    night: -4,
     grav: 1,
     trees: 3000,
     scrub: 900,
@@ -2084,7 +2096,8 @@ const PLACE = {
       [980, -640],
       [980, 900],
     ],
-    cool: 0.95,
+    temp: 27,
+    night: -7,
     grav: 1,
     trees: 1300,
     scrub: 900,
@@ -2108,7 +2121,8 @@ const PLACE = {
     sheer: true,
     soft: 'Soft sand',
     flat: true,
-    cool: 0.85,
+    temp: 32,
+    night: -16,
     grav: 1,
     // somebody counted them
     trees: 14,
@@ -2129,7 +2143,8 @@ const PLACE = {
       [110, 640],
       [310, 570],
     ],
-    cool: 0.75,
+    temp: 37,
+    night: -16,
     grav: 1,
     soft: 'Loose ore',
     trees: 420,
@@ -2148,7 +2163,8 @@ const PLACE = {
     wide: 2900,
     under: true,
     flat: true,
-    cool: 0.95,
+    temp: 27,
+    night: 0,
     grav: 1,
     trees: 0,
     scrub: 0,
@@ -2171,7 +2187,8 @@ const PLACE = {
       [250, 470],
       [420, 505],
     ],
-    cool: 0.95,
+    temp: 27,
+    night: -7,
     grav: 1,
     trees: 3800,
     scrub: 1100,
@@ -2200,7 +2217,9 @@ const PLACE = {
       [690, -760],
       [250, -60],
     ],
-    cool: 0.72,
+    temp: 33,
+    humid: 6,
+    night: -4,
     grav: 1,
     trees: 10500,
     scrub: 5200,
@@ -2220,7 +2239,8 @@ const PLACE = {
     soft: 'River mud. It slows you',
     bridges: [[-640, 36]],
     flat: true,
-    cool: 0.8,
+    temp: 35,
+    night: -14,
     grav: 1,
     trees: 1500,
     scrub: 2200,
@@ -2255,7 +2275,9 @@ const PLACE = {
       [600, 100],
     ],
     // hot, and as wet as air gets
-    cool: 0.66,
+    temp: 31,
+    humid: 11,
+    night: -4,
     grav: 1,
     trees: 2700,
     scrub: 4200,
@@ -2276,7 +2298,8 @@ const PLACE = {
       [558, 236],
       [272, 178],
     ],
-    cool: 1.2,
+    temp: 15,
+    night: -5,
     grav: 1,
     trees: 1500,
     scrub: 2600,
@@ -3440,11 +3463,12 @@ const COMPANY = {
   sell: 0.5,
   haggle: 0.18,
   // what the chandler sells. days: until it is all different. guns: kinds of weapon. share: of the engines, of the
-  // extras and of the countermeasures there are. rare: the chance that one rare gun is among it
+  // extras and of the countermeasures there are. jets: kinds of jump jets. rare: the chance that one rare gun is among it
   // lots: how many of one thing, the fewest and the most, for what is worth up to so much. Better things are scarcer
   shop: {
     days: 4,
     guns: 3,
+    jets: 2,
     share: 0.2,
     rare: 0.02,
     lots: [
@@ -5379,7 +5403,7 @@ const MOD = {
     lift: 0.1,
     burn: 0.2,
     s: '10% stronger jumps',
-    d: 'Each one adds 10% to your climb and 20% to how long the jets burn.',
+    d: 'Each one adds 10% to your climb and 20% to how long the jets burn. It does nothing without jump jets.',
   },
   gyro: {
     n: 'Steady gyro',
@@ -5460,6 +5484,76 @@ Object.assign(MOD, {
     d: 'Two for each fight. One flies 150 metres up for 30 seconds, and all of you know what it sees. It sees badly through trees and fog, and they will shoot at it. B sends it the way you look.',
   },
 });
+// jump jets in a mech that isn't yours are part of it: its own power and time, and this much heat a second, for each weight
+// in SIZES. hot: the heat at which any jets cut out, before the mech would shut down. wise: above this no pilot jumps
+// unless stuck
+const THRUST = { heat: [20, 24, 28], hot: 92, wise: 55 };
+// jump jets: one set for each leg, and a single set gives half a jump. They come in three weights, each for mechs from and up
+// to so many tonnes, and of three sorts. t: tonnes a set. lift: the share of the jump a mech was drawn with, and burn: of the
+// seconds. hot: times the heat for that weight in THRUST, a second of thrust
+const SIZES = [
+  { id: 'L', n: 'Light', from: 0, to: 45, t: 0.5, slots: 1 },
+  { id: 'M', n: 'Medium', from: 46, to: 79, t: 1, slots: 1 },
+  { id: 'H', n: 'Heavy', from: 80, to: 1e3, t: 2, slots: 2 },
+];
+const JUMPS = {
+  hop: {
+    n: 'Hopper',
+    k: 1,
+    lift: 1,
+    burn: 1,
+    hot: 1,
+    s: 'Jump jets. The usual sort',
+    d: 'The jets most mechs leave the works with.',
+  },
+  glide: {
+    n: 'Glider',
+    k: 1.5,
+    lift: 0.8,
+    burn: 1.7,
+    hot: 0.6,
+    s: 'Jump jets. Longer, cooler',
+    d: 'They push less, for much longer, and stay cooler. Heavier than the others.',
+  },
+  kick: {
+    n: 'Kicker',
+    k: 1.5,
+    lift: 1.35,
+    burn: 0.75,
+    hot: 1.7,
+    s: 'Jump jets. Stronger, hotter',
+    d: 'Up in a blink, hot as a stove, and soon empty.',
+  },
+};
+SIZES.forEach((Z, i) => {
+  for (const [x, J] of Object.entries(JUMPS))
+    MOD[x + Z.id] = {
+      n: `${Z.n} ${J.n}`,
+      t: Z.t * J.k,
+      slots: Z.slots,
+      max: 1,
+      in: ['LL', 'RL'],
+      from: Z.from,
+      to: Z.to,
+      jump: x,
+      lift: J.lift,
+      burn: J.burn,
+      hot: J.hot * THRUST.heat[i],
+      s: J.s,
+      d: `${J.d} Jump jets for mechs ${Z.from ? (Z.to < 1e3 ? `of ${Z.from} to ${Z.to} t` : `of ${Z.from} t and up`) : `up to ${Z.to} t`}. One set goes in each leg, and one alone gives half the jump. Thrust makes ${+(J.hot * THRUST.heat[i]).toFixed(1)} heat a second with both.`,
+    };
+});
+const sizeOf = t => SIZES.find(Z => t <= Z.to);
+// every mech of yours that can jump leaves the works with a pair of Hoppers. `base` and `room` in KIND still count them as
+// part of the chassis, so here they come off one and out of the other
+for (const K of Object.values(KIND))
+  if (K.room && K.jv) {
+    const Z = sizeOf(K.t),
+      x = 'hop' + Z.id;
+    K.base = +(K.base - 2 * Z.t).toFixed(2);
+    K.room = { ...K.room, LL: K.room.LL + Z.slots, RL: K.room.RL + Z.slots };
+    K.mod = { ...K.mod, LL: { ...K.mod?.LL, [x]: 1 }, RL: { ...K.mod?.RL, [x]: 1 } };
+  }
 // hide: the share of the usual distance taken off, standing still, at a slow walk and from `fast` (a share of top
 // speed) up. trees: more with one within `near` metres, and `most` of all. shot: seconds it shows after firing. hot:
 // the heat above which it can't hide. fade, show: how fast it goes and comes back, in shares a second.
@@ -5522,11 +5616,11 @@ const EWAR = {
   },
 };
 // ready-made layouts. arm, sh: weapons for arms and torsos, best first. eng: engine sizes above the usual. mod: extras,
-// most wanted first. first: shoulders get first call on the weight. cool: share of the weapons' heat the sinks should carry off
+// most wanted first. jets: which sort of JUMPS, or none at all. first: shoulders get first call on the weight. cool: share of the weapons' heat the sinks should carry off
 const ROLE = [
   {
     n: 'Long range',
-    d: 'sees far, aims well, keeps away.',
+    d: 'sees far, aims well, keeps away. No jump jets.',
     arm: ['litho', 'rail', 'laser', 'cannon', 'llaser'],
     sh: ['laser', 'missile', 'llaser'],
     eng: 0,
@@ -5541,6 +5635,7 @@ const ROLE = [
   {
     n: 'Brawler',
     d: 'gets close and hits hard.',
+    jets: 'hop',
     arm: ['flak', 'cannon', 'mg'],
     sh: ['swarm', 'missile', 'mg'],
     eng: 0,
@@ -5556,6 +5651,7 @@ const ROLE = [
   {
     n: 'Raider',
     d: 'fast, and steady on the run.',
+    jets: 'hop',
     arm: ['laser', 'llaser', 'mg'],
     sh: ['missile', 'llaser', 'mg'],
     eng: 1,
@@ -5571,6 +5667,7 @@ const ROLE = [
     n: 'Hunter',
     d: 'finds them behind cover, with missiles that lock fast.',
     first: true,
+    jets: 'hop',
     arm: ['cannon', 'laser', 'llaser', 'mg'],
     sh: ['swarm', 'missile', 'llaser', 'mg'],
     eng: 0,
@@ -5670,8 +5767,9 @@ const SILT = {
 };
 const WATER = { depth: -2, reach: 400, shell: 0.55, laser: 0.4, blast: 26, missile: 0.5, rail: 0.35 };
 // homing missiles: speed at launch, speed gained, seconds of flight, and how hard they turn far and near. apart: seconds
-// between two of a salvo. bend: seconds before one starts to steer
-const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7, apart: 0.07, bend: 0.45 };
+// between two of a salvo. bend: seconds before one starts to steer. warm: how many times as hard they turn after somebody
+// stone cold, and after somebody about to shut down
+const HOMING = { v: 70, gain: 60, life: 7, turn: 3.2, near: 7, apart: 0.07, bend: 0.45, warm: [0.88, 1.2] };
 // the smoke they leave: metres between puffs, how big each starts, how fast it swells, and seconds until it is gone
 const TRAIL = { gap: 1.3, size: 0.3, swell: 0.95, life: 1.5 };
 // how far your shots stray, in radians: always, and what running flat out or being in the air adds. Zoomed in, it is
@@ -5944,7 +6042,8 @@ const TEAM = {
   back: { at: 0.45, behind: 60, time: 12 },
 };
 /* ---------- seeing ---------- */
-// far: metres at which the view fades. see: share of the usual sight range. cool: how much better mechs cool
+// far: metres at which the view fades. see: share of the usual sight range. cool: how much better mechs cool, whatever the
+// degrees
 const WEATHER = {
   clear: { n: 'Clear', far: 2500, see: 1, rain: 0, murk: 0, cool: 1 },
   drizzle: { n: 'Drizzle', far: 1500, see: 0.85, rain: 0.45, murk: 0.35, cool: 1.05 },
@@ -5959,7 +6058,8 @@ const WEATHER = {
 // fast your sight goes, and comes back. wall: how many lumps in how many rows, and how wide, high and big, in metres
 // n, says, here, over: what you are told. runs: its parts, each with how long it lasts, what the air is like (see
 // WEATHER), and how hard it blows: how fast missiles turn off their way, in radians a second. turned: from the other side.
-// heat: how far thermal sight still reaches. dim: how dark it gets, where a night is 1. fly: bits flying past you a second, and how fast. most: trees it takes down,
+// cool: as in WEATHER. sway: how many times as far everybody's shots stray, rocked by the gusts. grit: chances a second of
+// firing that it jams a gun with moving parts, however cool. heat: how far thermal sight still reaches. dim: how dark it gets, where a night is 1. fly: bits flying past you a second, and how fast. most: trees it takes down,
 // and how many a second. lift: metres a second somebody in the air is carried
 const GALE = {
   wet: ['jungle', 'reef'],
@@ -5982,7 +6082,17 @@ const GALE = {
       {
         secs: 50,
         blows: 2.8,
-        sky: { far: 120, see: 0.2, rain: 0, murk: 1, heat: 0.55, roar: 0.8, dim: 0.34 },
+        sky: {
+          far: 120,
+          see: 0.2,
+          rain: 0,
+          murk: 1,
+          heat: 0.55,
+          roar: 0.8,
+          dim: 0.34,
+          cool: 0.7,
+          grit: 0.03,
+        },
       },
     ],
     fly: 70,
@@ -5994,7 +6104,11 @@ const GALE = {
     here: 'Cyclone. Missiles fly wild in it',
     over: 'The cyclone has gone through',
     runs: [
-      { secs: 40, blows: 2.4, sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38 } },
+      {
+        secs: 40,
+        blows: 2.4,
+        sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38, cool: 1.4, sway: 1.6 },
+      },
       {
         secs: 20,
         calm: 'The eye of it. Dead calm, for a moment',
@@ -6005,7 +6119,7 @@ const GALE = {
         secs: 30,
         blows: 2.4,
         turned: 1,
-        sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38 },
+        sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38, cool: 1.4, sway: 1.6 },
       },
     ],
     inks: ['#8fa3ab', '#62798a', '#41566a'],
@@ -6019,7 +6133,7 @@ const GALE = {
 // share of sight left in the dark: for you, for you with night vision, and for enemy pilots. gloom: metres at which
 // the dark swallows things, and how much nearer without a moon (black) or further with a full one (pale). moon: how
 // much further everybody sees by it. first: its phase as a campaign begins, where 0 is new and 0.5 full. A moon thinner
-// than `least` gives no light. desert: how much better the outback cools at night
+// than `least` gives no light
 const NIGHT = {
   // how dark it is under a roof by day
   under: 0.62,
@@ -6036,7 +6150,6 @@ const NIGHT = {
   moon: 1.15,
   first: 0.3,
   least: 0.12,
-  desert: 1.35,
 };
 // fireworks on New Year's Eve. most: stars at once. sites: where they go up from, on the water, none nearer than `near`
 // metres, and the share of them `ahead` of you. high: metres up, reached in `rise` seconds. wide: metres a second at
@@ -7493,6 +7606,11 @@ const SCARS = {
 };
 
 export {
+  AIR,
+  JUMPS,
+  SIZES,
+  THRUST,
+  sizeOf,
   SCARS,
   GALE,
   CAUSE,
