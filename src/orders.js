@@ -142,6 +142,7 @@ const set = what => {
       if (m.skills && was !== what) {
         m.ai.old = was;
         m.ai.slow = game.time + CREW.slow * Math.max(0, 1 - m.skills.orders * CREW.skills.orders.k - 0.01);
+        m.ai.slow = Math.max(game.time, m.ai.slow + (game.me.craft?.slow ?? 0));
       }
       m.ai.pick = 0;
       m.ai.t = Math.min(m.ai.t, 0.1);

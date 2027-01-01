@@ -3740,6 +3740,110 @@ const CREW = {
   // recruits: how many ask, what they cost to sign, and more for each point of skill
   hire: { n: 3, fee: 30, point: 55 },
 };
+// your own experience in the campaign. first, more: what the first point costs, and how much more each one after it. cap:
+// the most there can be, which is fewer than there are steps. past: experience for each fight from before there was any.
+// xp: for a fight, a win, a kill and a giant, and alone: how many times all that on a job you do by yourself
+// ranks: the points each takes, and what it opens. solo: a job for you alone every day, at this share of the pay. asks:
+// more people looking for work. pay: what odd jobs pay you, as a share. board: more jobs a day. picks: more things to
+// carry home
+// What the steps do is in `do`, as shares of the usual. load: time to load a gun. heat: from your guns. act: getting going
+// and turning. legs: what hits there do. jets: time to refill. run: what hits do while you run. squad: how far theirs stray. xp: what
+// your pilots learn. own: what you learn. cool: heat you shed. lone: damage with nobody near. buy, pay, mend: prices.
+// sums: those that are added up instead. clear: seconds until a jammed gun is free. slow: seconds until the squad does
+// what you say. heal: days a hurt pilot is away. wreck: days a wreck takes
+const YOU = {
+  first: 60,
+  more: 30,
+  cap: 12,
+  past: 40,
+  xp: { fought: 10, won: 20, kill: 10, giant: 30, alone: 2 },
+  // running: this share of the top speed. near: metres within which a squadmate counts as beside you
+  running: 0.6,
+  near: 200,
+  ranks: [
+    { at: 0, n: 'Rookie', d: 'Everybody starts here' },
+    { at: 2, n: 'Regular', solo: 1.25, d: 'A job for you alone on the board, at 25% more pay' },
+    { at: 4, n: 'Seasoned', asks: 1, d: 'One more pilot looking for work' },
+    { at: 6, n: 'Veteran', pay: 1.05, d: 'Odd jobs pay 5% more' },
+    { at: 8, n: 'Elite', board: 1, d: 'One more job on the board' },
+    { at: 10, n: 'Ace', picks: 1, d: 'One more thing carried home from the wrecks' },
+    { at: 12, n: 'Legend', pay: 1.1, d: 'Odd jobs pay 10% more' },
+  ],
+  sums: ['clear', 'slow', 'heal', 'wreck'],
+  paths: {
+    gunner: {
+      n: 'Gunner',
+      d: 'Your guns',
+      steps: [
+        { do: { load: 0.96 }, d: 'Guns load 4% faster' },
+        { do: { heat: 0.95 }, d: 'Guns make 5% less heat' },
+        { do: { clear: -1.5 }, d: 'A jammed gun is free 1.5 seconds sooner' },
+        { do: { load: 0.96 }, d: 'Guns load another 4% faster' },
+        { do: { heat: 0.93 }, d: 'Guns make another 7% less heat' },
+      ],
+    },
+    driver: {
+      n: 'Driver',
+      d: 'Your mech',
+      steps: [
+        { do: { act: 1.05 }, d: 'Gets going and turns 5% faster' },
+        { do: { legs: 0.92 }, d: 'Hits on the legs do 8% less' },
+        { do: { jets: 0.88 }, d: 'Jets refill 12% sooner' },
+        { do: { spd: 1.04 }, d: 'Runs 4% faster' },
+        { do: { run: 0.92 }, d: 'Hits do 8% less while you run' },
+      ],
+    },
+    leader: {
+      n: 'Commander',
+      d: 'Your squad',
+      steps: [
+        { do: { squad: 0.96 }, d: 'The squad’s shots stray 4% less' },
+        { do: { xp: 1.1 }, d: 'Pilots learn 10% more' },
+        { do: { slow: -1 }, d: 'The squad does what you say a second sooner' },
+        { do: { squad: 0.96 }, d: 'The squad’s shots stray another 4% less' },
+        { do: { heal: -1 }, d: 'Hurt pilots are back a day sooner' },
+      ],
+    },
+  },
+  quirks: {
+    foot: {
+      n: 'Lead foot',
+      do: { spd: 1.06, heat: 1.06 },
+      good: 'Runs 6% faster',
+      bad: 'Guns make 6% more heat',
+    },
+    cool: {
+      n: 'Cool head',
+      do: { cool: 1.1, load: 1.05 },
+      good: 'Cools 10% faster',
+      bad: 'Guns load 5% slower',
+    },
+    haggler: {
+      n: 'Haggler',
+      do: { buy: 0.92, pay: 0.95 },
+      good: 'The port and the yard ask 8% less',
+      bad: 'Odd jobs pay 5% less',
+    },
+    tinker: {
+      n: 'Tinkerer',
+      do: { mend: 0.85, wreck: 1 },
+      good: 'Repairs cost 15% less',
+      bad: 'A wreck takes a day longer',
+    },
+    leader: {
+      n: 'Born leader',
+      do: { squad: 0.92, own: 0.85 },
+      good: 'The squad’s shots stray 8% less',
+      bad: 'You learn 15% less',
+    },
+    lone: {
+      n: 'Lone wolf',
+      do: { lone: 1.1, slow: 1 },
+      good: 'You do 10% more damage with no squadmate within 200 metres',
+      bad: 'The squad does what you say a second later',
+    },
+  },
+};
 // what counts as helping. every: seconds between looks. alone: seconds a scout, a hidden mech or a drone must be the only
 // one to see an enemy, for it to have been their find. jam: seconds inside a jammer, out of the last so many, for it to
 // have made a difference. Not caught: seconds with enemies about before it means anything, the share of them on the job,
@@ -6318,4 +6422,5 @@ export {
   DANGER,
   WEATHER,
   WP,
+  YOU,
 };
