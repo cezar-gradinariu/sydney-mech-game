@@ -119,7 +119,7 @@ const wreck = m => {
   if (m.gone) return;
   const lims = game.physics?.lims ?? [],
     // its arms, if they have come to rest. One still in the air stays as it is
-    loose = Object.values(m.arms)
+    loose = [...Object.values(m.arms), ...(m.spine ? [m.pods.LT] : [])]
       .filter(a => a.off && a.g.parent === scene && !lims.some(l => l.g === a.g && l.b))
       .map(a => a.g);
   hulk(m, ...loose);
@@ -254,9 +254,10 @@ const patch = (me, k) => {
     // what was broken before the drop stays broken
     if (!me.out?.has(s))
       me.hp[s] = Math.min(me.max[s], Math.max(me.hp[s] + me.max[s] * k, me.max[s] * REPAIR.least));
-  for (const q of ['LA', 'RA']) {
-    const a = me.arms[q];
-    if (a.off && !me.out?.has(q)) {
+  for (const q of ['LA', 'RA', 'LT']) {
+    const tail = q === 'LT' && me.spine,
+      a = tail ? me.pods.LT : me.arms[q];
+    if (a?.off && !me.out?.has(q)) {
       a.off = false;
       const i = bits.findIndex(b => b.g === a.g);
       if (i >= 0) bits.splice(i, 1);
@@ -266,8 +267,8 @@ const patch = (me, k) => {
         if (b) game.physics.world.removeRigidBody(b);
         game.physics.lims.splice(li, 1);
       }
-      me.torso.add(a.g);
-      a.g.position.copy(a.home);
+      (tail ? me.bones.abdomen.n : me.torso).add(a.g);
+      if (!tail) a.g.position.copy(a.home);
       a.g.rotation.set(0, 0, 0);
       a.g.scale.setScalar(1);
     }
@@ -332,6 +333,7 @@ const reset = () => {
   calm();
   game.me.alive = true;
   game.me.die = null;
+  game.me.felled = false;
   game.me.root.rotation.set(0, 0, 0);
   repair(1);
   for (const s of SEC) game.me.hp[s] = game.me.max[s];

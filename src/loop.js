@@ -38,9 +38,11 @@ import { counterStep } from './counter.js';
 import { struck } from './damage.js';
 import { flameStep } from './flamer.js';
 import { heavyStep, spin } from './heavies.js';
-import { lithoStep, wind } from './litho.js';
+import { lithoStep, press } from './litho.js';
+import { drive, pull, spineStep } from './spine.js';
 import { can, fireW, pulseStep, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
+import { barredStep } from './barred.js';
 import { leafy, lockTime, mounts, stray } from './kit.js';
 import { blowStep } from './melee.js';
 import { cut, hookStep } from './grapple.js';
@@ -138,11 +140,16 @@ function step(dt) {
       -0.75,
       steepest(),
     );
-    const off = game.me.off > 0;
-    const r = move(game.me, off ? 0 : th, off ? 0 : tu, !off && (keys.Space || btn.jump), dt);
-    aim.y += r.dy;
+    const off = game.me.off > 0,
+      most = game.me.K.twist ?? USUAL.twist,
+      up = keys.Space || btn.jump,
+      // the Black Rock has to stand to fire, and its hull turns after your view
+      D = game.me.spine && drive(game.me, { th, tu, held: keys.KeyQ || btn.missile, brace: up });
+    if (D?.stays) th = 0;
+    const r = move(game.me, off ? 0 : th, off ? 0 : (D?.turn ?? tu), !off && up, dt);
+    if (D?.turn == null) aim.y += r.dy;
     const tw = wrap(aim.y - game.me.yaw);
-    if (Math.abs(tw) > 2.2) aim.y = game.me.yaw + Math.sign(tw) * 2.2;
+    if (Math.abs(tw) > most) aim.y = game.me.yaw + Math.sign(tw) * most;
     const swing = (game.me.K.tors || USUAL.tors) * (game.me.act?.turn ?? 1) * dt;
     game.me.ty += clamp(wrap(aim.y - game.me.ty), -swing, swing);
     game.me.pitch = aim.p;
@@ -159,6 +166,7 @@ function step(dt) {
     }
     if (m.ship) continue;
     lithoStep(m, dt);
+    if (m.spine) spineStep(m, dt);
     heavyStep(m, dt);
     pulseStep(m, dt);
     if (m.hook && !m.alive) cut(m);
@@ -167,14 +175,17 @@ function step(dt) {
       m.die += dt;
       const k = Math.min(1, m.die / 1.3);
       if (m.K.fixed) m.torso.rotation.x = -0.35 * k;
+      else if (m.fall) m.fall(m, dt);
       else {
         m.root.rotation.x = m === game.me ? 0 : -1.35 * k * k;
         m.hip.rotation.x = m === game.me ? 0 : 0.25 * k;
         m.root.position.y = m.p.y = lerp(m.p.y, terrain(m.p.x, m.p.z) + 1.2 * k, 0.1);
         if (m === game.me) m.land = 1;
       }
-      if (dice() < dt * 9) boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
-    } else if (!m.alive && m !== game.me && dice() < dt * reek(m, dt))
+      // one that only lost its legs lies there, and nothing burns
+      if (!m.felled && dice() < dt * 9)
+        boom(tmp.set(m.p.x + R1() * 4, m.p.y + 5 + R1() * 4, m.p.z + R1() * 4), 1.3);
+    } else if (!m.alive && !m.felled && m !== game.me && dice() < dt * reek(m, dt))
       emit(soot, m.p.x + R1() * 2, m.p.y + 3, m.p.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
     if (m.alive) {
       if (m.blow) blowStep(m, dt);
@@ -184,7 +195,8 @@ function step(dt) {
     }
   }
   for (const h of hulks)
-    if (dice() < dt * WRECK.least) emit(soot, h.x + R1() * 2, h.y + 3, h.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
+    if (!h.cold && dice() < dt * WRECK.least)
+      emit(soot, h.x + R1() * 2, h.y + 3, h.z + R1() * 2, 1, 6, 1.2, 2.6, 1.5);
   fallStep(dt);
   hazardStep(dt);
   game.physics?.step(dt);
@@ -268,6 +280,7 @@ function step(dt) {
     const h = cast(cam.position, F, 900),
       q = struck(cam.position, F, h, game.me);
     AP.copy(cam.position).addScaledVector(F, Math.max(inC ? 14 : 34, q ? q.t : h.t));
+    barredStep(dt, AP);
     let b = null,
       ba = 0.2;
     for (const m of mechs) {
@@ -300,10 +313,11 @@ function step(dt) {
     } else S.lock = Math.max(0, S.lock - dt * LOCK.fade);
     const trig = { RA: btn.cannon || keys.KeyF, LA: btn.laser || keys.KeyE, LT: btn.missile || keys.KeyQ };
     trig.RT = trig.LT;
+    if (game.me.spine) trig.CT = pull(game.me, trig.LT);
     // what has to charge or spin up does so wherever the torso points
     for (const sl of mounts(game.me.K)) {
       const w = game.me.sl[sl];
-      if (WP[w].charge) trig[sl] = wind(game.me, w, sl, trig[sl]);
+      if (WP[w].charge && sl !== 'CT') trig[sl] = press(game.me, w, sl, trig[sl]);
       if (WP[w].spin) trig[sl] = spin(game.me, w, sl, trig[sl]);
     }
     if (Math.abs(wrap(aim.y - game.me.ty)) < 0.4) {
@@ -313,7 +327,7 @@ function step(dt) {
         const w = game.me.sl[sl],
           D = WP[w];
         // a swarm has a key of its own
-        if (w === 'none' || D.uses || !trig[sl] || !can(game.me, w, sl)) continue;
+        if (w === 'none' || D.uses || D.tail || !trig[sl] || !can(game.me, w, sl)) continue;
         if (D.ty === 'missile' && S.lock < 1) {
           wait = true;
           continue;

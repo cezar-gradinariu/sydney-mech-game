@@ -41,8 +41,10 @@ import { stopFilm } from './film.js';
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
   // the factions' own mechs are only for a campaign that has earned one
   SOLD = MINE.filter(k => !KIND[k].by),
-  // and the raiders' are never for sale, only put together from their wrecks
-  BUILT = MINE.filter(k => !KIND[k].by || KIND[k].as),
+  // what you can take into an instant fight: those and the Black Rock, lightest first
+  PICK = MINE.filter(k => !KIND[k].by || KIND[k].rare).sort((a, b) => KIND[a].t - KIND[b].t),
+  // and the raiders' and the Black Rock are never for sale, only put together from wrecks
+  BUILT = MINE.filter(k => !KIND[k].by || KIND[k].as || KIND[k].rare),
   SLOT = {
     RA: 'Right arm',
     LA: 'Left arm',
@@ -50,7 +52,7 @@ const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
     RT: 'Right shoulder',
     CM: 'Countermeasures',
   },
-  SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q' };
+  SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q', CT: 'Q' };
 const FIT = {
     arm: [
       'none',
@@ -76,11 +78,15 @@ const FIT = {
   fits2 = (sl, k = HG.kind) =>
     sl === 'CM'
       ? Object.keys(CM)
-      : sl[1] !== 'A'
-        ? FIT.sh
-        : [...FIT.arm, ...FIT.sh.filter(w => KIND[k].also?.[sl]?.includes(WP[w].of ?? w))].filter(w =>
-            bears(w, sl, k),
-          );
+      : KIND[k].only
+        ? [...FIT.arm, ...FIT.sh].filter(
+            (w, i, l) => l.indexOf(w) === i && KIND[k].only.includes(WP[w].of ?? w),
+          )
+        : sl[1] !== 'A'
+          ? FIT.sh
+          : [...FIT.arm, ...FIT.sh.filter(w => KIND[k].also?.[sl]?.includes(WP[w].of ?? w))].filter(w =>
+              bears(w, sl, k),
+            );
 for (const w in WP) if (WP[w].of) for (const l of [FIT.arm, FIT.sh]) if (l.includes(WP[w].of)) l.push(w);
 // lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps.
 // leg: which leg has the speed actuator when there's only one. eng, pl, mod: engine, plating, and extras by section
@@ -144,7 +150,7 @@ const load = k =>
 try {
   const d = stored('sumi-mech-hangar');
   if (d) {
-    if (SOLD.includes(d.kind)) HG.kind = d.kind;
+    if (PICK.includes(d.kind)) HG.kind = d.kind;
     for (const k of MINE) {
       for (const sl of [...KIND[k].slots, 'CM'])
         // rare guns belong to a campaign
@@ -194,7 +200,7 @@ const unfit = k => {
   if (HG.eng[k] === 'none') return 'No engine. It can’t fight without one';
   if (!KIND[k].built && KIND[k].slots.every(s => HG.lo[k][s] === 'none')) return 'No weapons fitted';
   if (over > 0) return `${w} of ${KIND[k].t} t. Take ${over} t off to launch`;
-  return full ? `Too much in the ${AREA[full].toLowerCase()}` : '';
+  return full ? `Too much in the ${(KIND[k].places?.[full] ?? AREA[full]).toLowerCase()}` : '';
 };
 const setMech = () => {
   const o = game.me,
@@ -229,6 +235,8 @@ const setMech = () => {
       `<div class="w" id="w-CM"><span>${cm.n}</span><b>${cm.flares ? 'C' : 'Automatic'}</b><div class="bar"><i></i></div></div>`;
   $('right').innerHTML += ewarRows();
   $('bF').hidden = !cm.flares;
+  // no bar for what it hasn't got
+  $('fl').hidden = game.me.K.jv === 0;
   const lab = (b, ss) => {
     // drones have a button of their own
     const w = ss.filter(s => on.includes(s) && !WP[game.me.sl[s]].uses);
@@ -237,7 +245,7 @@ const setMech = () => {
   };
   lab('bC', ['RA']);
   lab('bL', ['LA']);
-  lab('bM', ['LT', 'RT']);
+  lab('bM', ['CT', 'LT', 'RT']);
   const fl = on.some(s => WP[game.me.sl[s]].ty === 'flak');
   $('cone').style.display = fl ? '' : 'none';
   $('brk').style.display = fl ? 'none' : '';
@@ -264,7 +272,7 @@ const paintHangar = () => {
     ['prevm', -1],
     ['nextm', 1],
   ]) {
-    const to = SOLD[(SOLD.indexOf(k) + d + SOLD.length) % SOLD.length];
+    const to = PICK[(PICK.indexOf(k) + d + PICK.length) % PICK.length];
     $(i).querySelector('svg').innerHTML = `<use href="#i-${to}"/>`;
     $(i).querySelector('span').textContent = KIND[to].split ?? KIND[to].name;
   }
@@ -284,7 +292,7 @@ const paintHangar = () => {
     ['Turning', turn > 1.5 ? 'Quick' : turn > 1 ? 'Steady' : 'Ponderous', turn / 3.1],
     [
       'Jump jets',
-      K.jv * jets > 1.1 ? 'Strong' : K.jv * jets < 0.95 ? 'Short hops' : 'Fair',
+      !K.jv ? 'None' : K.jv * jets > 1.1 ? 'Strong' : K.jv * jets < 0.95 ? 'Short hops' : 'Fair',
       (K.burn * K.jv * jets) / 4.5,
     ],
   ]
@@ -352,8 +360,8 @@ for (const b of document.querySelectorAll('[data-mech]'))
     moveHouse();
     // it rides in from the side its button is on
     if (S.mode === 'bay' && !B.solo) {
-      const n = SOLD.length,
-        step = (SOLD.indexOf(HG.kind) - SOLD.indexOf(was) + n) % n;
+      const n = PICK.length,
+        step = (PICK.indexOf(HG.kind) - PICK.indexOf(was) + n) % n;
       B.slide = { t: 0, dir: step === 1 ? 1 : -1, fresh: true };
       shop.roll();
     }
@@ -382,6 +390,7 @@ export {
   cooling,
   MINE,
   SOLD,
+  PICK,
   BUILT,
   SLOT,
   crammed,

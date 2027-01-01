@@ -121,7 +121,7 @@ const areas = m => {
     [m.side[-1], 'LT'],
     [m.side[1], 'RT'],
     [m.headg, 'HD'],
-    ...m.legs.map(l => [l.h, l.key]),
+    ...m.legs.flatMap(l => (m.spine ? l.six.map(q => [q.c, l.key]) : [[l.h, l.key]])),
   ]);
   return o => {
     for (let q = o; q; q = q.parent) if (of.has(q)) return of.get(q);
@@ -151,7 +151,7 @@ const batter = (m, hp) => {
   ])
     if (gone(s)) {
       m.arms[s].g.visible = false;
-      stump([side * W * m.K.w, 2.6, 0], m.torso, 0.9, side * -1.4);
+      stump(m.stumps?.[s] ?? [side * W * m.K.w, 2.6, 0], m.torso, 0.9, side * -1.4);
     }
   for (const [s, side] of [
     ['LT', -1],
@@ -159,12 +159,12 @@ const batter = (m, hp) => {
   ])
     if (gone(s)) {
       if (m.pods[s]) m.pods[s].g.visible = false;
-      stump([side * 1.9 * m.K.w, 1.9, -0.3], m.torso, 1.25, side * -0.5);
+      stump(m.stumps?.[s] ?? [side * 1.9 * m.K.w, 1.9, -0.3], m.torso, 1.25, side * -0.5);
     }
   for (const l of m.legs)
     if (gone(l.key)) {
       // from each joint to the next
-      for (const chain of l.six?.map(q => [q.c, q.f.parent, q.sh]) ?? [[l.h, l.kn, l.sh, l.an]])
+      for (const chain of l.six?.map(q => q.chain ?? [q.c, q.f.parent, q.sh]) ?? [[l.h, l.kn, l.sh, l.an]])
         for (let i = 1; i < chain.length; i++) {
           const to = chain[i].position,
             o = mesh(
@@ -181,7 +181,9 @@ const batter = (m, hp) => {
     }
   if (gone('HD')) m.headg.visible = false;
   // a lame leg gives way, and a dead machine sinks to its knees
-  if (gone('CT')) {
+  if (m.spine) {
+    if (gone('CT')) m.spine.fell = 1;
+  } else if (gone('CT')) {
     m.land = 3.2;
     m.torso.rotation.x = -0.42;
   } else if (gone('LL') || gone('RL')) m.land = 0.9;

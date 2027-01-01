@@ -64,7 +64,9 @@ const fitRole = (k, R) => {
   const K = KIND[k],
     lo = HG.lo[k];
   const sizes = Object.keys(ENGINE).slice(1);
-  HG.eng[k] = sizes[Math.min(sizes.indexOf(K.eng) + R.eng, sizes.length - 1)];
+  // the Black Rock's rail leaves no weight for a bigger engine
+  HG.eng[k] =
+    sizes[Math.min(sizes.indexOf(K.eng) + (K.spine ? Math.min(R.eng, 0) : R.eng), sizes.length - 1)];
   HG.ac[k] = { spd: 0, acc: 0, turn: 0, ...R.ac };
   lo.CM = 'flare';
   // weight for weapons, once the extras and a couple of heat sinks are allowed for. Every mount gets its share, and

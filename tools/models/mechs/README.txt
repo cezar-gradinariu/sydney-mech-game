@@ -1,5 +1,6 @@
 AUSTRALIAN MECHS - SECOND SQUAD (19 GLB files)
 1 unit = 1 metre. Every mech faces +Z and stands on y = 0.
+The giants (Coconut Crab, Diprotodon, Landlord, Blind Mole) are in ../bosses. What is said of them here still holds.
 
 BIPEDS (16) - same part names as the first squad
 pelvis > torso > arm_L, arm_R (and head, where it has one)

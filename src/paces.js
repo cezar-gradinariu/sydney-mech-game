@@ -8,6 +8,7 @@ import { cut, draw } from './grapple.js';
 import { scene } from './ink.js';
 import { heavyStep, kicked, launch, mouth, salvo, spin, tube } from './heavies.js';
 import { lithoStep, spent, wind } from './litho.js';
+import { fired, show, spineStep } from './spine.js';
 import { pose } from './mechs.js';
 import { model } from './model.js';
 import { snd } from './sound.js';
@@ -257,6 +258,19 @@ const jump = {
     }
   },
 };
+// down on its legs, a charge and a shot. And the sting, with nobody in its claws
+const rail = {
+    n: `Fire: ${WP.spine.n.toLowerCase()}`,
+    long: WP.spine.charge + PACES.cool,
+    start: m => (m.cd.CT = 0),
+    step: (m, t) => (m.spine.want = t < WP.spine.charge + 1.2),
+    after: (m, t, from) => {
+      if (!wind(m, 'spine', 'CT', from === 0)) return;
+      shoot(m, 'spine', 'CT');
+      fired(m);
+    },
+  },
+  stings = { n: WP.sting.n, long: 3.6, start: show };
 const movesOf = m => {
   const { K } = m,
     l = [
@@ -274,11 +288,12 @@ const movesOf = m => {
           m.pitch = Math.max(0, Math.sin((t / 5) * Math.PI * 4)) * PACES.up;
         },
       },
-      jump,
+      ...(K.jv === 0 ? [] : [jump]),
     ],
     guns = {};
   for (const sl of K.slots) if (m.sl[sl] !== 'none') (guns[m.sl[sl]] ??= []).push(sl);
   for (const w in guns) l.push((WP[w].uses ? drones : firing)(w, guns[w]));
+  if (m.spine) l.push(rail, stings);
   const B = m.claw && MELEE[K.built?.LA];
   if (B) {
     for (const move of new Set([...B.blows, ...(B.leap ? [B.leap] : [])].map(b => b.move)))
@@ -300,6 +315,7 @@ const start = i => {
   m.blow = null;
   m.want = m.pitch = m.turning = m.p.y = m.vy = 0;
   m.air = false;
+  if (m.spine) Object.assign(m.spine, { want: false, does: null });
   Object.assign(P, { i, t: 0, now: P.list[i], fresh: true });
   paint();
 };
@@ -367,6 +383,7 @@ const paceStep = (m, dt, yaw) => {
   const most = (K.tors || USUAL.tors) * dt;
   m.ty = m.yaw + clamp(m.want, m.ty - m.yaw - most, m.ty - m.yaw + most);
   lithoStep(m, dt);
+  if (m.spine) spineStep(m, dt);
   heavyStep(m, dt);
   pose(m, dt);
   m.root.position.x = x;

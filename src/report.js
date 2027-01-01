@@ -26,7 +26,9 @@ const cash = n => `$${n.toLocaleString('en-AU')}k`,
 const looks = n => [...STORY.crew, ...STORY.recruits].find(p => p.n === n)?.look ?? {};
 // `more`: what a campaign adds for each of them, as html: title, news and xp
 const column = (q, i, l, more) => {
-  const lost = SEC.filter(s => q.hp[s] <= 0 && s !== 'CT').map(s => AREAS[s]),
+  const lost = SEC.filter(s => q.hp[s] <= 0 && s !== 'CT').map(
+      s => KIND[q.k].places?.[s]?.toLowerCase() ?? AREAS[s],
+    ),
     wreck = !q.alive || q.hp.CT <= 0,
     top = Math.max(1, ...l.map(o => Math.max(o.did, o.took))),
     { title = '', news = '', xp = '', look } = more?.(q, i) ?? {},

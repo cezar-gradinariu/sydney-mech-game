@@ -1,4 +1,5 @@
-// Turns the 3D models in tools/models/mechs into src/models/mechs, which the game can build mechs from at once.
+// Turns the 3D models in tools/models/mechs, and the giants in tools/models/bosses, into src/models/mechs, which the
+// game can build mechs from at once.
 // Run with: node tools/model.mjs, or with the names of the ones that changed
 //
 // A model has a joint for every limb, but its armour, drums and guns are welded together inside each. Here they are
@@ -693,9 +694,10 @@ const MODELS = {
     },
   }),
   // the giant. It is one body with a turret, a box of missiles and two claws on it, each with a joint of its own
-  crab: { second: true, six: 3.4, giant: true },
+  crab: { file: '../bosses/crab.glb', second: true, six: 3.4, giant: true },
   // the giant that walks on four legs and stands up on two. It keeps the joints of its file, and its moves
   diprotodon: {
+    file: '../bosses/diprotodon.glb',
     second: true,
     beast: 3,
     moves: { RearUp: 13, Claw: 25 },
@@ -714,6 +716,7 @@ const MODELS = {
   // the giant crocodile: half animal and half machine, and not the same half on each side. paints: what its materials are
   // called here. The hide comes in three, by how light it was painted. own: another paint for the same material on one part
   croc: {
+    file: '../bosses/croc.glb',
     second: true,
     beast: 3,
     sides: /^(foreleg|forearm|paw|hindleg|shin|foot)_/,
@@ -744,6 +747,7 @@ const MODELS = {
   },
   // the tunneller. It keeps every joint of its file too, and is as big there as it is in the game
   blindmole: {
+    file: '../bosses/blindmole.glb',
     second: true,
     beast: 1,
     paints: {
@@ -757,6 +761,26 @@ const MODELS = {
       Hot: 'weak',
     },
     moves: { Idle: 13, Crawl: 17, DigIn: 19, BreakOut: 15, Collapse: 13 },
+  },
+  // the scorpion, which you can drive. It keeps every joint and every move too. A strike lasts a fifth of a second, so the
+  // two stings keep nearly all of their moments
+  blackrock: {
+    second: true,
+    beast: 1,
+    paints: {
+      Armor: 'plate',
+      Coil: 'coil',
+      Steel: 'steel',
+      Muzzle: 'muzzle',
+      Claw: 'claw',
+      Dark: 'dark',
+      Glass: 'glass',
+      Mark: 'mark',
+    },
+    moves: {
+      ...{ Idle: 13, Walk: 25, Brace: 16, Fire: 25, Unbrace: 16, Grab: 10, StingReady: 9 },
+      ...{ StingHit: 49, StingMiss: 53, Release: 10, Hit: 9, Collapse: 21 },
+    },
   },
   cassowary: {
     rack: [1.51, 2.15, 0.9],
@@ -1682,7 +1706,7 @@ const write = (kind, parts, joints, SIZE, game, paints, M = {}) => {
   );
   fs.writeFileSync(
     new URL(`${M.out ?? ''}${kind}.js`, OUT),
-    `// Made by tools/model.mjs out of tools/models/${M.file?.slice(3) ?? `mechs/${kind}.glb`}. Don't edit it here.
+    `// Made by tools/model.mjs out of tools/models/${MODELS[kind].file?.slice(3) ?? `mechs/${kind}.glb`}. Don't edit it here.
 // joints: where each limb is held by the one before. box: the lowest and highest corner of each part. far: what the
 // largest number stands for. spots: how many numbers are corners, three to a corner. parts: first corner, first index,
 // how many indices

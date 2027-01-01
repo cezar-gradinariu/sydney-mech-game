@@ -514,7 +514,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2026-12-31: its charge is part of its loading time.** Charging on top of the six seconds would have made a slow gun a third slower. Anything that shortens loading, such as the loader or a pilot's skill, shortens the charge as well. What lengthens it only makes the wait longer, or enemies, who load more slowly than you, would stand there charging for nearly four seconds.
 
-**2026-12-31: one press fires the Litho-Strike.** At first the charge drained away if you let go too soon. In the first fight with it a player clicked as with any other gun, and nothing happened. Now a press charges it and it fires when it is full, and holding is for those who want to pick the moment. The ring round the crosshair is there because your own gun can't be seen from the cockpit.
+**2026-12-31: one press fires the Litho-Strike.** At first the charge drained away if you let go too soon. In the first fight with it a player clicked as with any other gun, and nothing happened. Now a press charges it and it fires when it is full, and holding is for those who want to pick the moment. The ring round the crosshair is there because your own gun can't be seen from the cockpit. (Changed on 2027-01-01, below: the second press fires it.)
 
 **2026-12-31: the Litho-Strike glows like hot metal.** The pale blue its model came with belongs to the welders in the bay. The model's reload with a new magazine isn't used, because no gun in the game runs out of shells.
 
@@ -603,3 +603,21 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-01: losing the head kills, and the head is twice as thick.** This takes back half of what was decided on 2026-12-26. Playing on without a head looked like a mistake. One lucky shot still can't do it, and a hit on the head no longer carries on into the core. A raider's cockpit is still part of its core.
 
 **2027-01-01: Normal is set so that the clumsy autopilot wins about half of its games with a squad.** It used to win four in five, and every one in a Saltie, and a person plays a good deal better than it does. On Hard it now wins hardly any. Alone in a light mech it always lost and still does, because it can't hide or keep moving, which is how such a mech is meant to be played. Turrets are as they were: a fortress was hard enough.
+
+**2027-01-01: a mech without legs falls over and doesn't explode.** It used to creep along, which kept a beaten mech in the fight. Both legs have to go; on one it limps as before. Its core is whole, so its pilot lives, its arms stay on and it can be salvaged like any other wreck. In the campaign your own comes home needing new legs. The same rule holds for you, so losing the second leg ends your fight.
+
+**2027-01-01: the Black Rock can't be bought in the campaign.** It is the only mech with a spinal rail, and one for sale would be the answer to everything. Raiders bring at most one to a mission, and not before the second act, so putting one together from wrecks takes a while. An instant fight has no money and no wrecks to keep, so there it is in the bay with the others.
+
+**2027-01-01: the rail belongs to the mech and can't be taken off.** It is part of the hull, so the bay shows it and has no mount for it. The claws take light guns only. It has no jets either: with a jump it could choose its spot and fire from there, and nobody could get behind it.
+
+**2027-01-01: the sting uses the rail's charge.** Whoever gets close has a choice to worry about, and so does the pilot: sting now, or keep the charge for a shot. Both are on Q. If somebody is within reach it stings, because the rail is no use at that distance.
+
+**2027-01-01: one shot takes at most 70% of the head's armour.** A rail shot from a raider could otherwise kill you at full health in one go. Losing the head still kills, so a second hit there does it.
+
+**2027-01-01: the Black Rock's shot comes up to where you look.** Down on its legs, the mouth of its rail is under two metres from the ground and its pilot sits at nearly six. In the outback every sixth target you could see was behind a rise for the gun. So if the straight way is blocked and the view isn't, the shot joins the line of sight 20 metres ahead. It is there within a hundredth of a second, so nobody sees the bend. A wall right in front of it still stops the shot.
+
+**2027-01-01: a cross marks a blocked shot, for every mech.** Eyes are above guns on all of them, and nothing used to say why a shot hit the dirt. It only shows when no gun can reach what you aim at, because one arm behind a corner is normal.
+
+**2027-01-01: one press charges a rail, and the next one fires it.** Holding a key for three and a half seconds and shooting by letting go felt backwards, because the moment you choose is the moment you press. The Litho-Strike works the same way, so there is only one thing to learn. A press before it is full does nothing, and the panel and the ring round the crosshair say when it is ready. Walking off cancels the Black Rock's charge.
+
+**2027-01-01: both charged rails fire at 2,850 metres a second, the raiders' too.** At 300 metres that is a tenth of a second, so you aim at somebody and not ahead of them. It also means that you can't walk out of a raider's shot once it is fired. The charge is the warning: get out from in front of it, or behind something, before it is full. The Etch-Strike doesn't charge and stays at 950.

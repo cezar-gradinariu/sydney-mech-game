@@ -70,6 +70,7 @@ const POINT = { HD: 'cockpit', CT: 'core', HP: 'hips' },
     wRA: 'RA',
     wLT: 'LT',
     wRT: 'RT',
+    wCT: 'CT',
   };
 const secOf = c => (AREA[c] ? c : HOME[c] || 'CT'),
   pointOf = s => POINT[s] || s;
@@ -109,7 +110,7 @@ const BIN = [
   ['x', 'Support', ['c:flare', 'c:ams', 'm:loader', 'm:jammer', 'm:hush', 'm:drone', 'm:smoke'], 'c:flare'],
 ];
 const GROUP = Object.fromEntries(BIN.flatMap(([l, , its]) => its.map(it => [it, l])));
-GROUP['w:claw'] = GROUP['w:maul'] = GROUP['w:hook'] = 'w';
+GROUP['w:claw'] = GROUP['w:maul'] = GROUP['w:hook'] = GROUP['w:spine'] = GROUP['w:sting'] = 'w';
 const TABLE = { w: WP, c: CM, e: ENGINE, p: PLATING, m: MOD };
 const id = it => it.slice(2),
   what = it => TABLE[it[0]][id(it)],
@@ -131,7 +132,9 @@ const plates = s => HG.ar[HG.kind][s] + PLATE.max,
   spareIn = s => KIND[HG.kind].room[s] - used(HG.kind, s),
   inCore = it => (it[0] === 'e' ? HG.eng : HG.pl)[HG.kind] === id(it);
 
-const low = s => AREA[s].toLowerCase();
+// what a section is called on the mech in the bay
+const called = s => KIND[HG.kind].places?.[s] ?? AREA[s],
+  low = s => called(s).toLowerCase();
 const list = a => a.join(', ').replace(/, ([^,]*)$/, ' or $1');
 // why a section never takes a part, or nothing if it does
 const wrong = (it, to) => {
@@ -143,6 +146,7 @@ const wrong = (it, to) => {
   if (it[0] === 'm') {
     const { in: n, only = k } = what(it);
     if (only !== k) return `${nameOf(it)}: only the ${KIND[only].name} has the aerials for it.`;
+    if (id(it) === 'jets' && !KIND[k].jv) return `The ${KIND[k].name} is too heavy to jump.`;
     if (n.includes(to)) return '';
     const names = [
       ...new Set(
@@ -162,6 +166,8 @@ const wrong = (it, to) => {
   if (KIND[k].t < what(it).min) return `${nameOf(it)}: only for mechs of ${what(it).min} t and up.`;
   if (what(it).mount && what(it).mount !== to)
     return `${nameOf(it)} can only go on the ${low(what(it).mount)}.`;
+  if (KIND[k].only && !fits2(to).includes(id(it)))
+    return `${nameOf(it)} is too much for its claws. They hold light guns only.`;
   if (!fits2(to).includes(id(it)))
     return to[1] === 'A' ? `${nameOf(it)} can only go on a torso.` : `${nameOf(it)} can only go on an arm.`;
   return '';
@@ -296,7 +302,7 @@ const armour = (s, d) => {
   buildBay();
   B.snap = { c: pointOf(s), t: 0.4 };
   shop.plate(d > 0);
-  hint(`${AREA[s]}: ${Math.round(plate(k, s))} armour, ${weighs(load(k))}`, load(k) > KIND[k].t);
+  hint(`${called(s)}: ${Math.round(plate(k, s))} armour, ${weighs(load(k))}`, load(k) > KIND[k].t);
   const again = q => $('cards').querySelector(`[data-sec=${s}] [data-plate${q}]:enabled`);
   (again(`="${d}"`) || again('')).focus({ preventScroll: true });
 };
@@ -434,7 +440,7 @@ const drift = (x, y) => {
   else if (s || H.from) {
     const w = trial(H.it, H.from, s, on, () => load(HG.kind)),
       old = s && ousted(H.it, s, on);
-    t = `${s ? AREA[s] + (old ? `, in place of the ${nameOf(old)}` : '') : 'Drop it to take it out'}: ${weighs(w)}`;
+    t = `${s ? called(s) + (old ? `, in place of the ${nameOf(old)}` : '') : 'Drop it to take it out'}: ${weighs(w)}`;
     bad = w > KIND[HG.kind].t;
   } else t = 'Drop it on a section of the mech.';
   hint(t, bad);
@@ -553,7 +559,7 @@ for (const d of [-1, 1])
       const now = plate(k, s);
       HG.ar[k][s] -= d;
       const t = (((Math.abs(now - was) / P.k) * P.w) / PLATE.perTonne).toFixed(1);
-      return `${AREA[s]}: from ${Math.round(was)} to ${Math.round(now)}. ${d < 0 ? `Frees ${t} t for other things.` : `Adds ${t} t.`}`;
+      return `${called(s)}: from ${Math.round(was)} to ${Math.round(now)}. ${d < 0 ? `Frees ${t} t for other things.` : `Adds ${t} t.`}`;
     },
   ];
 // a held part hides what other parts say, but a button still explains itself unless you are dragging
@@ -722,9 +728,9 @@ const card = (s, fresh) => {
   ).join('');
   const count = `${room - left} of ${slots(room)} used`;
   // Right becomes R where there's no room for it
-  const name = AREA[s].replace(/^(\w)(\w+) /, '$1<s class="side">$2</s> '),
+  const name = called(s).replace(/^(\w)(\w+) /, '$1<s class="side">$2</s> '),
     arm = Math.round(plate(k, s));
-  const head = `<button class="sh" title="${AREA[s]}: ${skin ? `${arm} armour, ` : ''}${count}" aria-label="${AREA[s]}${skin ? `, ${arm} armour` : ''}, ${count}. Show what fits"><span>${name} <b class="${left < 0 ? 'bad' : left ? '' : 'full'}">${room - left}/${room}<s> slots</s></b></span>${skin ? `<i class="lv${n}" aria-hidden="true">${marks}<b>${arm}</b></i>` : ''}</button>`;
+  const head = `<button class="sh" title="${called(s)}: ${skin ? `${arm} armour, ` : ''}${count}" aria-label="${called(s)}${skin ? `, ${arm} armour` : ''}, ${count}. Show what fits"><span>${name} <b class="${left < 0 ? 'bad' : left ? '' : 'full'}">${room - left}/${room}<s> slots</s></b></span>${skin ? `<i class="lv${n}" aria-hidden="true">${marks}<b>${arm}</b></i>` : ''}</button>`;
   return `<div class="sec" data-sec="${s}"><div class="pl">${skin ? step(-1, '−', 'Less', !n) : ''}${head}${skin ? step(1, '+', 'More', n >= PLATE.max * 2) : ''}</div><div class="in">${within(
     s,
   )

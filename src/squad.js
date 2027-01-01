@@ -52,7 +52,7 @@ const manner = (sl, K) => {
   // one that hides gets as close as it can
   if (K?.camo) return { range: EWAR.ambush.near, role: 'brawl' };
   // and one with a claw has to be close to use it
-  if (K?.built) return { range: MELEE.near, role: 'brawl' };
+  if (K?.built?.LA) return { range: MELEE.near, role: 'brawl' };
   let t = 0,
     u = 0;
   for (const s of ['RA', 'LA', 'LT', 'RT']) {
@@ -181,7 +181,7 @@ const muster = (line, k = might()) => {
     f = [...line],
     // two of a kind are plenty, or a strong wave is five of the same
     fresh = l => {
-      const q = l.filter(k => f.filter(o => o === k).length < SQUAD.same);
+      const q = l.filter(k => f.filter(o => o === k).length < (KIND[k].rare ? 1 : SQUAD.same));
       return any(q.length ? q : l);
     };
   let more = tons(line) * (k - 1);
@@ -261,7 +261,8 @@ const roster = (state = share) =>
     k: m.kind,
     fit,
     hp: state(m),
-    alive: m.alive,
+    // one that only lost its legs comes home whole but for them
+    alive: m.alive || !!m.felled,
     left: left(m, state(m)),
     did: Math.round(m.did || 0),
     took: Math.round(m.took || 0),
@@ -298,7 +299,9 @@ explain('[data-job], [data-of=j]', {
   row: v => `<span>${JOB[v].n}</span>`,
   card: v => (JOB[v] ? `<b>${JOB[v].n}</b>${JOB[v].d}${v === 'jam' ? ' It takes a jammer.' : ''}` : ''),
 });
-const MINE = Object.keys(KIND).filter(k => KIND[k].mine && !KIND[k].by),
+const MINE = Object.keys(KIND)
+    .filter(k => KIND[k].mine && (!KIND[k].by || KIND[k].rare))
+    .sort((a, b) => KIND[a].t - KIND[b].t),
   DOES = { brawl: 'goes in close', skirmish: 'circles', standoff: 'keeps its distance' };
 $('sqr').innerHTML = SQUAD.pilots
   .map(

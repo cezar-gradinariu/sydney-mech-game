@@ -25,6 +25,8 @@ const CUTS = {
   pelican: 'ThaaaAAAcgggGGG',
   kangaroo: 'ThaaAAcgggGGG',
   greatwhite: 'ThhaaaAAAcgggGGG',
+  // the tail stands for its left torso, and the back of the hull for the right one
+  blackrock: 'chsSSSSSSSSSSSaaaagggggggggAAAAGGGGGGGGG',
   saltie: 'ThsSaaaaAAAAAAAAcgggGGG',
   thylacine: 'ThhaaaAAAcgggGGG',
   tassie: 'ThaaaAAAcgggGGG',

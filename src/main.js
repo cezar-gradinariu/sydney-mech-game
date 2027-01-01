@@ -82,6 +82,7 @@ import { counterStep, dropFlares, flares } from './counter.js';
 import {
   HG,
   MINE,
+  SOLD,
   cooling,
   fits2,
   load,
@@ -250,6 +251,7 @@ window.__g = {
   bay,
   HG,
   MINE,
+  SOLD,
   hall,
   heatFlow,
   leafy,

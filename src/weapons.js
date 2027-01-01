@@ -52,6 +52,7 @@ import { burst, fuse, land, scorch } from './airburst.js';
 import { lick } from './flamer.js';
 import { kicked, launch, mouth, salvo, tube } from './heavies.js';
 import { spent } from './litho.js';
+import { fired, route } from './spine.js';
 import { braced } from './claw.js';
 import { swing } from './melee.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
@@ -218,6 +219,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (like === 'mg') mouth(m, sl, null, o);
   m.cd[sl || w] = (one ? one.wait : held) + late - (D.charge ? spent(m, w, sl) : 0);
   if (D.spin || D.ty === 'fire' || D.rail || ['burst', 'cannon', 'mg', 'flak'].includes(like)) kicked(m, sl);
+  if (w === 'spine') fired(m);
   k *= m.proto?.dmg ?? 1;
   // whoever you point at, by an order or with your sights
   if (m.ally && tgt && (tgt === S.order.tgt || tgt === S.tgt)) k *= 1 + drill(m, 'orders', 'help');
@@ -239,13 +241,15 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     return true;
   }
   if (m.claw && sl === 'RA') braced(m, D);
+  const flash = o.clone();
+  if (w === 'spine') route(m, o, aim);
   const d = aim.clone().sub(o).normalize();
   d.x += R1() * spread;
   d.y += R1() * spread * 0.6;
   d.z += R1() * spread;
   d.normalize();
   if (D.rail) {
-    shots.push({ p: o, d, v: D.v, l: 1.6, m, dmg: D.dmg * k, rail: 1 });
+    shots.push({ p: o, d, v: D.v, l: 1520 / D.v, m, dmg: D.dmg * k, rail: 1 });
     for (let i = 0; i < 26; i++) {
       const u = 3 + i * 7;
       emit(
@@ -260,11 +264,13 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
         1.1,
       );
     }
-    for (let i = 0; i < 6; i++) emit(fire, o.x + d.x * 2, o.y + d.y * 2, o.z + d.z * 2, 6, 1, 0.8, 0.16, 5);
+    for (let i = 0; i < 6; i++)
+      emit(fire, flash.x + d.x * 2, flash.y + d.y * 2, flash.z + d.z * 2, 6, 1, 0.8, 0.16, 5);
     snd.rail(m);
     if (m === game.me) {
       game.shake = Math.max(game.shake, D.charge ? 1.2 : 0.9);
-      m.v -= D.charge ? 5 : 4;
+      // one that is down on its legs isn't pushed back
+      if (!m.spine) m.v -= D.charge ? 5 : 4;
       aim.p = Math.min(steepest(), aim.p + 0.018);
     }
   } else if (like === 'rotary') {
@@ -560,11 +566,13 @@ const shotStep = dt => {
     I.instanceMatrix.needsUpdate = true;
   };
   put(shotI, shots, s => {
-    O.position.copy(s.p).addScaledVector(s.d, -3);
+    // the faster, the longer, or it would leave gaps
+    const long = s.rail ? Math.max(16, Math.min(s.v / 50, s.r || 0)) : 16;
+    O.position.copy(s.p).addScaledVector(s.d, 5 - long / 2);
     O.up.set(0, 1, 0);
     O.lookAt(s.p);
     const sw = s.wide ?? (s.rail ? 0.6 : s.fl ? 0.42 : s.mg ? 0.16 : s.burst ? 0.55 : 0.3);
-    O.scale.set(sw, sw, s.rail ? 16 : s.fl ? 2.6 : s.wide ? 6 : s.mg || s.burst ? 4 : 7);
+    O.scale.set(sw, sw, s.rail ? long : s.fl ? 2.6 : s.wide ? 6 : s.mg || s.burst ? 4 : 7);
     return 1;
   });
   put(flareI, flares, f => {
@@ -602,4 +610,4 @@ const shotStep = dt => {
   }
 };
 
-export { beamsL, can, fireW, loads, heatUp, lens, msl, pulseStep, shotStep, shots, tA, tB, tC2 };
+export { beamsL, can, fireW, loads, heatUp, lens, msl, muzzle, pulseStep, shotStep, shots, tA, tB, tC2 };

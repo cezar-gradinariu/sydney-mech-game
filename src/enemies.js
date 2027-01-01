@@ -2,7 +2,21 @@
 import { byDoor } from './gondwana.js';
 import { R1, clamp, wrap, dice, ri } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, EWAR, FORT, GUARD, MENDER, MELEE, MOD, PACK, PILOT, SCOUT, SQUAD, WP } from './balance.js';
+import {
+  CREW,
+  EWAR,
+  FORT,
+  GUARD,
+  MENDER,
+  MELEE,
+  MOD,
+  PACK,
+  PILOT,
+  SCOUT,
+  SQUAD,
+  USUAL,
+  WP,
+} from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { sightWith, theirSight } from './weather.js';
@@ -11,6 +25,7 @@ import { bare, thinkGiant } from './bosses.js';
 import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js';
 import { spin, spun } from './heavies.js';
 import { wind, wound } from './litho.js';
+import { lined, plant } from './spine.js';
 import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
@@ -200,7 +215,7 @@ const think = (m, dt) => {
       A.gz = A.kz + Math.cos(a) * r;
     }
     // one with a claw runs right at them, and doesn't circle
-    if (A.see && m.K.built) [A.gx, A.gz] = [A.kx, A.kz];
+    if (A.see && m.K.built?.LA) [A.gx, A.gz] = [A.kx, A.kz];
     // what the others need it to do comes first
     const to = m.ally ? null : (tacticGoal(m) ?? teamGoal(m));
     if (to) [A.gx, A.gz] = to;
@@ -253,7 +268,11 @@ const think = (m, dt) => {
   }
   // a drone they would rather shoot at
   const up = A.up?.alive ? A.up : null;
-  if (!fixed) {
+  const planted = m.spine && plant(m, d, dt);
+  if (planted)
+    // it stands, and turns the whole of itself
+    move(m, 0, clamp(wrap(Math.atan2(-dx, -dz) - m.yaw) * -4, -1, 1), false, dt);
+  else if (!fixed) {
     dodge(m, dt);
     if (A.flee) A.back = 0;
     const [gx, gz] = A.see || A.flee || A.path ? [A.gx, A.gz] : byDoor(m, A.gx, A.gz, A.foe?.p.y ?? 0);
@@ -295,7 +314,8 @@ const think = (m, dt) => {
     te = wrap(want - m.ty);
   m.ty += clamp(te, -1.5 * dt, 1.5 * dt);
   const tw = wrap(m.ty - m.yaw);
-  if (!fixed && Math.abs(tw) > 2.2) m.ty = m.yaw + Math.sign(tw) * 2.2;
+  const most = m.K.twist ?? USUAL.twist;
+  if (!fixed && Math.abs(tw) > most) m.ty = m.yaw + Math.sign(tw) * most;
   m.pitch = A.mem > 0 || up ? clamp(Math.atan2(T.hs[0].w.y - o.y, gap), -0.6, m.K.up ?? 0.6) : 0;
   if (!T.alive || !game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
   // running, or holding fire out of good manners
@@ -310,12 +330,16 @@ const think = (m, dt) => {
     for (const sl in m.sl) {
       const w = m.sl[sl];
       if (!(gap < PILOT.range[w])) continue;
-      if (WP[w].charge) wind(m, w, sl, true);
+      if (WP[w].charge && (!m.spine || m.spine.want)) wind(m, w, sl, true);
       if (WP[w].spin) spin(m, w, sl, true);
     }
   // a claw needs no careful aim
   const claw =
-    m.K.built && A.see && !up && gap < (longest(m) ?? PILOT.range[m.K.built.LA]) && Math.abs(te) < MELEE.arc;
+    m.K.built?.LA &&
+    A.see &&
+    !up &&
+    gap < (longest(m) ?? PILOT.range[m.K.built.LA]) &&
+    Math.abs(te) < MELEE.arc;
   if ((claw || ((A.see || up) && Math.abs(te) < 0.14)) && m.heat < PILOT.hot) {
     const miss = PILOT.miss,
       // somebody's jammer, if they are near enough to it
@@ -340,7 +364,9 @@ const think = (m, dt) => {
         D.uses ||
         (up && homing) ||
         !can(m, w, sl) ||
+        D.tail ||
         (D.charge && !wound(m, sl)) ||
+        (w === 'spine' && !lined(m, m.ty, m.pitch)) ||
         (D.spin && !spun(m, sl))
       )
         continue;
