@@ -7436,6 +7436,130 @@ const quirks = async () => {
   check('quirks: no errors', !errors.length && !camp.errors.length, errors[0] || camp.errors[0]);
 };
 
+/* ---------- pilots who want some days off ---------- */
+const leave = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      L = g.leave,
+      who = n => C.d.pilots.find(p => p.name === n),
+      out = {};
+    C.d.money = 900;
+    // nobody for the first week, and then somebody, whoever fights most the likeliest
+    out.first = [C.d.day, L.leaves().next >= 9, L.leaves().next <= 21];
+    who('Kez').since = 1e6;
+    g.rig(() => 0.3);
+    C.d.day = L.leaves().next;
+    L.leaveStep();
+    const q = L.asking();
+    out.asks = [q.p.name, q.days >= 3 && q.days <= 6, !!q.why];
+    // let go: away, out of reach, and home again in a better mood
+    L.letThem();
+    out.gone = [g.crew.wellness(who('Kez')), g.crew.ready(who('Kez')), L.away().length];
+    C.d.day = who('Kez').until;
+    L.leaveStep();
+    out.back = [g.crew.wellness(who('Kez')), who('Kez').rested, L.leaves().news.length];
+    L.read();
+    // paid to stay, and the answer no
+    const again = () => {
+      C.d.day = L.leaves().next;
+      who('Kez').since = 1e6;
+      L.leaveStep();
+      return L.asking();
+    };
+    again();
+    const had = C.d.money,
+      cost = L.bribe(who('Kez'));
+    L.keep();
+    out.paid = [had - C.d.money === cost, cost, L.away().length];
+    again();
+    L.refuse();
+    out.sulk = [L.sulking(who('Kez')), L.keen(who('Kez')), L.moods(who('Kez')).join()];
+    L.relent(who('Kez'));
+    out.after = [L.sulking(who('Kez')), g.crew.wellness(who('Kez'))];
+    g.rig();
+    return out;
+  });
+  check(
+    'somebody asks for days off now and then, and you can let them, pay them or say no',
+    r.first.join() === '1,true,true' &&
+      r.asks.join() === 'Kez,true,true' &&
+      r.gone.join() === 'leave,false,1' &&
+      r.back[0] === 'fit' &&
+      r.back[1] === 2 &&
+      r.back[2] === 1 &&
+      r.paid.join() === 'true,25,0' &&
+      r.sulk.join() === 'true,0.5,stray,1.1,slow,1' &&
+      r.after.join() === 'false,leave',
+    JSON.stringify(r),
+  );
+  // three years of it: never more than two away, never nobody left, and about as often as it should be
+  const long = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      L = g.leave;
+    let days = 0,
+      most = 0,
+      least = 9,
+      none = 0;
+    for (let i = 0; i < 1000; i++) {
+      C.d.day++;
+      for (const p of C.d.pilots) if (p.ill && p.until <= C.d.day) delete p.ill;
+      L.leaveStep();
+      L.leaves().news = [];
+      if (L.asking()) L.letThem();
+      const n = L.away().length;
+      days += n > 0;
+      none += n === 0;
+      most = Math.max(most, n);
+      least = Math.min(least, C.d.pilots.filter(p => g.crew.wellness(p) === 'fit').length);
+    }
+    return { most, least, away: days / 1000 };
+  });
+  check(
+    'never more than two are away, and somebody always stays',
+    long.most === 2 && long.least >= 1 && long.away > 0.2 && long.away < 0.55,
+    JSON.stringify(long),
+  );
+  // on the pages, and a job for you alone while they are away
+  await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      L = g.leave;
+    for (const p of C.d.pilots) for (const k of ['away', 'until', 'ill', 'sulk']) delete p[k];
+    C.d.pilots[1].since = 1e6;
+    g.rig(() => 0.3);
+    C.d.day = L.leaves().next;
+    L.leaveStep();
+    g.rig();
+    g.openBase();
+  });
+  const note = await page.textContent('#bbody .rarity');
+  await act('talk');
+  await page.screenshot({ path: new URL('leave-asks.png', shots).pathname });
+  const card = await page.textContent('.asks');
+  await act('let');
+  await act('page:work');
+  const jobs = await page.evaluate(() => {
+    const { C, chores } = __g.company;
+    C.d.board = null;
+    C.d.tip = 'Jaz';
+    const l = chores('sydney');
+    return [l.filter(j => j.alone).length > 0, l.filter(j => j.tip).length];
+  });
+  check(
+    'the Work page says that somebody wants a word, and while they are away there is a job for you alone',
+    note.includes('Kez') && card.includes('days off') && card.includes('Say no') && jobs.join() === 'true,1',
+    JSON.stringify([note, card, jobs]),
+  );
+  check('leave: no errors', !errors.length, errors[0]);
+};
+
 // any face can be looked at larger: the first press on a tile picks the pilot, and one more looks
 const portraits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -15411,6 +15535,7 @@ const parts = {
   rivals,
   pilots,
   quirks,
+  leave,
   deals,
   shop,
   counter,

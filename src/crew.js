@@ -91,8 +91,8 @@ const daysLeft = p => Math.max(0, (p.until ?? 0) - C.d.day);
 // grave: waiting for the doctor's decision. light: can fight if they must. Otherwise nobody goes out hurt or in class
 const state = p => {
   if (p.ill === 'grave') return 'grave';
-  if (!daysLeft(p)) return 'fit';
   if (p.away) return 'leave';
+  if (!daysLeft(p)) return 'fit';
   return p.ill || 'training';
 };
 const ready = p => ['fit', 'light'].includes(state(p));
@@ -389,6 +389,7 @@ export {
   operate,
   pilot,
   points,
+  points as earned,
   price as lesson,
   rank,
   ready,

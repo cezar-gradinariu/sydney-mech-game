@@ -126,6 +126,7 @@ import * as company from './company.js';
 import * as career from './career.js';
 import * as crew from './crew.js';
 import * as quirks from './quirks.js';
+import * as leave from './leave.js';
 import * as traits from './traits.js';
 import * as assists from './assists.js';
 import { advice } from './tin.js';
@@ -227,6 +228,7 @@ window.__g = {
   U,
   crew,
   quirks,
+  leave,
   traits,
   deals,
   order,

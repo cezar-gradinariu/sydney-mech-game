@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Pilots have a life of their own.** Every week or two somebody asks for a few days off, and now and then somebody just leaves a note. Let them go and they aim better for two fights. Pay them to stay, or say no and live with three weeks of sulking. They come home with a story, and sometimes with experience, a part for the store or word of a better paid job. Nobody asks before the last job of an act
 - **Every mech has something good and something bad about it,** the raiders' as much as yours. The Great White is 10% faster straight ahead and turns 15% slower at full speed, and the Black Rock takes 15% less from the front and a quarter more from behind. The bay and the Mechs page say what it is
 - **So has every pilot,** and you see it before you sign them. Kez takes less damage while she moves and aims worse standing still. Merle never works on a Thursday
 - **Pilots change with what happens to them.** Shot down by somebody with a name, they bear a grudge. They can be shaken for a few fights, get cocky after five easy wins, or end up as best mates. Nobody has more than two of these

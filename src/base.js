@@ -25,6 +25,7 @@ import {
   WP,
   YOU,
   OWN_QUIRK,
+  LEAVE,
 } from './balance.js';
 import { S, game } from './state.js';
 import { phaseOn, shine, skyName } from './weather.js';
@@ -195,6 +196,7 @@ import { explain, untip } from './picker.js';
 import { hurt } from './damage.js';
 import { frame, shape } from './shapes.js';
 import { AREAS, hang, squadReport } from './report.js';
+import { asking, bribe, keep, leaves, letThem, read, refuse, relent, sulking } from './leave.js';
 import { next, openTin, tin } from './tin.js';
 import { fix, fixing, marksOf, quirksOf, temper, unwilling } from './quirks.js';
 import { wasTaught } from './lesson.js';
@@ -397,7 +399,7 @@ const poster = (m, acts) => {
   <h4>${esc(m.n)}</h4>
   <p class="brief">${esc(m.brief)}</p>
   <p class="task"><b>To do:</b> ${typeof M.task === 'string' ? M.task : M.task(M)}</p>
-  ${facts(m)}${client(m)}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
+  ${facts(m)}${client(m)}${m.tip ? `<p class="good">${m.tip} heard about this one. It pays ${Math.round((LEAVE.tip - 1) * 100)}% more.</p>` : ''}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
 </section>`;
 };
 // the job shown in full, out of all those on the map
@@ -431,6 +433,27 @@ const special = () => (here('sunny') ? C.d.counter?.find(rare) : null),
       ? `<button class="rarity" data-act="special">${drawing(p)}<span><i class="badge">Rare</i> <b>${part(p).n}</b><small>Sunny has one under the counter, for ${cash(cheap(p))}. There’s only the one.</small></span><u>Have a look</u></button>`
       : '';
   };
+// somebody wants some days off, or has come back from them
+const asks = () => {
+    const q = asking();
+    return q
+      ? `<section class="asks"><div class="say">${face({ look: q.p.look, n: q.p.name })}<p><b>${q.p.name}</b> would like ${days(q.days)} off<br>${cap(q.why)}.</p></div><div class="acts">${btn('let', `Let ${q.p.name} go`, 'class="go" title="Shots stray 10% less for the first two fights back"')}${btn('keep', `Pay ${cash(bribe(q.p))} to stay`, bribe(q.p) > C.d.money ? 'disabled' : '')}${btn('refuse', 'Say no', 'title="Stays, and sulks for 21 days"')}</div><p class="meta">Without an answer it’s a yes. Say no, and ${q.p.name} sulks for ${days(LEAVE.sulk.days)}: shots stray 10% more, orders take a second longer, and fights teach half as much.</p></section>`
+      : '';
+  },
+  lately = () => {
+    const l = leaves().news;
+    return l.length
+      ? `<section class="asks">${l.map(q => `<div class="say">${face({ look: q.look, n: q.n })}<p${q.bad ? ' class="warn"' : ''}><b>${q.n}</b><br>${esc(q.text)}</p></div>`).join('')}<div class="acts">${btn('read', 'Good to know')}</div></section>`
+      : '';
+  },
+  // and a word about it on the Work page
+  request = () => {
+    const q = asking(),
+      l = leaves().news;
+    return q || l.length
+      ? `<button class="rarity" data-act="talk">${face(q ? { look: q.p.look, n: q.p.name, still: true } : { look: l[0].look, n: l[0].n, still: true })}<span><b>${q ? q.p.name : [...new Set(l.map(o => o.n))].join(' and ')}</b><small>${q ? `Would like ${days(q.days)} off.` : esc(l[0].text)}</small></span><u>${q ? 'Give an answer' : 'Go and see'}</u></button>`
+      : '';
+  };
 const workPage = () => {
   if (C.d.over) return endPage();
   if (scene()) return scenePage(scene());
@@ -440,7 +463,7 @@ const workPage = () => {
     all = [...l, ...side],
     on = all.find(m => m.id === looked) ?? all[0],
     urgent = l.some(m => m.now);
-  return `${tipOff()}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
+  return `${tipOff()}${request()}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
     urgent
       ? 'No time. Go!'
       : C.d.money < 0
@@ -847,6 +870,7 @@ const HOW = {
   rest: p => `Resting. Back in ${days(daysLeft(p))}.`,
   surgery: p => `Getting over an operation. Back in ${days(daysLeft(p))}.`,
   training: p => `At the academy. Back in ${days(daysLeft(p))}.`,
+  leave: p => `On leave. Back in ${days(daysLeft(p))}.`,
   off: p => `Having a lie-down after the last one. Back in ${days(daysLeft(p))}.`,
 };
 const how = p => HOW[wellness(p)](p);
@@ -932,6 +956,7 @@ const BRIEF = {
   rest: p => `Resting, ${days(daysLeft(p))}`,
   surgery: p => `In bed, ${days(daysLeft(p))}`,
   training: p => `Academy, ${days(daysLeft(p))}`,
+  leave: p => `On leave, ${days(daysLeft(p))}`,
   off: p => `Day off, ${days(daysLeft(p))}`,
 };
 const pilotTile = (p, on) => {
@@ -977,7 +1002,8 @@ const file = p => {
     }).join('')}</ul>
     <div class="acts">${
       ours
-        ? btn(`letgo:${p.id}`, sure === `letgo:${p.id}` ? `Really send ${p.name} home?` : 'Let go')
+        ? (sulking(p) ? btn(`relent:${p.id}`, 'Give them their days off after all') : '') +
+          btn(`letgo:${p.id}`, sure === `letgo:${p.id}` ? `Really send ${p.name} home?` : 'Let go')
         : btn(`hire:${p.n}`, `Sign up, ${cash(fee(p))}`, full || fee(p) > C.d.money ? 'disabled' : '')
     }</div></section>`;
 };
@@ -1036,7 +1062,7 @@ const crewPage = () => {
           ? `${green.name} can walk a machine in a straight line. Give me a few days and I’ll teach the rest.`
           : 'Send me one who’s fit and I’ll send you back a better one. Not a quicker one. A better one.')
   }</p></div>
-  <div class="slip crew"><div class="stock"><div class="bots">${yourTile(self)}${C.d.pilots.map(p => pilotTile(p, on)).join('')}</div>
+  ${asks()}${lately()}<div class="slip crew"><div class="stock"><div class="bots">${yourTile(self)}${C.d.pilots.map(p => pilotTile(p, on)).join('')}</div>
   <h3>Looking for work</h3>
   <p class="meta">${full ? 'There is no bunk left. Somebody would have to go first.' : `Every pilot costs ${cash(COMPANY.wage)} a day. Somebody else will ask in ${days(Math.max(1, (C.d.asked ?? C.d.day) + CREW.hire.days - C.d.day))}.`}</p>
   ${
@@ -2011,7 +2037,9 @@ const paint = top => {
   const { d } = C,
     at = $('base').scrollTop,
     waiting = d?.pilots.filter(p => p.ill === 'grave').length,
-    better = d && d.pilots.filter(p => due(p)).length + (you().due ? 1 : 0);
+    better =
+      d &&
+      d.pilots.filter(p => due(p)).length + (you().due ? 1 : 0) + (asking() || leaves().news.length ? 1 : 0);
   $('bname').textContent = d ? STORY.company : STORY.n;
   $('bday').textContent = d ? `Day ${d.day}, act ${act()} of ${STORY.acts}` : 'A campaign';
   if (!$('haze')) $('base').append(ghost());
@@ -2312,6 +2340,22 @@ const go = {
     mate = String(C.d.pilots.at(-1).id);
     word = `${n}. Take the bunk by the window. It leaks.`;
   },
+  talk: () => {
+    page = 'crew';
+    mate = null;
+    return true;
+  },
+  let: () => {
+    letThem();
+    word = 'They’ll be back. They always come back hungry.';
+  },
+  keep: () => void keep(),
+  refuse: () => {
+    refuse();
+    word = 'That went down well. You could hear it from the kitchen.';
+  },
+  relent: id => relent(C.d.pilots.find(q => q.id === +id)),
+  read: () => void read(),
   letgo: id => {
     if (sure !== `letgo:${id}`) return void (sure = `letgo:${id}`);
     letGo(C.d.pilots.find(q => q.id === +id));

@@ -667,3 +667,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: damage is changed by quirks in `hurt()`, and not where a shot is fired.** Only then is it known what was hit, and from how far. What counts is what was true when it was fired in three cases: the first shot, a shot just after landing, and one at somebody who hasn't seen you.
 
 **2027-01-02: Merle has Thursdays off by the day of the campaign, and not by a chance.** Day four is a Thursday, and every seventh after it, so you can plan around it.
+
+**2027-01-02: a pilot who gets no answer goes anyway.** A question that waited for ever would be one more thing to click away. This way it costs nothing to ignore it, and saying no is a decision.
+
+**2027-01-02: saying no costs aim, not loyalty.** Nobody ever quits for good over leave. Losing a pilot you trained to a dice roll on a page would hurt more than it adds.

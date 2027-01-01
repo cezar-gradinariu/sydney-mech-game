@@ -7,6 +7,7 @@ import { STORY } from './paper.js';
 import { game } from './state.js';
 import { C, pay, save } from './company.js';
 import { level } from './factions.js';
+import { moods, sulking } from './leave.js';
 import { mates, rush } from './squad.js';
 import { always, giveTraits, quirkOf } from './traits.js';
 
@@ -15,14 +16,20 @@ const nameOf = p => p.name ?? p.n,
   born = p => PILOT_QUIRK[nameOf(p)] ?? NONE,
   has = (p, k) => (p.earned ?? []).find(q => q.k === k);
 // every quirk of a pilot, in words: { n, good, bad, left }. The first is the one they came with
-const quirksOf = p => [
-  born(p),
-  ...(p.earned ?? []).map(q => {
-    const E = EARNED.all[q.k],
-      say = t => t?.replace('#', q.who ?? '');
-    return { k: q.k, n: E.n, good: say(E.good), bad: say(E.bad), left: q.left };
-  }),
-];
+const quirksOf = p =>
+  [
+    born(p),
+    ...(p.earned ?? []).map(q => {
+      const E = EARNED.all[q.k],
+        say = t => t?.replace('#', q.who ?? '');
+      return { k: q.k, n: E.n, good: say(E.good), bad: say(E.bad), left: q.left };
+    }),
+    sulking(p) && {
+      n: 'Sulking',
+      bad: 'Shots stray 10% more, does what you say a second later, and learns half as much',
+    },
+    p.rested && { n: 'Rested', good: 'Shots stray 10% less', left: p.rested },
+  ].filter(Boolean);
 // and of one of the company's mechs
 const marksOf = m => [quirkOf(m.k) ?? NONE, ...(m.own ?? []).map(k => ({ k, ...OWN_QUIRK.all[k] }))];
 
@@ -47,6 +54,7 @@ const seat = (m, p, own) => {
     if (m.form !== 1) giveTraits(m, [['dmg', m.form]]);
   }
   if (Q.bold && dice() < Q.bold) rush(m, null, QUIRKS.rash.bold);
+  giveTraits(m, moods(p));
   wear(m, own);
 };
 // what the mech itself has picked up
@@ -199,6 +207,7 @@ const fix = (m, k) => {
 };
 
 export {
+  earn,
   afterwards,
   born as temper,
   fix,

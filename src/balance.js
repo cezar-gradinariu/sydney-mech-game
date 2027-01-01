@@ -7082,7 +7082,40 @@ const QUIRKS = {
   rash: { chase: 8, bold: 15, gap: 10, leash: 500 },
 };
 
+/* ---------- leave ---------- */
+// every: days until somebody asks for some. warn: how often they ask, instead of leaving a note. own: how often it is a
+// reason of their own. second: how often another one goes the same day. most: how many can be away at once, in a company of
+// `many` or more. stay: what it costs to keep them, and more for each point of skill. calm: how far their shots stray for
+// the first fights back when you let them go. sulk: for how many days, and what that does. back: what they come home with,
+// and how often. tip: what the job they heard of pays. solo: and the one for you alone while somebody is away. rusty: after
+// so many days without a fight, the next one teaches them more
+const LEAVE = {
+  every: [8, 20],
+  warn: 0.7,
+  own: 0.75,
+  second: 0.2,
+  most: 2,
+  many: 4,
+  stay: { cost: 15, point: 5 },
+  calm: { stray: 0.9, fights: 2 },
+  sulk: { days: 21, stray: 1.1, slow: 1, xp: 0.5 },
+  back: [
+    ['story', 0.5],
+    ['xp', 0.2],
+    ['part', 0.12],
+    ['tip', 0.1],
+    ['quirk', 0.05],
+    ['bruise', 0.03],
+  ],
+  xp: 30,
+  tip: 1.2,
+  solo: 1.25,
+  bruise: 3,
+  rusty: { days: 10, k: 1.5 },
+};
+
 export {
+  LEAVE,
   SUMS,
   MECH_QUIRK,
   OWN_QUIRK,

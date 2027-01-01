@@ -1657,6 +1657,99 @@ const RECRUITS = [
     skills: { orders: 2 },
   },
 ];
+// why somebody wants to go, for how many days, and what they say when they are home again. `any` will do for everybody
+const LEAVES = {
+  Bluey: [
+    'best man at a wedding, and then at the other wedding',
+    [3, 6],
+    'Gave two speeches. One was for the wrong couple.',
+  ],
+  Kez: [
+    'the family trawler has lost its engine',
+    [3, 6],
+    'Found the engine. It was further down than hoped.',
+  ],
+  Macca: [
+    'the new owner of the chip shop has set fire to it',
+    [3, 5],
+    'The chip shop is fine. The new owner is thinking about a salad bar.',
+  ],
+  Jaz: ['a clay shooting show that hasn’t heard about the other three', [3, 5], 'Won it. They’ve heard now.'],
+  Tilly: ['an exam, so perhaps not twenty-two, then', [2, 3], 'Passed. Won’t say what in.'],
+  'Old Stan': [
+    'his wife has put her foot down about the gutters',
+    [2, 4],
+    'The gutters are done. So are the shed, the fence and the other fence.',
+  ],
+  Bronte: [
+    'somebody has found a crop, and wants it dusted',
+    [3, 5],
+    'Dusted it. It was the right one, as it turned out.',
+  ],
+  Davo: ['a cricket final, as twelfth man', [2, 4], 'Carried the drinks. Dropped the drinks.'],
+  Lin: ['the goat, and no more questions', [2, 9], 'It went well with the goat. That’s all you’re getting.'],
+  Marnie: [
+    'it’s shearing season and they’re short of hands',
+    [5, 9],
+    'Two hundred and six on the last day. Mechs are a rest after that.',
+  ],
+  Percy: [
+    'to apologise to somebody in person',
+    [2, 4],
+    'The apology was accepted. They’re writing to each other now.',
+  ],
+  Noor: [
+    'one last load to Darwin',
+    [6, 9],
+    'On time. Nine hours early, in fact, and then a wait at the gate.',
+  ],
+  Wes: ['a school reunion, with a list of questions', [2, 4], 'Got answers to most of them.'],
+  Oskar: [
+    'the opera wants somebody who knows where the switch is',
+    [3, 6],
+    'It was behind the scenery. It was always behind the scenery.',
+  ],
+  Ada: ['the hay baler is walking again, and not where it should', [2, 5], 'Caught it at the third fence.'],
+  Dazza: [
+    'a pile-up on the Hume, and nobody else with a hook that size',
+    [2, 4],
+    'Towed eleven cars and a caravan. Kept the caravan.',
+  ],
+  Merle: ['the regional bingo finals', [2, 4], 'A full house every night. Two fat ladies complained.'],
+  Pip: [
+    'the old boss has a hundred pizzas and nobody quick',
+    [2, 3],
+    'All hundred out in one night. Two went to the wrong suburb.',
+  ],
+  Gwen: ['forty essays, as a favour', [3, 5], 'Marked them all. Nobody got full marks.'],
+  Tomasz: ['an organ in Bathurst that wheezes', [3, 6], 'It was a mouse. The mouse was in tune.'],
+  Shaz: ['a roller derby final that won’t win itself', [2, 4], 'Sent off in the second half. They won.'],
+  Ravi: ['one more wedding, for a cousin', [2, 5], 'Got the one picture that matters. It took nine hours.'],
+  Col: ['a flood up north and not enough pilots', [3, 7], 'Everybody out, and one very cross cow.'],
+  Bea: ['the bees have been seen', [3, 6], 'They were somebody else’s bees. Nice bees, though.'],
+  Hamish: ['a charity round, for old times’ sake', [2, 4], 'Came ninth. There was a wind.'],
+  Trudy: ['the school fete can’t manage without her', [2, 3], 'Three hundred lamingtons. None left.'],
+  Felix: [
+    'a ship that was lost when he was on it has turned up',
+    [3, 6],
+    'Gave a statement. Then gave them their watches back.',
+  ],
+  Jo: ['a feeling about a hole near Coober Pedy', [4, 8], 'Nothing in it. Going back next year.'],
+  Ines: ['a match by post has come to a head', [2, 4], 'Won it with a move written down in March.'],
+  Kev: ['a raffle', [2, 3], 'Won a boat. Doesn’t know where it is.'],
+  Ivan: [
+    'knee surgery, with him supervising',
+    [2, 4],
+    'The knee is fine. The surgeon has asked for a transfer.',
+  ],
+  any: [
+    ['a parent is ill', [2, 6], 'Everybody is on the mend at home.'],
+    ['a day in court, as a witness', [2, 4], 'Told them what happened. Twice.'],
+    ['a broken tooth', [2, 3], 'The tooth is mended. Soup for a while.'],
+    ['a cousin is moving house', [2, 4], 'Third floor. Of course there was a piano.'],
+    ['a rest, and nothing else', [3, 9], 'Slept. Ate. Slept.'],
+  ],
+};
 
 // What Sunny, Wren and Priya have to offer, in their own words. from: the flag that says you have met them. The rules
 // behind it are in deals.js
@@ -2047,4 +2140,4 @@ const SHIP = {
   d: 'An old survey airship. Your whole squad hangs under it, and nobody has ever counted the patches.',
 };
 
-export { CREW, FACTIONS, HELPERS, JOBS, LESSON, RECRUITS, ROOMS, SHIP };
+export { LEAVES, CREW, FACTIONS, HELPERS, JOBS, LESSON, RECRUITS, ROOMS, SHIP };

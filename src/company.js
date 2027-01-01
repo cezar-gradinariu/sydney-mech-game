@@ -7,6 +7,7 @@ import {
   CREW,
   FRAME,
   LAB,
+  LEAVE,
   LEVEL,
   PLACE,
   PUMPS,
@@ -39,6 +40,7 @@ import { find, morePicks, smuggle, tinker, tougher, wages } from './deals.js';
 import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
 import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
+import { away, fought, keen, leaveStep } from './leave.js';
 import { renewed, stored } from './saves.js';
 import { afterwards, rebuilt, risk, settleIn, shareOf, sumOf, temper, unwilling, wentOut } from './quirks.js';
 import {
@@ -533,6 +535,7 @@ const pass = days => {
     smuggle();
   }
   comeAndGo();
+  leaveStep();
 };
 
 /* ---------- a new campaign ---------- */
@@ -643,11 +646,15 @@ const board = () => {
   // a way back, with one of them at a time
   const cross = STORY.jobs.filter(j => j.peace && level(j.by) === 0);
   if (cross.length) list.push(cross[C.d.day % cross.length]);
+  // one that somebody heard of while they were away
+  const heard = C.d.tip && rest[0];
+  if (heard) list.push(heard);
   for (const j of list) seen[j.id] = C.d.day;
   // spread over the map, as far as it goes
   const went = new Set([at()]),
     // one of them for you alone, once people know your name. Never one that sets a limit of its own
-    solo = opens('solo') ? any(list.slice(1).filter(j => !j.peace && !j.alone && !j.tons)) : null,
+    solo =
+      opens('solo') || away().length ? any(list.slice(1).filter(j => !j.peace && !j.alone && !j.tons)) : null,
     spread = l => {
       const p = any(l.filter(q => !went.has(q)).length ? l.filter(q => !went.has(q)) : l);
       went.add(p);
@@ -658,6 +665,7 @@ const board = () => {
     jobs: list.map(j => ({
       id: j.id,
       ...(j === solo && { solo: 1 }),
+      ...(j === heard && { tip: C.d.tip }),
       place: j.here
         ? at()
         : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
@@ -665,6 +673,7 @@ const board = () => {
       time: j.time ?? any(['day', 'day', 'dusk', 'night']),
     })),
   };
+  delete C.d.tip;
   save();
   return C.d.board.jobs;
 };
@@ -678,8 +687,15 @@ const chores = place => {
         ...j,
         pay:
           Math.round(
-            (j.pay * rate(j.by) * (opens('pay') || 1) * share('pay') * (b.solo ? opens('solo') : 1)) / 5,
+            (j.pay *
+              rate(j.by) *
+              (opens('pay') || 1) *
+              share('pay') *
+              (b.solo ? Math.max(LEAVE.solo, opens('solo')) : 1) *
+              (b.tip ? LEAVE.tip : 1)) /
+              5,
           ) * 5,
+        ...(b.tip && { tip: b.tip }),
         ...(b.solo && {
           alone: 'They want you, and nobody else. It pays 25% more, and you learn twice as much.',
         }),
@@ -1020,7 +1036,8 @@ const debrief = how => {
       xp =
         what === 'dead'
           ? null
-          : gain(t.p, R.squad[i + 1], how, bad === 'fog', shareOf('xp', { p: t.p, team: all }));
+          : gain(t.p, R.squad[i + 1], how, bad === 'fog', shareOf('xp', { p: t.p, team: all }) * keen(t.p));
+    fought(t.p, C.d.day + J.days);
     told.push({ p: t.p, what, down: !q.m.alive, by: q.m.downBy, left: health(t.m) });
     if (how !== 'left' && what !== 'dead') breather(t.p, temper(t.p).rest);
     R.squad[i + 1].crew = R.crew.length;
