@@ -189,6 +189,7 @@ const CHASSIS = {
     a: 'mineD',
     b: 'mine',
     mark: 'mineL',
+    steel: 'mineG',
     own: { R: ['cannon'], L: ['mg'] },
   }),
   // the second squad, all built from one kit

@@ -477,9 +477,9 @@ const KIND = {
     hp: 1.55,
     spd: 19,
     turn: 0.9,
-    w: 0.768,
-    leg: 0.958,
-    low: 3.2,
+    w: 0.806,
+    leg: 0.927,
+    low: 3.6,
     fore: 0.5,
     mine: 1,
     acc: 1.8,
@@ -495,7 +495,7 @@ const KIND = {
     mod: { CT: { sink: 4 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'mg', LT: 'laser', CM: 'flare' },
-    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. The tail stops it falling over when it fires.',
+    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. It folds them in the air and comes down on its toes.',
   },
   greatwhite: {
     name: 'Great White',
@@ -1092,6 +1092,10 @@ const FORT = {
 const ROTOR = { spin: 17, slow: 0.9 };
 // how far each piece of a tail swings as it walks, and how much later than the piece before, both in radians
 const TAIL = { sway: 0.07, lag: 0.6 };
+// how a mech jumps that came with moves of its own for it (leap.js). fold: from when to when of the move in the air its legs
+// are folded, in seconds. free: how far off the ground its feet let go, and reach: how far off they feel for it again. sink,
+// lean: how much of the move it makes, so that the view from the cockpit stays steady. least: of a soft landing
+const LEAP = { fold: [0.3, 1.6], free: 1.2, reach: 6, sink: 0.8, lean: 0.6, least: 0.3, ease: 14 };
 // a hit on the cockpit: how much worse it is, and seconds before another one counts. low: how much of its armour is left
 // when you are warned. Without its head a mech of yours is out of the fight, so
 // it takes only a share of each hit, `thick`
@@ -6417,6 +6421,7 @@ export {
   SQUAD,
   STEEP,
   TAIL,
+  LEAP,
   TASMAN,
   TEAM,
   STRANGERS,

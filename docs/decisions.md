@@ -2,6 +2,8 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-01: the Kangaroo has no tail.** The new one is built as the machine it would be, with the legs and the jump of a kangaroo and nothing of its shape. It keeps its name, because the radio calls it by that, and its weight, guns and armour, so no fight changes. Its leap came with the model, but only what the feet do is taken from it: the legs are bent by the game, so the feet stay on the ground until they are straight, whatever the slope.
+
 **2027-01-01: the airship's limit is on weight, and only in the campaign.** Whoever had one good heavy mech never changed it again. A limit for everybody together leaves the choice to the player: one big mech, or several small ones. It can be built up, so it stays a choice without becoming a wall. In an instant fight anything goes, because there you try things out.
 
 **2027-01-01: no mission of the story has a limit of its own.** Somebody could have sold everything light. Odd jobs can be left alone, and the Fairy Wren on loan fits all of them.

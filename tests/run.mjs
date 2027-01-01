@@ -3536,13 +3536,24 @@ const strangers = async () => {
     out.hook = [hooked, Math.round(spider.p.distanceTo(g.me.p))];
     // the Kangaroo leaves the ground a lot
     const [roo] = line(['kangarooR', 0, 130]);
-    let up = 0;
+    let up = 0,
+      low = 9,
+      tuck = 0,
+      sink = 9;
     st(40, i => {
       Object.assign(roo.hp, roo.max);
       roo.hp.LA = roo.max.LA * (1 - (i % 20) * 0.02);
       up += roo.air;
+      // how far its ankles are off the ground, and how far below its hips. Its hips sink as it comes down
+      const ankle = (roo.legs[0].an.matrixWorld.elements[13] - roo.g) / roo.K.sc,
+        hips = roo.hip.position.y + (roo.p.y - roo.g) / roo.K.sc;
+      if (roo.air) {
+        low = Math.min(low, ankle);
+        tuck = Math.max(tuck, 6 - (hips - ankle));
+      } else sink = Math.min(sink, roo.hip.position.y);
     });
     out.air = Math.round(up / 30);
+    out.leap = [low, tuck, sink].map(n => +n.toFixed(2));
     // the Pelican sends its drones to whoever is worst off
     const [pel, dog] = line(['pelicanR', 0, 260], ['dingo', 1, 200]);
     st(5);
@@ -3559,6 +3570,11 @@ const strangers = async () => {
   check('the raiders have six stolen mechs, in their own paint', r.n === 6 && !r.odd.length, r.odd.join());
   check('a Wolf Spider throws its hook at you', r.hook[0], JSON.stringify(r.hook));
   check('a Kangaroo jumps about', r.air >= 4, `${r.air} of 40 seconds in the air`);
+  check(
+    'it folds its legs in the air, keeps its feet out of the ground and sinks as it lands',
+    r.leap[0] > 0.8 && r.leap[1] > 1.5 && r.leap[2] < 6,
+    r.leap.join(),
+  );
   check('a Pelican mends whoever is worst off', r.mend[0] === 4 && r.mend[1], JSON.stringify(r.mend));
   // all six in one picture
   await page.evaluate(() => {
@@ -14877,8 +14893,13 @@ const grapple = async () => {
       Object.assign(g.me.hp, g.me.max);
       Object.assign(m.hp, m.max);
       const t = m.threw;
-      g.me.p.x = m.p.x + 40;
-      g.me.p.z = m.p.z;
+      // you stand on the side of whoever is nearest, or it would follow you away from the fight
+      const [foe] = g.mechs
+          .filter(x => x !== g.me && !x.ally && x.alive)
+          .sort((a, b) => a.p.distanceTo(m.p) - b.p.distanceTo(m.p)),
+        way = foe ? Math.atan2(foe.p.x - m.p.x, foe.p.z - m.p.z) : 0;
+      g.me.p.x = m.p.x + Math.sin(way) * 40;
+      g.me.p.z = m.p.z + Math.cos(way) * 40;
       g.step(1 / 30);
       if (m.threw !== t) throws++;
       if (m.hook) all[m.hook.state] = 1;

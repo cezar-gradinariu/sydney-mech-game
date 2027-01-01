@@ -41,3 +41,7 @@ sorts its materials into its own inks, and the hide into three by how light it i
 WOLF SPIDER (wolfspider.glb)
 Its left arm is a claw with a grapple in it (grapple_L, prong_1 to prong_4, cable_L1, cable_L2) and its right one a gun
 (barrel_R). 27 moves are baked in. Its drawn lines were taken out of the file, so it has no _ink nodes.
+
+KANGAROO (kangaroo.glb) - came later, and replaced the first one. Its maker knew it as the Red Roo
+It has no tail. Every part and every paint has a name, so tools/model.mjs needs no numbers to tell them apart. Its guns, its
+laser and its jets are parts of their own. 3 moves are baked in, all of them for the leap.
