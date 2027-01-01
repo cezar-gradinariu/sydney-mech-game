@@ -7663,7 +7663,7 @@ const slipway = async () => {
       /Ready in 3 days/.test(page1) &&
       h.mates === half[1] + 1 &&
       !h.odd?.length &&
-      h.steps === '2'.repeat(12) &&
+      h.steps === '2'.repeat(13) &&
       h.jobs === 6 &&
       h.trip === '4,5,4' &&
       h.days === 1 &&
@@ -7685,6 +7685,122 @@ const slipway = async () => {
       h.hoist === 3,
     JSON.stringify(h),
   );
+};
+
+// what the airship can carry, jobs that want less, and heavy mechs that cost more and take days to mend
+const lifts = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c,
+      d = C.d,
+      out = {},
+      go = () => document.querySelector('[data-act=launch]'),
+      show = J => {
+        c.take(J);
+        d.told = true;
+        d.teach = false;
+        d.at = J.place;
+        g.openBase();
+        document.querySelector('[data-act="page:work"]').click();
+      },
+      job = id => {
+        d.board = { day: d.day, jobs: [{ id, place: 'sydney', weather: 'clear', time: 'day' }] };
+        return c.chores('sydney')[0];
+      };
+    d.money = 9000;
+    c.addMech('saltie');
+    c.addMech('greatwhite');
+    const [salt, shark] = d.mechs.slice(-2);
+    const [me, mate] = [d.mine, d.pilots[0].mech];
+    // the two heaviest together are too much, until there is more gas
+    d.mine = salt.id;
+    Object.assign(d.pilots[0], { mech: shark.id, in: true });
+    show(job('scrap'));
+    out.over = [
+      c.tonnes(),
+      c.lift(d.going),
+      go().disabled,
+      /195 of 170 tonnes/.test(document.querySelector('.load').textContent),
+    ];
+    d.home.lv.lift = 1;
+    show(job('scrap'));
+    out.more = [c.lift(d.going), go().disabled];
+    // a job that wants less says so, whatever the airship can do
+    show(job('recipe'));
+    out.quiet = [
+      c.lift(d.going),
+      go().disabled,
+      /110 tonnes/.test(document.querySelector('.facts').textContent),
+    ];
+    d.pilots[0].in = false;
+    show(job('recipe'));
+    out.alone = [c.tonnes(), go().disabled];
+    // nobody is ever without something light enough
+    out.least = Math.min(...g.STORY.jobs.filter(j => j.tons).map(j => j.tons[0]));
+    out.light = d.mechs.some(m => m.loan && g.KIND[m.k].t <= 30);
+    c.drop();
+
+    // a heavy one is dear to mend, and in the workshop for days
+    const hurt = m => (Object.keys(m.hp).forEach(s => (m.hp[s] = 0.5)), c.mending(m)),
+      frill = d.mechs.find(m => m.k === 'frilled');
+    out.bills = [hurt(frill), hurt(salt)];
+    out.days = [c.workdays(frill), c.workdays(salt)];
+    c.mend(salt);
+    out.shut = [c.grounded(salt), c.health(salt), c.inShop(salt)];
+    g.openBase();
+    document.querySelector('[data-act="page:mechs"]').click();
+    out.tile = document.querySelector(`[data-act="mech:${salt.id}"]`).textContent;
+    // nobody waits for it when there is no time
+    d.going = { now: 1 };
+    out.now = c.grounded(salt);
+    d.going = null;
+    d.day += 3;
+    out.open = c.grounded(salt);
+    // a light one is mended while you wait
+    const wren = d.mechs.find(m => m.k === 'bilby');
+    for (const s in wren.hp) wren.hp[s] = 0.5;
+    c.mend(wren);
+    out.quick = c.grounded(wren);
+    // what the yard asks, per tonne
+    out.worth = [c.worth(salt) / 100, c.worth(d.mechs.find(m => m.k === 'bilby')) / 30];
+    Object.assign(d, { mine: me });
+    Object.assign(d.pilots[0], { mech: mate, in: true });
+    show(job('recipe'));
+    return out;
+  });
+  await page.screenshot({ path: new URL('lift.png', shots).pathname });
+  check(
+    'the airship lifts only so much, and more with more gas',
+    r.over.join() === '195,170,true,true' && r.more.join() === '240,false',
+    JSON.stringify([r.over, r.more]),
+  );
+  check(
+    'some jobs want less than that, and there is always a mech light enough',
+    r.quiet.join() === '110,true,true' && r.alone.join() === '100,false' && r.least >= 100 && r.light,
+    JSON.stringify(r),
+  );
+  check(
+    'a heavy mech is dearer to mend and to buy, and days in the workshop',
+    r.bills[1] / 100 > (r.bills[0] / 55) * 1.15 &&
+      r.days[1] === 2 &&
+      r.days[0] < 2 &&
+      /In the workshop, ready in 2 days/.test(r.shut[0]) &&
+      r.shut[1] === 1 &&
+      /Ready in 2 days/.test(r.tile) &&
+      !r.now &&
+      !r.open &&
+      !r.quick &&
+      r.worth[0] > r.worth[1] * 1.3 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  await page.close();
 };
 
 // what the port has for sale: little, never the same for long, and nothing else can be ordered
@@ -14377,6 +14493,7 @@ const parts = {
   combat,
   hazards,
   homes,
+  lifts,
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),

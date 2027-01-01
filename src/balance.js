@@ -3189,12 +3189,16 @@ const COMPANY = {
   // for each day that passes: the bank and the ship, and each pilot
   bank: 7,
   wage: 2,
-  // mending: a point of armour, a section that is gone, and a mech that was knocked out, by weight
-  repair: { armour: 0.14, section: 28, wreck: 1.6 },
+  // mending: a point of armour, a section that is gone, and a mech that was knocked out, by weight. heavy: how much more
+  // all of that is for a heavy one, see `heavy`. tonnes: what the workshop gets through in a day, so a light mech is
+  // mended at once, and a wreck counts for this much more of itself
+  repair: { armour: 0.14, section: 28, wreck: 1.6, heavy: 0.5, tonnes: 20, lost: 0.35 },
   // parts: a flat price and so much a tonne. w: weapons, e: engines, m: extras, c: countermeasures
   price: { w: [16, 11], e: [18, 9], m: [10, 9], c: [6, 12] },
   // a mech with its standard fit, by weight. What you get when you sell, and how far prices in the yard wander
   mech: 8.5,
+  // above so many tonnes every tonne is dearer, and how steeply that grows
+  heavy: { from: 50, k: 0.8 },
   sell: 0.5,
   haggle: 0.18,
   // what the chandler sells. days: until it is all different. guns: kinds of weapon. share: of the engines, of the
@@ -3247,6 +3251,7 @@ const FACTION = {
 //   bay      share of the damage that is mended on the way home, but for what is gone altogether
 //   hold     more things carried home from the wrecks
 //   berth    share of the usual chance that a pilot who was shot down dies or is badly hurt
+//   lift     tonnes it can carry into a fight: your mech and those of the squad, all told
 const HOME = {
   rooms: {
     shop: { cost: [110, 210], days: [4, 6], k: [1, 0.9, 0.8] },
@@ -3271,6 +3276,7 @@ const HOME = {
     bay: { cost: [110, 220], days: [4, 6], k: [0, 0.15, 0.3] },
     hold: { cost: [80, 160], days: [3, 5], k: [0, 1, 2] },
     berth: { cost: [90, 180], days: [3, 5], k: [1, 0.75, 0.5] },
+    lift: { cost: [130, 260], days: [4, 6], k: [170, 240, 320] },
   },
   // a job where the airship already is takes this many days less
   near: 1,

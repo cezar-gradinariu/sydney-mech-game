@@ -4345,6 +4345,16 @@ h2 {
 .ready .slot {
   width: 40px;
 }
+.load {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+}
+.load .bar {
+  flex: 0 1 180px;
+}
 .hands {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));

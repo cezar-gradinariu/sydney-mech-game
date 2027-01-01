@@ -2,6 +2,12 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-01: the airship's limit is on weight, and only in the campaign.** Whoever had one good heavy mech never changed it again. A limit for everybody together leaves the choice to the player: one big mech, or several small ones. It can be built up, so it stays a choice without becoming a wall. In an instant fight anything goes, because there you try things out.
+
+**2027-01-01: no mission of the story has a limit of its own.** Somebody could have sold everything light. Odd jobs can be left alone, and the Fairy Wren on loan fits all of them.
+
+**2027-01-01: big repairs take days, except when a mission follows at once.** Money alone never made anybody change mechs. Time goes by only while you work, so a heavy mech in the workshop means going out in another one. A mission that won't wait is never blocked: they finish the work on the way.
+
 **2027-01-01: every giant has its own answer to somebody far away.** Standing 400 metres off and shooting used to beat the Coconut Crab for a third of a light mech's armour. It costs about one and a half times that armour now. They don't all get mortars: the Crab shells you, the Diprotodon throws rocks, the Landlord charges, the Blind Mole digs, and the Flying Fox was coming to you anyway. All of it is marked on the ground or announced, and whoever keeps changing direction gets away.
 
 **2027-01-01: a giant mends a part only while it stands still and shows its weak spot.** Hull and lost parts never come back, and it can do it three times at most, so a fight always moves towards its end. Repairs you can't stop would only make it longer.

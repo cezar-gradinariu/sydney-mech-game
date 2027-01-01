@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The Shearwater can only lift so much.** In the campaign your mech and your squad's share 170 tonnes: one Saltie and a middling friend, or four light mechs. Gas cells are a new thing to build on the airship, and lift 240 and then 320
+- **Some odd jobs want less than that.** Sand, a hollow clifftop, a street that mustn't wake up: fifteen jobs name their own limit and the reason for it. There is always a mech light enough, and no mission of the story has one
+- **Heavy mechs cost what they are worth.** Above 50 tonnes every tonne is dearer, so a Saltie is about $1.5 million, where it was $850,000. Mending one costs more as well, and a big repair keeps it in the workshop for days. Light damage, and light mechs, are still mended while you wait
 - **The Coconut Crab is the brute it looks like.** It walks at 45 km/h, runs at whoever keeps away, and drops mortar shells on them. Its guns, its claws and its stamp all hit harder. Now and then it crouches down to weld a damaged part: hit the vent at its back, and that stops it
 - **No giant can be picked off from a distance.** The Diprotodon throws rocks and breaks into a run. The Landlord comes for you far faster, and its mortar reaches you behind a hill. The Blind Mole goes under sooner when you stay away. The Flying Fox shoots further and is quicker on one engine
 - **Your squad knows how to fight a giant.** They arrive together, spread out beyond the reach of its feet and claws, and all shoot at the same part. They get out from under shells, drop back when they are badly hurt, and one with a claw goes in just after the giant has stamped

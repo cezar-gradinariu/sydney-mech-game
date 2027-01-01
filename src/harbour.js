@@ -7,6 +7,7 @@
 //   from     the first act it turns up in. in: the only places for it. wild: anywhere but the city. time: always then
 //   known    rivals you have met may turn up
 //   waves    lines of enemies for each act, or `with`, for each act, for a mission of another kind
+// tons: the most that can go, in tonnes all told, if that is less than the airship carries, and why
 const JOBS = [
   {
     id: 'watch',
@@ -123,6 +124,7 @@ const JOBS = [
     in: ['sydney'],
     n: 'The late ferry',
     pay: 200,
+    tons: [140, 'The old wharf won’t stand more.'],
     days: 2,
     kind: 'ferries',
     brief:
@@ -172,6 +174,7 @@ const JOBS = [
     by: 'rust',
     n: 'Pest control',
     pay: 170,
+    tons: [120, 'The ground is full of their holes.'],
     days: 1,
     brief: 'Small, quick, and into everything. There were four on Monday. The client has stopped counting.',
     waves: {
@@ -319,6 +322,7 @@ const JOBS = [
     wild: 1,
     n: 'Somebody else’s homework',
     pay: 290,
+    tons: [150, 'More than that, and they would hear you coming.'],
     days: 3,
     kind: 'plans',
     time: 'dark',
@@ -346,6 +350,7 @@ const JOBS = [
     in: ['reef'],
     n: 'The keeper’s complaint',
     pay: 225,
+    tons: [130, 'You are put down on sand.'],
     days: 2,
     brief:
       'Somebody keeps shooting at the lighthouse, because the light keeps them awake. The keeper says that is what it is for.',
@@ -372,6 +377,7 @@ const JOBS = [
     in: ['reef'],
     n: 'Message in a bottle',
     pay: 300,
+    tons: [130, 'You are put down on sand.'],
     days: 3,
     kind: 'plans',
     time: 'dark',
@@ -394,6 +400,7 @@ const JOBS = [
     wild: 1,
     n: 'The secret recipe',
     pay: 215,
+    tons: [110, 'Anything more would wake the whole street.'],
     days: 2,
     kind: 'plans',
     time: 'dark',
@@ -419,6 +426,7 @@ const JOBS = [
     from: 2,
     n: 'The hare',
     pay: 230,
+    tons: [110, 'A payroll travels light, and so do you.'],
     days: 2,
     kind: 'retreat',
     brief:
@@ -597,6 +605,7 @@ const JOBS = [
     kind: 'retreat',
     n: 'The long way home',
     pay: 210,
+    tons: [100, 'You are meant to look like nobody in particular.'],
     days: 2,
     brief:
       'You will be carrying a hen in a box. Don’t ask about the hen. Everybody else will, and not politely.',
@@ -685,6 +694,7 @@ const JOBS = [
     kind: 'town',
     n: 'Village fete',
     pay: 230,
+    tons: [150, 'The green is soft, and they want it back.'],
     days: 2,
     brief:
       'There will be cakes. There will also be raiders, because somebody put it on a poster. Mind the marquee.',
@@ -724,6 +734,7 @@ const JOBS = [
     time: 'dark',
     n: 'The neighbours’ lamps',
     pay: 235,
+    tons: [140, 'More than that, and they would hear you coming.'],
     days: 2,
     brief:
       'Somebody has put three great lamps up, and calls it security. Nobody has asked what they are so secure about.',
@@ -893,6 +904,7 @@ const JOBS = [
     in: ['tasman'],
     n: 'Leave the light on',
     pay: 225,
+    tons: [140, 'The headland is cracked right through.'],
     days: 3,
     brief:
       'Raiders want the lighthouse dark, so that ships come in closer than they should. The keeper has locked the door and is not taking questions. Clear the headland, and mind the edge. It is a long way down.',
@@ -933,6 +945,7 @@ const JOBS = [
     in: ['plain'],
     n: 'Whale watching',
     pay: 215,
+    tons: [120, 'The clifftop is hollow underneath.'],
     days: 2,
     brief:
       'Twelve people have paid to look at whales in silence. Somebody is shooting on the clifftop. The whales have not complained, but the twelve people have.',
@@ -1028,6 +1041,7 @@ const JOBS = [
     kind: 'search',
     n: 'Nev hasn’t come up',
     pay: 260,
+    tons: [120, 'The roof of the cave came down once already.'],
     days: 2,
     brief:
       'The man who found the cave went down on Tuesday to have a word with whoever is digging. He took a thermos. Two of his neighbours went after him, and they had no thermos.',
@@ -1114,6 +1128,7 @@ const JOBS = [
     in: ['pit'],
     n: 'No swimming',
     pay: 220,
+    tons: [150, 'The bank of the pool gives way.'],
     days: 2,
     brief:
       'It is forty-six degrees, and the only cold water for a day’s drive has mechs standing in it. The camp has voted. It took no time at all.',
@@ -1211,6 +1226,7 @@ const JOBS = [
     kind: 'search',
     n: 'Three went to count orchids',
     pay: 265,
+    tons: [120, 'The client won’t have the moss trodden flat.'],
     days: 3,
     brief:
       'Three botanists went in to count orchids, and have stopped answering. The client says they are perfectly happy where they are. Their university says to ask them in person.',
@@ -1921,6 +1937,13 @@ const ROOMS = {
     d: 'A surgeon’s table and somebody to hold the lamp.',
     does: 'Pilots who are shot down are killed or badly hurt # less often',
     say: 'I can start on them in the air. It matters more than you would think.',
+  },
+  lift: {
+    n: 'Gas cells',
+    who: 'dot',
+    d: 'More gas in the bag, and thicker cable under it.',
+    does: 'Carries # into a fight, you and your squad together',
+    say: 'She’ll take more now. Ask me before you ask her, though.',
   },
 };
 const SHIP = {
