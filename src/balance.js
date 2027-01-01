@@ -5759,6 +5759,8 @@ const PILOT = {
   close: [0.4, 0.65],
   // one sent to break something fights you for `mad` seconds after you hurt it. others: how much further away a ferry
   // looks to those sent for you
+  // seconds somebody stands where they meant to and sees nobody, before they try from another side
+  blind: 5,
   prey: { mad: 7, others: 2 },
   // how much livelier enemies are than their machines suggest: top speed, getting going, and turning
   nimble: { spd: 1.08, acc: 1.4, turn: 1.2 },

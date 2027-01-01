@@ -1742,7 +1742,7 @@ const FATE = {
 // first the squad, side by side, and then the money and the talking
 const squadPage = () => {
   const R = C.d.result;
-  return `<h3>${headline(R)}</h3>${verdicts(R.squad)}${squadReport(
+  return `<h3>${headline(R)}</h3>${squadReport(
     R.squad,
     q => {
       const c = R.crew[q.crew],
@@ -1762,7 +1762,7 @@ const squadPage = () => {
       };
     },
     btn('looked', 'What it earned', 'class="go"'),
-  )}`;
+  )}${verdicts(R.squad)}`;
 };
 // experience from a fight, with the bar it went into
 const got = (X, line) =>

@@ -199,12 +199,15 @@ const think = (m, dt) => {
         A.mem = 2;
       }
     }
-    if ((A.pick = (A.pick || 0) - 1) < 0) {
+    // standing there with something in the way: further round it, and not the same spot again
+    const blind = A.blind > PILOT.blind;
+    if ((A.pick = blind ? -1 : (A.pick || 0) - 1) < 0) {
       A.pick = (4 + dice() * 4) | 0;
+      if (blind) A.blind = 0;
       if (dice() < 0.35) A.side *= -1;
       const want = reach(m),
         out = Math.atan2(m.p.x - A.kx, m.p.z - A.kz);
-      let a = out + A.side * (A.see ? (role === 'brawl' ? 0.95 : 0.7) : 0.15),
+      let a = out + A.side * (A.see ? (role === 'brawl' ? 0.95 : 0.7) : blind ? 1.1 : 0.15),
         r = A.see
           ? want * (0.7 + dice() * 0.5)
           : A.mem > 0
@@ -296,6 +299,7 @@ const think = (m, dt) => {
     else if ((m.ally || A.plan) && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
     const er = wrap(gy - m.yaw);
     A.jump = (A.jump || 0) - dt;
+    A.blind = !m.ally && A.mem > 0 && !A.see && gd < 14 ? (A.blind || 0) + dt : 0;
     move(
       m,
       A.back > 0 || (yields && A.dodge <= 0)

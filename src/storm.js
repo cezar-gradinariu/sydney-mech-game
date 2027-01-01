@@ -29,15 +29,15 @@ const raise = kind => {
     inks = (GALE[kind].inks ?? [TINT.ground, TINT.dirt, TINT.rock]).map(c => new T.Color(c));
   for (let i = 0; i < Q.n; i++) {
     const up = (i % Q.rows) / Q.rows,
-      r = lerp(...Q.size, 1 - up) * (0.8 + Math.random() * 0.5);
+      r = lerp(...Q.size, 1 - up) * (1.05 + J1() * 0.25);
     lumps[i] = {
       s: ((i / Q.n) * 2 - 1) * Q.wide,
-      y: up * Q.high * (0.75 + Math.random() * 0.5),
+      y: up * Q.high * (1 + J1() * 0.25),
       b: R1() * 60 + up * 50,
       r,
-      w: Math.random() * 6,
+      w: J1() * 6,
     };
-    I.setColorAt(i, inks[min(2, ((1 - up) * 2 + Math.random()) | 0)]);
+    I.setColorAt(i, inks[min(2, ((1 - up) * 2 + 0.5 + J1() / 2) | 0)]);
   }
   I.frustumCulled = false;
   I.small = true;
@@ -71,15 +71,15 @@ const GRIT = [TINT.dirt, TINT.ground].map(c => new T.Color(c).multiplyScalar(1.9
 const fly = (Q, dt, way) => {
   const x = sin(way),
     z = cos(way);
-  for (let n = Q.fly * dt + Math.random(); n >= 1; n--) {
+  for (let n = Q.fly * dt + 0.5 + J1() / 2; n >= 1; n--) {
     const a = R1() * 55,
-      b = 20 + Math.random() * 45,
+      b = 42 + J1() * 22,
       px = game.pos.x - x * b + z * a,
       pz = game.pos.z - z * b - x * a,
       q = emit(
         Q.wet ? spray : smoke,
         px,
-        game.pos.y + Math.random() * 16,
+        game.pos.y + 8 + J1() * 8,
         pz,
         6,
         0,
@@ -89,7 +89,7 @@ const fly = (Q, dt, way) => {
       );
     q.vx += x * Q.speed;
     q.vz += z * Q.speed;
-    if (!Q.wet) q.c = GRIT[+(Math.random() < 0.5)];
+    if (!Q.wet) q.c = GRIT[+(J1() < 0)];
   }
 };
 // and what the wind takes down, never too many

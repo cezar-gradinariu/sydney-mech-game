@@ -81,7 +81,7 @@ const showReport = () => {
   const l = roster();
   $('aarh').textContent = $('et').textContent;
   $('aarp').textContent = $('res').textContent;
-  $('aarb').innerHTML = verdicts(l) + squadReport(l);
+  $('aarb').innerHTML = squadReport(l) + verdicts(l);
   hang(l, $('aarb'));
   sketch(l, $('aarb'));
   if (!$('aar').open) $('aar').showModal();
