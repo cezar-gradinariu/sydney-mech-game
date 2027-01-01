@@ -238,9 +238,12 @@ const piece = p => {
     q,
     n: `${KIND[k].name} ${F.n}`,
     t: +(KIND[k].t * 0.4 * F.k).toFixed(1),
-    $: KIND[k].t * FRAME.price * F.k,
+    $: KIND[k].t * FRAME.price * dear(k) * F.k,
   };
 };
+// how much dearer a tonne of this one is than of a light one
+const heft = k => Math.max(1, KIND[k].t / COMPANY.heavy.from),
+  dear = k => heft(k) ** COMPANY.heavy.k;
 const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
   price = p =>
     Math.round(
@@ -258,8 +261,8 @@ const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
   worth = m =>
     Math.round(
       (Math.min(
-        KIND[m.k].t * COMPANY.mech,
-        KIND[m.k].t * FRAME.price + parts(m).reduce((a, p) => a + price(p), 0),
+        KIND[m.k].t * COMPANY.mech * dear(m.k),
+        KIND[m.k].t * FRAME.price * dear(m.k) + parts(m).reduce((a, p) => a + price(p), 0),
       ) *
         built('store') -
         mending(m)) /
@@ -316,6 +319,7 @@ const mending = m => {
       0,
     ) +
       (m.hp.CT > 0 ? 0 : KIND[m.k].t * COMPANY.repair.wreck)) *
+      heft(m.k) ** COMPANY.repair.heavy *
       (LEVEL[C.d.level] ?? LEVEL.normal).repair *
       built('shop') *
       cut('mine') *
@@ -329,13 +333,27 @@ const health = m => {
     all = SEC.reduce((a, s) => a + full[s], 0);
   return SEC.reduce((a, s) => a + full[s] * m.hp[s], 0) / all;
 };
+// days the workshop needs for it. Light work on a light mech is done while you wait
+const workdays = m =>
+  m.loan
+    ? 0
+    : Math.floor(
+        ((1 - health(m) + (m.hp.CT > 0 ? 0 : COMPANY.repair.lost)) * KIND[m.k].t * built('shop')) /
+          COMPANY.repair.tonnes,
+      );
+// days until it is out of the workshop. When there is no time to lose, they finish it on the way
+const inShop = m => (C.d.going?.now ? 0 : Math.max(0, (m.until ?? 0) - C.d.day));
 // why it can't go out, or nothing
 const grounded = m =>
   m.hp.CT <= 0
     ? 'A wreck until it is repaired'
-    : KIND[m.k].slots.every(s => m.hp[s] <= 0)
-      ? 'Both its gun arms are gone'
-      : fitted(m, k => unfit(k));
+    : inShop(m)
+      ? `In the workshop, ready in ${inShop(m)} ${inShop(m) === 1 ? 'day' : 'days'}`
+      : m.hp.HD <= 0
+        ? 'Its head is gone'
+        : KIND[m.k].slots.every(s => m.hp[s] <= 0)
+          ? 'Both its gun arms are gone'
+          : fitted(m, k => unfit(k));
 
 const pay = (n, why) => {
   C.d.money += n;
@@ -346,6 +364,8 @@ const mend = m => {
   const n = mending(m);
   if (n > C.d.money && n > 0) return false;
   if (n) pay(-n, `Repairs: ${KIND[m.k].name}`);
+  const days = workdays(m);
+  if (days) m.until = C.d.day + days;
   m.hp = whole();
   save();
   return true;
@@ -459,7 +479,7 @@ const stock = () => {
         m = mech(k, {
           hp: Object.fromEntries(SEC.map(s => [s, worn < 1 ? clamp(worn + dice() * 0.4 - 0.2, 0.15, 1) : 1])),
         }),
-        full = KIND[k].t * COMPANY.mech * (1 + (dice() * 2 - 1) * COMPANY.haggle);
+        full = KIND[k].t * COMPANY.mech * dear(k) * (1 + (dice() * 2 - 1) * COMPANY.haggle);
       m.price = Math.round((full - mending(m) * 1.6) / 5) * 5;
       return m;
     });
@@ -665,6 +685,11 @@ const crew = () =>
     .filter(p => p.in && ready(p) && byId(p.mech) && p.mech !== C.d.mine)
     .slice(0, room())
     .map(p => ({ p, m: byId(p.mech) }));
+
+// tonnes that can go: what the airship lifts, or what the job allows if that is less. What goes so far. Somebody else's
+// pilots make their own way
+const lift = J => Math.min(built('lift'), J?.tons?.[0] ?? Infinity),
+  tonnes = () => [myMech(), ...crew().map(q => q.m)].reduce((a, m) => a + KIND[m.k].t, 0);
 
 // the enemy pilots with a name who will be there, and what they have made of you so far
 const greeting = (R, q, r, leaves) => {
@@ -1045,6 +1070,7 @@ export {
   addMech,
   asked,
   tag,
+  workdays,
   assemble,
   board,
   kits,
@@ -1069,7 +1095,10 @@ export {
   grounded,
   has,
   health,
+  inShop,
   launch,
+  lift,
+  tonnes,
   leave,
   load,
   mend,

@@ -8,6 +8,7 @@ import { clearAirship } from './airship.js';
 import { clearAssists } from './assists.js';
 import { putAway } from './report.js';
 import { clearSilt } from './silt.js';
+import { begin, clearTactics, hintAt, plan as planFor } from './tactics.js';
 import { MAP } from './maps.js';
 import { ground, near, terrain } from './collision.js';
 import { sd, walled } from './geography.js';
@@ -107,7 +108,7 @@ const send = (kind, x, z, armour = 1, fit) => {
   mechs.push(m);
   place(m, x, z);
   // a campaign can make them tougher
-  const k = armour * (game.plan?.armour ?? 1);
+  const k = armour * PILOT.armour * (game.plan?.armour ?? 1);
   for (const s of SEC) m.hp[s] = m.max[s] *= k;
   m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
   wakeUp(m);
@@ -132,7 +133,8 @@ const wreck = m => {
   }
 };
 let gate = null;
-const startWave = () => {
+// `only`: the plans they may have, if not any
+const startWave = only => {
   S.wave++;
   const plan = lines(),
     alt = plan[(S.wave - 1) % plan.length],
@@ -150,21 +152,38 @@ const startWave = () => {
   const named = coming(S.wave),
     // nobody brings friends to a fight for two
     { f, armour } = mission().isle ? { f: line, armour: 1 } : muster(line),
-    more = f.length > line.length;
+    more = f.join() !== line.join();
   const way = dice() < ROAD.march && byRoad(),
-    from = way ? [came] : sides(S.wave >= ATTACK.splitFrom && dice() < ATTACK.split);
+    from = way ? [came] : sides(f.length > 1),
+    l = instead(f, named),
+    P =
+      way || !l.length
+        ? null
+        : planFor(
+            l,
+            from.map(i => (i * Math.PI) / 4),
+            inside,
+            only,
+          );
+  // only one of the plans comes from two sides
+  if (P?.what !== 'pincer') from.length = 1;
   S.from = from.map(i => COMPASS[i]);
   const whence = i =>
     spot(
       (from[i % from.length] * Math.PI) / 4 + (dice() * 2 - 1) * ATTACK.spread,
       ATTACK.near + dice() * (ATTACK.far - ATTACK.near),
     );
-  instead(f, named).forEach((k, i) => {
-    if (!way) return send(k, ...whence(i), (1 + extra * ENDLESS.armour) * armour);
-    // one behind the other, down the road
-    const l = way.slice(Math.min(way.length - 1, Math.round((i * ROAD.apart) / ROAD.step)));
-    send(k, ...l[0], (1 + extra * ENDLESS.armour) * armour).ai.path = l;
-  });
+  const tough = (1 + extra * ENDLESS.armour) * armour,
+    came2 = l.map((k, i) => {
+      const q = P?.who[i];
+      if (q) return [send(k, ...q.start, tough, q.fit || undefined), q];
+      // one behind the other, down the road
+      const path = way.slice(Math.min(way.length - 1, Math.round((i * ROAD.apart) / ROAD.step))),
+        m = send(k, ...path[0], tough);
+      m.ai.path = path;
+      return [m];
+    });
+  if (P) begin(P.what, came2);
   if (way) {
     note('They are coming down the road');
     say('ctl', 'They are coming down the road, lad. Ye can be waiting for them.', 1, 'road', 60, 10);
@@ -183,7 +202,16 @@ const startWave = () => {
   }
   guess(foes()[0]);
   if (S.wave > 1) turn();
-  title(`Wave ${S.wave}`, `From the ${S.from.join(' and the ')}`);
+  const hidden = P?.what === 'ambush';
+  title(
+    `Wave ${S.wave}`,
+    hidden
+      ? 'Nobody in sight'
+      : ['line', 'dig'].includes(P?.what)
+        ? `Waiting for you to the ${S.from[0]}`
+        : `From the ${S.from.join(' and the ')}`,
+  );
+  if (hidden) hintAt(came2.map(q => q[0]));
   snd.horn();
   say(
     'ctl',
@@ -197,14 +225,15 @@ const startWave = () => {
     1,
     12,
   );
-  say(
-    'ctl',
-    from.length > 1 ? "They've split up. Watch yer back, lad." : `They're coming from the ${S.from[0]}.`,
-    2,
-    'from',
-    1,
-    16,
-  );
+  if (!hidden)
+    say(
+      'ctl',
+      from.length > 1 ? "They've split up. Watch yer back, lad." : `They're coming from the ${S.from[0]}.`,
+      2,
+      'from',
+      1,
+      16,
+    );
 };
 // everybody on your side who is still standing
 const repair = k =>
@@ -295,6 +324,7 @@ const reset = () => {
   clearShow();
   clearRivals();
   clearAssists();
+  clearTactics();
   putAway();
   rebuild();
   mendHouses();
@@ -333,12 +363,12 @@ const approach = k => {
 };
 
 // one wave after another, with a breather and repairs between them. After the last you have won
-const waveStep = dt => {
+const waveStep = (dt, only) => {
   if (foes().length || S.fin) return;
   if (S.next > 0) {
     if ((S.next -= dt) <= 0) {
       S.next = 0;
-      startWave();
+      startWave(only);
     }
   } else if (S.wave === lines().length && !S.won) {
     S.won = true;

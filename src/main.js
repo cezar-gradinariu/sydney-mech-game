@@ -20,6 +20,8 @@ import {
   ROAD,
   ROLE,
   WAVES,
+  TACTICS,
+  SQUAD,
   WP,
   YARDS,
 } from './balance.js';
@@ -94,13 +96,15 @@ import {
 import { fitRole } from './layouts.js';
 import { B, bay, closeBay, openBay, pickComp, setX, view2 } from './bay.js';
 import { sightOf, think } from './enemies.js';
-import { SQ, deploy, lineUp, mates, muster, paintSquad, strength } from './squad.js';
+import { SQ, deploy, lineUp, mates, might, muster, paintSquad, strength } from './squad.js';
+import { tactic } from './tactics.js';
 import { give, order } from './orders.js';
 import { hud } from './hud.js';
 import { dry, stains } from './wear.js';
 import { craters, dig } from './craters.js';
 import { mines, setOff } from './mines.js';
 import { lob, shells } from './shells.js';
+import { packPart, reachOf } from './pack.js';
 import { clods, wood } from './effects.js';
 import { hulks } from './litter.js';
 import { choices, front } from './brief.js';
@@ -188,6 +192,8 @@ window.__g = {
   setOff,
   lob,
   shells,
+  packPart,
+  reachOf,
   hud,
   mud,
   CAST,
@@ -227,7 +233,11 @@ window.__g = {
   deploy,
   lineUp,
   mates,
+  might,
   muster,
+  tactic,
+  TACTICS,
+  SQUAD,
   paintSquad,
   strength,
   fits2,

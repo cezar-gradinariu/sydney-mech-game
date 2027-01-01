@@ -24,6 +24,7 @@ const free = m =>
   !m.ai.flee &&
   !m.ai.home &&
   !m.ai.prey &&
+  !m.ai.plan &&
   !(m.ai.calm > 0);
 const shaken = m => m.ai.shaken > game.time;
 const on = (m, what) => m.ai.part?.what === what;
@@ -123,6 +124,17 @@ const teamStep = dt => {
   }
 };
 
+// the way it wants to come at you, or a little further round if somebody else is there already
+const room = (m, a) => {
+  let next = Infinity;
+  for (const o of foes()) {
+    if (o === m || !free(o) || o.ai.foe !== m.ai.foe || !(o.ai.mem > 0)) continue;
+    const d = wrap(a - bearing(o, m.ai.foe));
+    if (Math.abs(d) < Math.abs(next)) next = d;
+  }
+  return Math.abs(next) < TEAM.apart ? a + (next < 0 ? -1 : 1) * (TEAM.apart - Math.abs(next)) : a;
+};
+
 // where its part takes it, or null if it may do as it likes
 const teamGoal = m => {
   const { part, foe, mem } = m.ai;
@@ -162,4 +174,4 @@ const teamGoal = m => {
 const teamAim = m => (shaken(m) ? TEAM.miss : 1);
 const teamLead = () => (T.lead?.alive && mechs.includes(T.lead) && S.mode ? T.lead : null);
 
-export { teamAim, teamGoal, teamLead, teamStep };
+export { room, teamAim, teamGoal, teamLead, teamStep };

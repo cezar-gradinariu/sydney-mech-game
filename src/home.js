@@ -62,6 +62,7 @@ const SAID = {
   bay: v => [pct(v)],
   hold: v => [some(v, 'more thing')],
   berth: v => [pct(1 - v)],
+  lift: v => [`${v} tonnes`],
 };
 // what a room does after so many steps
 const does = (k, n) => {

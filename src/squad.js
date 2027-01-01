@@ -171,19 +171,40 @@ const squadLoss = m => {
 // you alone are 1. Only those still standing count, so losing one makes the next wave smaller
 const strength = (kinds = mates.filter(q => q.m.alive && !q.guest).map(q => q.m.kind)) =>
   kinds.reduce((a, k) => a + SQUAD.worth * (KIND[k].t / 55) ** SQUAD.heavy, 1);
-// a line of enemies made to match: more of the same sort, then thicker armour for what is left over
-const muster = (line, k = strength()) => {
+// and with your own weight, which is what a wave is made to match
+const might = (kinds, t = game.me.K.t) => Math.max(1, strength(kinds) - 1 + (t / 55) ** SQUAD.own);
+// a line of enemies made to match: one or two more, heavier ones in place of light ones, and thicker armour for what is
+// left over
+const muster = (line, k = might()) => {
   const tons = l => l.reduce((a, q) => a + KIND[q].t, 0),
-    f = [...line];
+    any = l => l[(dice() * l.length) | 0],
+    f = [...line],
+    // two of a kind are plenty, or a strong wave is five of the same
+    fresh = l => {
+      const q = l.filter(k => f.filter(o => o === k).length < SQUAD.same);
+      return any(q.length ? q : l);
+    };
   let more = tons(line) * (k - 1);
-  for (let i = 0; f.length < SQUAD.foes; i++) {
-    const next = line[i % line.length],
-      kin = SQUAD.like.find(l => l.includes(next)),
-      pick = kin[(dice() * kin.length) | 0];
-    if (more < KIND[pick].t * 0.6) break;
-    f.push(pick);
-    more -= KIND[pick].t;
+  const add = most => {
+    for (let i = 0; line.length && f.length < most; i++) {
+      const pick = fresh(SQUAD.like.find(l => l.includes(line[i % line.length])));
+      if (more < KIND[pick].t * 0.6) return;
+      f.push(pick);
+      more -= KIND[pick].t;
+    }
+  };
+  add(Math.min(SQUAD.foes, line.length + Math.floor((k - 1) * SQUAD.more)));
+  // one rung up for somebody, for as long as there is weight for it
+  for (let i = 0; i < 40 && more > 8; i++) {
+    const n = (dice() * f.length) | 0,
+      up = SQUAD.rungs[SQUAD.rungs.findIndex(l => l.includes(f[n])) + 1],
+      pick = SQUAD.rungs.some(l => l.includes(f[n])) && up && fresh(up),
+      gain = pick ? KIND[pick].t - KIND[f[n]].t : 0;
+    if (!gain || gain > more + 10) continue;
+    f[n] = pick;
+    more -= gain;
   }
+  add(SQUAD.foes);
   return { f, armour: clamp(1 + Math.max(0, more) / tons(f), 1, SQUAD.armour) };
 };
 
@@ -325,7 +346,10 @@ const advice = () => {
   );
 };
 const threat = () => {
-  const k = strength(chosen().map(q => q.k));
+  const k = might(
+    chosen().map(q => q.k),
+    KIND[HG.kind].t,
+  );
   if (k === 1) return [k, ''];
   // picks vary a little, so this is an average
   const count = line => {
@@ -417,6 +441,7 @@ export {
   jobList,
   lineUp,
   mates,
+  might,
   muster,
   paintSquad,
   roster,

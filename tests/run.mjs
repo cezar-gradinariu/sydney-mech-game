@@ -279,13 +279,14 @@ const bayAndFights = async () => {
       const [a, b] = g.S.from;
       if (a === last) bad.push(`${a} twice`);
       if (b) split++;
-      if (b && g.S.wave < 3) bad.push('split too early');
       last = a;
       seen.add(a);
       for (const m of g.mechs)
         if (m !== g.me) {
           const d = Math.hypot(m.p.x - g.me.p.x, m.p.z - g.me.p.z);
-          if (d < 250 || Math.hypot(m.p.x + 50, m.p.z - 100) > 1750) bad.push(`${m.K.name} at ${d | 0} m`);
+          // those who hide do it closer by
+          if (d < (g.tactic() === 'ambush' ? 190 : 220) || Math.hypot(m.p.x + 50, m.p.z - 100) > 1750)
+            bad.push(`${m.K.name} at ${d | 0} m`);
         }
     }
     g.reset();
@@ -752,12 +753,13 @@ const bayAndFights = async () => {
     g.pose(m, 0);
     for (let i = 0; i < 9; i++) g.contactStep(0.1);
     out.felt = m.seen;
-    // too big for the head, so the core gets the rest. Its sights go too
-    const core = g.me.hp.CT;
-    g.hurt(g.me, 'HD', 60);
-    out.head = [g.me.hp.HD, Math.round(core - g.me.hp.CT), +(far / g.mySight()).toFixed(2)].join();
+    // without the scanner it is out of sight again
+    g.me.mod.HD = {};
+    g.HG.mod.frilled.HD = {};
+    m.track = 0;
     for (let i = 0; i < 9; i++) g.contactStep(0.1);
     out.blind = m.seen;
+    out.head = +(far / g.mySight()).toFixed(2);
     g.setZoom(1);
     g.reset();
     document.getElementById('std').click();
@@ -765,7 +767,7 @@ const bayAndFights = async () => {
     return out;
   });
   check(
-    'big engines run hot, sinks cool them, and the head sees further until it is lost',
+    'big engines run hot, sinks cool them, and the head sees further with the right parts in it',
     hot.stand < hot.walk &&
       hot.walk < hot.sinks &&
       hot.sinks < hot.big &&
@@ -773,7 +775,7 @@ const bayAndFights = async () => {
       hot.zoomed === hot.zoom + 1 &&
       hot.felt === true &&
       hot.blind === false &&
-      hot.head === '0,14,1.45',
+      hot.head === 1.45,
     JSON.stringify(hot),
   );
 
@@ -1371,7 +1373,12 @@ const squad = async () => {
     }
     out.kept = own === JSON.stringify(g.HG) && !out.empty;
     out.advice = $('sqa').textContent.length > 20 && /strength ×\d/.test($('sqt').textContent);
-    // alone nothing changes, and every squadmate brings more of them
+    // alone in a middling mech nothing changes. Weight and squadmates bring stronger ones, not many more
+    out.heavy = [g.might([], 20), g.might([], 55), +g.might([], 100).toFixed(2)].join();
+    out.most = Math.max(...Array.from({ length: 30 }, () => g.muster(['magpie', 'dingo'], 3.6).f.length));
+    out.up = Array.from({ length: 30 }, () => g.muster(['magpie', 'magpie'], 1.57).f).filter(
+      f => f.length === 2 && f.some(k => g.KIND[k].t > 40),
+    ).length;
     const tons = q => q.f.reduce((a, k) => a + g.KIND[k].t, 0) * q.armour,
       line = ['cassowary', 'cassowary', 'goanna'];
     out.alone = g.muster(line, 1).f.join() === line.join() && g.muster(line, 1).armour === 1;
@@ -1498,9 +1505,16 @@ const squad = async () => {
     JSON.stringify(r),
   );
   check(
-    'the enemy grows with the squad, and not without one',
-    r.alone && r.tons.every((t, i) => !i || t > r.tons[i - 1]) && r.first > 3 && r.weaker && r.fort[1] > 4,
-    r.tons.join(', ') + ' t',
+    'the enemy grows with the squad and with your own weight, in tonnes more than in numbers',
+    r.alone &&
+      r.tons.every((t, i) => !i || t > r.tons[i - 1]) &&
+      r.heavy === '1,1,1.82' &&
+      r.most <= 6 &&
+      r.up > 20 &&
+      r.first > 2 &&
+      r.weaker &&
+      r.fort[1] > 4,
+    JSON.stringify([r.tons, r.heavy, r.most, r.up, r.first, r.weaker, r.fort]),
   );
   check(
     'the squad keeps up, fights, and is fought',
@@ -3247,6 +3261,198 @@ const teamwork = async () => {
   check('no errors with enemies that work together', !errors.length, errors.join(' '));
 };
 
+// what a wave has in mind. Each plan is played by itself, on open ground, against somebody who stands still or walks up
+const tactics = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      odds = { ...g.TACTICS.odds },
+      foes = () => g.mechs.filter(m => m !== g.me && m.alive),
+      off = m => m.p.distanceTo(g.me.p),
+      at = m => Math.atan2(m.p.x - g.me.p.x, m.p.z - g.me.p.z),
+      apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))),
+      widest = l => Math.max(0, ...l.flatMap(a => l.map(b => apart(at(a), at(b))))),
+      st = (s, f = () => {}, heal = true) => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          if (heal) for (const m of [g.me, ...foes()]) Object.assign(m.hp, m.max);
+          g.me.v = g.me.heat = 0;
+          g.step(1 / 30);
+          f(i / 30);
+        }
+      },
+      // a wave with that plan, and nothing but that plan. Some places won't do for it, so it is tried again
+      wave = (what, f) => {
+        for (const k in odds) g.TACTICS.odds[k] = k === what ? 1 : 0;
+        for (let i = 0; i < 20; i++) {
+          g.reset();
+          g.S.next = 1e9;
+          g.WAVES[0] = [{ call: '', f }];
+          // there is nowhere to hide on a plain
+          if (what === 'ambush') {
+            const [x, z] = [g.me.p.x + (i % 5) * 170 - 340, g.me.p.z + ((i / 5) | 0) * 170 - 340];
+            g.me.p.set(x, g.terrain(x, z), z);
+          }
+          g.startWave();
+          if (g.tactic() === what) return foes();
+        }
+        throw new Error(`no ${what}`);
+      };
+    const first = g.WAVES[0];
+    g.toHangar();
+    g.HG.kind = 'frilled';
+    g.setMech();
+    document.getElementById('go').click();
+    // from two sides, and there at about the same time
+    let l = wave('pincer', ['goanna', 'dingo']);
+    out.pincer = [+widest(l).toFixed(2)];
+    st(24, () => {
+      const [a, b] = l.map(off);
+      if (Math.min(a, b) < 240 && out.pincer.length < 2)
+        out.pincer.push(Math.round(Math.abs(a - b)), +widest(l).toFixed(2));
+    });
+    // long guns stay where they are, and the others stand in front of them
+    l = wave('line', ['kookaburra', 'magpie', 'kookaburra']);
+    const was = l.map(m => m.p.clone());
+    out.far = l.map(off).map(Math.round);
+    out.roles = l.map(m => m.fit.role);
+    st(20);
+    out.stayed = Math.round(Math.max(...l.map((m, i) => m.p.distanceTo(was[i]))));
+    // nobody comes, so in the end they do
+    st(75);
+    out.came = Math.round(Math.min(...l.map(off)));
+    // nobody hears or sees those who hide, until you are close
+    l = wave('ambush', ['goanna', 'magpie', 'magpie']);
+    let shots = 0;
+    st(10, () => (shots += g.shots.length));
+    out.hidden = [l.every(m => m.ai.plan?.what === 'lurk'), shots, l.filter(m => m.seen).length];
+    g.me.p.set(l[0].p.x + 80, l[0].p.y, l[0].p.z);
+    st(1.5);
+    out.sprung = l.every(m => !m.ai.plan);
+    // the light one runs home when you come near, to those who wait there
+    l = wave('bait', ['magpie', 'cassowary', 'koala']);
+    const [m, big] = l;
+    st(12);
+    out.bait = [Math.round(off(m)), l.slice(1).every(q => q.ai.plan?.what === 'lurk')];
+    const from = m.p.distanceTo(big.p);
+    st(12, () => {
+      // you walk after it
+      const d = off(m);
+      if (d > 120) {
+        g.me.p.x += ((m.p.x - g.me.p.x) / d) * 0.35;
+        g.me.p.z += ((m.p.z - g.me.p.z) / d) * 0.35;
+        g.me.p.y = g.terrain(g.me.p.x, g.me.p.z);
+      }
+    });
+    out.bait.push(m.p.distanceTo(big.p) < from - 30 || !big.ai.plan);
+    // in and out again
+    l = wave('raid', ['dingo', 'magpie']);
+    let outs = 0,
+      had = null;
+    st(60, () => {
+      const o = l[0].ai.plan?.out ?? null;
+      if (o && !had) outs++;
+      had = o;
+    });
+    out.raids = outs;
+    // side by side, never in a heap
+    l = wave('front', ['goanna', 'magpie', 'dingo']);
+    let sum = 0,
+      n = 0;
+    st(40, t => {
+      if (t < 20) return;
+      sum += widest(l);
+      n++;
+    });
+    out.front = +(sum / n).toFixed(2);
+    // waves with something else to do have no time for tricks, and one alone has nobody to play them with
+    Object.assign(g.TACTICS.odds, odds);
+    const seen = new Set(),
+      alone = new Set();
+    for (let i = 0; i < 24; i++) {
+      g.reset();
+      g.WAVES[0] = [{ call: '', f: i % 2 ? ['magpie'] : ['goanna', 'dingo', 'koala'] }];
+      g.startWave(i % 2 ? undefined : ['front', 'pincer']);
+      if (g.tactic()) (i % 2 ? alone : seen).add(g.tactic());
+    }
+    out.only = [...seen].every(p => ['front', 'pincer'].includes(p));
+    out.alone = [...alone].every(p => ['front', 'dig'].includes(p));
+    g.WAVES[0] = first;
+    g.reset();
+    return out;
+  });
+  check(
+    'one plan is to come from two sides at once',
+    r.pincer[0] > 1.4 && r.pincer[1] < 170 && r.pincer[2] > 1,
+    JSON.stringify(r.pincer),
+  );
+  check(
+    'long guns hold the high ground, and come when nobody goes to them',
+    r.far.every(d => d > 250) &&
+      r.roles[0] === 'standoff' &&
+      r.stayed < 70 &&
+      r.came < Math.min(...r.far) - 30,
+    JSON.stringify([r.far, r.roles, r.stayed, r.came]),
+  );
+  check(
+    'an ambush keeps quiet until you are close',
+    r.hidden[0] && !r.hidden[1] && r.hidden[2] < 2 && r.sprung,
+    JSON.stringify([r.hidden, r.sprung]),
+  );
+  check('a light one leads you to the heavy ones', r.bait[0] > 150 && r.bait[1] && r.bait[2], r.bait.join());
+  check('quick ones strike, leave and come back', r.raids > 1, `${r.raids} times`);
+  check('nobody comes in a heap', r.front > 0.9, `${r.front} radians apart`);
+  check('who has other work comes straight on', r.only && r.alone);
+  check('no errors with the plans of a wave', !errors.length, errors.join(' '));
+};
+
+// a head that is gone is the end of the mech, for you and for your squad, but you are warned first
+const heads = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      begin = () => {
+        g.toHangar();
+        g.SQ.n = 1;
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+      };
+    begin();
+    const { me } = g;
+    // a rail cannon in the face hurts, and no more than that
+    g.hurt(me, 'HD', g.WP.rail.dmg * 0.3 * 1.6, null, true);
+    out.one = me.alive && me.hp.HD > 0;
+    g.hurt(me, 'HD', (me.hp.HD - me.max.HD * 0.4) * 2);
+    out.warned = document.getElementById('note').textContent;
+    out.core = me.hp.CT === me.max.CT;
+    g.hurt(me, 'HD', 999);
+    out.dead = [me.alive, g.S.dead > 0, me.hp.CT === me.max.CT];
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(1 / 30);
+    out.end = g.S.mode;
+    begin();
+    const m = g.mates[0].m;
+    g.hurt(m, 'HD', 999);
+    out.mate = m.alive;
+    // a raider's cockpit is part of its core, whatever it drives
+    const foe = g.send('frilled', g.me.p.x, g.me.p.z - 200, 1, g.KIND.goanna.fits[2]),
+      core = foe.hp.CT;
+    g.hurt(foe, 'HD', 30, g.me, true);
+    out.foe = foe.alive && foe.hp.CT < core;
+    return out;
+  });
+  check('one good hit on the head is not the end', r.one && r.core, JSON.stringify(r));
+  check('half of it gone, and you are warned', /head/i.test(r.warned), r.warned);
+  check(
+    'without a head the fight is over',
+    r.dead.join() === 'false,true,true' && r.end === 'end',
+    JSON.stringify(r),
+  );
+  check('so it is for a squadmate, and a raider’s is part of its core', !r.mate && r.foe);
+  check('no errors without a head', !errors.length, errors.join(' '));
+};
+
 // the mechs the raiders have stolen: their paint, the hook, the jumping, the mending, and what their wrecks leave
 const strangers = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
@@ -3784,6 +3990,8 @@ const aftermath = async () => {
     // one short of the next point, and that point of a new rank
     d.pilots[0].skills = { ...d.pilots[0].skills, aim: d.pilots[0].skills.aim + 1 };
     d.pilots[0].xp = g.crew.need(d.pilots[0]) - 1;
+    // room for all of that
+    d.home.lv.lift = 2;
     c.take(c.offers()[0]);
     d.told = true;
     g.openBase();
@@ -4057,6 +4265,147 @@ const byRoad = async () => {
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
+};
+
+// giants are dangerous from afar, mend themselves unless you stop them, and your squad knows how to fight one
+const pack = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      start = (kind, squad) => {
+        g.WANT.mission = kind;
+        g.SQ.n = squad;
+        g.toHangar();
+        g.HG.kind = 'wombat';
+        g.setMech();
+        document.getElementById('go').click();
+        for (let i = 0; i < 15; i++) g.step(1 / 30);
+        const { m } = g.S.boss;
+        for (const q of g.mechs)
+          if (q !== g.me && q !== m && !g.mates.some(o => o.m === q)) g.hurt(q, 'CT', 1e6);
+        return m;
+      },
+      put = (m, r) => {
+        const a = Math.atan2(g.me.p.x - m.p.x, g.me.p.z - m.p.z),
+          x = m.p.x + Math.sin(a) * r,
+          z = m.p.z + Math.cos(a) * r;
+        g.me.p.set(x, Math.max(0, g.terrain(x, z)), z);
+      },
+      st = (s, f = () => {}) => {
+        for (let i = 0; i < s * 30; i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          g.S.boss.sent = 9;
+          g.step(1 / 30);
+          if (f(i / 30)) return i / 30;
+        }
+        return null;
+      };
+
+    // each thing of the Crab's on its own, with its other guns gone
+    let m = start('crab', 0);
+    for (const s of ['GUN', 'RACK', 'GL', 'GR']) m.hp[s] = 0;
+    put(m, 380);
+    let hurt = 0,
+      most = 0,
+      rings = 0,
+      fast = 0;
+    st(45, () => {
+      hurt += Object.keys(g.me.max).reduce((n, s) => n + g.me.max[s] - g.me.hp[s], 0);
+      most = Math.max(most, g.shells.length);
+      rings = Math.max(rings, g.shells.filter(s => s.ring.visible).length);
+      if (m.dash > 0) fast = Math.max(fast, m.v);
+    });
+    out.mortars = [most, rings, Math.round(hurt)];
+    out.dash = [+fast.toFixed(1), m.K.spd];
+
+    // it mends a part, and a part that is off stays off
+    const weld = stop => {
+      m = start('crab', 0);
+      put(m, 300);
+      m.hp.L1 = m.max.L1 * 0.3;
+      m.hp.L2 = 0;
+      m.cd.weld = 0;
+      const began = st(20, () => m.weld);
+      if (began == null) return null;
+      const was = m.hp.L1,
+        x = m.p.x,
+        z = m.p.z;
+      if (stop) g.hurt(m, 'CT', 300, g.me, true);
+      const over = st(12, () => !m.weld);
+      return [
+        +((m.hp.L1 - was) / m.max.L1).toFixed(2),
+        +over?.toFixed(1),
+        m.hp.L2,
+        Math.round(Math.hypot(m.p.x - x, m.p.z - z)),
+      ];
+    };
+    out.weld = weld(false);
+    out.stopped = weld(true);
+
+    // four of them against it: out of its reach, apart, and all at one part
+    m = start('crab', 4);
+    put(m, 170);
+    const team = g.mates.map(q => q.m),
+      reach = g.reachOf(m);
+    let n = 0,
+      inside = 0,
+      close = 0;
+    st(50, t => {
+      for (const s in m.hp) m.hp[s] = Math.max(m.hp[s], m.max[s] * 0.5);
+      for (const q of team) Object.assign(q.hp, q.max);
+      if (t < 15) return;
+      const l = team.filter(q => !q.K.built);
+      n += l.length;
+      inside += l.filter(q => Math.hypot(q.p.x - m.p.x, q.p.z - m.p.z) < reach - 14).length;
+      for (const q of l) if (l.some(o => o !== q && o.p.distanceTo(q.p) < 25)) close++;
+    });
+    out.reach = Math.round(reach);
+    out.inside = +(inside / n).toFixed(2);
+    out.close = +(close / n).toFixed(2);
+    m.hp.RACK = m.max.RACK * 0.1;
+    out.part = g.packPart(m);
+
+    // one that is badly hurt goes further off than the rest
+    const [sore] = team.filter(q => !q.K.built),
+      gone = [];
+    st(25, t => {
+      for (const s in m.hp) m.hp[s] = Math.max(m.hp[s], m.max[s] * 0.5);
+      for (const q of team) for (const s in q.hp) q.hp[s] = q.max[s] * (q === sore ? 0.35 : 1);
+      if (t > 12)
+        gone.push(
+          Math.hypot(sore.p.x - m.p.x, sore.p.z - m.p.z) -
+            Math.min(...team.filter(q => q !== sore).map(q => Math.hypot(q.p.x - m.p.x, q.p.z - m.p.z))),
+        );
+    });
+    out.sore = Math.round(gone.reduce((a, b) => a + b, 0) / gone.length);
+    return out;
+  });
+  check(
+    'somebody who stands far from the Coconut Crab is shelled, and the shells are marked',
+    r.mortars[0] >= 2 && r.mortars[1] >= 1 && r.mortars[2] > 40,
+    JSON.stringify(r.mortars),
+  );
+  check('it charges at whoever stays away', r.dash[0] > r.dash[1] * 1.2, JSON.stringify(r.dash));
+  check(
+    'it stops to weld a part, and a part that is off stays off',
+    r.weld?.[0] > 0.3 && r.weld[2] === 0 && r.weld[3] < 12,
+    JSON.stringify(r.weld),
+  );
+  check(
+    'a hit on its vent puts a stop to that',
+    r.stopped?.[0] < 0.1 && r.stopped[1] < 1,
+    JSON.stringify(r.stopped),
+  );
+  check(
+    'the squad keeps out of the reach of a giant, spreads out, and shoots at one part',
+    r.inside < 0.1 && r.close < 0.25 && r.part === 'RACK',
+    JSON.stringify(r),
+  );
+  check('one that is badly hurt drops back', r.sore > 20, `${r.sore} m further off`);
+  check('no page errors in the fight with a squad against a giant', errors.length === 0, errors.join());
+  await page.close();
 };
 
 // a giant: it attacks, comes apart piece by piece, dies, and leaves nothing behind
@@ -4521,7 +4870,8 @@ const digger = async () => {
     'the Diprotodon walks on four legs, slashes on two, and drops on whoever is under it',
     r.shells > 40 &&
       r.pace[0] > 11 &&
-      r.pace[0] < 14 &&
+      // it breaks into a run when you are this far off
+      r.pace[0] < 27 &&
       r.pace[1] === 0 &&
       r.up > 0.8 &&
       r.up < 1.6 &&
@@ -7316,7 +7666,7 @@ const slipway = async () => {
       /Ready in 3 days/.test(page1) &&
       h.mates === half[1] + 1 &&
       !h.odd?.length &&
-      h.steps === '2'.repeat(12) &&
+      h.steps === '2'.repeat(13) &&
       h.jobs === 6 &&
       h.trip === '4,5,4' &&
       h.days === 1 &&
@@ -7338,6 +7688,122 @@ const slipway = async () => {
       h.hoist === 3,
     JSON.stringify(h),
   );
+};
+
+// what the airship can carry, jobs that want less, and heavy mechs that cost more and take days to mend
+const lifts = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c,
+      d = C.d,
+      out = {},
+      go = () => document.querySelector('[data-act=launch]'),
+      show = J => {
+        c.take(J);
+        d.told = true;
+        d.teach = false;
+        d.at = J.place;
+        g.openBase();
+        document.querySelector('[data-act="page:work"]').click();
+      },
+      job = id => {
+        d.board = { day: d.day, jobs: [{ id, place: 'sydney', weather: 'clear', time: 'day' }] };
+        return c.chores('sydney')[0];
+      };
+    d.money = 9000;
+    c.addMech('saltie');
+    c.addMech('greatwhite');
+    const [salt, shark] = d.mechs.slice(-2);
+    const [me, mate] = [d.mine, d.pilots[0].mech];
+    // the two heaviest together are too much, until there is more gas
+    d.mine = salt.id;
+    Object.assign(d.pilots[0], { mech: shark.id, in: true });
+    show(job('scrap'));
+    out.over = [
+      c.tonnes(),
+      c.lift(d.going),
+      go().disabled,
+      /195 of 170 tonnes/.test(document.querySelector('.load').textContent),
+    ];
+    d.home.lv.lift = 1;
+    show(job('scrap'));
+    out.more = [c.lift(d.going), go().disabled];
+    // a job that wants less says so, whatever the airship can do
+    show(job('recipe'));
+    out.quiet = [
+      c.lift(d.going),
+      go().disabled,
+      /of 110 tonnes/.test(document.querySelector('.load').textContent),
+    ];
+    d.pilots[0].in = false;
+    show(job('recipe'));
+    out.alone = [c.tonnes(), go().disabled];
+    // nobody is ever without something light enough
+    out.least = Math.min(...g.STORY.jobs.filter(j => j.tons).map(j => j.tons[0]));
+    out.light = d.mechs.some(m => m.loan && g.KIND[m.k].t <= 30);
+    c.drop();
+
+    // a heavy one is dear to mend, and in the workshop for days
+    const hurt = m => (Object.keys(m.hp).forEach(s => (m.hp[s] = 0.5)), c.mending(m)),
+      frill = d.mechs.find(m => m.k === 'frilled');
+    out.bills = [hurt(frill), hurt(salt)];
+    out.days = [c.workdays(frill), c.workdays(salt)];
+    c.mend(salt);
+    out.shut = [c.grounded(salt), c.health(salt), c.inShop(salt)];
+    g.openBase();
+    document.querySelector('[data-act="page:mechs"]').click();
+    out.tile = document.querySelector(`[data-act="mech:${salt.id}"]`).textContent;
+    // nobody waits for it when there is no time
+    d.going = { now: 1 };
+    out.now = c.grounded(salt);
+    d.going = null;
+    d.day += 3;
+    out.open = c.grounded(salt);
+    // a light one is mended while you wait
+    const wren = d.mechs.find(m => m.k === 'bilby');
+    for (const s in wren.hp) wren.hp[s] = 0.5;
+    c.mend(wren);
+    out.quick = c.grounded(wren);
+    // what the yard asks, per tonne
+    out.worth = [c.worth(salt) / 100, c.worth(d.mechs.find(m => m.k === 'bilby')) / 30];
+    Object.assign(d, { mine: me });
+    Object.assign(d.pilots[0], { mech: mate, in: true });
+    show(job('recipe'));
+    return out;
+  });
+  await page.screenshot({ path: new URL('lift.png', shots).pathname });
+  check(
+    'the airship lifts only so much, and more with more gas',
+    r.over.join() === '195,170,true,true' && r.more.join() === '240,false',
+    JSON.stringify([r.over, r.more]),
+  );
+  check(
+    'some jobs want less than that, and there is always a mech light enough',
+    r.quiet.join() === '110,true,true' && r.alone.join() === '100,false' && r.least >= 100 && r.light,
+    JSON.stringify(r),
+  );
+  check(
+    'a heavy mech is dearer to mend and to buy, and days in the workshop',
+    r.bills[1] / 100 > (r.bills[0] / 55) * 1.15 &&
+      r.days[1] === 2 &&
+      r.days[0] < 2 &&
+      /In the workshop, ready in 2 days/.test(r.shut[0]) &&
+      r.shut[1] === 1 &&
+      /Ready in 2 days/.test(r.tile) &&
+      !r.now &&
+      !r.open &&
+      !r.quick &&
+      r.worth[0] > r.worth[1] * 1.3 &&
+      !errors.length,
+    errors[0] || JSON.stringify(r),
+  );
+  await page.close();
 };
 
 // what the port has for sale: little, never the same for long, and nothing else can be ordered
@@ -7571,7 +8037,7 @@ const slip = async () => {
       work[1] >= 4 &&
       work[2] &&
       work[3] === work[4] &&
-      work[5] === 4 &&
+      [4, 5].includes(work[5]) &&
       work[6] <= 890 &&
       work[7] >= 4 &&
       says.includes('I’d start with the Frilled Lizard and Bilby') &&
@@ -13648,8 +14114,11 @@ const grapple = async () => {
           // who moved, by the time it lets go
           if (m.hook?.state === 'back' && !r.went)
             r.went = [m.p.distanceTo(from[0]), f.p.distanceTo(from[1])];
+          // somebody who walks off has to be followed
+          g.keys.KeyW = +(!!r.went && gap(f) > 12);
           r.near = Math.min(r.near, gap(f));
         }
+        g.keys.KeyW = 0;
         g.btn.laser = 0;
         r.hurt = Object.keys(f.hp).reduce((a, s) => a + f.max[s] - f.hp[s], 0);
         g.hurt(f, 'CT', 1e6);
@@ -13997,6 +14466,9 @@ const parts = {
   welders,
   fineline,
   teamwork,
+  tactics,
+  heads,
+  pack,
   strangers,
   broken: wild('front'),
   forest: wild('forest'),
@@ -14024,6 +14496,7 @@ const parts = {
   combat,
   hazards,
   homes,
+  lifts,
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **The Shearwater can only lift so much.** In the campaign your mech and your squad's share 170 tonnes: one Saltie and a middling friend, or four light mechs. Gas cells are a new thing to build on the airship, and lift 240 and then 320
+- **Some odd jobs want less than that.** Sand, a hollow clifftop, a street that mustn't wake up: fifteen jobs name their own limit and the reason for it. There is always a mech light enough, and no mission of the story has one
+- **Heavy mechs cost what they are worth.** Above 50 tonnes every tonne is dearer, so a Saltie is about $1.5 million, where it was $850,000. Mending one costs more as well, and a big repair keeps it in the workshop for days. Light damage, and light mechs, are still mended while you wait
+- **The Coconut Crab is the brute it looks like.** It walks at 45 km/h, runs at whoever keeps away, and drops mortar shells on them. Its guns, its claws and its stamp all hit harder. Now and then it crouches down to weld a damaged part: hit the vent at its back, and that stops it
+- **No giant can be picked off from a distance.** The Diprotodon throws rocks and breaks into a run. The Landlord comes for you far faster, and its mortar reaches you behind a hill. The Blind Mole goes under sooner when you stay away. The Flying Fox shoots further and is quicker on one engine
+- **Your squad knows how to fight a giant.** They arrive together, spread out beyond the reach of its feet and claws, and all shoot at the same part. They get out from under shells, drop back when they are badly hurt, and one with a claw goes in just after the giant has stamped
+- **Every wave has a plan.** They come on a broad front, or from two sides at once. They put long guns on high ground and wait for you, dig in, hide until you walk past, send a light one to lure you to the heavy ones, or strike, leave and come back from elsewhere. Harbour Control tells you what it looks like
+- **Fewer enemies, and heavier ones.** Your own mech's weight counts now, so a Saltie no longer meets the wave a Fairy Wren would. A stronger wave has heavier mechs in it instead of a crowd of small ones: never more than six at once, and there used to be nine
+- **Raiders are tougher and hit harder**, by about a fifth each. On Hard they have a quarter more armour and do almost a third more damage on top of that, where it was a tenth and a seventh. Easy is about as hard as Normal was
+- **They don't come in a heap.** Each keeps to its own side of you, and they no longer jump about every two seconds
+- **Without a head the fight is over**, for you and for your squad. Heads have twice the armour they had, and you are warned when half of it is gone
 - **Nine more rare guns from Sunny.** Every gun you can buy now has a rare one, and the autocannon has two:
   - **Jackhammer**, an autocannon that fires half as fast again, and strays more
   - **Willy-willy**, a Caliber-Storm that is up to speed in a third of a second and spent sooner

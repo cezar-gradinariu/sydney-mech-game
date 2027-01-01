@@ -49,6 +49,7 @@ import { cock, cockStep } from './cockpit.js';
 import { cur, drop, letGo, maxZoom } from './controls.js';
 import { bayStep } from './bay.js';
 import { think } from './enemies.js';
+import { tacticStep } from './tactics.js';
 import { teamStep } from './teamwork.js';
 import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
@@ -262,6 +263,7 @@ function step(dt) {
     contactStep(dt);
     assistStep(dt);
     orderStep(dt);
+    tacticStep(dt);
     teamStep(dt);
     const h = cast(cam.position, F, 900),
       q = struck(cam.position, F, h, game.me);

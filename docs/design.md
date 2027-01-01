@@ -42,6 +42,8 @@ Enemies follow the same rules, and each kind comes with several load-outs. The l
 
 A group works together. One keeps you busy while another comes round the side, a light one stands between you and a heavy leader, and the badly hurt pull back. All of it can be read and answered: shoot the one coming round, or the leader, and the others are lost for a few seconds.
 
+No two waves should feel the same. Each has a plan you can work out and answer: go to those who hold the high ground, look for those who hide, let the one who wants to be chased go, and turn to face the second half of a wave that comes from two sides. A strong enemy is a few heavy mechs, never a crowd of light ones.
+
 ## The squad
 
 You can fight alone or bring up to four others, each in any of your mechs.
@@ -66,6 +68,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Giants:** the Coconut Crab walks, the Flying Fox flies, and the Diprotodon comes right up to you, stands up to strike, and digs itself in when it is hurt. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.
+  - There is no safe distance. Each has its own answer to somebody who only shoots from afar.
+  - The squad fights a giant together: out of its reach, all at one part, and back when hurt. It can win without you, but it pays for it.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
 
 ## Electronic warfare
@@ -124,6 +128,7 @@ Fifteen missions that have to be played, four only if you want them and one for 
 - What a faction sells is different, not stronger. Its own mech is a reward for the look of it and for a new way to fight. The Understorey has none yet.
 - What standing you have never blocks the story.
 - Whatever you build at headquarters or on the airship does one thing you will notice, and says it in numbers before you pay.
+- No one mech should be the answer to every job. Weight is shared between you and your squad, some jobs want little of it, and a heavy mech that was badly hurt is away for a while. Every limit is shown with its reason before you take the job.
 - A side mission makes the next big one easier, and is never needed.
 - What you are owed can be collected, sold or left alone, and being decent earns nothing at the time. The game says what each of the three pays, and not what it will mean.
 - Money can hurt, and never ends the campaign. What you can't pay is taken in things, and there is always a mech left.
@@ -135,7 +140,7 @@ Fifteen missions that have to be played, four only if you want them and one for 
 
 ## Difficulty
 
-Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. Numbers are set for Normal first.
+Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.
 
 ## Trade-offs
 

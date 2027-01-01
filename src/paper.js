@@ -904,7 +904,7 @@ const MISSIONS = [
     brief:
       'Somebody puts raiders together, in a hall in the Rust yards that was let to a stranger who paid cash. Break in and see whose they are.',
     with: {
-      guard: [['dingo'], ['redback'], ['koala'], ['goanna'], ['kookaburra']],
+      guard: [['dingo'], ['redback'], ['koala'], ['goanna']],
       turrets: 4,
       says: {
         start: [

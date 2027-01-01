@@ -2,7 +2,7 @@
 import { byDoor } from './gondwana.js';
 import { R1, clamp, wrap, dice, ri } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, EWAR, FORT, GUARD, MENDER, MELEE, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, FORT, GUARD, MENDER, MELEE, MOD, PACK, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { sightWith, theirSight } from './weather.js';
@@ -15,7 +15,9 @@ import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
 import { longest } from './grapple.js';
-import { teamAim, teamGoal } from './teamwork.js';
+import { packGoal, packPart, packing } from './pack.js';
+import { lurking, tacticGoal } from './tactics.js';
+import { room, teamAim, teamGoal } from './teamwork.js';
 import { faint, jammed, misled, sport } from './ewar.js';
 
 /* ---------- enemy pilots ---------- */
@@ -156,7 +158,8 @@ const think = (m, dt) => {
     d = Math.hypot(dx, dz);
   if ((A.t -= dt) < 0) {
     A.t = 0.45 + dice() * 0.3;
-    const saw = choose(m, sightOf(m));
+    // whoever lies in wait gives nothing away
+    const saw = lurking(m) ? null : choose(m, sightOf(m));
     A.see = !!saw;
     // some would rather have a go at the drone
     A.up = sport(m);
@@ -192,13 +195,14 @@ const think = (m, dt) => {
         a = out + A.side * (crowded ? 0.25 : 0.12);
         r = crowded ? want * 1.1 : d < want * PILOT.keep[1] ? d : want;
       } else if (A.home && A.mem <= 0) a = dice() * 6.283;
+      if (!m.ally && A.see) a = room(m, a);
       A.gx = A.kx + Math.sin(a) * r;
       A.gz = A.kz + Math.cos(a) * r;
     }
     // one with a claw runs right at them, and doesn't circle
     if (A.see && m.K.built) [A.gx, A.gz] = [A.kx, A.kz];
     // what the others need it to do comes first
-    const to = m.ally ? null : teamGoal(m);
+    const to = m.ally ? null : (tacticGoal(m) ?? teamGoal(m));
     if (to) [A.gx, A.gz] = to;
     if (m.ally && (told.near || hushed(m) || !(A.mem > 0) || apart > told.leash)) {
       // back to your side, or to where they were told to stay
@@ -214,9 +218,15 @@ const think = (m, dt) => {
         A.gz = m.p.z + ((m.p.z - o.p.z) / l) * 60 + (game.pos.z - m.p.z) * 0.2;
       }
     }
+    // round a giant they know better than to do as they please
+    const pack = packing(m) && !told.hold && !told.near && !shy(m) && !hushed(m) ? packGoal(m) : null;
+    if (pack) {
+      [A.gx, A.gz] = pack;
+      A.pick = 0;
+    }
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
     // one on a bad leg is only slow, and a squadmate waiting in its place isn't stuck
-    const there = m.ally && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
+    const there = (m.ally || A.plan) && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
     A.st = mvd < 2.2 * (m.limp ?? 1) && !there ? A.st + 1 : 0;
     A.lx = m.p.x;
     A.lz = m.p.z;
@@ -254,7 +264,7 @@ const think = (m, dt) => {
     else if (yields) gy = Math.atan2(-dx, -dz);
     // standing where it was told to, it turns to face the enemy
     else if (m.ally && gd < 14 && up) gy = Math.atan2(m.p.x - up.p.x, m.p.z - up.p.z);
-    else if (m.ally && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
+    else if ((m.ally || A.plan) && gd < 14 && A.mem > 0) gy = Math.atan2(-dx, -dz);
     const er = wrap(gy - m.yaw);
     A.jump = (A.jump || 0) - dt;
     move(
@@ -275,10 +285,10 @@ const think = (m, dt) => {
   const T = up || A.foe || game.me,
     gap = up ? m.p.distanceTo(up.p) : d;
   const o = m.hs[0].w,
-    // against a giant: whatever is still on it, until the hull is bare
-    whole = T.boss && bare(T) < 1 ? T.hs.filter(h => h.sec !== 'CT' && T.hp[h.sec] > 0) : [],
-    e = whole.length
-      ? whole[((game.time / 6) | 0) % whole.length].w
+    // against a giant: all at the same part, until the hull is bare
+    part = T.boss && bare(T) < 1 && packPart(T),
+    e = part
+      ? T.hs.find(h => h.sec === part).w
       : T.hs[!T.boss && dice() < 0.4 ? 1 + ((dice() * 4) | 0) : 0]?.w || T.hs[0].w;
   // with nobody to aim at, they look where they are going
   const want = A.mem > 0 || up ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
@@ -350,7 +360,10 @@ const think = (m, dt) => {
           w,
           a,
           astray ? null : T,
-          PILOT.dmg[w] * (T.span ? GUARD.dmg : 1) * (fixed ? FORT.dmg : 1) * (m.ally ? SQUAD.dmg : 1),
+          PILOT.dmg[w] *
+            (T.span ? GUARD.dmg : 1) *
+            (fixed ? FORT.dmg : 1) *
+            (m.ally ? SQUAD.dmg * (T.boss ? PACK.dmg : 1) : fixed ? 1 : PILOT.power),
           homing ? miss.missile : jit * (PILOT.steady[w] || 1),
           sl,
         )

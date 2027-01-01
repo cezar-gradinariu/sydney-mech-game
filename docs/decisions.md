@@ -2,6 +2,20 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-01: the airship's limit is on weight, and only in the campaign.** Whoever had one good heavy mech never changed it again. A limit for everybody together leaves the choice to the player: one big mech, or several small ones. It can be built up, so it stays a choice without becoming a wall. In an instant fight anything goes, because there you try things out.
+
+**2027-01-01: no mission of the story has a limit of its own.** Somebody could have sold everything light. Odd jobs can be left alone, and the Fairy Wren on loan fits all of them.
+
+**2027-01-01: big repairs take days, except when a mission follows at once.** Money alone never made anybody change mechs. Time goes by only while you work, so a heavy mech in the workshop means going out in another one. A mission that won't wait is never blocked: they finish the work on the way.
+
+**2027-01-01: every giant has its own answer to somebody far away.** Standing 400 metres off and shooting used to beat the Coconut Crab for a third of a light mech's armour. It costs about one and a half times that armour now. They don't all get mortars: the Crab shells you, the Diprotodon throws rocks, the Landlord charges, the Blind Mole digs, and the Flying Fox was coming to you anyway. All of it is marked on the ground or announced, and whoever keeps changing direction gets away.
+
+**2027-01-01: a giant mends a part only while it stands still and shows its weak spot.** Hull and lost parts never come back, and it can do it three times at most, so a fight always moves towards its end. Repairs you can't stop would only make it longer.
+
+**2027-01-01: giants grow less with your squad than they did.** They had more than four times the armour for a squad of four, and a large company beside them, so the squad died one by one whatever it did. Now it is set so that a squad of four whose leader doesn't help wins about half the time against most of them, and usually loses somebody.
+
+**2027-01-01: shells and rocks go on falling for a while on somebody who hides.** A giant remembers where you are for 14 seconds after it loses sight of you. Otherwise a ridge would be the new place to stand.
+
 **2026-12-30: street lamps make whoever stands under them easier to see, and nothing makes the dark darker.** Up to 45% further off, for both sides, on any night in the harbour. It brings somebody under a lamp nearly back to what is seen by day. Dark streets are as they always were, so fights at night got no harder for those who keep out of the light. Lit windows are only for the look.
 
 **2026-12-30: about a quarter of Sydney has no power, always the same quarter.** With light everywhere there would be no way round. The dark blocks are the same in every fight, so that you can learn them.
@@ -579,3 +593,13 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2026-12-31: Sunny still finds rare guns at the same pace.** There are more kinds now, not more of them, so each find is more of a surprise and none gets cheap. One that no mech of yours could carry would be a wasted find, so those wait until you own a heavier one.
 
 **2026-12-31: the card for something rare is green, like good news.** The colours of the groups of parts belong to the parts themselves, on the counter and in the bay.
+
+**2027-01-01: a stronger wave gets heavier, not longer.** The enemy used to be matched to your squad by adding more of the same, up to nine, and your own weight counted for nothing. Even the clumsy autopilot won every game in a Saltie. Now a wave grows by one or two mechs at most, and light ones give way to heavier ones. A mech under 55 tonnes doesn't make it weaker than the mission says.
+
+**2027-01-01: a plan ends when the fighting starts.** It says where everybody starts and how they come, and then they fight as they always did. Nobody waits for ever: those who hide or hold a place come out after about a minute, so no wave can stall. Enemies who are sent for a bridge or a town only come on a front or from two sides, because a trap would leave the bridge alone.
+
+**2027-01-01: Harbour Control says what a plan looks like, and never that it is a trap.** An ambush is announced by nobody being in sight. You can work out the rest, and you always have a rough circle on the map.
+
+**2027-01-01: losing the head kills, and the head is twice as thick.** This takes back half of what was decided on 2026-12-26. Playing on without a head looked like a mistake. One lucky shot still can't do it, and a hit on the head no longer carries on into the core. A raider's cockpit is still part of its core.
+
+**2027-01-01: Normal is set so that the clumsy autopilot wins about half of its games with a squad.** It used to win four in five, and every one in a Saltie, and a person plays a good deal better than it does. On Hard it now wins hardly any. Alone in a light mech it always lost and still does, because it can't hide or keep moving, which is how such a mech is meant to be played. Turrets are as they were: a fortress was hard enough.

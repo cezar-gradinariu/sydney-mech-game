@@ -137,6 +137,8 @@ const hurt = (m, sec, d, by, head) => {
 const armour = m => Object.values(m.hp).reduce((a, n) => a + Math.max(0, n), 0);
 const wound = (m, sec, d, by, head) => {
   if (!m.alive) return;
+  // only your side's heads have armour of their own
+  if (sec === 'HD' && !ours(m)) sec = 'CT';
   if (m.mender) return hitMender(m, d);
   if (m.drone) return hitDrone(m, d);
   if (m.boss) return hitGiant(m, sec, d, by, head);
@@ -160,29 +162,29 @@ const wound = (m, sec, d, by, head) => {
     S.reach[1] += d;
   }
   if (m.mod?.[sec]?.pad) d *= 1 - MOD.pad.cut;
+  if (sec === 'HD') d *= HEAD.thick;
   const was = m.hp[sec];
   m.hp[sec] = Math.max(0, was - d);
+  if (sec === 'HD' && m === game.me && m.hp.HD > 0) {
+    const low = m.max.HD * HEAD.low;
+    if (was > low && m.hp.HD <= low) {
+      note('Your head is badly hit. Turn away');
+      say('cpu', 'Warning. Head armour failing.', 3, 'head', 10);
+    }
+  }
   if (m.hp[sec] > 0) return;
-  // a hit too big for the head carries on into the core
-  if (sec === 'HD' && d > was) wound(m, 'CT', (d - was) * 0.7, by, head);
-  if (!m.alive) return;
+  // nobody goes on without a head
+  const fatal = sec === 'CT' || sec === 'HD';
   const lost =
     m === game.me
       ? ({ LA: ['LA'], RA: ['RA'], LT: ['LT', 'LA'], RT: ['RT', 'RA'] }[sec] || [])
           .filter(q => m.sl[q] && m.sl[q] !== 'none' && (q === sec || m.hp[q] > 0))
           .map(q => WP[m.sl[q]].n)
-          .concat(
-            sec === 'HD'
-              ? Object.keys(m.mod.HD || {})
-                  .filter(x => m.mod.HD[x])
-                  .map(x => MOD[x].n)
-              : [],
-          )
       : [];
   const w = m.hs.find(h => h.sec === sec).w;
-  boom(w, sec === 'CT' ? 3 : 1.8);
+  boom(w, fatal ? 3 : 1.8);
   // scrap flies off, some of it burning, and stays where it lands
-  fling(w, sec === 'CT' ? 34 : 14, 17, 0.42 * m.K.sc, STEEL, 0.35);
+  fling(w, fatal ? 34 : 14, 17, 0.42 * m.K.sc, STEEL, 0.35);
   snd.boom(m.p, 1);
   if (sec === 'LA' || sec === 'RA') shed(m, sec);
   if (sec === 'LT') {
@@ -195,9 +197,8 @@ const wound = (m, sec, d, by, head) => {
     m.hp.RA = 0;
     if (m.pods.RT) m.pods.RT.g.visible = false;
   }
-  if (m === game.me && sec !== 'CT') {
+  if (m === game.me && !fatal) {
     const what = {
-      HD: 'Head breached',
       LA: 'Left arm gone',
       RA: 'Right arm gone',
       LT: 'Left torso breached',
@@ -207,7 +208,7 @@ const wound = (m, sec, d, by, head) => {
     }[sec];
     note(what + (lost.length ? ': lost ' + lost.join(' and ').toLowerCase() : ''));
     say('cpu', what + '.' + (lost.length ? ' ' + lost.join(' and ') + ' offline.' : ''), 3, 'lost' + sec, 5);
-  } else if (!ours(m) && sec !== 'CT')
+  } else if (!ours(m) && !fatal)
     note(
       {
         LA: 'Arm off',
@@ -218,7 +219,7 @@ const wound = (m, sec, d, by, head) => {
         RL: 'Leg crippled',
       }[sec],
     );
-  if (sec === 'CT') {
+  if (fatal) {
     m.alive = false;
     if (m !== game.me && game.physics) for (const a of ['LA', 'RA']) shed(m, a);
     m.die = 0;
@@ -252,6 +253,7 @@ const wound = (m, sec, d, by, head) => {
     } else {
       S.dead = 3;
       hush();
+      if (sec === 'HD') note('Your head is gone');
       say('ctl', `${game.me.K.name} is doon. I say again, ${game.me.K.name} is doon.`, 3, 'dead', 1);
     }
   }

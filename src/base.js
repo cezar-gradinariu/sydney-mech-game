@@ -58,10 +58,14 @@ import {
   enter,
   epilogue,
   grounded,
+  inShop,
   has,
   health,
   forget,
   launch,
+  lift,
+  tonnes,
+  workdays,
   leave,
   load,
   mend,
@@ -164,7 +168,7 @@ import { picture, strip } from './comic.js';
 import { face } from './faces.js';
 import { HG, setMech, toHangar } from './hangar.js';
 import { copy, paste } from './layouts.js';
-import { fitted, jobList, muster, sizeUp, strength } from './squad.js';
+import { fitted, jobList, muster, might, sizeUp } from './squad.js';
 import { compare } from './compare.js';
 import { hello, play, setPause, showKeys } from './controls.js';
 import { openBay } from './bay.js';
@@ -312,7 +316,10 @@ const enemy = m => {
   // counted for whoever is ready to go
   const was = [game.plan, game.team];
   game.plan = { kind: m.kind, with: m.with };
-  const k = strength(crew().map(q => q.m.k)),
+  const k = might(
+      crew().map(q => q.m.k),
+      KIND[myMech().k].t,
+    ),
     count = line => {
       let n = 0;
       for (let i = 0; i < 12; i++) n += muster(line, k).f.length;
@@ -337,7 +344,7 @@ const facts = m =>
     ['foe', enemy(m)],
   ]
     .map(([k, t]) => `<li>${drawing(`q:${k}`)}${t}</li>`)
-    .join('')}</ul>`;
+    .join('')}${loadOf(m) && `<li>${loadOf(m)}</li>`}</ul>`;
 const signed = n => `${n < 0 ? '−' : '+'}${Math.abs(n)}`,
   faction = f => STORY.factions[f],
   // in the middle of a sentence
@@ -354,6 +361,11 @@ const client = m =>
           ? `<p class="warn">${faction(m.grudge).n} can’t stand you: ${Math.round(FACTION.ambush * 100)} in 100 that ${faction(m.grudge).ace.n} turns up.</p>`
           : ''
       }`;
+// once it is taken, the weight is beside everybody who goes
+const loadOf = m =>
+  m.tons && m !== C.d.going && m.tons[0] < lift()
+    ? `${drawing('r:lift')}Up to ${m.tons[0]} tonnes, all told. ${m.tons[1]}`
+    : '';
 // a job in full. What sort of mission it is comes first, and then whatever the client has to say about it
 const poster = (m, acts) => {
   const M = { ...MISSIONS[m.kind], ...m.with };
@@ -607,6 +619,8 @@ const readyPage = () => {
     stop = grounded(mine),
     going = m.alone ? [] : C.d.pilots.filter(p => p.in && ready(p)),
     full = going.length >= room(),
+    heavy = tonnes(),
+    most = lift(m),
     used = [mine.id, ...going.map(p => p.mech)],
     twice = going.filter(p => p.mech != null && used.filter(i => i === p.mech).length > 1),
     bad = going
@@ -639,6 +653,8 @@ const readyPage = () => {
     <div class="off">${[
       stop && `Your ${KIND[mine.k].name}: ${stop.toLowerCase()}`,
       ...bad,
+      heavy > most &&
+        `That is ${heavy} tonnes, and ${m.tons && m.tons[0] === most ? `no more than ${most} can go` : `the Shearwater lifts ${most}`}. Take something lighter, or leave somebody here`,
       ...twice.map(p => `${p.name} has no mech of their own: somebody else is driving it`),
     ]
       .filter(Boolean)
@@ -647,10 +663,15 @@ const readyPage = () => {
     <div class="foot">${
       far
         ? btn('travel', `Travel to ${PLACE[m.place].n}`, 'class="go"')
-        : btn('launch', 'Power up', `class="go"${stop || bad.length || twice.length ? ' disabled' : ''}`)
+        : btn(
+            'launch',
+            'Power up',
+            `class="go"${stop || bad.length || twice.length || heavy > most ? ' disabled' : ''}`,
+          )
     }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div></div></div>
     <div class="stock">${spying(m)}
     <h3>Who goes <small>The more you bring, the more the enemy sends.</small></h3>
+    <p class="load${heavy > most ? ' warn' : ''}">${drawing('r:lift')}<b>${heavy} of ${most} tonnes</b> ${bar(Math.min(1, heavy / most), heavy > most ? 'low' : 'good')}<small>${m.tons && m.tons[0] === most ? m.tons[1] : 'What the Shearwater can carry. Gas cells lift more.'}</small></p>
     ${m.alone ? `<p class="meta">${esc(m.alone)}</p>` : ''}
     <div class="hands">${row(
       'You',
@@ -1141,9 +1162,18 @@ const tile = m => {
   const k = health(m),
     n = mending(m),
     who = driver(m),
-    down = m.hp.CT <= 0;
+    down = m.hp.CT <= 0,
+    busy = !m.price && inShop(m);
   return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}"><span class="pose" data-pose="${m.id}">${icon(m.k)}</span><b>${KIND[m.k].name.replace('saurus', '\u00adsaurus')}</b><small>${KIND[m.k].t} t${m.loan ? ', on loan' : ''}</small>${bar(k, k < 0.35 ? 'low' : 'good')}<small class="${down ? 'warn' : ''}">${
-    m.price ? cash(asked(m)) : down ? 'Knocked out' : n ? `Repair ${cash(n)}` : 'Ready'
+    m.price
+      ? cash(asked(m))
+      : down
+        ? 'Knocked out'
+        : n
+          ? `Repair ${cash(n)}`
+          : busy
+            ? `Ready in ${days(busy)}`
+            : 'Ready'
   }</small>${who ? `<i>${who}</i>` : ''}</button>`;
 };
 // the one in full, and everything that can be done with it
@@ -1158,7 +1188,13 @@ const bench = () => {
         btn(`compare:${m.id}`, 'Compare')
       : (who ? `<span class="who">${who}</span>` : '') +
         (m.proto ? `<span class="who">${STORY.helpers.priya.things[m.proto].n}</span>` : '') +
-        (n ? btn(`mend:${m.id}`, `Repair, ${cash(n)}`, n > C.d.money ? 'disabled' : '') : '') +
+        (n
+          ? btn(
+              `mend:${m.id}`,
+              `Repair, ${cash(n)}${workdays(m) ? `, ${days(workdays(m))}` : ''}`,
+              n > C.d.money ? 'disabled' : '',
+            )
+          : '') +
         (m.loan
           ? '<span class="meta">Belongs to the port. Mended for nothing, and not ours to change or sell.</span>'
           : btn(`fit:${m.id}`, 'Change its fit') +
