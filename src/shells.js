@@ -29,8 +29,19 @@ const pair = () => {
 const up = V(0, 1, 0),
   n = V(0, 0, 0);
 // a shell on its way to a place
-const lob = (x, z, by, fly = SHELL.fly) => {
-  const s = { x, z, y: Math.max(0, ground(x, z, terrain(x, z) + 2)), t: fly, by, ...pair(), told: false };
+// Q: what it does, if it isn't one of the great guns'
+const lob = (x, z, by, fly = SHELL.fly, Q = SHELL) => {
+  const s = {
+    Q,
+    warn: Math.min(SHELL.warn, fly),
+    x,
+    z,
+    y: Math.max(0, ground(x, z, terrain(x, z) + 2)),
+    t: fly,
+    by,
+    ...pair(),
+    told: false,
+  };
   // the ring lies along the slope
   n.set(terrain(x - 6, z) - terrain(x + 6, z), 12, terrain(x, z - 6) - terrain(x, z + 6)).normalize();
   s.ring.quaternion.setFromUnitVectors(up, sd(x, z) > 0 ? n : up);
@@ -46,20 +57,22 @@ const put = s => {
 const land = s => {
   const p = V(s.x, s.y + 1, s.z),
     d = p.distanceTo(game.pos),
-    Q = SHELL.quake;
-  boom(p, SHELL.size);
-  boom(V(s.x, s.y + 8, s.z), SHELL.size * 0.4);
-  fling(p, 14, 26, 0.5, STEEL, 0.5);
-  for (let i = 0; i < 10; i++)
+    Q = SHELL.quake,
+    // how big it is beside one of the great guns'
+    big = s.Q.quake?.most ? 1 : s.Q.quake;
+  boom(p, s.Q.size);
+  boom(V(s.x, s.y + 8, s.z), s.Q.size * 0.4);
+  fling(p, big < 1 ? 5 : 14, 26, 0.5, STEEL, 0.5);
+  for (let i = 0; i < (big < 1 ? 4 : 10); i++)
     emit(soot, s.x + R1() * 6, s.y + 4 + i, s.z + R1() * 6, 4, 10 + i, 2.6, 4.5, 2.2);
   snd.boom(p, 1.8);
   // the ground carries it much further than the blast
-  const k = d < Q.felt ? Math.max(Q.least, Q.most * Math.exp(-d / Q.fade)) : 0;
+  const k = d < Q.felt * big ? big * Math.max(Q.least, Q.most * Math.exp(-d / Q.fade)) : 0;
   if (k) {
     game.quake = Math.max(game.quake, game.me.air ? k * 0.4 : k);
     snd.quake(Math.min(1, k));
   }
-  if (shock({ x: s.x, y: s.y, z: s.z }, SHELL, s.by) && game.noteTime <= 0) note('Shellfire. Keep moving');
+  if (shock({ x: s.x, y: s.y, z: s.z }, s.Q, s.by) && game.noteTime <= 0) note('Shellfire. Keep moving');
 };
 // one of the guns, taking its turn. Nobody told it to stop when it can't see you: it has your place off a map
 const gunStep = (g, dt) => {
@@ -107,15 +120,15 @@ const shellStep = dt => {
       land(s);
       continue;
     }
-    if (s.t < SHELL.warn) {
+    if (s.t < s.warn) {
       s.ring.visible = true;
       // it closes in on the spot as the time runs out
-      const k = s.t / SHELL.warn;
-      s.ring.scale.setScalar(5 + SHELL.reach * 0.55 * k);
+      const k = s.t / s.warn;
+      s.ring.scale.setScalar(5 + s.Q.reach * 0.55 * k);
       if (!s.told) {
         s.told = true;
         snd.shell(V(s.x, s.y, s.z));
-        if (S.mode === 'play' && Math.hypot(s.x - game.pos.x, s.z - game.pos.z) < SHELL.reach + 6) {
+        if (S.mode === 'play' && Math.hypot(s.x - game.pos.x, s.z - game.pos.z) < s.Q.reach + 6) {
           note('Incoming');
           say('ctl', 'Incoming! Keep moving!', 2, 'incoming', 25);
         }
@@ -130,9 +143,9 @@ const shellStep = dt => {
 // where they will land, so that you can plan without looking down
 const shellMap = (mc, X, Y, k) => {
   for (const s of falling) {
-    if (s.t > SHELL.warn) continue;
+    if (s.t > s.warn) continue;
     mc.beginPath();
-    mc.arc(X(s.x), Y(s.z), SHELL.reach * k, 0, 7);
+    mc.arc(X(s.x), Y(s.z), s.Q.reach * k, 0, 7);
     mc.fillStyle = '#cf4d7640';
     mc.fill();
     mc.strokeStyle = '#cf4d76';

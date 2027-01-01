@@ -511,6 +511,7 @@ const BANK = {
   "I've lost them. They're hiding close by. Watch the corners.": [1309.805, 2.948],
   "There's one on its own, right oot in the open. That looks too easy.": [1312.972, 3.448],
   "Quick ones. They'll hit ye and run, and then come back for more.": [1316.64, 3.167],
+  "It's stopped to patch itself up! Get round the back and hit the vent!": [1320.027, 3.125],
 };
 
 export { BANK };

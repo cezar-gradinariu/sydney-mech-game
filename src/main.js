@@ -104,6 +104,7 @@ import { dry, stains } from './wear.js';
 import { craters, dig } from './craters.js';
 import { mines, setOff } from './mines.js';
 import { lob, shells } from './shells.js';
+import { packPart, reachOf } from './pack.js';
 import { clods, wood } from './effects.js';
 import { hulks } from './litter.js';
 import { choices, front } from './brief.js';
@@ -191,6 +192,8 @@ window.__g = {
   setOff,
   lob,
   shells,
+  packPart,
+  reachOf,
   hud,
   mud,
   CAST,

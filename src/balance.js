@@ -3825,21 +3825,25 @@ const TOPO = {
 // share of that weapon's damage it does and `every` the seconds between shots. plate: the share of damage that gets
 // through to the hull while it is whole. It opens up bit by bit as parts are lost, and is bare after `open` of them.
 // mass: how much your own weight counts for its armour, where 55 tonnes changes nothing. each and fierce: how
-// much of the squad's strength goes into its armour and its guns, on top of what comes with it.
+// much of the squad's strength goes into its armour and its guns, on top of what comes with it. Your own weight counts for
+// its guns as well, by HEFT.
 // with: what comes along, at the start and when it is bare. mend: armour you all get back for each part you break
+const HEFT = 0.35;
+// seconds a giant's mortar goes on firing at somebody it can no longer see
+const KNOWS = 14;
 const BOSS = {
   crab: {
     name: 'Coconut Crab',
     t: 600,
     sc: 2.5,
-    spd: 8,
-    turn: 0.3,
-    acc: 0.8,
+    spd: 12.5,
+    turn: 0.38,
+    acc: 1.1,
     torso: 0.42,
     plate: 0.25,
     mass: 0.6,
-    each: 1.2,
-    fierce: 0.42,
+    each: 0.7,
+    fierce: 0.22,
     open: 5,
     // with fewer legs than this it falls
     stand: 3,
@@ -3861,15 +3865,35 @@ const BOSS = {
     },
     guns: {
       // charge: seconds it glows before it fires. For the last `set` of them it no longer follows you
-      GUN: { w: 'rail', k: 0.24, every: 11, far: 700, charge: 2.6, set: 0.7, miss: 0.006 },
-      RACK: { w: 'swarm', k: 0.24, every: 14, far: 520, miss: 0.05 },
-      GL: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
-      GR: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
+      GUN: { w: 'rail', k: 0.42, every: 9, far: 800, charge: 2.6, set: 0.7, miss: 0.006 },
+      RACK: { w: 'swarm', k: 0.32, every: 12, far: 620, miss: 0.05 },
+      GL: { w: 'cannon', k: 0.24, every: 0.6, far: 260, miss: 0.03 },
+      GR: { w: 'cannon', k: 0.24, every: 0.6, far: 260, miss: 0.03 },
     },
     // it rears up for `warn` seconds and slams down: jump, or be further off than `far`
-    stomp: { near: 34, far: 46, dmg: 26, every: 7, warn: 1.1 },
+    stomp: { near: 34, far: 46, dmg: 36, every: 7, warn: 1.1 },
     // a claw that is still on shuts on whoever is within `reach` of it, once every so many seconds
-    pinch: { reach: 7, dmg: 30, every: 4, at: ['LA', 'RA', 'CT'] },
+    pinch: { reach: 7, dmg: 42, every: 4, at: ['LA', 'RA', 'CT'] },
+    // mortars in its back, for whoever keeps away: how near and how far, how many shells, seconds between two of them,
+    // seconds they are in the air, how far they stray, and seconds between salvos, longer once the missiles are gone.
+    // hit: what one does where it lands
+    mortar: {
+      near: 130,
+      far: 900,
+      n: 4,
+      apart: 0.45,
+      fly: 3.4,
+      stray: 26,
+      every: 9,
+      less: 1.7,
+      hit: { reach: 17, dmg: 19, walls: 90, trees: 50, heat: 6, size: 2.4, quake: 0.3 },
+    },
+    // it runs at whoever stays further off than `far` for `wait` seconds: how much faster, for how long, how near it
+    // comes, and seconds until the next
+    dash: { far: 210, wait: 9, k: 1.7, last: 8, near: 90, every: 15 },
+    // now and then it stops and welds a part that is below `at`: how often in a fight, seconds it takes, the share of the
+    // part it gives back, seconds between two, and how much damage to its weak spot puts an end to it
+    weld: { at: 0.6, times: 3, time: 6, k: 0.45, every: 22, stop: 45 },
     // damage a second to a building in its way
     ram: 160,
     with: [
@@ -3888,8 +3912,8 @@ const BOSS = {
     torso: 1.4,
     plate: 0.3,
     mass: 0.6,
-    each: 0.9,
-    fierce: 1.35,
+    each: 0.65,
+    fierce: 0.8,
     open: 3,
     weak: 'Cockpit hit',
     range: 150,
@@ -3902,15 +3926,15 @@ const BOSS = {
       PR: { n: 'Right missiles', hp: 190 },
     },
     guns: {
-      GUN: { w: 'cannon', k: 0.17, every: 0.22, far: 230, miss: 0.028 },
-      PL: { w: 'missile', k: 0.27, every: 11, far: 520, miss: 0.05 },
-      PR: { w: 'missile', k: 0.27, every: 11, far: 520, miss: 0.05 },
+      GUN: { w: 'cannon', k: 0.21, every: 0.22, far: 440, miss: 0.028 },
+      PL: { w: 'missile', k: 0.36, every: 9, far: 700, miss: 0.05 },
+      PR: { w: 'missile', k: 0.36, every: 9, far: 700, miss: 0.05 },
     },
     // metres up while it circles, while it attacks, and on one engine. One engine leaves this share of its speed
     high: 46,
     low: 27,
     lame: 24,
-    limp: 0.62,
+    limp: 0.8,
     // seconds it circles between attack runs
     circle: 8,
     // dropped on whoever it flies over once a weapon is gone
@@ -3932,8 +3956,8 @@ const BOSS = {
     torso: 0.8,
     plate: 0.22,
     mass: 0.6,
-    each: 1.2,
-    fierce: 0.42,
+    each: 0.7,
+    fierce: 0.15,
     // it has fewer parts than the others, so each is tougher and three are enough
     open: 3,
     stand: 3,
@@ -3950,7 +3974,21 @@ const BOSS = {
       R2: { n: 'Hind leg', hp: 330, leg: 1 },
     },
     // blind: how much worse it aims without its head
-    guns: { GUN: { w: 'cannon', k: 1.3, every: 3, far: 480, miss: 0.012, blind: 4 } },
+    dash: { far: 170, wait: 7, k: 1.8, last: 8, near: 45, every: 14 },
+    // lumps of rock, dug up and thrown at whoever keeps away
+    mortar: {
+      near: 130,
+      far: 700,
+      n: 3,
+      apart: 0.7,
+      fly: 3.2,
+      stray: 24,
+      every: 8,
+      less: 1,
+      say: 'Rocks coming down. Keep moving',
+      hit: { reach: 18, dmg: 17, walls: 120, trees: 60, heat: 2, size: 2.2, quake: 0.3 },
+    },
+    guns: { GUN: { w: 'cannon', k: 1.4, every: 2.7, far: 640, miss: 0.012, blind: 4 } },
     // steps: metres a foot goes forward and back from where it stands, the share of the time it is down, how high it is
     // lifted, and how much lower the giant walks than it stands
     gait: { far: 5, stance: 0.56, lift: 3.4, low: 1.6 },
@@ -4012,8 +4050,8 @@ const BOSS = {
     torso: 0.5,
     plate: 0.24,
     mass: 0.6,
-    each: 1.2,
-    fierce: 0.42,
+    each: 0.8,
+    fierce: 0.3,
     open: 4,
     stand: 3,
     weak: 'Down its throat',
@@ -4042,6 +4080,7 @@ const BOSS = {
       R1: { n: 'Leg', hp: 260, leg: 1 },
       R2: { n: 'Leg', hp: 260, leg: 1 },
     },
+    dash: { far: 150, wait: 5, k: 2.7, last: 11, near: 70, every: 9 },
     guns: {},
     // bite: seconds the jaws hold you, and seconds until they can bite again
     wheel: { reach: 13, dmg: 34, chew: 600, bite: [1.5, 5] },
@@ -4061,11 +4100,11 @@ const BOSS = {
     lunge: { near: 34, far: 95, warn: 1.4, last: 1, v: 56, every: 10 },
     // at: when each of its three barrels fires, and last: how long that move is. muzzles: where they are on the mortar
     sling: {
-      far: 420,
+      far: 700,
       near: 50,
       fly: 2.8,
       stray: 13,
-      every: 8,
+      every: 5,
       at: [0.42, 0.68, 0.94],
       last: 1.7,
       muzzles: [
@@ -4075,7 +4114,7 @@ const BOSS = {
       ],
       say: 'Spore bombs coming down',
     },
-    bomb: { dmg: 14.5, far: 13, heat: 21 },
+    bomb: { dmg: 17, far: 15, heat: 21 },
     ram: 170,
     with: [
       ['magpie', 'dingo'],
@@ -4096,8 +4135,8 @@ const BOSS = {
     torso: 0.5,
     plate: 0.24,
     mass: 0.6,
-    each: 1.2,
-    fierce: 0.42,
+    each: 0.8,
+    fierce: 0.22,
     open: 4,
     stand: 3,
     weak: 'Fan hit',
@@ -4115,16 +4154,16 @@ const BOSS = {
       R2: { n: 'Track', hp: 280, leg: 1 },
     },
     guns: {
-      RACK: { w: 'swarm', k: 0.19, every: 14, far: 320, miss: 0.05 },
-      GL: { w: 'cannon', k: 0.13, every: 0.6, far: 240, miss: 0.03 },
-      GR: { w: 'cannon', k: 0.13, every: 0.6, far: 240, miss: 0.03 },
+      RACK: { w: 'swarm', k: 0.26, every: 12, far: 520, miss: 0.05 },
+      GL: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
+      GR: { w: 'cannon', k: 0.17, every: 0.6, far: 260, miss: 0.03 },
     },
     wheel: { reach: 13, dmg: 26, chew: 900 },
     // up: seconds it stays up, down: seconds it can stay down. fast: how much faster it goes down there. warn: seconds
     // the ground shakes before it breaks out. far and dmg: of the breaking out. deep: metres. claws: how many it needs
     // metres a second at which its hands pull it along without slipping, and the wheels turn as fast as they roll
     stroke: 5,
-    burrow: { up: [16, 24], down: 14, fast: 2.3, warn: 1.5, far: 24, dmg: 21, deep: 24, claws: 1 },
+    burrow: { up: [16, 24], shy: 190, down: 14, fast: 2.3, warn: 1.5, far: 24, dmg: 21, deep: 24, claws: 1 },
     ram: 160,
     with: [
       ['magpie', 'dingo'],
@@ -4132,6 +4171,25 @@ const BOSS = {
     ],
     mend: 0.1,
   },
+};
+// how your squad takes on a giant: see pack.js. dmg: how much harder they hit something that big. more: the share of
+// their strength, and of your weight, that its company grows by. room: metres they keep beyond its reach. far: the furthest they stand.
+// apart: radians between two of them. leash: how near it you have to be. wait: how much further out they gather, for no
+// longer than `most` seconds. sore: how much is left of one that drops back. moment: seconds until the next stamp for
+// somebody with a claw to dare. shell: what they run from. legs: how much later they shoot at a leg than at a gun
+const PACK = {
+  dmg: 1.4,
+  more: 0.5,
+  room: 16,
+  far: 320,
+  apart: 0.55,
+  leash: 420,
+  wait: 45,
+  most: 12,
+  sore: 0.4,
+  moment: 2.5,
+  shell: { near: 22, time: 3 },
+  legs: 0.35,
 };
 /* ---------- your squad ---------- */
 const SQUAD = {
@@ -5970,6 +6028,7 @@ export {
   RIVER,
   ROAD,
   SPAN,
+  KNOWS,
   BOSS,
   GUARD,
   COMPANY,
@@ -5988,6 +6047,8 @@ export {
   AMS,
   ARMOUR,
   ATTACK,
+  HEFT,
+  PACK,
   TACTICS,
   BUILDING,
   CM,

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The Coconut Crab is the brute it looks like.** It walks at 45 km/h, runs at whoever keeps away, and drops mortar shells on them. Its guns, its claws and its stamp all hit harder. Now and then it crouches down to weld a damaged part: hit the vent at its back, and that stops it
+- **No giant can be picked off from a distance.** The Diprotodon throws rocks and breaks into a run. The Landlord comes for you far faster, and its mortar reaches you behind a hill. The Blind Mole goes under sooner when you stay away. The Flying Fox shoots further and is quicker on one engine
+- **Your squad knows how to fight a giant.** They arrive together, spread out beyond the reach of its feet and claws, and all shoot at the same part. They get out from under shells, drop back when they are badly hurt, and one with a claw goes in just after the giant has stamped
 - **Every wave has a plan.** They come on a broad front, or from two sides at once. They put long guns on high ground and wait for you, dig in, hide until you walk past, send a light one to lure you to the heavy ones, or strike, leave and come back from elsewhere. Harbour Control tells you what it looks like
 - **Fewer enemies, and heavier ones.** Your own mech's weight counts now, so a Saltie no longer meets the wave a Fairy Wren would. A stronger wave has heavier mechs in it instead of a crowd of small ones: never more than six at once, and there used to be nine
 - **Raiders are tougher and hit harder**, by about a fifth each. On Hard they have a quarter more armour and do almost a third more damage on top of that, where it was a tenth and a seventh. Easy is about as hard as Normal was

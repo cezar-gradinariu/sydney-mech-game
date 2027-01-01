@@ -2,6 +2,14 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-01: every giant has its own answer to somebody far away.** Standing 400 metres off and shooting used to beat the Coconut Crab for a third of a light mech's armour. It costs about one and a half times that armour now. They don't all get mortars: the Crab shells you, the Diprotodon throws rocks, the Landlord charges, the Blind Mole digs, and the Flying Fox was coming to you anyway. All of it is marked on the ground or announced, and whoever keeps changing direction gets away.
+
+**2027-01-01: a giant mends a part only while it stands still and shows its weak spot.** Hull and lost parts never come back, and it can do it three times at most, so a fight always moves towards its end. Repairs you can't stop would only make it longer.
+
+**2027-01-01: giants grow less with your squad than they did.** They had more than four times the armour for a squad of four, and a large company beside them, so the squad died one by one whatever it did. Now it is set so that a squad of four whose leader doesn't help wins about half the time against most of them, and usually loses somebody.
+
+**2027-01-01: shells and rocks go on falling for a while on somebody who hides.** A giant remembers where you are for 14 seconds after it loses sight of you. Otherwise a ridge would be the new place to stand.
+
 **2026-12-30: street lamps make whoever stands under them easier to see, and nothing makes the dark darker.** Up to 45% further off, for both sides, on any night in the harbour. It brings somebody under a lamp nearly back to what is seen by day. Dark streets are as they always were, so fights at night got no harder for those who keep out of the light. Lit windows are only for the look.
 
 **2026-12-30: about a quarter of Sydney has no power, always the same quarter.** With light everywhere there would be no way round. The dark blocks are the same in every fight, so that you can learn them.

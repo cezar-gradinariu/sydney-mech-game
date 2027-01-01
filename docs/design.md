@@ -68,6 +68,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Giants:** the Coconut Crab walks, the Flying Fox flies, and the Diprotodon comes right up to you, stands up to strike, and digs itself in when it is hurt. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
   - Their worst attacks give a warning you can act on.
+  - There is no safe distance. Each has its own answer to somebody who only shoots from afar.
+  - The squad fights a giant together: out of its reach, all at one part, and back when hurt. It can win without you, but it pays for it.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
 
 ## Electronic warfare

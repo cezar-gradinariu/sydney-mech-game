@@ -1508,7 +1508,7 @@ const squad = async () => {
     'the enemy grows with the squad and with your own weight, in tonnes more than in numbers',
     r.alone &&
       r.tons.every((t, i) => !i || t > r.tons[i - 1]) &&
-      r.heavy === '1,1,1.57' &&
+      r.heavy === '1,1,1.82' &&
       r.most <= 6 &&
       r.up > 20 &&
       r.first > 2 &&
@@ -4263,6 +4263,147 @@ const byRoad = async () => {
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
+};
+
+// giants are dangerous from afar, mend themselves unless you stop them, and your squad knows how to fight one
+const pack = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      start = (kind, squad) => {
+        g.WANT.mission = kind;
+        g.SQ.n = squad;
+        g.toHangar();
+        g.HG.kind = 'wombat';
+        g.setMech();
+        document.getElementById('go').click();
+        for (let i = 0; i < 15; i++) g.step(1 / 30);
+        const { m } = g.S.boss;
+        for (const q of g.mechs)
+          if (q !== g.me && q !== m && !g.mates.some(o => o.m === q)) g.hurt(q, 'CT', 1e6);
+        return m;
+      },
+      put = (m, r) => {
+        const a = Math.atan2(g.me.p.x - m.p.x, g.me.p.z - m.p.z),
+          x = m.p.x + Math.sin(a) * r,
+          z = m.p.z + Math.cos(a) * r;
+        g.me.p.set(x, Math.max(0, g.terrain(x, z)), z);
+      },
+      st = (s, f = () => {}) => {
+        for (let i = 0; i < s * 30; i++) {
+          Object.assign(g.me.hp, g.me.max);
+          g.me.heat = 0;
+          g.S.boss.sent = 9;
+          g.step(1 / 30);
+          if (f(i / 30)) return i / 30;
+        }
+        return null;
+      };
+
+    // each thing of the Crab's on its own, with its other guns gone
+    let m = start('crab', 0);
+    for (const s of ['GUN', 'RACK', 'GL', 'GR']) m.hp[s] = 0;
+    put(m, 380);
+    let hurt = 0,
+      most = 0,
+      rings = 0,
+      fast = 0;
+    st(45, () => {
+      hurt += Object.keys(g.me.max).reduce((n, s) => n + g.me.max[s] - g.me.hp[s], 0);
+      most = Math.max(most, g.shells.length);
+      rings = Math.max(rings, g.shells.filter(s => s.ring.visible).length);
+      if (m.dash > 0) fast = Math.max(fast, m.v);
+    });
+    out.mortars = [most, rings, Math.round(hurt)];
+    out.dash = [+fast.toFixed(1), m.K.spd];
+
+    // it mends a part, and a part that is off stays off
+    const weld = stop => {
+      m = start('crab', 0);
+      put(m, 300);
+      m.hp.L1 = m.max.L1 * 0.3;
+      m.hp.L2 = 0;
+      m.cd.weld = 0;
+      const began = st(20, () => m.weld);
+      if (began == null) return null;
+      const was = m.hp.L1,
+        x = m.p.x,
+        z = m.p.z;
+      if (stop) g.hurt(m, 'CT', 300, g.me, true);
+      const over = st(12, () => !m.weld);
+      return [
+        +((m.hp.L1 - was) / m.max.L1).toFixed(2),
+        +over?.toFixed(1),
+        m.hp.L2,
+        Math.round(Math.hypot(m.p.x - x, m.p.z - z)),
+      ];
+    };
+    out.weld = weld(false);
+    out.stopped = weld(true);
+
+    // four of them against it: out of its reach, apart, and all at one part
+    m = start('crab', 4);
+    put(m, 170);
+    const team = g.mates.map(q => q.m),
+      reach = g.reachOf(m);
+    let n = 0,
+      inside = 0,
+      close = 0;
+    st(50, t => {
+      for (const s in m.hp) m.hp[s] = Math.max(m.hp[s], m.max[s] * 0.5);
+      for (const q of team) Object.assign(q.hp, q.max);
+      if (t < 15) return;
+      const l = team.filter(q => !q.K.built);
+      n += l.length;
+      inside += l.filter(q => Math.hypot(q.p.x - m.p.x, q.p.z - m.p.z) < reach - 14).length;
+      for (const q of l) if (l.some(o => o !== q && o.p.distanceTo(q.p) < 25)) close++;
+    });
+    out.reach = Math.round(reach);
+    out.inside = +(inside / n).toFixed(2);
+    out.close = +(close / n).toFixed(2);
+    m.hp.RACK = m.max.RACK * 0.1;
+    out.part = g.packPart(m);
+
+    // one that is badly hurt goes further off than the rest
+    const [sore] = team.filter(q => !q.K.built),
+      gone = [];
+    st(25, t => {
+      for (const s in m.hp) m.hp[s] = Math.max(m.hp[s], m.max[s] * 0.5);
+      for (const q of team) for (const s in q.hp) q.hp[s] = q.max[s] * (q === sore ? 0.35 : 1);
+      if (t > 12)
+        gone.push(
+          Math.hypot(sore.p.x - m.p.x, sore.p.z - m.p.z) -
+            Math.min(...team.filter(q => q !== sore).map(q => Math.hypot(q.p.x - m.p.x, q.p.z - m.p.z))),
+        );
+    });
+    out.sore = Math.round(gone.reduce((a, b) => a + b, 0) / gone.length);
+    return out;
+  });
+  check(
+    'somebody who stands far from the Coconut Crab is shelled, and the shells are marked',
+    r.mortars[0] >= 2 && r.mortars[1] >= 1 && r.mortars[2] > 40,
+    JSON.stringify(r.mortars),
+  );
+  check('it charges at whoever stays away', r.dash[0] > r.dash[1] * 1.2, JSON.stringify(r.dash));
+  check(
+    'it stops to weld a part, and a part that is off stays off',
+    r.weld?.[0] > 0.3 && r.weld[2] === 0 && r.weld[3] < 12,
+    JSON.stringify(r.weld),
+  );
+  check(
+    'a hit on its vent puts a stop to that',
+    r.stopped?.[0] < 0.1 && r.stopped[1] < 1,
+    JSON.stringify(r.stopped),
+  );
+  check(
+    'the squad keeps out of the reach of a giant, spreads out, and shoots at one part',
+    r.inside < 0.1 && r.close < 0.25 && r.part === 'RACK',
+    JSON.stringify(r),
+  );
+  check('one that is badly hurt drops back', r.sore > 20, `${r.sore} m further off`);
+  check('no page errors in the fight with a squad against a giant', errors.length === 0, errors.join());
+  await page.close();
 };
 
 // a giant: it attacks, comes apart piece by piece, dies, and leaves nothing behind
@@ -13854,8 +13995,11 @@ const grapple = async () => {
           // who moved, by the time it lets go
           if (m.hook?.state === 'back' && !r.went)
             r.went = [m.p.distanceTo(from[0]), f.p.distanceTo(from[1])];
+          // somebody who walks off has to be followed
+          g.keys.KeyW = +(!!r.went && gap(f) > 12);
           r.near = Math.min(r.near, gap(f));
         }
+        g.keys.KeyW = 0;
         g.btn.laser = 0;
         r.hurt = Object.keys(f.hp).reduce((a, s) => a + f.max[s] - f.hp[s], 0);
         g.hurt(f, 'CT', 1e6);
@@ -14205,6 +14349,7 @@ const parts = {
   teamwork,
   tactics,
   heads,
+  pack,
   strangers,
   broken: wild('front'),
   forest: wild('forest'),

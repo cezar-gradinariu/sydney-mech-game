@@ -2,7 +2,7 @@
 import { byDoor } from './gondwana.js';
 import { R1, clamp, wrap, dice, ri } from './core.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
-import { CREW, EWAR, FORT, GUARD, MENDER, MELEE, MOD, PILOT, SCOUT, SQUAD, WP } from './balance.js';
+import { CREW, EWAR, FORT, GUARD, MENDER, MELEE, MOD, PACK, PILOT, SCOUT, SQUAD, WP } from './balance.js';
 import { kit } from './kit.js';
 import { clearTo } from './contacts.js';
 import { sightWith, theirSight } from './weather.js';
@@ -15,6 +15,7 @@ import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
 import { longest } from './grapple.js';
+import { packGoal, packPart, packing } from './pack.js';
 import { lurking, tacticGoal } from './tactics.js';
 import { room, teamAim, teamGoal } from './teamwork.js';
 import { faint, jammed, misled, sport } from './ewar.js';
@@ -217,6 +218,12 @@ const think = (m, dt) => {
         A.gz = m.p.z + ((m.p.z - o.p.z) / l) * 60 + (game.pos.z - m.p.z) * 0.2;
       }
     }
+    // round a giant they know better than to do as they please
+    const pack = packing(m) && !told.hold && !told.near && !shy(m) && !hushed(m) ? packGoal(m) : null;
+    if (pack) {
+      [A.gx, A.gz] = pack;
+      A.pick = 0;
+    }
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
     // one on a bad leg is only slow, and a squadmate waiting in its place isn't stuck
     const there = (m.ally || A.plan) && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
@@ -278,10 +285,10 @@ const think = (m, dt) => {
   const T = up || A.foe || game.me,
     gap = up ? m.p.distanceTo(up.p) : d;
   const o = m.hs[0].w,
-    // against a giant: whatever is still on it, until the hull is bare
-    whole = T.boss && bare(T) < 1 ? T.hs.filter(h => h.sec !== 'CT' && T.hp[h.sec] > 0) : [],
-    e = whole.length
-      ? whole[((game.time / 6) | 0) % whole.length].w
+    // against a giant: all at the same part, until the hull is bare
+    part = T.boss && bare(T) < 1 && packPart(T),
+    e = part
+      ? T.hs.find(h => h.sec === part).w
       : T.hs[!T.boss && dice() < 0.4 ? 1 + ((dice() * 4) | 0) : 0]?.w || T.hs[0].w;
   // with nobody to aim at, they look where they are going
   const want = A.mem > 0 || up ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
@@ -356,7 +363,7 @@ const think = (m, dt) => {
           PILOT.dmg[w] *
             (T.span ? GUARD.dmg : 1) *
             (fixed ? FORT.dmg : 1) *
-            (m.ally ? SQUAD.dmg : fixed ? 1 : PILOT.power),
+            (m.ally ? SQUAD.dmg * (T.boss ? PACK.dmg : 1) : fixed ? 1 : PILOT.power),
           homing ? miss.missile : jit * (PILOT.steady[w] || 1),
           sl,
         )

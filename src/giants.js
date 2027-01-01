@@ -212,7 +212,7 @@ const crabPose = (m, dt) => {
   m.ph += ((m.v / S1) * dt + Math.abs(m.turning || 0) * dt * 1.2) * 1.1;
   const stp = clamp(Math.abs(m.v) / 3 + Math.abs(m.turning || 0) * 0.6, 0, 1);
   // down on its belly when it can't stand, up on its hind legs before it stamps
-  m.sink = lerp(m.sink || 0, m.down ? 1 : 0, 1 - Math.exp(-dt * 3));
+  m.sink = lerp(m.sink || 0, m.down ? 1 : m.weld ? 0.55 : 0, 1 - Math.exp(-dt * 3));
   const rear = m.rear || 0,
     low = m.sink * 6 - rear * 2 - Math.sin(m.ph * 2) * 0.25 * stp;
   m.hip.position.y = STAND - low;

@@ -1,7 +1,7 @@
 // The giants: how they fight, how they come apart, and the missions to hunt them. Their shapes are in giants.js.
 import * as T from 'three';
 import { $, R1, V, clamp, lerp, tmp, wrap, dice, ri } from './core.js';
-import { BOSS, ESCORT, PILOT, SEC, WP } from './balance.js';
+import { BOSS, ESCORT, HEFT, KNOWS, PACK, PILOT, SEC, WP } from './balance.js';
 import { S, foes, game, mechs, note, ours, title } from './state.js';
 import { MAP } from './maps.js';
 import { C, TINT, ink, scene } from './ink.js';
@@ -18,13 +18,14 @@ import { move } from './movement.js';
 import { hitSolid } from './demolition.js';
 import { bits, hurt, slain, dolls, paintDoll } from './damage.js';
 import { beamsL, can, fireW } from './weapons.js';
-import { muster, strength } from './squad.js';
+import { might, muster, strength } from './squad.js';
 import { approach, place, send, tape } from './waves.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { mission } from './missions.js';
 import { moment } from './rivals.js';
 import { quake } from './props.js';
+import { lob as drop } from './shells.js';
 
 const rock = ink({ c: C(TINT.rock), id: 0.8, lo: 0.4, hi: 0.9, ink: 0.4, flat: 1 });
 const giants = Object.keys(BOSS),
@@ -64,7 +65,7 @@ const collapse = m => {
   if (m.down) return;
   m.down = true;
   m.v = 0;
-  m.charge = m.stamp = m.feat = null;
+  m.charge = m.stamp = m.feat = m.weld = m.dash = null;
   game.shake = Math.max(game.shake, 0.9);
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * 6.283,
@@ -115,6 +116,7 @@ const hitGiant = (m, sec, d, by, head) => {
     sec = 'CT';
     d *= 0.7;
   }
+  if (head && m.weld) m.weld.hit += d;
   if (sec === 'CT' && !head) d *= bare(m);
   m.hp[sec] = Math.max(0, m.hp[sec] - d);
   if (m.hp[sec] > 0) return;
@@ -213,6 +215,103 @@ const railGun = (m, T1, d, bears, dt) => {
   fireGun(m, 'GUN', m.mark, T1);
   boom(o, 0.8);
   m.charge = m.mark = null;
+};
+
+/* ---------- for whoever keeps away ---------- */
+// shells out of its back, one after the other, round somebody who is far from it. Each marks its place on the ground, and
+// the first goes where they stand, so it never pays to stay there
+const mortars = (m, dt) => {
+  const Q = m.boss.mortar,
+    q = m.salvo;
+  if (q) {
+    if ((q.t -= dt) > 0) return;
+    q.t = Q.apart;
+    const { p, yaw, v } = q.at,
+      a = dice() * 6.283,
+      r = q.n ? Q.stray * (0.4 + 0.6 * dice()) : 0,
+      // where they will be, or not quite: whoever keeps walking has to keep turning as well
+      walk = q.n % 2 ? -v * Q.fly * 0.8 : 0,
+      from = m.hs[0].w.clone();
+    from.y += 6;
+    drop(
+      p.x + Math.sin(yaw) * walk + Math.cos(a) * r,
+      p.z + Math.cos(yaw) * walk + Math.sin(a) * r,
+      m,
+      Q.fly,
+      {
+        ...Q.hit,
+        dmg: Q.hit.dmg * m.fierce,
+      },
+    );
+    for (let i = 0; i < 7; i++) emit(smoke, from.x, from.y, from.z, 3, 24 - i * 2, 1.4, 1.2, 2.2);
+    emit(fire, from.x, from.y, from.z, 0, 6, 2.4, 0.16, 8);
+    snd.boom(from, 0.45);
+    if (++q.n >= Q.n) m.salvo = null;
+    return;
+  }
+  if (m.cd.mortar > 0 || m.down || m.weld) return;
+  const l = mechs.filter(o => {
+    const d = ours(o) && !o.ship && o.alive ? Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z) : 0;
+    return d > Q.near && d < Q.far;
+  });
+  if (!l.length || !(m.ai.knew > 0)) return;
+  m.cd.mortar = Q.every * (m.hp.RACK > 0 ? 1 : Q.less) * (0.85 + dice() * 0.3);
+  // most of all whoever leads them
+  const at = l.includes(game.me) && dice() < 0.6 ? game.me : ri(l);
+  m.salvo = { at, n: 0, t: 0 };
+  if (at === game.me) note(Q.say ?? 'Mortars. Keep moving');
+};
+// it has had enough of being shot at from over there
+const dash = (m, d, rel, dt) => {
+  const Q = m.boss.dash,
+    A = m.ai;
+  if (m.dash > 0) {
+    m.dash -= dt;
+    if (d < Q.near || m.weld) m.dash = 0;
+    if (m.dash <= 0) m.cd.dash = Q.every;
+    return;
+  }
+  A.apart = d > Q.far ? (A.apart || 0) + dt : 0;
+  if (A.apart < Q.wait || m.cd.dash > 0 || m.weld || Math.abs(rel) > 0.6) return;
+  m.dash = Q.last;
+  A.apart = 0;
+  snd.horn(m);
+  if (A.foe === game.me) note('It’s charging. Get ready');
+};
+// it stops, and mends one part. A part that is gone stays gone
+const weld = (m, dt) => {
+  const Q = m.boss.weld,
+    q = m.weld;
+  if (!q) {
+    if ((m.welds || 0) >= Q.times || m.cd.weld > 0 || m.stamp != null || m.charge != null || m.dash > 0)
+      return;
+    const s = Object.keys(m.boss.parts)
+      .filter(s => s !== 'CT' && m.hp[s] > 0 && m.hp[s] < m.max[s] * Q.at)
+      .sort((a, b) => m.hp[a] / m.max[a] - m.hp[b] / m.max[b])[0];
+    if (!s) return;
+    m.weld = { s, t: 0, hit: 0 };
+    m.welds = (m.welds || 0) + 1;
+    note(`It has stopped to weld: ${m.boss.parts[s].n.toLowerCase()}. Hit the vent at its back`);
+    say('ctl', "It's stopped to patch itself up! Get round the back and hit the vent!", 3, 'weld', 20);
+    return;
+  }
+  const over = () => {
+    m.weld = null;
+    m.cd.weld = Q.every;
+  };
+  if (m.hp[q.s] <= 0) return over();
+  if (q.hit > Q.stop) {
+    note('That put a stop to it');
+    boom(m.hs.find(h => h.head).w, 1.4);
+    return over();
+  }
+  q.t += dt;
+  m.hp[q.s] = Math.min(m.max[q.s], m.hp[q.s] + (m.max[q.s] * Q.k * dt) / Q.time);
+  const w = m.hs.find(h => h.sec === q.s).w;
+  if (dice() < dt * 40)
+    emit(sparks, w.x + R1() * 2, w.y + R1() * 2, w.z + R1() * 2, 14, 10, 0.16, 0.5, 0, 12);
+  if (dice() < dt * 12) emit(fire, w.x + R1(), w.y + R1(), w.z + R1(), 0.5, 1, 0.9, 0.12, 1);
+  if (q.t >= Q.time) over();
 };
 
 /* ---------- the walking fortress ---------- */
@@ -491,6 +590,8 @@ const burrow = (m, dt) => {
   if (!m.dig) {
     m.dive = 0;
     if (Q.up) m.cd.up ??= Q.up[0];
+    // nobody gets away from it by keeping their distance
+    if (Q.shy && d > Q.shy) m.cd.up -= dt * 2;
     if (m.feat || !digs(m)) return false;
     m.dig = 'in';
     m.t0 = 0;
@@ -633,20 +734,26 @@ const walk = (m, dt) => {
   m.bonus = (legs / m.legs.length) * (armed || K.swim ? 1 : 1.5);
   if (K.swim && m.p.y < -3) m.bonus *= K.swim.k;
   if (K.lunge && !m.down) rush(m, d, rel, T1, dt);
+  if (K.dash && !m.down && m.lunge == null) {
+    dash(m, d, rel, dt);
+    if (m.dash > 0) m.bonus *= K.dash.k;
+  }
+  if (K.weld && !m.down) weld(m, dt);
+  if (K.mortar) mortars(m, dt);
   volley(m, dt);
   if (K.maul && !m.down) maul(m, d, wrap(want - m.yaw), T1, dt);
   if (!m.down) {
-    const keep = armed && A.see ? K.range : 0,
+    const keep = armed && A.see && !(m.dash > 0) ? K.range : 0,
       go =
         m.lunge != null
           ? +(m.lunge > K.lunge.warn)
-          : m.stamp != null || m.feat || d < keep || d < (K.close ?? 20)
+          : m.stamp != null || m.feat || m.weld || d < keep || d < (K.close ?? 20)
             ? 0
             : 1;
     const r = move(
       m,
       Math.abs(rel) < 0.9 ? go : go * 0.3,
-      clamp(-rel * 2, -1, 1) * (legs / m.legs.length) * (m.feat ? 0.5 : 1),
+      clamp(-rel * 2, -1, 1) * (legs / m.legs.length) * (m.feat ? 0.5 : m.weld ? 0 : 1),
       false,
       dt,
     );
@@ -662,6 +769,7 @@ const walk = (m, dt) => {
       K.stomp &&
       m.stamp == null &&
       m.lunge == null &&
+      !m.weld &&
       !(m.hp[K.stomp.part] <= 0) &&
       d < K.stomp.near &&
       !(m.cd.stomp > 0)
@@ -681,10 +789,11 @@ const walk = (m, dt) => {
   }
   if (K.wheel) grind(m, dt);
   if (K.pinch) pinch(m);
-  if (!T1.alive || !game.me.alive) return;
+  if (!T1.alive || !game.me.alive || m.weld) return;
   if (G.GUN?.charge) railGun(m, T1, d, bears < 0.1, dt);
+  // it lobs them over whatever is in between, as long as it remembers where you are
+  if (K.sling && A.knew > 0) sling(m, T1, d);
   if (!A.see) return;
-  if (K.sling) sling(m, T1, d);
   if (G.GUN && !G.GUN.charge && !m.feat && bears < 0.2 && d < G.GUN.far)
     fireGun(m, 'GUN', lead(T1, d, WP[G.GUN.w].v), T1);
   if (G.RACK && d < G.RACK.far && d > 45 && fireGun(m, 'RACK', T1.hs[0].w, T1)) warned(T1);
@@ -879,6 +988,8 @@ const thinkGiant = (m, dt) => {
     A.see = !!saw;
     A.foe = saw || list[0] || game.me;
     A.mem = saw ? PILOT.track : 0;
+    // what goes over cover still comes down for a while on whoever hides
+    A.knew = saw ? KNOWS : Math.max(0, (A.knew || 0) - 0.4);
   }
   THINK[m.kind](m, dt);
 };
@@ -911,7 +1022,7 @@ const startBoss = kind => {
   // tougher for a squad, and for a heavy mech
   const hard = (1 + (k - 1) * m.boss.each) * (game.me.K.t / 55) ** m.boss.mass;
   for (const s in m.hp) m.hp[s] = m.max[s] *= hard * (game.plan?.armour ?? 1);
-  m.fierce = 1 + (k - 1) * m.boss.fierce;
+  m.fierce = (1 + (k - 1) * m.boss.fierce) * (game.me.K.t / 55) ** HEFT;
   mechs.push(m);
   place(m, x, z);
   if (kind === 'fox') m.p.y = Math.max(0, terrain(m.p.x, m.p.z)) + m.boss.high;
@@ -932,7 +1043,8 @@ const escort = m => {
   const l = mission().beside;
   if (l && S.boss.sent >= l.length) return;
   const q = l?.[S.boss.sent ?? 0],
-    { f, armour } = muster(q ? (q.f ?? q) : m.boss.with.map(ri));
+    // your squad has the giant to deal with as well
+    { f, armour } = muster(q ? (q.f ?? q) : m.boss.with.map(ri), 1 + (might() - 1) * PACK.more);
   S.boss.sent = (S.boss.sent ?? 0) + 1;
   for (const k of f) {
     const a = dice() * 6.283;
