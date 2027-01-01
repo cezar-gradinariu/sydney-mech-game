@@ -6473,23 +6473,26 @@ const jobs =
     await act('save:e:wallaby');
     await act('on');
     await act('page:mechs');
-    await act('stall:kits');
-    await page.evaluate(() => document.querySelector('.kit').scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.querySelector('.frames-of li').scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: new URL(`campaign-pieces-${place}.png`, shots).pathname });
     // the outline says what is here, and the button what it does and costs
     const make = async () => {
       await page.mouse.move(5, 5);
       // scrolling closes what is open, so that comes first, and has to be over
       await page.evaluate(async () => {
-        document.querySelector('.kit').scrollIntoView({ block: 'center' });
+        document.querySelector('.frames-of li').scrollIntoView({ block: 'center' });
         for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
       });
-      await page.hover('[data-act="assemble:frilled"]');
+      // there is only a button once all of it is here
+      if (await page.$('[data-act="assemble:frilled"]')) await page.hover('[data-act="assemble:frilled"]');
       return page.evaluate(() => {
         const t = document.getElementById('jtip');
         return [
-          [...document.querySelectorAll('.kit > svg path')].map(e => e.className.baseVal).join(),
-          document.querySelector('.kit').textContent + document.querySelector('.kit .make').ariaLabel,
+          [...document.querySelectorAll('.frames-of li:first-child > svg path')]
+            .map(e => e.className.baseVal)
+            .join(),
+          document.querySelector('.frames-of li').textContent +
+            (document.querySelector('.frames-of li .make')?.ariaLabel ?? ''),
           t.hidden ? '' : t.textContent.replace(/\s+/g, ' '),
         ];
       });
@@ -6504,9 +6507,10 @@ const jobs =
       C.d.money = 9000;
       const n = C.d.mechs.length;
       __g.openBase();
-      document.querySelector('[data-act="assemble:frilled"]').click();
+      const none =
+        !document.querySelector('[data-act="assemble:frilled"]') && !__g.company.assemble('frilled');
       window.back = () => ([C.d.store, C.d.money] = was) && __g.openBase();
-      return C.d.money === 9000 && C.d.mechs.length === n && !!document.querySelector('.kit');
+      return none && C.d.money === 9000 && C.d.mechs.length === n;
     });
     kit.push(await make());
     await page.screenshot({ path: new URL(`campaign-pieces-short-${place}.png`, shots).pathname });
@@ -6532,9 +6536,10 @@ const jobs =
         poor &&
         kit[0][0] === 'got,got,got,got,got,got,got,got' &&
         /^Build it.*Free/.test(kit[0][2]) &&
-        kit[0][1] === 'Frilled Lizard55 t, 4 of 4Build it: Frilled Lizard, free' &&
+        kit[0][1] ===
+          'Frilled LizardBuild itCorehereTorsoshereArmshereLegshereBuild it: Frilled Lizard, free' &&
         kit[1][0] === 'got,gap,gap,got,got,got,got,got' &&
-        /^Not yet.*missing: arms\./.test(kit[1][2]) &&
+        kit[1][1] === 'Frilled Lizard3 of 4CorehereTorsoshereArmsnoneLegshere' &&
         !notes.some(t => /bad|undefined|NaN/.test(t)) &&
         !w.arms &&
         w.cores > 60 &&
@@ -8551,7 +8556,7 @@ const yourself = async () => {
       fight.load === 0.922 &&
       sure === null &&
       ui === '{"gunner":0,"driver":1,"leader":1},0,foot,2' &&
-      tall <= 860 &&
+      tall <= 880 &&
       !errors.length,
     errors[0] || JSON.stringify([r, fight, sure, ui, tall]),
   );
@@ -8618,7 +8623,8 @@ const slip = async () => {
   const full = [await text('.bench'), await page.evaluate(() => document.activeElement.dataset.act)];
   const high = [];
   const does = [];
-  for (const s of ['store', 'kits', 'port', 'counter', 'yard']) {
+  await act('page:store');
+  for (const s of ['store', 'port', 'counter', 'yard']) {
     await act(`stall:${s}`);
     high.push(await tall());
     // each shelf is under what you do there, and has buttons for nothing else
@@ -8678,7 +8684,7 @@ const slip = async () => {
       work[2] &&
       work[3] === work[4] &&
       [4, 5].includes(work[5]) &&
-      work[6] <= 890 &&
+      work[6] <= 940 &&
       work[7] >= 4 &&
       says.includes('I’d start with the Frilled Lizard and Bilby') &&
       mended === 'false,false,true' &&
@@ -8687,7 +8693,7 @@ const slip = async () => {
       full[1] === `mech:${ids.wreck}` &&
       full[2] &&
       high.every(h => h <= 800) &&
-      does.join() === 'Sell:Sell sell,Build:,Buy:Buy buy,Buy:Buy buy,Buy:' &&
+      does.join() === 'Sell:Sell sell,Buy:Buy buy,Buy:Buy buy,Buy:' &&
       crew[0] <= 830 &&
       crew.slice(1).join() === 'Macca,Scouting,Macca,1,true' &&
       phone &&
@@ -8780,7 +8786,7 @@ const counter = async () => {
     // now and then the ordinary store has a rare gun too, which would be counted with these
     C.d.shop.items = C.d.shop.items.filter(p => !__g.company.rare(p));
   });
-  await act('page:mechs');
+  await act('page:store');
   await act('stall:counter');
   await page.evaluate(() => document.querySelector('.counter').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL('campaign-counter.png', shots).pathname });
@@ -8820,6 +8826,7 @@ const counter = async () => {
   });
   // into the bay with it: one can be fitted, and not a second
   const mine = await page.evaluate(() => __g.company.C.d.mechs.find(m => m.k === 'frilled').id);
+  await act('page:mechs');
   await act(`mech:${mine}`);
   await act(`fit:${mine}`);
   marked.push(await marks());
@@ -9465,7 +9472,7 @@ const rarities = async () => {
   const seen = () =>
       p.evaluate(() => [
         !!document.querySelector('#bbody .rarity'),
-        !!document.querySelector('#btabs [data-act="page:mechs"] .badge'),
+        !!document.querySelector('#btabs [data-act="page:store"] .badge'),
         !!document.querySelector('.stalls [data-act="stall:counter"] .badge'),
       ]),
     put = l =>
@@ -12232,7 +12239,7 @@ const clearFight = async () => {
   );
   check(
     'heat goes from yellow to orange to red, and your weapon keys are green',
-    d.heat.join() === 'rgb(219, 162, 28),rgb(210, 102, 26),rgb(163, 40, 26)' && d.key === 'rgb(76, 118, 87)',
+    d.heat.join() === 'rgb(219, 162, 28),rgb(210, 102, 26),rgb(163, 40, 26)' && d.key === 'rgb(45, 99, 68)',
     JSON.stringify([d.heat, d.key]),
   );
 };

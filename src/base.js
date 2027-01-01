@@ -1329,7 +1329,6 @@ const bench = () => {
   }</div></section>`;
 };
 // mechs that could be put together: the outline says what is here, and the button says the rest when you point at it
-const named = l => l.map(p => FRAME.parts[p.split(':')[2]].n);
 // those that can be built come first, and then those that miss the least
 const kitList = () =>
   `<ul class="frames-of">${kits()
@@ -1350,15 +1349,9 @@ const kitList = () =>
 explain('#base .make', {
   card: (v, b) => {
     const q = kits().find(o => `assemble:${o.k}` === b.dataset.act);
-    if (!q) return '';
-    return q.need.length
-      ? `<b>Not yet</b><p class="warn">Still missing: ${named(q.need)
-          .join(', ')
-          .replace(
-            /, ([^,]*)$/,
-            ' and $1',
-          )}.</p><p>It takes all four pieces. Shoot another one and bring home what is left.</p>`
-      : '<b>Build it</b><p>All four pieces are here. It comes with no engine and no guns.</p><p class="free">Free</p>';
+    return q
+      ? '<b>Build it</b><p>All four pieces are here. It comes with no engine and no guns.</p><p class="free">Free</p>'
+      : '';
   },
 });
 // what you do at each shelf, in this order: buy what isn't yours, or sell what is

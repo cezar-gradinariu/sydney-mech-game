@@ -8813,3 +8813,12 @@ img.face:focus-visible {
 #likeness .go {
   margin: 10px 0 0;
 }
+/* in a narrow window four sit side by side, and nothing makes the page wider than the window */
+@media (max-width: 700px) {
+  .crew .bots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #bbody {
+    overflow-x: clip;
+  }
+}
