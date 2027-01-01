@@ -1869,9 +1869,9 @@ const ROOMS = {
     say: 'A roof. We’ll have to teach them about rain separately.',
   },
   bunks: {
-    n: 'Bunkhouse',
+    n: 'Dorms',
     who: 'fergus',
-    d: 'More beds, and a stove that works.',
+    d: 'Two sides of the yard, all beds, and a stove that works.',
     does: 'Room for #',
     say: 'More beds. That’s more mouths, mind.',
   },

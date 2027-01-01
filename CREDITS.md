@@ -11,6 +11,10 @@
 
 **Lettering:** Yuji Syuku, from Google Fonts.
 
+**The painted portraits of pilots and others on the campaign's pages**, in `tools/portraits`, were made for this game with an AI tool. They are invented people.
+
 **The faces of the comic**, in `tools/models/faces`, were made for this game with an AI tool, from the descriptions in [docs/face-prompts.md](docs/face-prompts.md). They are invented people.
+
+**The shape of Cockatoo Island** on the page of Headquarters, with its docks, cliff, tunnels and cranes, is from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/). Keep this credit, and the one shown in the game.
 
 The mechs are original designs. The harbour is modelled from approximate coordinates, not map data.

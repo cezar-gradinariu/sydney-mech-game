@@ -245,7 +245,7 @@ const convoyMap = (mc, X, Y, cx, cy) => {
     mc.lineTo(-8, -5);
     mc.closePath();
     mc.lineWidth = 5;
-    mc.strokeStyle = '#f5f5f4';
+    mc.strokeStyle = '#e0d7bf';
     mc.stroke();
     mc.fillStyle = '#dfe7de';
     mc.fill();

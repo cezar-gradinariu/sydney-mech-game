@@ -1,4 +1,25 @@
 // Portraits of the people in the story: a few brush strokes each, put together from what paper.js says they look like.
+// Everybody so far has a painted portrait instead, cut out of a sheet by tools/portraits/cut.py.
+const bust = k => `assets/people/${k}.webp`;
+const BUSTS = new Set(
+  (
+    'you bluey kez macca jaz tilly old-stan bronte davo lin marnie percy noor wes oskar ada ' +
+    'fergus-baird len-kelleher joss-aldous sparrow tyson gus-petrakis a-guard ' +
+    'dunmore tink boyd-marsh ash ' +
+    'nan-kelleher kaye nora bess-tully minh-tran mai-tran ' +
+    'dot-mazur dr-anh-pham wren sunny-marchetti dr-priya-raman adelaide-voss the-auditor halloran unit-nine number-eleven ' +
+    'the-mayor-of-tallwood iris-blackwood celia-thorne kit-moran dr-maud-hallam'
+  ).split(' '),
+);
+// by name, so that pilots in an old save have theirs as well
+// still: it is part of something else to press, or there is no time to look
+const painted = ({ n, foe, job, still }) => {
+  const k = n.toLowerCase().replace(/[^a-z]+/g, '-');
+  return (
+    BUSTS.has(k) &&
+    `<img class="face${foe ? ' foe' : ''}${still ? ' nolook' : ''}" src="${bust(k)}" alt="${n}"${job ? ` data-work="${job}"` : ''}${still ? '' : ' role="button" tabindex="0" title="See it larger"'}>`
+  );
+};
 const INK = '#181818',
   WASH = '#c9c9c7',
   DARK = '#4a4a4a';
@@ -78,23 +99,65 @@ const COLLAR = {
   coat: line('M25 51L32 62L39 51', 2) + line('M18 55L26 70M46 55L38 70', 1.5),
   high: blot('M21 48L32 56L43 48L46 58L32 64L18 58Z'),
 };
-const face = ({ look = {}, foe, n }) => {
+const face = p => {
+  const own = painted(p);
+  if (own) return own;
+  const { look = {}, foe, n } = p;
   const [back, front] = HAIR[look.hair] || HAIR.short,
     heavy = look.brow === 'heavy',
     c = foe ? '#cf4d76' : '#4c7657';
   return `<svg class="face" viewBox="0 0 64 72" role="img" aria-label="${n}">
-${blot('M4 72Q6 54 24 50L32 54L40 50Q58 54 60 72Z', c, 'opacity=".55"')}${line('M4 72Q6 54 24 50M40 50Q58 54 60 72', 2.4)}
+${blot('M4 72Q6 54 24 50L32 54L40 50Q58 54 60 72Z', c, 'opacity=".55"')}${blot('M25 42L24 50L32 54L40 50L39 42Z', '#f5f5f4')}${line('M4 72Q6 54 24 50M40 50Q58 54 60 72', 2.4)}
 ${back}${blot(HEAD, '#f5f5f4')}${blot('M38 12Q46 18 44 30Q42 41 33 45Q40 32 38 12Z', WASH, 'opacity=".6"')}${line(HEAD)}
 ${line('M25 27h3M36 27h3', 2.8)}${line(heavy ? 'M22 22L29 23M42 22L35 23' : 'M23 22Q26 20 29 22M35 22Q38 20 41 22', heavy ? 2.8 : 1.6)}
 ${line('M32 28L30.500 34L33 34.500', 1.5)}${look.beard === 'full' ? '' : line('M28 39Q32 40.500 36 39', 1.8)}
 ${front}${COLLAR[look.collar] || ''}${['beard', 'glasses', 'mark', 'hat'].map(k => EXTRA[k][look[k]] || '').join('')}</svg>`;
 };
 
-// you, who nobody has ever drawn: a helmet with the visor down
-const helmet = () => `<svg class="face" viewBox="0 0 64 72" role="img" aria-label="You">
-${blot('M4 72Q6 54 24 50L32 54L40 50Q58 54 60 72Z', '#4c7657', 'opacity=".55"')}${line('M4 72Q6 54 24 50M40 50Q58 54 60 72', 2.4)}
-${blot('M15 30Q13 7 32 6Q51 7 49 30L47 43Q44 51 32 52Q20 51 17 43Z', '#4c7657')}${blot('M38 7Q51 11 48 32L45 45Q42 50 36 51Q45 34 38 7Z', INK, 'opacity=".25"')}${line('M15 30Q13 7 32 6Q51 7 49 30L47 43Q44 51 32 52Q20 51 17 43Z')}
-${blot('M19 25Q32 19 45 25L44 36Q32 41 20 36Z')}${line('M24 27Q28 25 33 25', 2, 'style="stroke:#f5f5f4"')}
-${line('M27 45h10M29 48h6', 1.6)}${line('M32 6V17', 1.6)}</svg>`;
+/* ---------- a closer look ---------- */
+let near = null;
+const closer = img => {
+  if (!near) {
+    near = document.createElement('dialog');
+    near.id = 'likeness';
+    near.innerHTML = '<img alt=""><h3></h3><p></p><button class="go">Close</button>';
+    near.setAttribute('aria-label', 'Portrait');
+    // a press anywhere puts it away, and Escape closes nothing but this
+    near.onclick = () => near.close();
+    near.onkeydown = e => e.stopPropagation();
+    document.body.append(near);
+  }
+  const [big, name, work] = near.children;
+  big.src = img.getAttribute('src');
+  big.className = img.classList.contains('foe') ? 'foe' : '';
+  name.textContent = img.alt;
+  work.textContent = img.dataset.work ?? '';
+  near.showModal();
+};
+// on a tile the first press picks the pilot, and one on the face of whoever is picked looks closer
+const wanted = e => {
+  const img = e.target.closest?.('img.face');
+  return img && (!img.matches('.nolook') || img.closest('[aria-pressed="true"]')) ? img : null;
+};
+document.addEventListener(
+  'click',
+  e => {
+    const img = wanted(e);
+    if (!img) return;
+    e.stopPropagation();
+    closer(img);
+  },
+  true,
+);
+document.addEventListener(
+  'keydown',
+  e => {
+    if (!['Enter', 'Space'].includes(e.code) || !e.target.matches?.('img.face')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closer(e.target);
+  },
+  true,
+);
 
-export { face, helmet };
+export { face };

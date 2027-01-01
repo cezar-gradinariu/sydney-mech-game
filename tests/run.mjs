@@ -6473,23 +6473,26 @@ const jobs =
     await act('save:e:wallaby');
     await act('on');
     await act('page:mechs');
-    await act('stall:kits');
-    await page.evaluate(() => document.querySelector('.kit').scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.querySelector('.frames-of li').scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: new URL(`campaign-pieces-${place}.png`, shots).pathname });
     // the outline says what is here, and the button what it does and costs
     const make = async () => {
       await page.mouse.move(5, 5);
       // scrolling closes what is open, so that comes first, and has to be over
       await page.evaluate(async () => {
-        document.querySelector('.kit').scrollIntoView({ block: 'center' });
+        document.querySelector('.frames-of li').scrollIntoView({ block: 'center' });
         for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
       });
-      await page.hover('[data-act="assemble:frilled"]');
+      // there is only a button once all of it is here
+      if (await page.$('[data-act="assemble:frilled"]')) await page.hover('[data-act="assemble:frilled"]');
       return page.evaluate(() => {
         const t = document.getElementById('jtip');
         return [
-          [...document.querySelectorAll('.kit > svg path')].map(e => e.className.baseVal).join(),
-          document.querySelector('.kit').textContent + document.querySelector('.kit .make').ariaLabel,
+          [...document.querySelectorAll('.frames-of li:first-child > svg path')]
+            .map(e => e.className.baseVal)
+            .join(),
+          document.querySelector('.frames-of li').textContent +
+            (document.querySelector('.frames-of li .make')?.ariaLabel ?? ''),
           t.hidden ? '' : t.textContent.replace(/\s+/g, ' '),
         ];
       });
@@ -6504,9 +6507,10 @@ const jobs =
       C.d.money = 9000;
       const n = C.d.mechs.length;
       __g.openBase();
-      document.querySelector('[data-act="assemble:frilled"]').click();
+      const none =
+        !document.querySelector('[data-act="assemble:frilled"]') && !__g.company.assemble('frilled');
       window.back = () => ([C.d.store, C.d.money] = was) && __g.openBase();
-      return C.d.money === 9000 && C.d.mechs.length === n && !!document.querySelector('.kit');
+      return none && C.d.money === 9000 && C.d.mechs.length === n;
     });
     kit.push(await make());
     await page.screenshot({ path: new URL(`campaign-pieces-short-${place}.png`, shots).pathname });
@@ -6532,9 +6536,10 @@ const jobs =
         poor &&
         kit[0][0] === 'got,got,got,got,got,got,got,got' &&
         /^Build it.*Free/.test(kit[0][2]) &&
-        kit[0][1] === 'Frilled Lizard55 t, 4 of 4Build it: Frilled Lizard, free' &&
+        kit[0][1] ===
+          'Frilled LizardBuild itCorehereTorsoshereArmshereLegshereBuild it: Frilled Lizard, free' &&
         kit[1][0] === 'got,gap,gap,got,got,got,got,got' &&
-        /^Not yet.*missing: arms\./.test(kit[1][2]) &&
+        kit[1][1] === 'Frilled Lizard3 of 4CorehereTorsoshereArmsnoneLegshere' &&
         !notes.some(t => /bad|undefined|NaN/.test(t)) &&
         !w.arms &&
         w.cores > 60 &&
@@ -6772,7 +6777,8 @@ const campaign = async () => {
       const ink = c => {
         const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
         let n = 0;
-        for (let i = 0; i < data.length; i += 4) n += data[i] + data[i + 1] + data[i + 2] < 420;
+        // the mech itself: round it there is nothing
+        for (let i = 3; i < data.length; i += 4) n += data[i] > 128;
         return (n * 400) / data.length;
       };
       return (
@@ -6871,17 +6877,32 @@ const campaign = async () => {
   await press('bok');
   const fitted = await state();
   await page.screenshot({ path: new URL('campaign-store.png', shots).pathname });
+  await act('page:store');
   await act('stall:store');
   // every part there is, sorted into groups with none left out
   const shelf = await page.evaluate(() => {
     const { C } = __g.company,
       was = C.d.store,
-      kinds = [...document.querySelectorAll('.shelf:not(.shop) li')].length === Object.keys(was).length;
+      // one group at a time once there are many
+      count = () => {
+        const seen = new Set(),
+          look = () => {
+            for (const e of document.querySelectorAll('.one [data-act^="part:"]')) seen.add(e.dataset.act);
+          },
+          tabs = [...document.querySelectorAll('[data-act^="group:store:"]')].map(e => e.dataset.act);
+        look();
+        for (const t of tabs) {
+          document.querySelector(`[data-act="${t}"]`).click();
+          look();
+        }
+        return seen.size;
+      },
+      kinds = count() === Object.keys(was).length;
     C.d.store = {};
     for (const it of __g.BIN.flatMap(b => b[2]).filter(p => /^[wecm]/.test(p)))
       C.d.store[it] = 1 + (it.length % 3);
     __g.openBase();
-    const n = document.querySelectorAll('.shelf:not(.shop) li').length === Object.keys(C.d.store).length;
+    const n = count() === Object.keys(C.d.store).length;
     document.querySelector('.shelf').scrollIntoView();
     return [kinds, n, (__g.wasStore = was) && Object.keys(C.d.store).length];
   });
@@ -7181,6 +7202,43 @@ const campaign = async () => {
   check('the story holds together', !odd.length, odd.join());
 };
 
+// any face can be looked at larger: the first press on a tile picks the pilot, and one more looks
+const portraits = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    look = () =>
+      page.evaluate(() => {
+        const d = document.getElementById('likeness');
+        return d?.open
+          ? `${d.querySelector('h3').textContent},${d.querySelector('img').naturalWidth > 100}`
+          : 'shut';
+      }),
+    seen = [];
+  await page.evaluate(() => document.getElementById('camp').click());
+  await page.click('[data-act=new]');
+  await page.click('#iskip');
+  await page.click('[data-act="page:crew"]');
+  await page.click('.bot.pilot:has(img[alt="Kez"]) img.face');
+  seen.push(await page.$eval('.bot.pilot[aria-pressed=true] b', b => b.textContent), await look());
+  await page.click('.bot.pilot[aria-pressed=true] img.face');
+  await page.waitForFunction(() => document.querySelector('#likeness img').naturalWidth);
+  seen.push(await look());
+  await page.keyboard.press('Escape');
+  seen.push(await look(), await page.isVisible('#base'));
+  const tile = await page.$eval('.bot.pilot img.face', e => e.getBoundingClientRect().height > 60);
+  await page.click('[data-act="page:sick"]');
+  await page.focus('.say img.face');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#likeness img').naturalWidth);
+  seen.push(await look());
+  await page.click('#likeness img');
+  seen.push(await look());
+  check(
+    'any face can be looked at larger, and on a tile the first press still picks',
+    !errors.length && tile && `${seen}` === 'Kez,shut,Kez,true,shut,true,Dr Anh Pham,true,shut',
+    `${seen},${tile},${errors}`,
+  );
+  await page.close();
+};
 // the company's pilots: hurt, mended or not, taught, hired, and better at it for what they know
 const pilots = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -7230,7 +7288,7 @@ const pilots = async () => {
   // on offer for a job or in the sick bay, never both: Kez is badly hurt, Macca only bruised
   const beds = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll('.pilot h4, .stock .bot.pilot:not(.gone) > b')]
+        [...document.querySelectorAll('.pilot h4, .stock .bot.pilot:not(.gone) .tag > b')]
           .map(e => e.firstChild.textContent)
           .join(),
       ),
@@ -7805,7 +7863,11 @@ const atlas = async () => {
   check(
     'the map has a pin for every job, and pressing one says who for, how far and what it does to whom',
     spread.every(l => l.length >= 5 && l.every(Boolean)) &&
-      said.every(s => s[0] && /^For the? ?.+Win, and .+\+2.+−1/i.test(s[1]) && /day/.test(s[2] || s[1])) &&
+      said.every(s => s[0] && /^For the? ?.+Win, and .+\+2.+−1/i.test(s[1])) &&
+      // the easy one is where the airship is, so there is no way to it
+      said[0][2] === '' &&
+      said[0][3] === 0 &&
+      /day/.test(said[1][2]) &&
       said[1][3] === 1 &&
       said[1][4] === 'pin' &&
       ranks.filter(q => q === 'Story').length === 1 &&
@@ -7944,7 +8006,7 @@ const slipway = async () => {
     __g.openBase();
   });
   await act('page:home');
-  await act('pick:home:bunks');
+  await act('enter:bunks');
   await act('raise:bunks');
   const half = await page.evaluate(() => [
       __g.home.state().job,
@@ -7953,39 +8015,35 @@ const slipway = async () => {
       __g.home.raise('ward'),
     ]),
     page1 = await page.evaluate(() => document.querySelector('#bbody').innerText);
-  // the slip as a print, with the chosen room named on it, and a click on the picture chooses another
-  await page.waitForSelector('.yard canvas');
+  // the island, with a tag on every room that leads into it, and the airship beside it
+  await act('enter:');
+  await page.waitForSelector('.isle canvas');
   await page.screenshot({ path: new URL('campaign-home.png', shots).pathname });
   const print = await page.evaluate(() => {
-    const box = document.querySelector('.yard').getBoundingClientRect(),
-      l = [...document.querySelectorAll('.yard .spot')],
-      on = () =>
-        [...document.querySelectorAll('.yard .spot[aria-pressed=true]')].map(e => e.textContent).join(),
-      was = on();
-    const out = {
-      n: l.length,
-      inside: l.every(e => {
-        const r = e.querySelector('b').getBoundingClientRect();
-        return r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom;
+    const box = document.querySelector('.isle').getBoundingClientRect(),
+      l = [...document.querySelectorAll('.isle .berth')],
+      inside = l.every(e => {
+        const r = e.getBoundingClientRect(),
+          top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom && e.contains(top);
       }),
-      was,
-    };
-    document.querySelector('[data-spot=ship]').click();
-    out.ship = on();
-    document.querySelector('[data-spot=ward]').click();
-    out.ward = on();
-    out.page = document.querySelector('.bench.room h4').textContent;
-    document.querySelector('[data-spot=bunks]').click();
-    return out;
+      press = a => document.querySelector(`.isle [data-act="${a}"]`).click(),
+      says = q => document.querySelector(q)?.textContent ?? '';
+    press('pick:home:engine');
+    const ship = says('.bench.room h4');
+    press('enter:ward');
+    const ward = [says('.raise h4'), says('.within')];
+    document.querySelector('[data-act="enter:"]').click();
+    return { n: l.length, inside, ship, ward, back: document.querySelectorAll('.isle .berth').length };
   });
   check(
-    'headquarters is a picture of the slip, and each place on it can be chosen',
-    print.n === 7 &&
+    'headquarters is the island, and every room on it can be entered',
+    print.n === 6 &&
       print.inside &&
-      print.was === 'Bunkhouse' &&
-      print.ship === 'The Shearwater' &&
-      print.ward === 'Ward' &&
-      print.page === 'Ward',
+      print.ship.length > 3 &&
+      print.ward[0].startsWith('Ward') &&
+      print.ward[1].includes('Dr Anh Pham') &&
+      print.back === print.n,
     JSON.stringify(print),
   );
   const h = await page.evaluate(() => {
@@ -8077,7 +8135,7 @@ const slipway = async () => {
       half[2] === 8930 &&
       half[3] === false &&
       /Ready in 3 days/.test(page1) &&
-      h.mates === half[1] + 1 &&
+      h.mates === half[1] + 2 &&
       !h.odd?.length &&
       h.steps === '2'.repeat(13) &&
       h.jobs === 6 &&
@@ -8286,7 +8344,7 @@ const shop = async () => {
     save();
     return { id: m.id, over, went, no, kept, none: bill(m, { ...m, fit: to('longarm') }).none.join() };
   });
-  await act('page:mechs');
+  await act('page:store');
   await act('stall:port');
   await page.evaluate(() => document.querySelector('.shop').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL('campaign-shop.png', shots).pathname });
@@ -8295,6 +8353,8 @@ const shop = async () => {
     const { C } = __g.company;
     return [C.d.store['w:mg'], C.d.store['w:longarm'], C.d.shop.items.length, C.d.money < 3000].join();
   });
+  await act('page:mechs');
+  await act(`mech:${r.id}`);
   await act(`fit:${r.id}`);
   const bay = await page.evaluate(() => {
     const $ = i => document.getElementById(i),
@@ -8496,7 +8556,7 @@ const yourself = async () => {
       fight.load === 0.922 &&
       sure === null &&
       ui === '{"gunner":0,"driver":1,"leader":1},0,foot,2' &&
-      tall <= 860 &&
+      tall <= 880 &&
       !errors.length,
     errors[0] || JSON.stringify([r, fight, sure, ui, tall]),
   );
@@ -8563,7 +8623,8 @@ const slip = async () => {
   const full = [await text('.bench'), await page.evaluate(() => document.activeElement.dataset.act)];
   const high = [];
   const does = [];
-  for (const s of ['store', 'kits', 'port', 'counter', 'yard']) {
+  await act('page:store');
+  for (const s of ['store', 'port', 'counter', 'yard']) {
     await act(`stall:${s}`);
     high.push(await tall());
     // each shelf is under what you do there, and has buttons for nothing else
@@ -8623,7 +8684,7 @@ const slip = async () => {
       work[2] &&
       work[3] === work[4] &&
       [4, 5].includes(work[5]) &&
-      work[6] <= 890 &&
+      work[6] <= 940 &&
       work[7] >= 4 &&
       says.includes('I’d start with the Frilled Lizard and Bilby') &&
       mended === 'false,false,true' &&
@@ -8632,7 +8693,7 @@ const slip = async () => {
       full[1] === `mech:${ids.wreck}` &&
       full[2] &&
       high.every(h => h <= 800) &&
-      does.join() === 'Sell:Sell sell,Build:,Buy:Buy buy,Buy:Buy buy,Buy:' &&
+      does.join() === 'Sell:Sell sell,Buy:Buy buy,Buy:Buy buy,Buy:' &&
       crew[0] <= 830 &&
       crew.slice(1).join() === 'Macca,Scouting,Macca,1,true' &&
       phone &&
@@ -8725,7 +8786,7 @@ const counter = async () => {
     // now and then the ordinary store has a rare gun too, which would be counted with these
     C.d.shop.items = C.d.shop.items.filter(p => !__g.company.rare(p));
   });
-  await act('page:mechs');
+  await act('page:store');
   await act('stall:counter');
   await page.evaluate(() => document.querySelector('.counter').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL('campaign-counter.png', shots).pathname });
@@ -8765,6 +8826,7 @@ const counter = async () => {
   });
   // into the bay with it: one can be fitted, and not a second
   const mine = await page.evaluate(() => __g.company.C.d.mechs.find(m => m.k === 'frilled').id);
+  await act('page:mechs');
   await act(`mech:${mine}`);
   await act(`fit:${mine}`);
   marked.push(await marks());
@@ -9410,7 +9472,7 @@ const rarities = async () => {
   const seen = () =>
       p.evaluate(() => [
         !!document.querySelector('#bbody .rarity'),
-        !!document.querySelector('#btabs [data-act="page:mechs"] .badge'),
+        !!document.querySelector('#btabs [data-act="page:store"] .badge'),
         !!document.querySelector('.stalls [data-act="stall:counter"] .badge'),
       ]),
     put = l =>
@@ -9819,7 +9881,7 @@ const claims = async () => {
       named = flags => {
         begin(flags);
         g.openBase();
-        return ['page:work', 'page:home', 'pick:home:store', 'pick:home:radio', 'pick:home:hold'].map(a => {
+        return ['page:work', 'page:home', 'page:store', 'page:factions', 'page:books'].map(a => {
           press(a);
           const words = document.querySelector('#base').textContent;
           return (
@@ -9878,7 +9940,7 @@ const claims = async () => {
     'a claim is kept, collected or sold, a payment always finds an answer, and quarrels empty chairs',
     r.held === 6 &&
       r.early === '0,0,0,0,0' &&
-      r.found === '1,2,2,1,2' &&
+      r.found === '1,1,1,1,1' &&
       r.money &&
       r.off &&
       r.states === 'kept,cashed,sold,held' &&
@@ -12177,7 +12239,7 @@ const clearFight = async () => {
   );
   check(
     'heat goes from yellow to orange to red, and your weapon keys are green',
-    d.heat.join() === 'rgb(219, 162, 28),rgb(210, 102, 26),rgb(163, 40, 26)' && d.key === 'rgb(76, 118, 87)',
+    d.heat.join() === 'rgb(219, 162, 28),rgb(210, 102, 26),rgb(163, 40, 26)' && d.key === 'rgb(45, 99, 68)',
     JSON.stringify([d.heat, d.key]),
   );
 };
@@ -15079,6 +15141,7 @@ const parts = {
   scouts,
   duties,
   aftermath,
+  portraits,
   byRoad,
   crab: giant('crab', 'sydney'),
   fox: giant('fox', 'outback'),

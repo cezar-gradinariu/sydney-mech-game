@@ -25,7 +25,7 @@ const show = () => {
   const q = STORY.lesson.steps[L.i],
     p = STORY.people[STORY.lesson.who],
     touch = matchMedia('(pointer:coarse)').matches;
-  $('lface').innerHTML = face(p);
+  $('lface').innerHTML = face({ ...p, still: true });
   $('lwho').textContent = p.n;
   $('lnum').textContent = `${L.i + 1} of ${STORY.lesson.steps.length}`;
   $('lsay').textContent = q.say;

@@ -151,11 +151,11 @@ const searchMap = (mc, X, Y, cx, cy) => {
   mc.beginPath();
   mc.arc(x, y, 19, 0, 7);
   mc.fillStyle = '#4c7657';
-  mc.strokeStyle = '#f5f5f4';
+  mc.strokeStyle = '#e0d7bf';
   mc.lineWidth = 4;
   mc.fill();
   mc.stroke();
-  mc.fillStyle = '#f5f5f4';
+  mc.fillStyle = '#e0d7bf';
   mc.font = '28px Georgia, serif';
   mc.textAlign = 'center';
   mc.textBaseline = 'middle';

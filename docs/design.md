@@ -165,6 +165,8 @@ Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in
 
 A Japanese woodblock print: flat inks with hard edges, one dark line round everything, the grain of the wood, and a red sun. Sydney Harbour can be drawn in wash ink and watercolour instead, if the player likes that better. Each place has the colours it would have on a clear late afternoon, and others for sunset, and a few colours are kept for telling friend from enemy (see `CLAUDE.md`).
 
+The pages are the sea off Sydney, with what has to be read on sheets of cream paper. Everybody you talk to has a painted portrait, and a click shows it larger.
+
 Explosions are made of many small pieces, and the ground remembers them: craters, burnt earth, clods and scrap show where the fighting was.
 
 ## Never

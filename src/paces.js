@@ -15,7 +15,8 @@ import { snd } from './sound.js';
 import { game } from './state.js';
 import { lens, loads } from './weapons.js';
 
-const at = V(0, 0, 0),
+const FAR = V(1e6, 0, 1e6),
+  at = V(0, 0, 0),
   dir = V(0, 0, 0),
   // smoke, flames and shots belong to the fight, and are lent to the bay for as long as it lasts
   POOLS = [smoke, fire, sparks, trail],
@@ -360,14 +361,14 @@ const paces = (on, room) => {
   $('moves').hidden = !on;
   lend(on ? room : scene);
 };
-// `yaw`: how far the turntable has turned
-const paceStep = (m, dt, yaw) => {
+// `yaw`: how far the turntable has turned. hushed: nobody hears it
+const paceStep = (m, dt, yaw, hushed) => {
   if (P.m !== m) meet(m);
   const { x } = m.root.position,
     heard = game.pos,
     K = m.K;
   // you hear it from where you stand, wherever the fight was
-  game.pos = m.p;
+  game.pos = hushed ? FAR : m.p;
   let from = P.t;
   if (P.fresh) {
     P.fresh = false;

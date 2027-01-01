@@ -3,8 +3,9 @@
 import { $ } from './core.js';
 import { KIND, SEC } from './balance.js';
 import { STORY } from './paper.js';
-import { face, helmet } from './faces.js';
+import { face } from './faces.js';
 import { picture } from './pictures.js';
+import { dawn } from './slip.js';
 import { roster } from './squad.js';
 
 const AREAS = {
@@ -34,7 +35,7 @@ const column = (q, i, l, more) => {
     { title = '', news = '', xp = '', look } = more?.(q, i) ?? {},
     row = (n, v, tail = '') => `<div><dt>${n}</dt><dd>${v}</dd>${tail}</div>`;
   return `<article class="after${wreck ? ' wreck' : ''}">
-    <header>${i ? face({ look: look ?? looks(q.name), n: q.name }) : helmet()}<div><h4>${q.name}</h4><small>${title}</small>${news}</div></header>
+    <header>${face({ look: look ?? looks(q.name), n: q.name })}<div><h4>${q.name}</h4><small>${title}</small>${news}</div></header>
     <figure><div class="shot" data-shot="${i}"></div><figcaption>${KIND[q.k].name}, ${KIND[q.k].t} t</figcaption></figure>
     <dl>
       ${row('Damage done', q.did, bar(q.did / top))}
@@ -62,7 +63,7 @@ const hang = (l, at) => {
   for (const e of at.querySelectorAll('[data-shot]')) {
     const q = l[e.dataset.shot];
     try {
-      const c = picture(q);
+      const c = picture(q, 480, 384, dawn(480, 384));
       c.setAttribute('role', 'img');
       c.setAttribute('aria-label', `${q.name}: ${KIND[q.k].name} after the fight`);
       e.replaceChildren(c);

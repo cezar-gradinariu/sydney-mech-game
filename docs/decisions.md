@@ -649,3 +649,13 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-01: the arch of the Harbour Bridge falls when the mission is lost, not before.** In truth it would sag with the first section. But an arch that falls takes the road with it, so it would decide “Hold the Harbour Bridge” by itself. It holds for four sections of the road, as many as you may lose, and breaks with the fifth.
 
 **2027-01-01: shots hit the arch only above the road.** Raiders shoot up at the road from the water, and the legs of the arch stand in front of it there. If those stopped shots, half of them would never reach what they are meant for. Nobody bumps into the steel either, because it has no boxes that fit it closely enough.
+
+**2027-01-02: the page is the sea.** On white paper the map, the island and the tables were framed pictures with a lot of nothing round them. On the sea they lie where they belong, and only what has to be read gets a sheet. Words on the sea are cream and words on a sheet are ink, so each has its own shade of green and pink.
+
+**2027-01-02: portraits are painted, and the comic keeps its drawn heads for now.** The drawn heads have four moods and the portraits one. With a single face Fergus would smile through bad news. The comic changes over when there are expressions to change to (22 in `docs/ideas.md`).
+
+**2027-01-02: at the crew's table, the first click on a face picks the pilot.** Picking is what the table is for, and the portrait fills most of each place. Only the face of whoever is picked already opens larger.
+
+**2027-01-02: a portrait opens no larger than 322 pixels.** Most were cut from sheets where a head is about 168 pixels wide, and beyond that they look soft.
+
+**2027-01-02: the island is the real one, at half its size.** Its outline is from OpenStreetMap, which has to be credited in the game and in CREDITS.md. What stands on it is in proportion to the mechs and not to the island, or nobody could find the buildings.
