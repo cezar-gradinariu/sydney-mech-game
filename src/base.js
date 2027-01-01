@@ -1688,7 +1688,9 @@ const homePage = () => {
     rooms = Object.keys(HOME.rooms).filter(here2),
     ship = Object.keys(HOME.ship),
     within = rooms.includes(inside) ? inside : null,
-    on = within ?? ([...rooms, ...ship].includes(open.home) ? open.home : (H.job ?? rooms[0])),
+    own = [...rooms, ...ship],
+    // the places for days off are built too, but have no card of their own
+    on = within ?? [open.home, H.job].find(k => own.includes(k)) ?? rooms[0],
     R = STORY.rooms[on],
     n = step(on),
     q = plan(on),

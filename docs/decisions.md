@@ -703,3 +703,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: practice costs no money.** A price would make people skip it, and those who need it most have the least. It can’t be farmed either: Nan’s times pay once, and a mock fight takes a day, with its rent and wages.
 
 **2027-01-02: `npm run campaigns` presses the buttons on the pages, and never calls the campaign’s functions behind them.** It is slower, but it finds a page that leads nowhere as well as a wrong sum. A scripted player isn’t a good one: it fails at creeping about, it shops on a whim, and it gets help in long fights. Compare one run with another, and don’t take its bank balance for a player’s.
+
+**2027-01-02: the prices of the island, of leave and of repairs stayed as they were after eight campaigns played by the script.** About a fifth of what it earned went into the ground, and those that got to the end owned three to five of its pieces. Nobody fell into debt on the normal level. The bank’s visit is for somebody who loses a lot, and that is who it was made for.

@@ -14601,6 +14601,9 @@ const island = async () => {
     o.all = L.whole();
     for (const k of ['rods', 'boats', 'swim', 'gym']) {
       g.home.raise(k);
+      // Headquarters is there to look at while the builders are busy with it
+      document.querySelector('[data-act="page:home"]').click();
+      o.busy = (o.busy ?? 0) + /The builders are at it/.test(document.querySelector('#bbody').innerText);
       d.day += 9;
       g.home.builders();
     }
@@ -14619,7 +14622,6 @@ const island = async () => {
     return o;
   });
   out.less2 = await day();
-  await act('enter:');
   await act('page:home');
   await picture('ours');
   const b = await page.evaluate(() => {
@@ -14665,6 +14667,7 @@ const island = async () => {
       out.less === 6 &&
       out.less2 === 4 &&
       !r.fun &&
+      r.busy === 4 &&
       r.all &&
       old === 'cliff,yard' &&
       !errors.length,

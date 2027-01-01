@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Headquarters opens again while a jetty, a pool, the boats or the gym is being built
 - `npm run campaigns` plays whole campaigns by itself, through the buttons on the pages: jobs, repairs, crew, store, building, buying the island and every fight. It finds dead ends and says where the money came from and where it went
 - On the map, the days of a journey are never under a pin
 - **Practice at Holsworthy.** A new place south-west of Sydney with a firing range and an empty village of concrete walls. Nothing you break there stays broken, and it costs no money. Shoot at old mechs 150 to 800 metres away, knock five down against the clock, or clear eight out of the village: no day goes by. A mock fight against your own spare mechs takes a day and teaches everybody something. Nan keeps the times, and your best ones
