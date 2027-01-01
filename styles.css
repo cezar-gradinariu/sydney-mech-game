@@ -6663,7 +6663,7 @@ body.sea #base .key {
   bottom: 10px;
 }
 /* what lies on the sea or on the map is a slip of paper */
-body.sea #base :is(.bench, .pin, .bot) {
+body.sea #base :is(.bench, .pin, .bot, .lands li) {
   --paper: #e0d7bf;
   --card: #e0d7bf;
   --ink: #26231d;
@@ -6883,6 +6883,35 @@ body.sea #base .fleet .pins {
 .isle .berth,
 .isle .fleet {
   z-index: 1;
+}
+.lands ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lands li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #e4dcc6;
+}
+.lands li.on {
+  background: #cfdcbb;
+}
+.lands li small {
+  font-size: 14px;
+}
+.lands li :is(em, button) {
+  margin-top: auto;
+}
+body.sea #base .lands button {
+  color: var(--green);
+  border: 1.5px solid var(--green);
 }
 .isle .leads {
   position: absolute;

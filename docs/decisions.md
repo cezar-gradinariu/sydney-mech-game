@@ -691,3 +691,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: whoever loses a duel to you still drives the same kind of mech in the story.** Their missions are written round it. They bought another.
 
 **2027-01-02: a mech on loan can’t be staked.** It would be a free try, and the Fairy Wren is what keeps a company going that has lost everything else.
+
+**2027-01-02: a room on ground the bank took back goes on working.** Losing a ward you paid for, because of one bad week, would be a punishment for playing badly, on top of the one you have already had. What you lose is the chance to build more.
+
+**2027-01-02: campaigns from before keep the ground they have built on.** Nobody should have to pay for a workshop twice. What they haven’t built on is for sale.
+
+**2027-01-02: the north shore has no room of its own.** It is the last piece most will buy, and it is what opens the places for days off. They need the whole island, because being done with the bank is the point of them.

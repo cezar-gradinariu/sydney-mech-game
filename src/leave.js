@@ -6,6 +6,7 @@ import { STORY } from './paper.js';
 import { C, act, has, part, pay, rare, save } from './company.js';
 import { earned as points, wellness } from './crew.js';
 import { earn } from './quirks.js';
+import { worth } from './home.js';
 
 const between = ([a, b]) => a + ((dice() * (b - a + 1)) | 0);
 // next: the day somebody asks. ask: who is asking now, for how many days and why. news: what has happened since you last
@@ -48,7 +49,10 @@ const home = p => {
   const { back } = p.away;
   delete p.away;
   delete p.until;
-  if (p.left) p.rested = LEAVE.calm.fights;
+  // somewhere to fish makes it last longer, and somebody always falls out of a boat and learns something
+  const calm = (p.left ? LEAVE.calm.fights : 0) + worth('rods');
+  if (calm) p.rested = calm;
+  p.xp += worth('boats');
   delete p.left;
   let n = dice();
   const [what] = LEAVE.back.find(([, k]) => (n -= k) < 0) ?? LEAVE.back[0],
@@ -139,10 +143,11 @@ const keep = () => {
   answered();
   return true;
 };
+const pouts = () => LEAVE.sulk.days - worth('swim');
 const refuse = () => {
   const q = asking();
   if (!q) return;
-  q.p.sulk = C.d.day + LEAVE.sulk.days;
+  q.p.sulk = C.d.day + pouts();
   delete q.p.rested;
   answered();
 };
@@ -187,6 +192,7 @@ export {
   leaveStep,
   let_ as letThem,
   moods,
+  pouts,
   read,
   refuse,
   relent,

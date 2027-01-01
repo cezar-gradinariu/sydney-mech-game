@@ -46,6 +46,7 @@ import { find, morePicks, smuggle, tinker, tougher, wages } from './deals.js';
 import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
 import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
+import { dues, landStep } from './land.js';
 import { away, fought, keen, leaveStep } from './leave.js';
 import { renewed, stored } from './saves.js';
 import { afterwards, rebuilt, risk, settleIn, shareOf, sumOf, temper, unwilling, wentOut } from './quirks.js';
@@ -563,10 +564,10 @@ const buyMech = m => {
 const addMech = k => C.d.mechs.push(mech(k));
 
 /* ---------- time ---------- */
-const costs = () => COMPANY.bank + COMPANY.wage * C.d.pilots.length;
+const costs = () => dues() + COMPANY.wage * C.d.pilots.length;
 const pass = days => {
   C.d.day += days;
-  pay(-costs() * days, `Wages and the bank, ${days} ${days === 1 ? 'day' : 'days'}`);
+  pay(-Math.round(costs() * days), `Wages and the island, ${days} ${days === 1 ? 'day' : 'days'}`);
   heal();
   tinker();
   builders();
@@ -575,6 +576,7 @@ const pass = days => {
     stock();
     smuggle();
   }
+  landStep(k => STORY.lands[k].n.toLowerCase());
   comeAndGo();
   leaveStep();
   dareStep();
@@ -595,6 +597,7 @@ const begin = (level = 'normal', once = false) => {
     standing: {},
     at: 'sydney',
     home: { lv: {}, job: null, until: 0 },
+    land: { mine: [], red: null, lost: null },
     store: {},
     mechs: [],
     pilots: [],
@@ -1166,9 +1169,9 @@ const debrief = how => {
   R.standing = remembered(J, won);
   C.d.at = J.place;
   const day = C.d.day;
-  const spent = costs() * (J.days + abed);
+  const spent = Math.round(costs() * (J.days + abed));
   pass(J.days + abed);
-  R.lines.push([`Wages and the bank, days ${day} to ${C.d.day}`, -spent]);
+  R.lines.push([`Wages and the island, days ${day} to ${C.d.day}`, -spent]);
   if (!J.job) {
     C.d.done[J.id] = won ? 'won' : 'lost';
     C.d.flags[J.id + 'Met'] = 1;

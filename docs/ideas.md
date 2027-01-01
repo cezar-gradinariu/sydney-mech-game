@@ -27,29 +27,6 @@ Best first. None of these is in the game yet.
 15. **Your own paint.** Two colours and an emblem for the company. Pink stays the enemy's. Effort: medium.
 17. **Giant hunt over several days.** You track it and choose where to meet it, and its damage stays between fights. Effort: medium to large.
 20. **Photo mode.** You pause, fly the camera round and save a print with a title and a red seal. Effort: small to medium.
-21. **Buy Cockatoo Island.** You start poor, on a rented slip with tents around it, and buy the island a piece at a time until all of it is yours. The campaign is about debt, and near the end Voss comes for the slip, so by then you have something to lose. Effort: medium to large. The details are below.
 
 22. **Faces that show what people feel.** Everybody in the story gets several painted expressions, and perhaps a body too, for when they stand in a scene. An agent writes the prompt and hands it over with the portrait of that person, and whoever is running the drawing tool sends back a sheet. `tools/portraits/voss-moods.webp` shows what is wanted: nine expressions, and she is the same person in all of them. Nine for those who talk the most or matter the most (Voss, Fergus, Dot and Nan), and four for the rest: plain, glad, low and sharp. They should suit the person, so the Auditor's anger is one raised eyebrow. Ask for no titles or labels, the same size of head in every cell, and no hands on the face. Effort: small for the game, and a sheet for each of 25 people.
 23. **The painted faces in the comic.** The comic still has the older drawn heads, so Fergus looks one way on the pages and another when he talks. This waits for the expressions of 22, because the old heads have four moods and the portraits only one. A mood nobody has drawn yet falls back to the portrait. Effort: small.
-
-### Buying the island, in more detail
-
-The prices are a first guess, in thousands of dollars. An odd job pays about 110 to 330.
-
-| Piece         | Price                 | What you can build up there                |
-| ------------- | --------------------- | ------------------------------------------ |
-| The slip      | rented from the start | tents, and one mech on the rails           |
-| Cliff top     | 200                   | academy, ward, dorms and radio room        |
-| Workshop yard | 350                   | workshop                                   |
-| East shore    | 400                   | storehouse                                 |
-| Tunnels       | 450                   | laboratory                                 |
-| North shore   | 500                   | the mast, and later the places for leisure |
-
-- Land you don't own looks grey and overgrown on the island, and clears up when you buy it.
-- Repairs and rest work from the first day. Only building a room up needs your own land.
-- The 7 a day that goes to the bank becomes rent, and shrinks with every piece. Upkeep grows by less than that, so owning is always cheaper than renting.
-- If you can't pay, the bank takes one piece back, and you can buy it again. The campaign never ends over money.
-- Once all of it is yours, you can add fishing, small sailing boats, a swimming spot and a gym, for pilots on leave. Each does one clear thing: the gym might shorten recovery, and fishing might calm a shaken pilot. Boats, a jetty and swimmers show on the island. The gym is only a line on the card of the dorms.
-- The risk is a slow start. The land comes to 1,900, on top of 1,720 for all the rooms and 5,100 for the whole airship. Play whole campaigns by script before settling the prices (see 6).
-
-Order: pilots and leave first, then the island with its places for leisure, then the training grounds (see 9).

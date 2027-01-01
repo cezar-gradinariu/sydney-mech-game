@@ -31,6 +31,9 @@ const {
   STRIP,
   TILT,
   FRONT,
+  LOTS,
+  WEEDS,
+  FUN,
 } = ISLE;
 const slab = (pts, low, high) => {
   const f = new T.Shape();
@@ -234,6 +237,138 @@ const mast = q => {
   q.box(M.roof, 7.5, 3.6, -3, 5.8, 0.5, 5.2);
   q.box(M.dark, 7.5, 0, -5.3, 1.5, 2.6, 0.3);
 };
+// whether a point is in a shape
+const inside = (pts, x, z) => {
+  let yes = false;
+  pts.forEach(([x1, z1], i) => {
+    const [x2, z2] = pts.at(i - 1);
+    if (z1 > z !== z2 > z && x < ((x2 - x1) * (z - z1)) / (z2 - z1) + x1) yes = !yes;
+  });
+  return yes;
+};
+// the lot a point is on, and the shape of the ground nearest to the lot numbered n: the coast, cut halfway to every other
+const lotAt = (x, z) =>
+    LOTS.reduce((a, l) => (Math.hypot(l[1] - x, l[2] - z) < Math.hypot(a[1] - x, a[2] - z) ? l : a))[0],
+  plotOf = n => {
+    const [, x, z] = LOTS[n];
+    return LOTS.reduce((pts, [, X, Z], i) => {
+      if (i === n) return pts;
+      const far = ([a, b]) => (a - (x + X) / 2) * (X - x) + (b - (z + Z) / 2) * (Z - z),
+        l = [];
+      pts.forEach((p, i) => {
+        const q = pts.at(i - 1),
+          [a, b] = [far(q), far(p)];
+        if (a > 0 !== b > 0) l.push([0, 1].map(k => q[k] + ((p[k] - q[k]) * a) / (a - b)));
+        if (b <= 0) l.push(p);
+      });
+      return l;
+    }, COAST);
+  };
+// what isn't ours: grey ground, and weeds as high as a door
+const waste = (g, q, own) => {
+  const { dust, weed } = extra;
+  LOTS.forEach(([k], n) => {
+    if (k && !own.includes(k)) q.put(slab(plotOf(n), TOP, TOP + 0.4), dust, 0, 0, 0);
+  });
+  const up = !own.includes('cliff');
+  if (up) q.put(slab(CLIFF, CLIFFTOP, CLIFFTOP + 0.15), dust, 0, 0, 0);
+  for (let X = -290, i = 0; X < 300; X += WEEDS)
+    for (let Z = -230; Z < 230; Z += WEEDS, i++) {
+      // the same ones every time, and never in rows
+      const a = Math.sin(i * 12.9898) * 43758.5453,
+        r = a - Math.floor(a),
+        [x, z] = [X + (r - 0.5) * WEEDS * 1.4, Z + (((r * 7) % 1) - 0.5) * WEEDS * 1.4],
+        high = inside(CLIFF, x, z);
+      if (r < 0.3 || (high ? !up : !inside(COAST, x, z) || ['', ...own].includes(lotAt(x, z)))) continue;
+      // a tuft of long grass, or now and then a whole bush
+      const y = high ? CLIFFTOP : TOP,
+        s = 1 + r * 0.9;
+      if (i % 5 === 0) {
+        q.put(new T.IcosahedronGeometry(1.7 * s, 0), weed, x * K, y + s, z * K, r * 6).scale.y = 0.8;
+        continue;
+      }
+      for (const [a, b, h] of [
+        [0, 0, 3.4],
+        [-0.8, 0.3, 2.3],
+        [0.8, -0.2, 2.6],
+      ])
+        q.put(
+          new T.ConeGeometry(0.55 * s, h * s, 4),
+          weed,
+          x * K + a * s,
+          y + (h * s) / 2,
+          z * K + b * s,
+        ).rotation.z = a * 0.35;
+    }
+};
+// where pilots go on a day off
+const leisure = {
+  rods: (q, lamp) => {
+    const { M } = q;
+    for (const [x, h] of [
+      [-6, 7],
+      [-1, 8],
+      [5, 7.5],
+    ]) {
+      q.box(M.wood, x, 1.4, -1.8, 1.6, 1.3, 1.6);
+      q.box(x ? M.green : M.cloth, x, 2.7, -1.8, 1.2, 1.7, 0.9);
+      q.put(new T.SphereGeometry(0.55, 8, 6), M.wall, x, 4.9, -1.8);
+      const rod = q.pole(M.dark, x, 3, -4, h, 0.13);
+      rod.rotation.x = 0.8;
+    }
+    q.put(new T.CylinderGeometry(0.8, 0.6, 1.2, 8), lamp, 2, 2, -1.8);
+  },
+  boats: q => {
+    const { M } = q;
+    for (const [x, z, turn] of [
+      [-18, 6, 0.4],
+      [0, 14, -0.3],
+      [17, 4, 0.9],
+    ]) {
+      const o = new T.Group(),
+        u = at(o);
+      o.position.set(-x, 0, z);
+      o.rotation.y = turn;
+      q.put(new T.BufferGeometry(), M.dark, 0, 0, 0).add(o);
+      u.put(new T.SphereGeometry(2, 10, 6, 0, 6.3, 1.57, 1.57), M.wood, 0, 1.5, 0).scale.set(2.4, 0.9, 0.9);
+      u.pole(M.dark, 0, 1, 0, 11, 0.18);
+      const f = new T.Shape();
+      for (const [i, [a, b]] of [
+        [0.4, 2.6],
+        [4.4, 2.8],
+        [0.4, 11.4],
+      ].entries())
+        f[i ? 'lineTo' : 'moveTo'](a, b);
+      u.put(new T.ExtrudeGeometry(f, { depth: 0.2, bevelEnabled: false }), M.wall, 0, 0, 0);
+      const jib = new T.Shape();
+      for (const [i, [a, b]] of [
+        [-0.4, 2.8],
+        [-3.8, 2.8],
+        [-0.4, 9.6],
+      ].entries())
+        jib[i ? 'lineTo' : 'moveTo'](a, b);
+      u.put(new T.ExtrudeGeometry(jib, { depth: 0.2, bevelEnabled: false }), M.cloth, 0, 0, 0);
+    }
+  },
+  swim: (q, lamp) => {
+    const { M } = q;
+    // a float to lie on, a rope round the deep end, and whoever is in
+    q.box(M.wood, 0, 0.4, 0, 9, 0.9, 7);
+    q.box(M.wall, 1, 1.3, 0.5, 5, 0.5, 1.4, 0.3);
+    for (let i = 0; i < 13; i++) {
+      const a = -1.2 + (i / 12) * 3.6;
+      q.put(new T.SphereGeometry(0.85, 8, 6), i % 2 ? M.wall : lamp, Math.cos(a) * 21, 0.5, Math.sin(a) * 17);
+    }
+    for (const [x, z] of [
+      [9, 5],
+      [12, -3],
+      [4, 9],
+    ]) {
+      q.put(new T.SphereGeometry(0.9, 8, 6), M.wood, x, 0.9, z);
+      q.box(M.wood, x + 1.5, 0.5, z, 2, 0.5, 0.5, 0.6);
+    }
+  },
+};
 let M0 = null;
 const drop = () => {
   if (!M0) return;
@@ -242,8 +377,8 @@ const drop = () => {
   M0 = null;
 };
 // the whole island, kept until something on it changes
-const model = ({ rooms, job, first }) => {
-  const key = JSON.stringify([rooms, job, first]);
+const model = ({ rooms, job, first, own, fun }) => {
+  const key = JSON.stringify([rooms, job, first, own, fun]);
   if (M0?.key === key) return M0;
   drop();
   const g = new T.Group(),
@@ -255,21 +390,17 @@ const model = ({ rooms, job, first }) => {
     lawn: inkOf('#a8b070', 0.25),
     yard: inkOf('#cabfa6', 0.6),
     lamp: inkOf('#ffe9ae', 0.15),
+    dust: inkOf('#a9a698', 0.5),
+    weed: inkOf('#7c8a66', 0.45),
   };
   q.put(slab(COAST, 0, TOP - 0.5), M.rock, 0, 0, 0);
   q.put(slab(COAST, TOP - 0.5, TOP), extra.yard, 0, 0, 0);
   q.put(slab(GRASS, TOP, TOP + 0.3), extra.lawn, 0, 0, 0);
   q.put(slab(CLIFF, TOP, CLIFFTOP - 0.5), extra.cliff, 0, 0, 0);
   q.put(slab(CLIFF, CLIFFTOP - 0.5, CLIFFTOP), M.grass, 0, 0, 0);
-  const on = (x, z) => {
-    // on the cliff or below it
-    let inside = false;
-    CLIFF.forEach(([x1, z1], i) => {
-      const [x2, z2] = CLIFF.at(i - 1);
-      if (z1 > z !== z2 > z && x < ((x2 - x1) * (z - z1)) / (z2 - z1) + x1) inside = !inside;
-    });
-    return inside ? CLIFFTOP : TOP;
-  };
+  waste(g, q, own);
+  // on the cliff or below it
+  const on = (x, z) => (inside(CLIFF, x, z) ? CLIFFTOP : TOP);
   for (const [X, Z, s] of TREES) {
     const [x, z, y] = [X * K, Z * K, on(X, Z)];
     q.pole(M.wood, x, y, z, 6 * s, 0.4);
@@ -292,6 +423,7 @@ const model = ({ rooms, job, first }) => {
     g.add(o);
     return o;
   };
+  for (const k of fun) leisure[k]?.(at(sub(...FUN[k], 0, 0)), extra.lamp);
   for (const [X, Z, turn] of CRANES) crane(at(sub(X, Z, TOP, 0)), turn);
   mast(at(sub(...MAST.at, TOP, 0)));
   const hole = (p, n, lab, back) => {

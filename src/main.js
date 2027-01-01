@@ -122,6 +122,7 @@ import { callEvac, evacGoal } from './evac.js';
 import { airship, airshipStep } from './airship.js';
 import * as films from './film.js';
 import * as home from './home.js';
+import * as land from './land.js';
 import * as factions from './factions.js';
 import { murk } from './silt.js';
 import * as company from './company.js';
@@ -408,6 +409,7 @@ window.__g = {
   airship,
   airshipStep,
   home,
+  land,
   films,
   factions,
   evacGoal,

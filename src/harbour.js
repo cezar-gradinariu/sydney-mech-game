@@ -2135,9 +2135,68 @@ const ROOMS = {
     say: 'She’ll take more now. Ask me before you ask her, though.',
   },
 };
+// for pilots with time off, once the island is ours
+Object.assign(ROOMS, {
+  rods: {
+    n: 'Fishing jetty',
+    who: 'fergus',
+    d: 'Four rods, a bucket, and a rule about not talking.',
+    does: 'Whoever comes back from leave stays calm for #',
+    say: 'I caught nothing for three hours. Best morning I’ve had in years.',
+  },
+  boats: {
+    n: 'Sailing boats',
+    who: 'nan',
+    d: 'Three little ones. They tip over if you’re careless, and that’s why I like them.',
+    does: 'Whoever comes back from leave brings # experience',
+    say: 'They’ll get wet. Then they’ll learn.',
+  },
+  swim: {
+    n: 'Swimming spot',
+    who: 'pham',
+    d: 'A ladder, a rope with floats, and a net nobody has tested.',
+    does: 'Whoever you say no to sulks # less',
+    say: 'Cold water. It is very hard to sulk in cold water.',
+  },
+  gym: {
+    n: 'Gym',
+    who: 'pham',
+    d: 'In the dorms. Weights made of old road wheels.',
+    does: 'Everybody who is hurt is up # sooner',
+    say: 'Nobody lifts anything until I say so.',
+  },
+});
+// Cockatoo Island, a piece at a time. has: what is there
+const LANDS = {
+  cliff: {
+    n: 'The cliff top',
+    has: 'Academy, ward, dorms and radio room',
+    say: 'The cliff’s ours. I’ve told the gulls. They don’t accept it.',
+  },
+  yard: {
+    n: 'The workshop yard',
+    has: 'Workshop',
+    say: 'Dot’s out there with a broom already. I’ve never seen Dot with a broom.',
+  },
+  east: {
+    n: 'The east shore',
+    has: 'Storehouse',
+    say: 'That’s the east side. Sunny says he can see a fortune in it. I can see a shed.',
+  },
+  tunnels: {
+    n: 'The tunnels',
+    has: 'Laboratory, once you have somebody for it',
+    say: 'Two holes through a rock. They’re our holes now, though.',
+  },
+  north: {
+    n: 'The north shore',
+    has: 'The Shearwater’s mast, and a beach of sorts',
+    say: 'She’s tied up to our own mast now. I may have touched it once or twice.',
+  },
+};
 const SHIP = {
   n: 'The Shearwater',
   d: 'An old survey airship. Your whole squad hangs under it, and nobody has ever counted the patches.',
 };
 
-export { LEAVES, CREW, FACTIONS, HELPERS, JOBS, LESSON, RECRUITS, ROOMS, SHIP };
+export { LEAVES, CREW, FACTIONS, HELPERS, JOBS, LANDS, LESSON, RECRUITS, ROOMS, SHIP };

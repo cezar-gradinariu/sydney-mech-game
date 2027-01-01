@@ -162,6 +162,8 @@ A pilot has one good thing and one bad about them from the start, and earns othe
 
 **Duels.** Halloran, Mai, Minh and Sparrow, each only once you have met and only until you have won. From day 14 of the campaign, every 12 days or so, good for 7 days, and two days’ work. They start 330 m apart, they give up at 25% of their armour, and the mech comes home as the fight left it. No squad and no help from the Shearwater. Leaving counts as losing. It changes nothing in the story, and no bounty is paid. Numbers: `DUEL`.
 
+**The island.** The slip is rented for good. The cliff top costs 200, the workshop yard 350, the east shore 400, the tunnels 450 and the north shore 500. Every room works from the first day, and building it up takes your own ground. The airship stands on nobody’s ground. The 7 a day for the bank is rent now: it falls to 4 once all of it is yours. Owe more than you have for 7 days, and the bank takes the piece you bought last, and writes off 60% of its price. What is built there stays and works, and you can buy the ground again. With all five you can build the fishing jetty (calm for 2 fights more after leave), the sailing boats (20 experience after leave), the swimming spot (11 days less sulking) and the gym (2 days less in bed). Ground that isn’t yours is grey and overgrown. Numbers: `LAND` and `HOME.fun`.
+
 ## Difficulty
 
 Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.

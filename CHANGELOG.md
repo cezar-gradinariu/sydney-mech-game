@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Cockatoo Island is for sale.** You start on a rented slip with weeds all round, and buy the island in five pieces, $1,900k for the lot. Rooms work on rented ground, but can only be built up on your own. Rent goes down with every piece. Owe the bank for a week and it takes the last piece back, and you can buy it again. Once all of it is yours there is room for a fishing jetty, sailing boats, a swimming spot and a gym, for pilots on leave or in bed
 - **Duel for a mech.** From the second act, somebody with a name whom you have met may offer to fight you alone. Whoever wins keeps the other’s mech. It is on the map for a week, pays nothing, and the mech has to be your own. They give up before theirs is scrap. Lose, and they turn up in yours, name and tally and all, until you win it back
 - Raiders sent to break something no longer stand for ever where a hill or a tree is in the way. They walk round and try from another side
 - **One life.** A new campaign can be played in one go: no saving to a file, no second try at the last mission, and closing the game in the middle of a fight loses it, with everybody as badly hurt as they were. It says so on the last page

@@ -30,7 +30,7 @@
 //   sets     flags for how it ended: won, lost, or a way of winning the mission has of its own
 //
 // Set by itself after a mission: its id with Met, and with Won or Lost.
-import { CREW, FACTIONS, HELPERS, JOBS, LEAVES, LESSON, RECRUITS, ROOMS, SHIP } from './harbour.js';
+import { CREW, FACTIONS, HELPERS, JOBS, LANDS, LEAVES, LESSON, RECRUITS, ROOMS, SHIP } from './harbour.js';
 
 const PEOPLE = {
   fergus: {
@@ -2480,6 +2480,7 @@ const STORY = {
   jobs: JOBS,
   factions: FACTIONS,
   rooms: ROOMS,
+  lands: LANDS,
   ship: SHIP,
   endings: ENDINGS,
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing

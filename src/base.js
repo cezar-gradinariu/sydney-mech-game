@@ -25,6 +25,7 @@ import {
   WP,
   YOU,
   OWN_QUIRK,
+  LAND,
   LEAVE,
   SCARS,
 } from './balance.js';
@@ -201,7 +202,19 @@ import { hurt } from './damage.js';
 import { frame, shape } from './shapes.js';
 import { AREAS, hang, squadReport } from './report.js';
 import { sketch, verdicts } from './cause.js';
-import { asking, bribe, keep, leaves, letThem, read, refuse, relent, sulking } from './leave.js';
+import {
+  PIECES,
+  buy,
+  dues,
+  ground as free,
+  land,
+  notice,
+  owned as ours,
+  seen,
+  under,
+  whole as allOurs,
+} from './land.js';
+import { asking, bribe, keep, leaves, letThem, pouts, read, refuse, relent, sulking } from './leave.js';
 import { next, openTin, tin } from './tin.js';
 import { theirs, unstakeable } from './dare.js';
 import { jot, once, settleUp, walkedOut } from './once.js';
@@ -216,6 +229,7 @@ const esc = s =>
   cash = n => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-AU')}k`,
   days = n => `${n} ${n === 1 ? 'day' : 'days'}`,
   many = (n, one, more) => `${n} ${n === 1 ? one : more}`,
+  low = t => t[0].toLowerCase() + t.slice(1),
   btn = (act, text, more = '') => `<button data-act="${act}" ${more}>${text}</button>`,
   bar = (k, c = '') => `<span class="bar ${c}"><i style="transform:scaleX(${k})"></i></span>`,
   icon = k => `<svg class="mi" aria-hidden="true"><use href="#i-${k}"/></svg>`;
@@ -453,7 +467,7 @@ const special = () => (here('sunny') ? C.d.counter?.find(rare) : null),
 const asks = () => {
     const q = asking();
     return q
-      ? `<section class="asks"><div class="say">${face({ look: q.p.look, n: q.p.name })}<p><b>${q.p.name}</b> would like ${days(q.days)} off<br>${cap(q.why)}.</p></div><div class="acts">${btn('let', `Let ${q.p.name} go`, 'class="go" title="Shots stray 10% less for the first two fights back"')}${btn('keep', `Pay ${cash(bribe(q.p))} to stay`, bribe(q.p) > C.d.money ? 'disabled' : '')}${btn('refuse', 'Say no', 'title="Stays, and sulks for 21 days"')}</div><p class="meta">Without an answer it’s a yes. Say no, and ${q.p.name} sulks for ${days(LEAVE.sulk.days)}: shots stray 10% more, orders take a second longer, and fights teach half as much.</p></section>`
+      ? `<section class="asks"><div class="say">${face({ look: q.p.look, n: q.p.name })}<p><b>${q.p.name}</b> would like ${days(q.days)} off<br>${cap(q.why)}.</p></div><div class="acts">${btn('let', `Let ${q.p.name} go`, 'class="go" title="Shots stray 10% less for the first two fights back"')}${btn('keep', `Pay ${cash(bribe(q.p))} to stay`, bribe(q.p) > C.d.money ? 'disabled' : '')}${btn('refuse', 'Say no', `title="Stays, and sulks for ${days(pouts())}"`)}</div><p class="meta">Without an answer it’s a yes. Say no, and ${q.p.name} sulks for ${days(pouts())}: shots stray 10% more, orders take a second longer, and fights teach half as much.</p></section>`
       : '';
   },
   lately = () => {
@@ -470,6 +484,13 @@ const asks = () => {
       ? `<button class="rarity" data-act="talk">${face(q ? { look: q.p.look, n: q.p.name, still: true } : { look: l[0].look, n: l[0].n, still: true })}<span><b>${q ? q.p.name : [...new Set(l.map(o => o.n))].join(' and ')}</b><small>${q ? `Would like ${days(q.days)} off.` : esc(l[0].text)}</small></span><u>${q ? 'Give an answer' : 'Go and see'}</u></button>`
       : '';
   };
+// the bank rings when we owe more than we have, and then comes for the land
+const ring = () => {
+  const n = notice(),
+    { lost } = land(),
+    last = land().mine.at(-1);
+  return `${lost ? `<section class="asks">${speak('fergus', `The bank has taken ${low(STORY.lands[lost].n)}. What’s on it still works, and we can go on using it. But it’s theirs, and we pay rent for it. We can buy it back.`)}<div class="acts">${btn('rung', 'Right', 'class="go"')}</div></section>` : ''}${n == null ? '' : `<p class="warn">We owe the bank ${cash(-C.d.money)}. In ${days(n)} it takes ${low(STORY.lands[last].n)}, unless there is money in the till by then.</p>`}`;
+};
 const workPage = () => {
   if (C.d.over) return endPage();
   if (scene()) return scenePage(scene());
@@ -479,7 +500,7 @@ const workPage = () => {
     all = [...l, ...side],
     on = all.find(m => m.id === looked) ?? all[0],
     urgent = l.some(m => m.now);
-  return `${tipOff()}${request()}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
+  return `${ring()}${tipOff()}${request()}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
     urgent
       ? 'No time. Go!'
       : C.d.money < 0
@@ -1655,13 +1676,15 @@ const homePage = () => {
   // where the airship's rooms are is all one place
   const tag = ship.includes(on) ? 'ship' : on;
   const mark = k =>
-      `<button class="pin${step(k) ? ' made' : ''}${k === H.job ? ' busy' : ''}" data-act="${rooms.includes(k) ? 'enter' : 'pick:home'}:${k}" aria-pressed="${k === on && (within || k === open.home)}" title="${STORY.rooms[k].n}" aria-label="${STORY.rooms[k].n}">${drawing(`r:${k}`)}${plan(k) || k === H.job ? pips(k) : ''}<span>${k === H.job ? days(left) : plan(k) ? cash(plan(k).cost) : 'Done'}</span></button>`,
+      `<button class="pin${step(k) ? ' made' : ''}${k === H.job ? ' busy' : ''}" data-act="${rooms.includes(k) ? 'enter' : 'pick:home'}:${k}" aria-pressed="${k === on && (within || k === open.home)}" title="${STORY.rooms[k].n}" aria-label="${STORY.rooms[k].n}">${drawing(`r:${k}`)}${plan(k) || k === H.job ? pips(k) : ''}<span>${k === H.job ? days(left) : !plan(k) ? 'Done' : free(k) ? cash(plan(k).cost) : 'Rented'}</span></button>`,
     fleet = `<div class="fleet"><small>${STORY.ship.n}</small><div class="pins">${ship.map(mark).join('')}</div></div>`,
     said = `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
       word ||
       (H.job
         ? `The builders are at it. ${STORY.rooms[H.job].n} in ${days(left)}.`
-        : 'It leaks, but it’s ours. Pick a building and go on in.')
+        : allOurs()
+          ? 'All of it’s ours, down to the last gull. Pick a building and go on in.'
+          : 'The ship leaks, but it’s ours. The island isn’t, yet. Pick a building and go on in.')
     }</p></div>`,
     isleOf = `<figure class="isle" data-yard="${tag}" data-from="page">${rooms
       .map(
@@ -1687,15 +1710,43 @@ const homePage = () => {
       next =
         on === H.job
           ? `${along(H.from, H.until)}<p class="meta">The builders are in. Ready in ${days(left)}.</p>`
-          : q
-            ? `<p><b>Next:</b> ${brings(on, n + 1)}</p><div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? `<p class="meta">The builders are busy at ${STORY.rooms[H.job].n.toLowerCase()} for ${days(left)}.</p>` : ''}`
-            : '<p class="meta">Built as far as it goes.</p>';
+          : q && !free(on)
+            ? `<p><b>Next:</b> ${brings(on, n + 1)}</p>${lot(under(on))}`
+            : q
+              ? `<p><b>Next:</b> ${brings(on, n + 1)}</p><div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? `<p class="meta">The builders are busy at ${STORY.rooms[H.job].n.toLowerCase()} for ${days(left)}.</p>` : ''}`
+              : '<p class="meta">Built as far as it goes.</p>';
     return `<div class="hq strip"><figure class="isle" data-yard="${tag}" data-from="strip" data-act="enter:">${rooms.map(name).join('')}${[...rooms, 'back'].map(k => `<button class="hit" data-hit="${k}" data-act="enter:${k === 'back' ? 'bunks' : k}" tabindex="-1" aria-hidden="true" title="${STORY.rooms[k === 'back' ? 'bunks' : k].n}"></button>`).join('')}</figure>${btn('enter:', 'Back to the island', 'class="ln"')}
-      <section class="raise" aria-label="${R.n}"><h4>${R.n} ${pips(on)}</h4>${builtSay ? `<p>${builtSay}</p>` : ''}${next}</section></div>
+      <section class="raise" aria-label="${R.n}"><h4>${R.n} ${pips(on)}</h4>${builtSay ? `<p>${builtSay}</p>` : ''}${next}${on === 'bunks' && allOurs() ? `<p class="meta"><b>Gym:</b> ${step('gym') ? brings('gym', 1) : 'not yet. It goes in the cellar.'}</p>` : ''}</section></div>
       <div class="within at-${on}">${INSIDE[on]()}</div>`;
   }
-  return `<div class="hq wide-isle">${said}${isleOf}${ship.includes(open.home) ? card : ''}</div>`;
+  return `<div class="hq wide-isle">${said}${isleOf}${ship.includes(open.home) ? card : ''}${lands()}</div>`;
 };
+// what a piece of the island costs, and the button that buys it
+const lot = k => {
+    const { cost, rent, keep } = LAND.pieces[k];
+    return `<p class="meta">We rent ${low(STORY.lands[k].n)}, and can’t build on it. Ours, it costs ${cash(keep)} a day instead of ${cash(rent)}.</p><div class="foot">${btn(`land:${k}`, `Buy the ground, ${cash(cost)}`, `class="go"${cost > C.d.money ? ' disabled' : ''}`)}</div>`;
+  },
+  // all five pieces, and once they are ours, what pilots can do with a day off
+  lands = () => {
+    const H = building(),
+      left = PIECES.filter(k => !ours(k)).length,
+      fun = k => {
+        const R = STORY.rooms[k],
+          q = plan(k);
+        return `<li class="${q ? '' : 'on'}"><b>${R.n}</b><small>${R.d}</small><small>${brings(k, 1)}.</small>${k === H.job ? `<em>Ready in ${days(Math.max(1, H.until - C.d.day))}</em>` : q ? btn(`raise:${k}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, H.job || q.cost > C.d.money ? 'disabled' : '') : '<em>Built</em>'}</li>`;
+      };
+    return `<section class="lands" aria-label="The island"><h3>${left ? 'The island' : 'For a day off'}</h3><p class="meta">${
+      left
+        ? `We rent what isn’t ours, and can’t build on it. ${cap(cash(dues()))} a day for the island and the ship as it is. Once all of it is ours, there will be room for more than work.`
+        : 'The whole island is ours. What you build here is for pilots who are on leave or in bed.'
+    }</p><ul>${(left ? PIECES : LAND.fun)
+      .map(k =>
+        left
+          ? `<li class="${ours(k) ? 'on' : ''}"><b>${STORY.lands[k].n}</b><small>${STORY.lands[k].has}</small>${ours(k) ? '<em>Ours</em>' : btn(`land:${k}`, `Buy it, ${cash(LAND.pieces[k].cost)}`, LAND.pieces[k].cost > C.d.money ? 'disabled' : '')}</li>`
+          : fun(k),
+      )
+      .join('')}</ul></section>`;
+  };
 
 /* ---------- the factions ---------- */
 const STANDS = ['Despises you', 'Dislikes you', 'Barely knows you', 'Likes you', 'Trusts you'],
@@ -1885,6 +1936,8 @@ const yardPrint = e => {
           .map(k => [k, step(k)]),
       ),
       job: H.job,
+      own: PIECES.filter(ours),
+      fun: LAND.fun.filter(step),
       first: m && asIs(m),
     };
   const on = e.dataset.from === 'strip' ? STRIP : PAGE,
@@ -2331,6 +2384,12 @@ const go = {
   pick: (at, k) => {
     open[at] = k;
   },
+  land: k => {
+    const said = buy(k, low(STORY.lands[k].n)) ? STORY.lands[k].say : '';
+    if (inside) builtSay = said;
+    else word = said;
+  },
+  rung: () => seen(),
   raise: k => {
     const said = raise(k) && met(STORY.rooms[k].who) ? STORY.rooms[k].say : '';
     if (inside) builtSay = said;

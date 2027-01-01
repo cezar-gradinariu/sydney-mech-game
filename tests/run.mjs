@@ -9190,6 +9190,7 @@ const slipway = async () => {
   });
   await act('page:home');
   await act('enter:bunks');
+  await act('land:cliff');
   await act('raise:bunks');
   const half = await page.evaluate(() => [
       __g.home.state().job,
@@ -9245,10 +9246,12 @@ const slipway = async () => {
     H.builders();
     out.mates = H.mates();
     // every room, all the way, with words for each step
+    d.money = 2e4;
+    for (const k of g.land.PIECES) g.land.buy(k, k);
     const rooms = Object.keys(g.STORY.rooms);
     for (const k of rooms) {
       while (H.plan(k)) if (!build(k)) return { stuck: k };
-      for (const n of [1, 2])
+      for (let n = 1; n <= H.step(k); n++)
         if (/#|undefined|NaN/.test(H.does(k, n))) out.odd.push(`${k} ${n}: ${H.does(k, n)}`);
     }
     out.steps = rooms.map(k => H.step(k)).join('');
@@ -9315,12 +9318,12 @@ const slipway = async () => {
   check(
     'headquarters is built a room at a time, and every room does something',
     half[0] === 'bunks' &&
-      half[2] === 8930 &&
+      half[2] === 8730 &&
       half[3] === false &&
       /Ready in 3 days/.test(page1) &&
       h.mates === half[1] + 2 &&
       !h.odd?.length &&
-      h.steps === '2'.repeat(13) &&
+      h.steps === `${'2'.repeat(13)}1111` &&
       h.jobs === 6 &&
       h.trip === '4,5,4' &&
       h.days === 1 &&
@@ -14312,6 +14315,133 @@ const modelled = async () => {
 
 // the Palm Cockatoo, which is built from a 3D model: its feet meet the ground, its barrels turn, and its missiles are on
 // the arm that carries them
+// the island is bought a piece at a time, and the bank takes a piece when nobody pays
+const island = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a),
+    text = () => page.evaluate(() => document.querySelector('#bbody').innerText),
+    picture = async name => {
+      await page.waitForSelector('.isle canvas');
+      await page.screenshot({ path: new URL(`island-${name}.png`, shots).pathname, fullPage: true });
+    };
+  await page.setViewportSize({ width: 1280, height: 1150 });
+  await page.evaluate(() => document.getElementById('camp').click());
+  await page.click('[data-act=new]');
+  await page.click('#iskip');
+  const day = () => page.evaluate(() => __g.company.costs() - 2 * __g.company.C.d.pilots.length);
+  await page.evaluate(() => {
+    __g.company.C.d.money = 250;
+    __g.openBase();
+  });
+  await act('page:home');
+  await picture('rented');
+  const out = { rent: await day() };
+  // on ground that isn't ours nothing can be built, but it works
+  out.no = await page.evaluate(() => [__g.home.raise('ward'), __g.land.buy('yard', 'x')]);
+  await act('enter:ward');
+  out.first = await page.evaluate(() => [
+    !!document.querySelector('[data-act="raise:ward"]'),
+    !!document.querySelector('[data-act="land:cliff"]'),
+  ]);
+  await act('land:cliff');
+  out.then = await page.evaluate(() => [
+    !!document.querySelector('[data-act="raise:ward"]'),
+    __g.company.C.d.money,
+  ]);
+  out.less = await day();
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C, pass, restore } = g.company,
+      { d } = C,
+      L = g.land,
+      o = {};
+    o.fun = g.home.raise('rods');
+    d.money = 9000;
+    for (const k of L.PIECES) L.buy(k, k);
+    o.all = L.whole();
+    for (const k of ['rods', 'boats', 'swim', 'gym']) {
+      g.home.raise(k);
+      d.day += 9;
+      g.home.builders();
+    }
+    // somebody back from leave, somebody who was told no, and somebody in bed
+    const [p, q] = d.pilots;
+    d.leave = { next: 1e9, ask: { id: q.id, days: 3, why: 'x', back: 'x' }, news: [] };
+    Object.assign(p, { away: { back: 'Home.' }, until: d.day, left: 1, xp: 0 });
+    g.leave.refuse();
+    o.sulk = q.sulk - d.day;
+    g.leave.leaveStep();
+    o.calm = p.rested;
+    o.xp = p.xp >= 20;
+    q.ill = 'grave';
+    g.crew.rest(q);
+    o.bed = q.until - d.day;
+    return o;
+  });
+  out.less2 = await day();
+  await act('enter:');
+  await act('page:home');
+  await picture('ours');
+  const b = await page.evaluate(() => {
+    const g = __g,
+      { C, pass } = g.company,
+      { d } = C,
+      o = {};
+    d.money = -40;
+    pass(1);
+    o.warned = g.land.notice();
+    pass(3);
+    o.still = g.land.whole();
+    pass(4);
+    o.took = [d.land.lost, d.money > 0, g.land.notice(), d.land.mine.length];
+    // one that is paid in time is left alone
+    d.money = -40;
+    pass(1);
+    d.money = 500;
+    pass(9);
+    o.left = d.land.mine.length;
+    return o;
+  });
+  await act('page:work');
+  out.word = /The bank has taken the north shore/.test(await text());
+  await act('rung');
+  out.gone = !/The bank has taken/.test(await text());
+  // a campaign from before keeps the ground it has built on
+  const old = await page.evaluate(() => {
+    const { C, restore } = __g.company,
+      o = structuredClone(C.d);
+    delete o.land;
+    o.home.lv = { shop: 1, ward: 2 };
+    restore(JSON.stringify(o));
+    return __g.land.land().mine.join();
+  });
+  check(
+    'the island is bought a piece at a time, and only our own ground can be built on',
+    out.rent === 7 &&
+      !out.no[0] &&
+      !out.no[1] &&
+      out.first.join() === 'false,true' &&
+      out.then.join() === 'true,50' &&
+      out.less === 6 &&
+      out.less2 === 4 &&
+      !r.fun &&
+      r.all &&
+      old === 'cliff,yard' &&
+      !errors.length,
+    errors[0] || JSON.stringify([out, r, old]),
+  );
+  check(
+    'fishing, boats, a swim and the gym each do one thing for pilots',
+    r.calm === 4 && r.xp && r.sulk === 10 && r.bed === 13,
+    JSON.stringify(r),
+  );
+  check(
+    'the bank takes a piece after a week of owing it, and says so first',
+    b.warned === 7 && b.still && b.took.join() === 'north,true,,4' && b.left === 4 && out.word && out.gone,
+    JSON.stringify([b, out.word, out.gone]),
+  );
+};
+
 const cockatoo = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(SOLE => {
@@ -16381,6 +16511,7 @@ const parts = {
   yourself,
   atlas,
   slipway,
+  island,
   biscuits,
   wayOut,
   endings,

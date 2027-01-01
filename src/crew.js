@@ -268,7 +268,7 @@ const scratch = p => {
   p.until =
     C.d.day +
     (C.d.going?.days ?? 0) +
-    Math.max(1, a + ((dice() * (b - a + 1)) | 0) - step('ward') + healing());
+    Math.max(1, a + ((dice() * (b - a + 1)) | 0) - step('ward') - worth('gym') + healing());
   return 'light';
 };
 
@@ -276,7 +276,7 @@ const scratch = p => {
 // rest is safe, slow, and costs them something. The operation is quick and dear, and may go wrong
 const rest = p => {
   p.ill = 'rest';
-  p.until = C.d.day + Math.max(1, worth('ward') + healing());
+  p.until = C.d.day + Math.max(1, worth('ward') - worth('gym') + healing());
   const best = SKILLS.reduce((a, s) => (p.skills[s] > p.skills[a] ? s : a));
   if (p.skills[best]) {
     p.skills[best]--;

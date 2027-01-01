@@ -3406,8 +3406,8 @@ const COMPANY = {
   // places the campaign never goes to: under the great guns whole squads were lost
   never: ['front'],
   money: 220,
-  // for each day that passes: the bank and the ship, and each pilot
-  bank: 7,
+  // for each day that passes: the slip and the ship, and each pilot. The rest of the island is in LAND
+  bank: 1,
   wage: 2,
   // mending: a point of armour, a section that is gone, and a mech that was knocked out, by weight. heavy: how much more
   // all of that is for a heavy one, see `heavy`. tonnes: what the workshop gets through in a day, so a light mech is
@@ -3510,8 +3510,31 @@ const HOME = {
     berth: { cost: [240, 520], days: [3, 5], k: [1, 0.75, 0.5] },
     lift: { cost: [350, 750], days: [4, 6], k: [170, 240, 320] },
   },
+  // for pilots with time off, once the whole island is yours: fights more that somebody back from leave stays calm, experience
+  // they bring home, days fewer that somebody sulks, and days fewer in bed
+  fun: {
+    rods: { cost: [60], days: [2], k: [0, 2] },
+    boats: { cost: [120], days: [4], k: [0, 20] },
+    swim: { cost: [50], days: [2], k: [0, 11] },
+    gym: { cost: [100], days: [3], k: [0, 2] },
+  },
   // a job where the airship already is takes this many days less
   near: 1,
+};
+// Cockatoo Island, a piece at a time (land.js). cost: to buy it. rent: for a day until then, and keep: for a day after. rooms:
+// what stands there, which can only be built up on your own ground. grace: days you can owe more than you have before the
+// bank takes a piece, and back: the share of its price it counts for. fun: what can be built once all of it is yours, see HOME
+const LAND = {
+  pieces: {
+    cliff: { cost: 200, rent: 2, keep: 1, rooms: ['hall', 'ward', 'bunks', 'radio'] },
+    yard: { cost: 350, rent: 1, keep: 0.5, rooms: ['shop'] },
+    east: { cost: 400, rent: 1, keep: 0.5, rooms: ['store'] },
+    tunnels: { cost: 450, rent: 1, keep: 0.5, rooms: ['lab'] },
+    north: { cost: 500, rent: 1, keep: 0.5, rooms: [] },
+  },
+  fun: ['rods', 'boats', 'swim', 'gym'],
+  grace: 7,
+  back: 0.6,
 };
 // Cockatoo Island at headquarters, in metres from its middle, east and north. K: how large it is drawn. TOP, CLIFFTOP: how
 // high the shore and the cliff are. The rest is said beside each
@@ -3718,6 +3741,24 @@ const ISLE = {
   ],
   // the picture in the units of the page: how wide and high, where in it the island goes, where the airship hangs, and how
   // near it may come. Then how far up and down it turns
+  // whose the ground is that lies nearest to each of these. What isn't yours is grey and overgrown, and the slip is nobody's
+  LOTS: [
+    ['', -66, -160],
+    ['', -200, -165],
+    ['', -250, -115],
+    ['yard', 115, -130],
+    ['yard', 60, -60],
+    ['east', 225, -40],
+    ['tunnels', -48, -88],
+    ['tunnels', -95, 62],
+    ['tunnels', -225, 40],
+    ['north', 60, 168],
+    ['north', -10, 140],
+    ['north', 140, 120],
+  ],
+  // metres between weeds, and where the fishing, the boats and the bathing are
+  WEEDS: 18,
+  FUN: { rods: [124, 217], boats: [-40, 205], swim: [215, 100] },
   PAGE: { size: [1180, 710], isle: [30, 250, 1150, 692], ship: [508, 113], near: 3.3 },
   // the same in a strip along the top, over the page of one of the buildings. There is no room for the airship in it
   STRIP: { size: [1180, 206], isle: [16, 42, 790, 198], ship: [300, 50], near: 3.3, tilt: 0.34 },
@@ -7373,6 +7414,7 @@ export {
   ATLAS,
   FACTION,
   HOME,
+  LAND,
   ADVICE,
   SHOW,
   BREACH,
