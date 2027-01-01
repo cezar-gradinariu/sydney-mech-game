@@ -7165,6 +7165,43 @@ const campaign = async () => {
   check('the story holds together', !odd.length, odd.join());
 };
 
+// any face can be looked at larger: the first press on a tile picks the pilot, and one more looks
+const portraits = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    look = () =>
+      page.evaluate(() => {
+        const d = document.getElementById('likeness');
+        return d?.open
+          ? `${d.querySelector('h3').textContent},${d.querySelector('img').naturalWidth > 100}`
+          : 'shut';
+      }),
+    seen = [];
+  await page.evaluate(() => document.getElementById('camp').click());
+  await page.click('[data-act=new]');
+  await page.click('#iskip');
+  await page.click('[data-act="page:crew"]');
+  await page.click('.bot.pilot:has(img[alt="Kez"]) img.face');
+  seen.push(await page.$eval('.bot.pilot[aria-pressed=true] b', b => b.textContent), await look());
+  await page.click('.bot.pilot[aria-pressed=true] img.face');
+  await page.waitForFunction(() => document.querySelector('#likeness img').naturalWidth);
+  seen.push(await look());
+  await page.keyboard.press('Escape');
+  seen.push(await look(), await page.isVisible('#base'));
+  const tile = await page.$eval('.bot.pilot img.face', e => e.getBoundingClientRect().height > 60);
+  await page.click('[data-act="page:sick"]');
+  await page.focus('.say img.face');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#likeness img').naturalWidth);
+  seen.push(await look());
+  await page.click('#likeness img');
+  seen.push(await look());
+  check(
+    'any face can be looked at larger, and on a tile the first press still picks',
+    !errors.length && tile && `${seen}` === 'Kez,shut,Kez,true,shut,true,Dr Anh Pham,true,shut',
+    `${seen},${tile},${errors}`,
+  );
+  await page.close();
+};
 // the company's pilots: hurt, mended or not, taught, hired, and better at it for what they know
 const pilots = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -7214,7 +7251,7 @@ const pilots = async () => {
   // on offer for a job or in the sick bay, never both: Kez is badly hurt, Macca only bruised
   const beds = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll('.pilot h4, .stock .bot.pilot:not(.gone) > b')]
+        [...document.querySelectorAll('.pilot h4, .stock .bot.pilot:not(.gone) .tag > b')]
           .map(e => e.firstChild.textContent)
           .join(),
       ),
@@ -14964,6 +15001,7 @@ const parts = {
   scouts,
   duties,
   aftermath,
+  portraits,
   byRoad,
   crab: giant('crab', 'sydney'),
   fox: giant('fox', 'outback'),

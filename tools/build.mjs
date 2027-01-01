@@ -31,6 +31,7 @@ const packed = {
     ['const art = k => `assets/comic/${k}.webp`;', 'const art = k => SCENES[k];'],
     ['const head = k => `assets/faces/${k}.webp`;', 'const head = k => FACES[k];'],
   ],
+  'faces.js': [['const bust = k => `assets/people/${k}.webp`;', 'const bust = k => BUST[k];']],
   'intro.js': [['const art = k => `assets/intro/${k}.webp`;', 'const art = k => PICS[k];']],
   'film.js': [['const art = k => `assets/film/${k}.webp`;', 'const art = k => FACES[k];']],
 };
@@ -51,6 +52,7 @@ const imports = {
   'radio.js': `import TAPE from '../assets/radio.mp3';\n`,
   'voices.js': `import CAST_TAPE from '../assets/cast.mp3';\n`,
   'comic.js': pictures('comic', 'SCENES') + pictures('faces', 'FACES'),
+  'faces.js': pictures('people', 'BUST'),
   'intro.js': pictures('intro', 'PICS'),
   'film.js': pictures('film', 'FACES'),
 };
@@ -60,7 +62,7 @@ const pack = {
   setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: at(`node_modules/${three}`) }));
     b.onResolve({ filter: /^packed:/ }, a => ({ path: at(`node_modules/${a.path.slice(7)}`) }));
-    b.onLoad({ filter: /[\\/]src[\\/](brief|comic|film|intro|physics|radio|voices)\.js$/ }, a => {
+    b.onLoad({ filter: /[\\/]src[\\/](brief|comic|faces|film|intro|physics|radio|voices)\.js$/ }, a => {
       const name = a.path.split(/[\\/]/).pop();
       const code = packed[name].reduce(
         (text, [from, to]) => swap(text, from, to, `src/${name}`),

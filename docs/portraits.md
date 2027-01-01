@@ -1,5 +1,13 @@
 # Prompts for the portraits
 
+Done, from `tools/portraits/pilots.webp`: you, the fifteen pilots, Fergus, Len, Joss, Sparrow, Tyson, Gus, the guard, and the aces Dunmore, Tink, Boyd Marsh and Ash. Done, from `tools/portraits/crew.webp`: Nan, Kaye, Nora, Bess, Minh and Mai.
+
+Done, from `tools/portraits/story.webp`: Dot, Pham, Wren, Sunny, Priya, Voss, the Auditor, Halloran, Unit Nine, Number Eleven, the mayor, Iris, Celia, Kit and Hallam. Nobody is left without one. The sheets described below are for whoever wants to draw somebody again.
+
+Forty-seven more belong to nobody yet and are kept for new pilots: thirteen on the first sheet and thirty-four on the second. To use one, put a name in place of its dash in `tools/portraits/cut.py`. Whoever wears blue needs a line in `BLUE` there as well, or the shirt gets holes.
+
+The sheet that worked had busts turned a little to the side on one flat blue, touching the bottom of their cell. Keep to that, and attach it as the example of the style. `tools/portraits/cut.py` cuts a new sheet up.
+
 Seven sheets, six people on each. For every sheet, paste "The style" and then the sheet itself. Attach two pictures: the sample with the style you like, and `docs/comic/cast.webp`, which shows who the story people are. Tell the generator to take the style from the first and only the people from the second.
 
 Make sheet 1 first. When it is right, attach it to all the others as well, so that everybody looks drawn by the same hand.

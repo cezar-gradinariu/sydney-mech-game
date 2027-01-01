@@ -309,7 +309,7 @@ const talk = (l, key) => {
     if (back) says(back);
     return false;
   });
-  return { out: strip(key, page, who => (who === 'nine' ? icon(myMech().k) : face(person(who)))), open };
+  return { out: strip(key, page, who => face(person(who))), open };
 };
 const lines = key => {
   const [id, part] = key.split('/');
@@ -913,7 +913,7 @@ const pilotTile = (p, on) => {
   const ours = p.id != null,
     n = ours ? due(p) : 0,
     state = ours && wellness(p);
-  return `<button class="bot pilot${n ? ' ready' : ''}" data-act="mate:${p.id ?? p.n}" aria-pressed="${p === on}">${face({ look: p.look, n: p.name ?? p.n })}<span class="tag"><b>${p.name ?? p.n}</b><small>${title(p)}</small><small class="state${state === 'grave' ? ' warn' : ''}">${ours ? (state === 'fit' ? '' : BRIEF[state](p)) : cash(fee(p))}</small></span>${n ? `<i class="badge">${many(n, 'point', 'points')}</i>` : ''}</button>`;
+  return `<button class="bot pilot${n ? ' ready' : ''}" data-act="mate:${p.id ?? p.n}" aria-pressed="${p === on}">${face({ look: p.look, n: p.name ?? p.n, still: true })}<span class="tag"><b>${p.name ?? p.n}</b><small>${title(p)}</small><small class="state${state === 'grave' ? ' warn' : ''}">${ours ? (state === 'fit' ? '' : BRIEF[state](p)) : cash(fee(p))}</small></span>${n ? `<i class="badge">${many(n, 'point', 'points')}</i>` : ''}</button>`;
 };
 // what a skill does for them now, or would with the first point
 const effect = (s, n) => {
@@ -928,7 +928,7 @@ const file = p => {
     school = ours && wellness(p) === 'fit' && !topped(p),
     full = C.d.pilots.length >= mates();
   return `<section class="bench file" aria-label="${p.name ?? p.n}">
-    <div class="who-is">${face({ look: p.look, n: p.name ?? p.n })}<div><h4>${p.name ?? p.n}</h4><p class="trade" title="${esc(why(p))}">${title(p)}</p><p class="meta">${esc(p.about ?? '')}</p></div></div>
+    <div class="who-is">${face({ look: p.look, n: p.name ?? p.n, job: title(p) })}<div><h4>${p.name ?? p.n}</h4><p class="trade" title="${esc(why(p))}">${title(p)}</p><p class="meta">${esc(p.about ?? '')}</p></div></div>
     ${ours ? `<p class="${wellness(p) === 'grave' ? 'warn' : 'meta'}">${how(p)}${m ? ` Drives the ${KIND[m.k].name}.` : ''}</p>${record(p)}` : ''}
     ${
       ours && (due(p) || undone(p))
@@ -961,7 +961,7 @@ const towards = () => bar(learned() ? 1 : you().xp / wants(), 'good');
 const yourTile = on => {
   const n = you().due,
     pick = !you().quirk;
-  return `<button class="bot pilot${n ? ' ready' : ''}" data-act="mate:you" aria-pressed="${on}"><span class="self" data-pose="${myMech().id}">${icon(myMech().k)}</span><span class="tag"><b>You</b><small>${grade().n}</small><small class="state">${pick ? 'Pick a quirk' : YOU.quirks[you().quirk].n}</small></span>${n ? `<i class="badge">${many(n, 'point', 'points')}</i>` : ''}</button>`;
+  return `<button class="bot pilot${n ? ' ready' : ''}" data-act="mate:you" aria-pressed="${on}">${face({ n: 'You', still: true })}<span class="tag"><b>You</b><small>${grade().n}</small><small class="state">${pick ? 'Pick a quirk' : YOU.quirks[you().quirk].n}</small></span>${n ? `<i class="badge">${many(n, 'point', 'points')}</i>` : ''}</button>`;
 };
 // three paths with a step for each point, what your rank opens, and the one quirk you pick for good
 const yourFile = () => {
@@ -970,7 +970,7 @@ const yourFile = () => {
     had = used.you ?? {},
     back = PATHS.some(p => had[p] > 0);
   return `<section class="bench file yours" aria-label="You">
-    <div class="who-is"><span class="self">${icon(myMech().k)}</span><div><h4>You</h4><p class="trade">${grade().n}</p><p class="meta">What you learn by fighting. How well you aim is up to you.</p></div></div>
+    <div class="who-is">${face({ n: 'You' })}<div><h4>You</h4><p class="trade">${grade().n}</p><p class="meta">What you learn by fighting. How well you aim is up to you.</p></div></div>
     <div class="xp"><b>${gained()} of ${YOU.cap} points</b><small>${learned() ? 'As good as anybody gets' : `${y.xp} of ${wants()} experience for the next`}. ${many(y.fights, 'fight', 'fights')}, ${many(y.kills, 'kill', 'kills')}</small>${towards()}${mastery(C.d)}</div>
     ${next ? `<p class="tip"><em>${next.n} at ${next.at} points:</em> ${next.d[0].toLowerCase()}${next.d.slice(1)}.</p>` : ''}
     ${y.due || back ? `<p class="earned">${y.due ? `${many(y.due, 'point', 'points')} to use. Choose with +.` : 'All used. You can take them back with − until you leave this page.'}</p>` : ''}
@@ -1490,15 +1490,15 @@ const PAPERS = {
   been: [
     'Where we have been',
     () =>
-      `<div class="bots">${
+      `<ul class="trips">${
         STORY.missions
           .filter(m => C.d.done[m.id])
           .map(
             m =>
-              `<span class="bot work ${C.d.done[m.id]}">${drawing(sort(m))}<b>${esc(m.n)}</b><small>${PLACE[m.place].n}</small><span>${cap(C.d.done[m.id])}</span></span>`,
+              `<li class="${C.d.done[m.id]}">${drawing(sort(m))}<span><b>${esc(m.n)}</b><small>${PLACE[m.place].n}</small></span><em>${cap(C.d.done[m.id])}</em></li>`,
           )
-          .join('') || '<p class="meta">Nowhere yet.</p>'
-      }</div>`,
+          .join('') || '<li class="meta">Nowhere yet.</li>'
+      }</ul>`,
   ],
   others: [
     'The other side',
@@ -1526,7 +1526,7 @@ const PAPERS = {
 const bookPage = () => {
   const day = costs(),
     done = Object.values(C.d.done);
-  return `<p class="warn" role="status">${word}</p><div class="slip things"><div class="stock"><div class="stalls" role="group" aria-label="Papers">${Object.entries(
+  return `<p class="warn" role="status">${word}</p><div class="slip things ledger"><div class="stock"><div class="stalls" role="group" aria-label="Papers">${Object.entries(
     PAPERS,
   )
     .map(([k, [n]]) => btn(`pick:books:${k}`, n, `aria-pressed="${k === open.books}"`))

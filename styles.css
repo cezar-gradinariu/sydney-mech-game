@@ -6996,3 +6996,58 @@ body:has(#start[data-at='home']:not([hidden])) #cred { color: #c6dbe0; }
 }
 .ready .seats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
 .ready .tin { padding-inline: 9px; }
+/* the books: the papers are kept in a folder, and the one that is open is of a piece with its tab */
+#base .ledger { align-items: start; gap: 14px; letter-spacing: -0.5px; }
+#base .ledger .stalls { flex-wrap: nowrap; gap: 0 4px; margin: 0; border: 0; }
+#base .ledger .stalls button { height: 42px; padding: 0 14px; font-size: 16px; letter-spacing: -0.5px; white-space: nowrap; color: #f6efdc; border: 0; border-radius: 12px 12px 0 0; }
+#base .ledger .stalls button:hover { background: #ffffff1f; }
+#base .ledger .stalls button[aria-pressed='true'] { color: #26231d; background: #e0d7bf; }
+#base .ledger .stalls button:focus-visible { outline-offset: -5px; outline-color: #b9e6bd; }
+#base .ledger .stalls button[aria-pressed='true']:focus-visible { outline-color: #2d6344; }
+#base .ledger .sheet { padding: 12px 22px 16px; }
+#base .ledger .sheet :is(.ln, .go, select) { letter-spacing: -0.3px; }
+#base .ledger .sheet .go { font-size: 18px; }
+#base .ledger .sheet select { min-height: 34px; padding: 0 8px; font: inherit; color: var(--ink); background: #efe8d4; }
+#base .ledger .stalls:has(> :first-child[aria-pressed='true']) + .sheet { border-top-left-radius: 0; }
+#base .ledger .bench { display: block; margin-top: 44px; padding: 16px 22px; }
+.ledger .books { margin: 0; font-size: 16px; }
+.ledger .books td { padding-block: 6px; border-top: 1px solid #8b826c59; }
+.ledger .books tr:first-child td { border-top: 0; }
+.ledger .books td:first-child { width: 78px; color: var(--grey); white-space: nowrap; }
+.trips { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; margin: 0; padding: 0; list-style: none; }
+.trips li { display: flex; align-items: center; gap: 12px; min-height: 54px; padding-block: 4px; box-sizing: border-box; border-top: 1px solid #8b826c59; }
+.trips li:nth-child(-n + 2) { border-top: 0; }
+.trips .ic { flex: none; width: 30px; height: 30px; color: var(--ink); }
+.trips span { flex: 1; line-height: 1.2; }
+.trips b { display: block; font-size: 17px; font-weight: 400; }
+.trips small { font-size: 14px; color: var(--grey); }
+.trips em { font-size: 16px; font-style: normal; color: var(--green); }
+.trips .lost em { color: var(--pink); }
+#base .ledger .kits { display: grid; gap: 10px; }
+#base .ledger .sums .big { margin: 0 0 6px; text-align: left; line-height: 1.1; }
+.ledger .graph .nil { stroke: var(--line); }
+.ledger .sums .facts { justify-content: start; margin: 12px 0 0; gap: 7px; }
+@media (max-width: 1160px) {
+  #base .ledger { grid-template-columns: 1fr 340px; }
+  #base .ledger .stalls button { padding-inline: 9px; font-size: 15px; }
+  .trips { grid-template-columns: 1fr; }
+  .trips li:nth-child(2) { border-top: 1px solid #8b826c59; }
+}
+/* ---------- portraits ---------- */
+/* painted ones stand before a flat colour, like a photograph in a pass: sage for us, dusty rose for the enemy */
+img.face { object-fit: cover; object-position: 50% 100%; background: #a9bd9f; border-radius: 9px; }
+img.face.foe { background: #d3a0ab; }
+/* at the table they just sit there */
+.crew .bot.pilot > img.face { width: 100%; height: 86px; margin: 2px 0 -2px; object-fit: contain; background: none; border-radius: 0; }
+.comic .say > img.face { bottom: 0; left: 0; width: 196px; height: auto; background: none; border-radius: 0; transform: none; }
+.comic .right > img.face { right: 0; left: auto; }
+/* a closer look at one of them */
+img.face:not(.nolook), .bot[aria-pressed='true'] > img.face { cursor: zoom-in; }
+img.face:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+#likeness { box-sizing: border-box; width: min(322px, 92vw, calc(100vh - 150px)); padding: 16px 16px 14px; text-align: center; color: #26231d; background: #e0d7bf; border: 0; border-radius: 16px; cursor: zoom-out; }
+#likeness::backdrop { background: #0c2a3dcc; }
+#likeness img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 100%; background: #a9bd9f; border-radius: 11px; }
+#likeness img.foe { background: #d3a0ab; }
+#likeness h3 { margin: 10px 0 0; font-size: 24px; font-weight: 400; line-height: 1.2; }
+#likeness p { margin: 0; font-size: 16px; color: #625c4e; }
+#likeness .go { margin: 10px 0 0; }

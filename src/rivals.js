@@ -63,7 +63,7 @@ const hailStep = dt => {
   if (!next) return;
   const [r, text] = next;
   speaker = r;
-  $('hail').innerHTML = `${face(r.p)}<p><b></b><br><span></span></p>`;
+  $('hail').innerHTML = `${face({ ...r.p, still: true })}<p><b></b><br><span></span></p>`;
   $('hail').classList.toggle('friend', !r.p.foe);
   $('hail').querySelector('b').textContent = r.n;
   $('hail').querySelector('span').textContent = text;
