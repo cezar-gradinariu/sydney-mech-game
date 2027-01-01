@@ -96,8 +96,8 @@ const aimDir = () => {
   // motion: their shots go on straying
   const m = game.me,
     z = mdev || S.mode !== 'play' ? 0 : clamp(cam.zoom - 1, 0, 1),
-    // more still with somebody jamming
-    off = stray(m, Math.abs(m.v) / m.K.spd, m.air, S.tgt) / (1 - (m.lost || 0)),
+    // more still with somebody jamming, or in the gusts of a cyclone
+    off = (stray(m, Math.abs(m.v) / m.K.spd, m.air, S.tgt) * weather.sway) / (1 - (m.lost || 0)),
     a = z * AIM.sway * off,
     t = game.time,
     y = aim.y + a * (Math.sin(t * 2.3) * 0.6 + Math.sin(t * 5.1 + 1) * 0.4),

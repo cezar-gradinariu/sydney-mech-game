@@ -2,6 +2,7 @@
 // already, get away from what is about to come down on them, and drop back when they are badly hurt. One with a claw goes
 // in when the giant has just stamped. The numbers are PACK in balance.js.
 import { clamp, wrap } from './core.js';
+import { canJump } from './kit.js';
 import { PACK, PILOT } from './balance.js';
 import { S, game, mechs } from './state.js';
 import { shells } from './shells.js';
@@ -57,7 +58,7 @@ const packGoal = m => {
     way = Math.atan2(m.p.x - b.p.x, m.p.z - b.p.z);
   if (run) {
     const a = Math.atan2(m.p.x - run[0], m.p.z - run[1]);
-    if (b.stamp != null && d < reach(b) && m.fuel > 0.4) A.jump = 0.6;
+    if (b.stamp != null && d < reach(b) && canJump(m, 0.4, true)) A.jump = 0.6;
     return [m.p.x + Math.sin(a) * 60, m.p.z + Math.cos(a) * 60];
   }
   if (marked(m, b)) {

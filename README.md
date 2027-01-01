@@ -180,7 +180,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 
 ### Short names in balance.js
 
-Mechs: `t` tonnes, `sc` size, `hp` armour multiplier, `spd` metres a second, `turn` leg turning, `acc` how fast it gets going, `tors` torso turning, `jv` jump power, `burn` seconds of thrust, `re` jet recharge, `cool` cooling, `cap` weight limit, `slots` mounts, `def` standard weapons.
+Mechs: `t` tonnes, `sc` size, `hp` armour multiplier, `spd` metres a second, `turn` leg turning, `acc` how fast it gets going, `tors` torso turning, `jv` jump power and `burn` seconds of thrust with a pair of Hopper jets (`JUMPS` has the other sorts), `re` jet recharge, `cool` cooling, `cap` weight limit, `slots` mounts, `def` standard weapons.
 
 Weapons: `n` name, `s` button label, `t` tonnes, `dmg` damage per hit, `cd` reload in seconds, `heat` heat per shot, `cnt` missiles or flak pellets per shot, `sp` spread, `v` shell speed, `fa` where damage starts and stops fading and what share is left, `cone` flak spread, `push` flak shove, `zoom` how far the sight zooms, `d` description.
 
@@ -190,7 +190,7 @@ Waves: each has several line-ups to pick from. `f` mechs, `call` the opening rad
 
 Countermeasures are in `CM`, `FLARE` and `AMS`, armour steps in `PLATE`, leg and hip motors in `ACTUATOR`, and what water does in `WATER`. `cm` on an enemy is what it carries. `WEAR` is when a damaged mech leaks, smokes and burns, and `RUBBLE` is how many pieces buildings break into.
 
-Places: `PLACE` holds where you start, how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback`, `#mountains`, `#front`, `#reef` or `#yards` to the address to open one directly. `TREES` is how trees break and burn.
+Places: `PLACE` holds where you start, how warm it is by day and by night (`temp`, `night`, `humid`), which says how fast mechs cool, and how many trees, rocks and huts there are. Add `#forest`, `#outback`, `#mountains`, `#front`, `#reef` or `#yards` to the address to open one directly. `TREES` is how trees break and burn.
 
 Seeing: `WEATHER`, `NIGHT` and `SIGHT` set how far everyone sees and how long a contact is tracked.
 

@@ -1,7 +1,7 @@
 // The buttons on the shoulders in the mech bay: fit a ready-made layout, spread spare weight over the armour, and
 // take everything out.
 import { $ } from './core.js';
-import { ENGINE, KIND, MOD, PLATE, ROLE, SEC, WP } from './balance.js';
+import { ENGINE, KIND, MOD, PLATE, ROLE, SEC, WP, sizeOf } from './balance.js';
 import { HG, bare, cooling, fits2, load, paintHangar, saveH, setMech, used } from './hangar.js';
 import { buildBay } from './bay.js';
 import { DOES, hint, release } from './fitting.js';
@@ -71,7 +71,10 @@ const fitRole = (k, R) => {
   lo.CM = 'flare';
   // weight for weapons, once the extras and a couple of heat sinks are allowed for. Every mount gets its share, and
   // what one leaves over goes to the next
-  const mod = [...(K.always ?? []), ...R.mod];
+  // a mech that kicks as it lands is no use without them
+  const sort = K.jv && (R.jets ?? (K.kick && 'hop')),
+    jet = sort && sort + sizeOf(K.t).id,
+    mod = [...(jet ? ['LL', 'RL'].map(s => [s, jet]) : []), ...(K.always ?? []), ...R.mod];
   let left = spare(k) - mod.reduce((a, [, x]) => a + MOD[x].t, 0) - 2 * MOD.sink.t;
   const pick = (s, most) => {
     lo[s] =

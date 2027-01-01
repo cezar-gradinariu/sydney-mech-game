@@ -17,7 +17,7 @@ import {
   USUAL,
   WP,
 } from './balance.js';
-import { glass, heatFlow, mounts, stray } from './kit.js';
+import { glass, heatFlow, jets, mounts, stray } from './kit.js';
 import { moveHouse } from './workshop.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
@@ -94,6 +94,8 @@ for (const w in WP) if (WP[w].of) for (const l of [FIT.arm, FIT.sh]) if (l.inclu
 // lo: what's in each mount. ar: armour steps up or down for each section. ac: actuator steps.
 // leg: which leg has the speed actuator when there's only one. eng, pl, mod: engine, plating, and extras by section
 const HG = { kind: 'frilled', lo: {}, ar: {}, ac: {}, leg: {}, eng: {}, pl: {}, mod: {} };
+// whether jump jets are made for a mech of this weight
+const suits = (x, k) => !!KIND[k].jv && KIND[k].t >= MOD[x].from && KIND[k].t <= MOD[x].to;
 const even = () => Object.fromEntries(SEC.map(s => [s, 0]));
 const standard = k => {
   HG.lo[k] = { ...KIND[k].def };
@@ -103,6 +105,12 @@ const standard = k => {
   HG.eng[k] = KIND[k].eng;
   HG.pl[k] = 'none';
   HG.mod[k] = Object.fromEntries(Object.keys(KIND[k].room).map(s => [s, { ...KIND[k].mod[s] }]));
+};
+// a fit from before jets were parts: the chassis had them, so it still does
+const rejet = (k, mod) => {
+  for (const s of ['LL', 'RL'])
+    for (const x in KIND[k].mod?.[s]) if (MOD[x].jump) (mod[s] ??= {})[x] = KIND[k].mod[s][x];
+  return mod;
 };
 // nothing in it at all
 const bare = k => {
@@ -175,10 +183,11 @@ try {
           for (const x in MOD) {
             const n = d.mod[k][s]?.[x];
             // rare ones belong to a campaign, and some only fit one mech
-            if (MOD[x].of || (MOD[x].only ?? k) !== k) continue;
+            if (MOD[x].of || (MOD[x].only ?? k) !== k || (MOD[x].jump && !suits(x, k))) continue;
             if (MOD[x].in.includes(s) && Number.isInteger(n) && n > 0 && n <= MOD[x].max) HG.mod[k][s][x] = n;
           }
         }
+      if (d.mod?.[k] && !d.jets) rejet(k, HG.mod[k]);
       // a fit saved before countermeasures existed may have no weight to spare for them
       if (d.lo?.[k] && !d.lo[k].CM && load(k) > KIND[k].t) HG.lo[k].CM = 'none';
     }
@@ -239,7 +248,7 @@ const setMech = () => {
   $('right').innerHTML += ewarRows();
   $('bF').hidden = !cm.flares;
   // no bar for what it hasn't got
-  $('fl').hidden = game.me.K.jv === 0;
+  $('fl').hidden = !jets(game.me).lift;
   const lab = (b, ss) => {
     // drones have a button of their own
     const w = ss.filter(s => on.includes(s) && !WP[game.me.sl[s]].uses);
@@ -268,7 +277,8 @@ const paintHangar = () => {
     acc = (K.acc || USUAL.acc) * act.acc,
     turn = K.turn * act.turn,
     net = run => cooling(k, run),
-    jets = 1 + (HG.mod[k].LL.jets || 0) * MOD.jets.lift + (HG.mod[k].RL.jets || 0) * MOD.jets.lift;
+    J = jets({ K, mod: HG.mod[k], hp: {} }),
+    up = K.jv * J.lift;
   for (const b of document.querySelectorAll('[data-mech]'))
     b.setAttribute('aria-pressed', b.dataset.mech === k);
   for (const [i, d] of [
@@ -297,8 +307,8 @@ const paintHangar = () => {
     ['Turning', turn > 1.5 ? 'Quick' : turn > 1 ? 'Steady' : 'Ponderous', turn / 3.1],
     [
       'Jump jets',
-      !K.jv ? 'None' : K.jv * jets > 1.1 ? 'Strong' : K.jv * jets < 0.95 ? 'Short hops' : 'Fair',
-      (K.burn * K.jv * jets) / 4.5,
+      !up ? 'None' : up > 1.1 ? 'Strong' : up < 0.95 ? 'Short hops' : 'Fair',
+      (K.burn * J.burn * up) / 4.5,
     ],
   ]
     .map(
@@ -324,7 +334,7 @@ const saveH = () => {
   // a campaign keeps its own
   if (C.on) return;
   try {
-    localStorage.setItem('sumi-mech-hangar', JSON.stringify(HG));
+    localStorage.setItem('sumi-mech-hangar', JSON.stringify({ ...HG, jets: 1 }));
   } catch {}
 };
 const stage = () => {
@@ -390,6 +400,8 @@ $('hang').onclick = $('chg').onclick = () => {
 };
 
 export {
+  rejet,
+  suits,
   HG,
   bare,
   cooling,

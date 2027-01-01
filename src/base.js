@@ -31,7 +31,7 @@ import {
   SCARS,
 } from './balance.js';
 import { S, game } from './state.js';
-import { phaseOn, shine, skyName } from './weather.js';
+import { forecast, phaseOn, shine, skyName } from './weather.js';
 import { STORY } from './paper.js';
 import { alone } from './pictures.js';
 import { SIZE as CARD, parade } from './parade.js';
@@ -391,7 +391,7 @@ const facts = m =>
     ],
     [
       { day: m.weather || 'clear', dusk: 'dusk' }[hour(m)] ?? 'night',
-      skyName(m.weather || 'clear', m.place) + night(m),
+      `${skyName(m.weather || 'clear', m.place) + night(m)}, ${forecast(m.place, m.weather || 'clear', hour(m))}`,
     ],
     ['foe', enemy(m)],
   ]

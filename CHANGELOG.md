@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Jump jets are parts now.** A set goes in each leg, in three weights for light, medium and heavy mechs. Hoppers are the ones you know, Gliders burn longer and cooler, and Kickers are strong, short and hot. Take them out and use the weight for armour or heat sinks. Your old fits keep the jets they had
+- **Jumping makes heat,** a lot of it, and the jets cut out before you would shut down. It goes for everybody
+- **Every place has a temperature.** Nights are cooler, and much cooler in the desert. The degrees and what they do to your cooling are on the map, in the briefing and on the screen in a fight
+- In a cyclone everybody cools better and shoots worse. In a dust storm everybody cools worse, and guns with moving parts jam
+- Missiles follow a hot mech better than a cold one
+- The Long range layout has no jump jets, and more room for sinks
 - A dust storm or a cyclone you picked comes into sight within 15 seconds and is on you within a minute, so a short fight isn't over before it. One that comes by chance is sooner too
 - Every list on the pages opens in the game’s own style, the difficulty and the squad’s too, and the boxes to tick and choose from are cream instead of white
 - Headquarters opens again while a jetty, a pool, the boats or the gym is being built

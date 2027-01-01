@@ -28,7 +28,20 @@ import {
 } from './balance.js';
 import { S, game, mechs } from './state.js';
 import { STORY } from './paper.js';
-import { BUILT, HG, MINE, SOLD, bare, crammed, fits2, plate, setMech, unfit } from './hangar.js';
+import {
+  BUILT,
+  HG,
+  MINE,
+  SOLD,
+  bare,
+  crammed,
+  fits2,
+  plate,
+  rejet,
+  setMech,
+  suits,
+  unfit,
+} from './hangar.js';
 import { copy, fitRole, paste, trim } from './layouts.js';
 import { WANT, phaseOn, settle, stormy, turn } from './weather.js';
 import { reset, tape } from './waves.js';
@@ -170,6 +183,16 @@ const shoulder = () => {
     }
   }
 };
+// jump jets were part of the chassis once
+const winged = () => {
+  if (C.d.winged) return;
+  C.d.winged = 1;
+  for (const m of [...C.d.mechs, ...C.d.yard]) {
+    const all = JSON.parse(m.fit);
+    rejet(m.k, all[6]);
+    m.fit = JSON.stringify(all);
+  }
+};
 // older saves could have work in a place the campaign doesn't go to any more, and know nothing of factions
 const recall = () => {
   C.d.standing ??= {};
@@ -185,6 +208,7 @@ const load = () => {
     if (d?.story && d.story !== STORY.id) localStorage.setItem(OLD, localStorage.getItem(KEY));
     if (d && !wrong(d)) {
       C.d = d;
+      winged();
       unpair();
       disarm();
       shoulder();
@@ -212,6 +236,7 @@ const restore = text => {
   const no = wrong(d);
   if (no) return no;
   C.d = d;
+  winged();
   unpair();
   disarm();
   shoulder();
@@ -519,7 +544,9 @@ const restock = () => {
   const items = [
     ...some('w', guns + (C.d.home?.lv.store ?? 0), x => WP[x].t && !WP[x].of),
     ...cut('e'),
-    ...cut('m', x => !MOD[x].of),
+    ...cut('m', x => !MOD[x].of && !MOD[x].jump),
+    // and some jets, for the mechs you have
+    ...some('m', COMPANY.shop.jets, x => MOD[x].jump && C.d.mechs.some(m => suits(x, m.k))),
     ...cut('c', x => x !== 'both' && CM[x].t),
     ...(dice() < odds ? [oneOff()].filter(Boolean) : []),
   ];
@@ -586,6 +613,7 @@ const pass = days => {
 /* ---------- a new campaign ---------- */
 const begin = (level = 'normal', once = false) => {
   C.d = {
+    winged: 1,
     v: 1,
     story: STORY.id,
     level,
@@ -1042,8 +1070,10 @@ const pickings = wrecks => {
     if (dice() < engine) things.push('e:' + KIND[k].eng);
     if (dice() < extra) {
       // what was in it, if it had something special
-      const own = Object.entries(w.mod || {}).flatMap(([s, l]) => (w.hp?.[s] > 0 ? Object.keys(l) : []));
-      things.push('m:' + (own[0] ?? any(Object.keys(MOD).filter(x => !MOD[x].only))[0]));
+      const own = Object.entries(w.mod || {}).flatMap(([s, l]) =>
+        w.hp?.[s] > 0 ? Object.keys(l).filter(x => MOD[x].jump !== 'hop') : [],
+      );
+      things.push('m:' + (own[0] ?? any(Object.keys(MOD).filter(x => !MOD[x].only && !MOD[x].jump))[0]));
     }
     for (const [q, F] of Object.entries(FRAME.parts))
       if (q === 'core' ? w.head || dice() < core : F.in.some(s => w.hp?.[s] > 0)) pieces.push(`f:${k}:${q}`);

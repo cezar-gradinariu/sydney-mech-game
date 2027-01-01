@@ -116,7 +116,11 @@ The place reacts to the fight. Birds, traffic and people leave at the first shot
 
 The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides. The Harbour Bridge is the largest thing that can be brought down: the road in sections, and in the end the arch.
 
-**Storms.** A dust storm where a place is marked `dust`, a cyclone only in the Far north and on the Reef, which have the sea beside them. One you picked, or took a job in, comes 5 to 15 seconds into the fight, and one by chance after 30 to 80. You see its wall for 30 seconds. Dust lasts 50 seconds and leaves a fifth of your sight; thermal sight reaches a little over half as far. A cyclone blows for 40 seconds, holds its breath for 20 and blows from the other side for 30. Both bend missiles, more than half of them past somebody standing still at 130 metres across the wind. Both sides see equally badly. Single fights offer it where it can happen, changing weather brings one in three times, and a quarter of the odd jobs there with a clear sky. Story missions keep the weather they were written for. Numbers: `GALE`.
+**Storms.** A dust storm where a place is marked `dust`, a cyclone only in the Far north and on the Reef, which have the sea beside them. One you picked, or took a job in, comes 5 to 15 seconds into the fight, and one by chance after 30 to 80. You see its wall for 30 seconds. Dust lasts 50 seconds and leaves a fifth of your sight; thermal sight reaches a little over half as far. A cyclone blows for 40 seconds, holds its breath for 20 and blows from the other side for 30. Both bend missiles, more than half of them past somebody standing still at 130 metres across the wind. Both sides see equally badly. Single fights offer it where it can happen, changing weather brings one in three times, and a quarter of the odd jobs there with a clear sky. Story missions keep the weather they were written for. Gusts in a cyclone also make everybody's guns stray 60% further, and its rain and wind cool mechs 40% better. Dust clogs: mechs cool 30% worse, and even a cool gun with moving parts jams about once in half a minute of firing. Lasers don't mind. Numbers: `GALE`.
+
+**Warm and cold.** Every place has a temperature by day and by night, and sunset is halfway. At 25° a mech cools as it was drawn to, and each degree more or less is 2%. Wet air counts as hotter. Deserts are fierce by day and mild at night. You see the degrees and what they do to your cooling before a fight and during it, with the weather counted in. Numbers: `AIR`, and `temp`, `night` and `humid` in `PLACE`.
+
+**Jump jets** are parts, a set for each leg, in three weights for light, medium and heavy mechs. Hoppers are what a mech comes with. Gliders push less for much longer and stay cooler. Kickers are strong, short and very hot. Thrust makes a lot of heat, and jets cut out at 92 of 100, so that a jump never shuts you down. A mech without them has a few tonnes and slots for armour or sinks, and stays on the ground. Lose a leg and you lose half the jump. Pilots on both sides don't jump when they are hot, unless they are stuck. Numbers: `JUMPS`, `SIZES` and `THRUST`.
 
 ## The campaign
 
@@ -173,7 +177,7 @@ Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in
 ## Trade-offs
 
 - Every fit has a cost. Weight and slots are shared by the engine, armour, weapons and extras, and spare weight makes you faster.
-- Guns only jam for a reason you can see: too much heat, or damage. A cool, whole mech never jams.
+- Guns only jam for a reason you can see: too much heat, damage, or a dust storm. Anywhere else a cool, whole mech never jams.
 - Overheating is the worst mistake you can make: you stand still, unarmed and blind, until the power is back.
 - Speed costs heat. A bigger engine leaves less room for the sinks it needs, and standing still is the cheapest way to cool.
 - Every part must change what happens in a fight, by enough to notice. If one doesn't, the mech without it is too good.
@@ -183,6 +187,8 @@ Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in
 - Long shots take patience: zoomed aim wanders, and enemies dodge once they notice you aiming.
 - Every threat has an answer the player can see: cover, distance, water, countermeasures.
 - Nobody sees through hills, buildings, fog, thick smoke or the dark. Each sight helps in one condition and costs you in another, and a head has room for one that is fitted.
+- Heat gives you away to missiles. They turn a fifth harder after somebody about to shut down, and a little lazier after somebody cold.
+- Jumping costs weight, slots and heat. Staying on the ground is a choice, not a mistake.
 - Water cools you and softens direct hits, but slows you down and makes explosions worse.
 
 ## Look

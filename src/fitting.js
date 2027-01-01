@@ -8,6 +8,7 @@ import {
   CM,
   ENGINE,
   FLARE,
+  JUMPS,
   KIND,
   MOD,
   NIGHT,
@@ -20,7 +21,7 @@ import {
   WP,
 } from './balance.js';
 import { icon } from './icons.js';
-import { glass, leafy, lockTime, mounts, reach, trackTime } from './kit.js';
+import { glass, jets, leafy, lockTime, mounts, reach, trackTime } from './kit.js';
 import { cam } from './ink.js';
 import { shop } from './sound.js';
 import {
@@ -38,6 +39,7 @@ import {
   quick,
   saveH,
   setMech,
+  suits,
   used,
 } from './hangar.js';
 import { fitDeal } from './base.js';
@@ -106,7 +108,21 @@ const BIN = [
     ],
     'm:optics',
   ],
-  ['l', 'Moving', ['a:spd', 'a:acc', 'a:turn', 'm:jets', 'm:gyro'], 'a:spd'],
+  [
+    'l',
+    'Moving',
+    [
+      'a:spd',
+      'a:acc',
+      'a:turn',
+      ...Object.keys(MOD)
+        .filter(x => MOD[x].jump)
+        .map(x => 'm:' + x),
+      'm:jets',
+      'm:gyro',
+    ],
+    'a:spd',
+  ],
   ['x', 'Support', ['c:flare', 'c:ams', 'm:loader', 'm:jammer', 'm:hush', 'm:drone', 'm:smoke'], 'c:flare'],
 ];
 const GROUP = Object.fromEntries(BIN.flatMap(([l, , its]) => its.map(it => [it, l])));
@@ -146,7 +162,10 @@ const wrong = (it, to) => {
   if (it[0] === 'm') {
     const { in: n, only = k } = what(it);
     if (only !== k) return `${nameOf(it)}: only the ${KIND[only].name} has the aerials for it.`;
-    if (id(it) === 'jets' && !KIND[k].jv) return `The ${KIND[k].name} is too heavy to jump.`;
+    const { jump, from, to: most } = what(it);
+    if ((jump || id(it) === 'jets') && !KIND[k].jv) return `The ${KIND[k].name} is too heavy to jump.`;
+    if (jump && !suits(id(it), k))
+      return `${nameOf(it)}: only for mechs ${!from ? `up to ${most} t` : most < 1e3 ? `of ${from} to ${most} t` : `of ${from} t and up`}.`;
     if (n.includes(to)) return '';
     const names = [
       ...new Set(
@@ -176,7 +195,10 @@ const wrong = (it, to) => {
 const swaps = (it, on) => on && on !== it && GROUP[on] === GROUP[it] && !/[wep]/.test(it[0] + on[0]);
 // what it takes the place of when it is put down on a section: what it landed on, or for a sight the one already there
 const lands = (it, to, onto) =>
-  (to && it[0] === 'm' && what(it).eye && within(to).find(q => q[0] === 'm' && q !== it && what(q).eye)) ||
+  (to &&
+    it[0] === 'm' &&
+    ['eye', 'jump'].some(a => what(it)[a]) &&
+    within(to).find(q => q[0] === 'm' && q !== it && ['eye', 'jump'].some(a => what(it)[a] && what(q)[a]))) ||
   (swaps(it, onto) ? onto : null);
 const partner = (it, s, from = H.from) =>
   s !== from && within(s).find(on => swaps(it, on) && !refuse(it, s, from, on));
@@ -206,6 +228,11 @@ const refuse = (it, to, from = H.from, on) => {
     return 'The hips can’t take any more of those.';
   if (it[0] === 'm' && (HG.mod[k][to][id(it)] || 0) >= what(it).max)
     return `The ${low(to)} can’t take ${what(it).max > 1 ? 'any more of those' : 'another'}.`;
+  // one set of jets to a leg
+  if (it[0] === 'm' && what(it).jump) {
+    const had = within(to).find(q => q !== it && what2(q)?.jump);
+    if (had && had !== on) return `One set of jets to a leg. Drop it on the ${nameOf(had)} to swap them.`;
+  }
   // one sight to a head
   if (it[0] === 'm' && what(it).eye) {
     const had = within(to).find(q => q[0] === 'm' && q !== it && what(q).eye);
@@ -656,6 +683,11 @@ const SHORT = {
   'm:scanner': 'Scanner',
   'm:loader': 'Loader',
   'm:jets': 'Booster',
+  ...Object.fromEntries(
+    Object.keys(MOD)
+      .filter(x => MOD[x].jump)
+      .map(x => ['m:' + x, JUMPS[MOD[x].jump].n]),
+  ),
   'm:gyro': 'Gyro',
   'm:hush': 'Lyrebird',
   'm:drone': 'Drones',
@@ -681,6 +713,7 @@ const gives = (it, s) => {
   if (it[0] === 'a') return [pc(ACTUATOR[x])];
   if (x === 'flare') return [`${FLARE.cnt} decoys`];
   if (x === 'ams') return [`${AMS.range} m`];
+  if (D.jump) return [`×${D.lift} jump`, `×${D.burn} burn`, `${nf(D.hot / 2)} heat/s`];
   return {
     sink: [`−${D.cool} heat/s`],
     pad: [`${pc(-D.cut)} dmg`],
@@ -786,6 +819,7 @@ const paintBin = () => {
     mine = it =>
       (what2(it)?.only ?? HG.kind) === HG.kind &&
       !(KIND[HG.kind].t < what2(it)?.min) &&
+      !(what2(it)?.jump && !suits(id(it), HG.kind)) &&
       (!rare(it) ||
         toHand(it) ||
         KIND[HG.kind].slots.some(q => HG.lo[HG.kind][q] === id(it)) ||
@@ -949,7 +983,8 @@ const versusLine = it =>
 // everything about a part, for the note beside it
 const totals = () => {
   const k = HG.kind,
-    m = { mod: HG.mod[k], hp: {}, sl: HG.lo[k], K: KIND[k] };
+    m = { mod: HG.mod[k], hp: {}, sl: HG.lo[k], K: KIND[k] },
+    J = jets(m);
   return {
     'Top speed': [topSpeed(), ' km/h'],
     Armour: [Math.round(SEC.reduce((a, s) => a + plate(k, s), 0)), ''],
@@ -962,6 +997,9 @@ const totals = () => {
       '',
     ],
     'Cooling, running': [cooling(k, 1), ' heat/s'],
+    Jump: [Math.round(KIND[k].jv * J.lift * 100), '%'],
+    'Jets burn for': [J.lift ? +(KIND[k].burn * J.burn).toFixed(1) : 0, ' s'],
+    'Heat of the jets': [+J.hot.toFixed(1), ' heat/s'],
     Sight: [sight(k), ' m'],
     'Sight, zoomed in': [Math.round(sight(k) * (glass(m).far ?? 1)), ' m'],
     'Sight in fog': [Math.round(sight(k) * Math.min(1, WEATHER.fog.see * (glass(m).murk ?? 1))), ' m'],
@@ -1088,6 +1126,7 @@ const resting = () => {
 };
 
 export {
+  refuse,
   AREA,
   BIN,
   DOES,

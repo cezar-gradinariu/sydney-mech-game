@@ -1,9 +1,9 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp, dice } from './core.js';
 import { game, mechs, note } from './state.js';
-import { GALE, HEAT, JET, MOD, PLAIN, ROAD, SILT, SUPPORT, USUAL, WALK } from './balance.js';
+import { GALE, HEAT, JET, PLAIN, ROAD, SILT, SUPPORT, THRUST, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
-import { glass, heatFlow, kit } from './kit.js';
+import { glass, heatFlow, jets, kit } from './kit.js';
 import { MAP } from './maps.js';
 import { mud, roof, sd, terrain } from './geography.js';
 import { hurt } from './damage.js';
@@ -217,19 +217,27 @@ const move = (m, th, turn, jump, dt) => {
         if (t.h) m.v *= WALK.tree;
       }
   const g = (m.g = ground(m.p.x, m.p.z, m.p.y));
-  const boost = kit(m, 'jets'),
-    jv = (K.jv || 1) * (1 + boost * MOD.jets.lift);
-  if (jump && m.fuel > 0 && K.jv !== 0) {
+  const J = jets(m),
+    jv = (K.jv || 1) * J.lift;
+  if (!jump) m.scorched = false;
+  else if (m === game.me && !J.lift && !m.spine && !(m.grounded > game.time)) {
+    m.grounded = game.time + 4;
+    note(K.jv === 0 ? 'Too heavy to jump' : 'No jump jets');
+  }
+  // too hot, they cut out until you let go
+  if (jump && J.lift && !m.scorched && m.heat >= THRUST.hot) {
+    m.scorched = true;
+    if (m === game.me) note('Jets cut out: too hot');
+  }
+  if (jump && m.fuel > 0 && J.lift && !m.scorched) {
+    m.heat += J.hot * dt;
     if (!m.air) {
       m.vy = Math.max(m.vy, JET.kick);
       m.air = true;
       snd.jet(m);
     }
     m.vy = Math.min(JET.top * jv, m.vy + JET.lift * jv * dt);
-    m.fuel = Math.max(
-      0,
-      m.fuel - dt / ((K.burn || USUAL.burn) * (1 + boost * MOD.jets.burn) * trait(m, 'burn')),
-    );
+    m.fuel = Math.max(0, m.fuel - dt / ((K.burn || USUAL.burn) * J.burn * trait(m, 'burn')));
     for (const s of [-1, 1]) {
       const x = m.p.x + Math.sin(m.yaw) * 2.4 * sc + Math.cos(m.yaw) * s * 1.4,
         z = m.p.z + Math.cos(m.yaw) * 2.4 * sc - Math.sin(m.yaw) * s * 1.4;

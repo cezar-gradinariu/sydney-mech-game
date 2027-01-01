@@ -3,6 +3,7 @@ import { C } from './company.js';
 import { fitDeal, fromBay } from './base.js';
 import * as T from 'three';
 import { $, V, clamp, lerp, mdev, sm, tmp } from './core.js';
+import { jets } from './kit.js';
 import { S, game } from './state.js';
 import { ACTUATOR, ENGINE, KIND, SEC, USUAL, WP, SPINE } from './balance.js';
 import { cam, scene } from './ink.js';
@@ -533,7 +534,12 @@ const paintInfo = it => {
     const s = c === 'cockpit' ? 'HD' : c === 'core' ? 'CT' : c;
     if (SEC.includes(s)) h = `${Math.round(plate(HG.kind, s))} armour`;
     if (c === 'reactor') [n, h] = [ENGINE[HG.eng[HG.kind]].n, `${ENGINE[HG.eng[HG.kind]].power} power`];
-    if (c === 'jets') h = `${nf(K.burn)} s of thrust, ${nf(1 / (K.re || USUAL.re))} s to refill`;
+    if (c === 'jets') {
+      const J = jets({ K, mod: HG.mod[HG.kind], hp: {} });
+      h = J.lift
+        ? `${nf(K.burn * J.burn)} s of thrust, ${nf(J.hot)} heat a second, ${nf(1 / (K.re || USUAL.re))} s to refill`
+        : 'None fitted. They go in the legs';
+    }
     if (c === 'gyro' || c === 'hips')
       h = `Torso turns ${Math.round((K.tors || USUAL.tors) * (1 + HG.ac[HG.kind].turn * ACTUATOR.turn) * 57.3)}° a second`;
   }
@@ -671,7 +677,7 @@ const relabel = () => {
     const c = B.solo ? o.userData.part : compOf(o);
     o.userData.cp = c;
     o.material = c && (c === B.sel || c === B.hot) ? lit : o.userData.mat;
-    if (!c) return;
+    if (!c || o.userData.none) return;
     const b = new T.Box3().setFromObject(o);
     map.has(c) ? map.get(c).union(b) : map.set(c, b);
   });

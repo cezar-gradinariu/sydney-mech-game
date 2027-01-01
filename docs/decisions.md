@@ -705,3 +705,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: `npm run campaigns` presses the buttons on the pages, and never calls the campaign’s functions behind them.** It is slower, but it finds a page that leads nowhere as well as a wrong sum. A scripted player isn’t a good one: it fails at creeping about, it shops on a whim, and it gets help in long fights. Compare one run with another, and don’t take its bank balance for a player’s.
 
 **2027-01-02: the prices of the island, of leave and of repairs stayed as they were after eight campaigns played by the script.** About a fifth of what it earned went into the ground, and those that got to the end owned three to five of its pieces. Nobody fell into debt on the normal level. The bank’s visit is for somebody who loses a lot, and that is who it was made for.
+
+**2027-01-02: temperatures took the place of a hidden number, and the daytime ones were chosen to match it.** A place used to have a factor for how well mechs cool there. The degrees give nearly the same by day, so old fits still work. What is new is the night, and that the player can see it.
+
+**2027-01-02: a mech without jump jets weighs less, and one with the standard pair weighs what it always did.** The Hoppers were taken out of the weight of the chassis, and the legs got as many more slots as they need. So no old fit became too heavy. A campaign or a hangar saved before this gets its pair when it is opened.
+
+**2027-01-02: jets cut out when they are too hot, and don't shut the mech down.** Falling unarmed and blind because of one second too many on a key felt like a trap. You still land hot, which is price enough.

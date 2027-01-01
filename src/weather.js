@@ -3,6 +3,7 @@ import { $, V, clamp, lerp, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
 import {
+  AIR,
   BLIND,
   BOW,
   GALE,
@@ -52,6 +53,10 @@ const sky = {
   front: null,
   over: null,
   dim: 0,
+  // what the weather does to how mechs cool, to how far shots stray, and to guns with moving parts
+  cool: 1,
+  sway: 1,
+  grit: 0,
 };
 // where the light comes from: the sun, the moon, or nowhere much
 const SUN = U.uSun.value.clone(),
@@ -130,6 +135,9 @@ const ease = dt => {
   sky.wet = Math.max(sky.rain, sky.wet - dt / PUDDLE.dry);
   sky.murk = lerp(sky.murk, w.murk, k);
   sky.dim = lerp(sky.dim, w.dim ?? 0, k);
+  sky.cool = lerp(sky.cool, w.cool ?? 1, k);
+  sky.sway = lerp(sky.sway, w.sway ?? 1, k);
+  sky.grit = lerp(sky.grit, w.grit ?? 0, k);
   // distances are eased by their inverse, so fog rolls in evenly
   sky.far = 1 / lerp(1 / sky.far, 1 / (w.far * (MAP.haze ?? 1)), k);
   sky.night = lerp(sky.night, sky.dark ? 1 : 0, k);
@@ -195,10 +203,25 @@ const sightWith = m => {
 // how many times as much smoke as anybody somebody sees through. You have to look for heat to do it
 const piercing = m =>
   m === game.me && view !== 'heat' ? 1 : glass(m).pierce ? Infinity : m === game.me ? SMOKE.thermal : 1;
-const cooling = () =>
-  MAP.cool *
-  lerp(1, WEATHER.rain.cool, sky.rain) *
-  (MAP.id === 'outback' ? lerp(1, NIGHT.desert, sky.night) : 1);
+// degrees in a place. night, dusk: from 0 to 1
+const degrees = (P, night, dusk) => P.temp + P.night * Math.max(night, dusk * AIR.dusk),
+  // and how well a mech cools there, where 1 is as it was drawn. cool: what the weather does to that
+  sheds = (P, deg, cool = 1) =>
+    clamp(1 - (deg + (P.humid ?? 0) - AIR.fair) * AIR.step, AIR.from, AIR.to) * cool;
+const warmth = () => degrees(MAP, sky.night, sky.dusk),
+  cooling = () => sheds(MAP, warmth(), sky.cool);
+// both in words, as in `41°, cooling −32%`
+const tells = (P, deg, k) => {
+  const by = Math.round((k - 1) * 100);
+  return `${Math.round(deg)}°${P.humid ? ', humid' : ''}${by ? `, cooling ${by < 0 ? '−' : '+'}${Math.abs(by)}%` : ''}`;
+};
+const airNow = () => tells(MAP, warmth(), cooling());
+// what to expect somewhere. A storm isn't there yet, so it doesn't count
+const forecast = (place, kind, time) => {
+  const P = PLACE[place],
+    deg = degrees(P, +['night', 'dark', 'show'].includes(time), +(time === 'dusk'));
+  return tells(P, deg, sheds(P, deg, P.under ? 1 : (WEATHER[kind]?.cool ?? 1)));
+};
 
 const setSight = v => {
   view = v;
@@ -268,8 +291,10 @@ $('sight').onclick = () => {
 
 export {
   WANT,
+  airNow,
   clearUp,
   cooling,
+  forecast,
   mySight,
   piercing,
   sightWith,
