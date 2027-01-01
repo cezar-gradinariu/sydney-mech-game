@@ -4684,8 +4684,10 @@ const pack = async () => {
     });
     out.claws = +(under / all).toFixed(2);
     m.hp.GL = m.hp.GR = 0;
+    // it has just stamped, which is when they dare
     st(40, () => {
       steady();
+      m.cd.stomp = 5;
       least = Math.min(least, ...claws.map(off));
     });
     out.goIn = Math.round(least);
@@ -4715,7 +4717,7 @@ const pack = async () => {
   );
   check(
     'a squadmate with a claw keeps away from the Crab until its side guns are off, and then goes in',
-    r.claws < 0.1 && r.goIn < 48,
+    r.claws < 0.1 && r.goIn < 35,
     `${r.claws} of the time too near, then ${r.goIn} m from it`,
   );
   check('one that is badly hurt drops back', r.sore > 20, `${r.sore} m further off`);
