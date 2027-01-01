@@ -7816,6 +7816,14 @@ const practice = async () => {
     document.querySelector('.pin[data-act="job:range-shoot"]').click();
   });
   const offer = await page.evaluate(() => document.querySelector('.bench.job').innerText);
+  check(
+    'a trip to the range takes no days, on the map as well as on the card',
+    await page.evaluate(
+      () =>
+        !document.querySelector('.atlas .far') &&
+        /No days at all/.test(document.querySelector('#bbody').innerText),
+    ),
+  );
   await page.screenshot({ path: new URL('range-offer.png', shots).pathname });
   await act('job:range-mock');
   await act('practise:mock');

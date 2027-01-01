@@ -445,11 +445,13 @@ const kindOf = m => ({ ...MISSIONS[m.kind], ...m.with }).type;
 // the story, or work for money
 const sortOfWork = m => (m.practice ? 'Practice' : m.job ? 'Odd job' : 'Story');
 const pin = (m, on) =>
-  `<button class="pin${m.job ? '' : m.practice ? ' practice' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on || (!!m.practice && !!on?.practice)}" title="${sortOfWork(m)}. ${kindOf(m)}: ${esc(m.n)}" aria-label="${sortOfWork(m)}, ${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${wage(m)}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<span>${wage(m)}</span></button>`;
+  `<button class="pin${m.practice ? ' practice' : m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on || (!!m.practice && !!on?.practice)}" title="${sortOfWork(m)}. ${kindOf(m)}: ${esc(m.n)}" aria-label="${sortOfWork(m)}, ${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${wage(m)}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<span>${wage(m)}</span></button>`;
 const jobTile = (m, on) =>
   `<button class="bot work${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<b>${kindOf(m)}</b><small>${esc(m.n)}</small><span>${wage(m)}</span><small>${PLACE[m.place].n}, ${days(trip(m))}</small></button>`;
 const chart = (all, on) =>
-  `<div class="map">${ground({ at: at(), to: on?.place, days: on && days(trip(on)) })}${Object.keys(ATLAS.at)
+  `<div class="map">${ground({ at: at(), to: on?.place, days: on && !(on.practice && !on.days) && days(trip(on)) })}${Object.keys(
+    ATLAS.at,
+  )
     .map(p => {
       const { left, top, way, up } = spot(p),
         here = all.filter(m => m.place === p);
