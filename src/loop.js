@@ -71,6 +71,7 @@ import { causeStep } from './cause.js';
 import { filmCam, filmStep } from './film.js';
 import { rivalStep } from './rivals.js';
 import { ewarStep } from './ewar.js';
+import { onceStep } from './once.js';
 import { supportStep } from './support.js';
 import { clearAir, screenStep, smoked } from './screens.js';
 import { lessonStep } from './lesson.js';
@@ -352,6 +353,7 @@ function step(dt) {
     mission().step(dt);
     propStep(dt);
     supportStep(dt);
+    onceStep(dt);
     if (evacStep(dt)) {
       S.quit = true;
       return finish(false);

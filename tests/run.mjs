@@ -104,7 +104,7 @@ const open = async (options = {}) => {
     page.on('close', () => (part.unsure ||= !part.done));
   }
   // a picture or a page can take two minutes where there is no graphics card, with other parts running beside it
-  page.setDefaultTimeout(180000);
+  page.setDefaultTimeout(+process.env.WAIT || 180000);
   page.setDefaultNavigationTimeout(360000);
   const errors = [];
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
@@ -7437,6 +7437,95 @@ const quirks = async () => {
 };
 
 /* ---------- pilots who want some days off ---------- */
+// a campaign with one life: no file, no second try, and no way out of a fight by closing the game
+const oneLife = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await page.check('[name=once]');
+  await act('new');
+  await page.click('#iskip');
+  const before = await page.evaluate(() => {
+    const g = __g,
+      { C, launch } = g.company;
+    C.d.money = 500;
+    Object.assign((C.d.going = { id: 'x', n: 'A quiet look round', place: 'sydney' }), {
+      kind: 'waves',
+      job: true,
+      days: 1,
+      pay: 10,
+      with: { waves: [] },
+      says: {},
+    });
+    const o = { once: C.d.once };
+    launch();
+    g.S.mode = 'play';
+    g.S.next = 1e9;
+    g.hurt(g.me, 'LA', g.me.max.LA * 0.6);
+    const m = g.mates[0]?.m;
+    if (m) g.hurt(m, 'CT', 1e9);
+    for (let i = 0; i < 120; i++) g.step(1 / 30);
+    o.out = C.d.going.out?.length;
+    o.mates = g.mates.length;
+    return o;
+  });
+  // the game is closed, and opened again
+  await page.reload();
+  await page.waitForFunction('window.__ready');
+  await page.evaluate(() => document.getElementById('camp').click());
+  const words = await page.textContent('#bbody');
+  await page.screenshot({ path: new URL('one-life.png', shots).pathname });
+  await act('launch');
+  const after = await page.evaluate(() => {
+    __g.step(1 / 30);
+    const { C } = __g.company,
+      R = C.d.result;
+    return {
+      how: R?.how,
+      la: C.d.mechs.find(m => m.id === C.d.mine).hp.LA,
+      down: R?.squad.slice(1).map(q => q.alive ?? null),
+      going: C.d.going,
+      crew: R?.crew.map(q => q.what),
+      wreck: R?.mechs.slice(1).map(q => q.wreck),
+    };
+  });
+  check(
+    'with one life, closing the game in a fight loses it, and everybody is as they were',
+    before.once === 1 &&
+      before.out === before.mates + 1 &&
+      /left in the middle/.test(words) &&
+      after.how === 'lost' &&
+      Math.abs(after.la - 0.4) < 0.1 &&
+      !after.going &&
+      after.wreck.every(Boolean),
+    JSON.stringify({ before, after }),
+  );
+  await page.click('#tobase');
+  const pages = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      has = a => !!document.querySelector(`#base [data-act="${a}"]`),
+      o = {};
+    C.d.result = null;
+    g.openBase();
+    document.querySelector('[data-act="page:books"]').click();
+    document.querySelector('[data-act="pick:books:safe"]')?.click();
+    o.books = [has('file'), has('open'), /one life/.test(document.getElementById('bbody').textContent)];
+    document.querySelector('[data-act="page:work"]').click();
+    C.d.over = true;
+    g.openBase();
+    o.end = [has('rewind'), has('again'), /in one life/.test(document.getElementById('bbody').textContent)];
+    return o;
+  });
+  check(
+    'it has no file to go back to, and no second try at the end',
+    pages.books.join() === 'false,false,true' && pages.end.join() === 'false,true,true',
+    JSON.stringify(pages),
+  );
+  check('one life: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
 const scars = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
@@ -16096,6 +16185,7 @@ const parts = {
   cyclone: storm('reef'),
   strike,
   support,
+  oneLife,
   cause,
   leave,
   deals,

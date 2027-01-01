@@ -158,6 +158,8 @@ A pilot has one good thing and one bad about them from the start, and earns othe
 
 **Fire support.** Two calls a fight, for shells or a crate, not underground. Six shells fall within 17 m of the spot, which has to be 45 to 700 m away. Each does 34 in the middle, so somebody standing still loses about half a medium mech and somebody running loses nothing. The crate gives every section that is left 30% of its armour back, takes all the heat out and cools twice as fast for 12 seconds. They are paid for when you come home, and you can't ask for what you can't pay. Numbers: `SUPPORT`.
 
+**One life.** A tick when the campaign begins, and it can't be changed later, though the difficulty can. Pilots who die stay dead either way. During a fight the state of every mech of yours is written down every 3 seconds, and after an interruption that is how they come home. Numbers: `ONCE`.
+
 ## Difficulty
 
 Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.

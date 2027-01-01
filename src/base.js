@@ -203,6 +203,7 @@ import { AREAS, hang, squadReport } from './report.js';
 import { sketch, verdicts } from './cause.js';
 import { asking, bribe, keep, leaves, letThem, read, refuse, relent, sulking } from './leave.js';
 import { next, openTin, tin } from './tin.js';
+import { jot, once, settleUp, walkedOut } from './once.js';
 import { fix, fixing, marksOf, quirksOf, temper, unwilling } from './quirks.js';
 import { wasTaught } from './lesson.js';
 import { ac, sound } from './sound.js';
@@ -676,6 +677,12 @@ const readyPage = () => {
   const m = C.d.going,
     far = !standing(m.place, m.dry),
     t = m.talk && !C.d.told ? talk(m.talk, `${m.id}/talk`) : null;
+  if (walkedOut())
+    return `<h3>${esc(m.n)}</h3>${speak('fergus', 'You left in the middle of it. They didn’t, so that’s the job lost. Let’s see who’s still standing.')}<div class="foot">${
+      far
+        ? btn('travel', `Back to ${PLACE[m.place].n}`, 'class="go"')
+        : btn('launch', 'See what’s left', 'class="go"')
+    }</div>`;
   if (t)
     return `<h3>${esc(m.n)}</h3>${t.out}${t.open == null ? `<div class="foot">${btn('told', 'Get ready', 'class="go"')}</div>` : ''}`;
   const mine = myMech(),
@@ -1589,8 +1596,12 @@ const PAPERS = {
     Object.entries(LEVEL).map(([k, l]) => [k, l.n]),
     C.d.level ?? 'normal',
   )}</select>
-  <p class="meta">The campaign saves itself in this browser. A file keeps it if the browser forgets, or takes it to another computer.</p>
-  <div class="foot">${btn('file', 'Save to a file', 'class="go alt"')}${btn('open', 'Load a file', 'class="go alt"')}${btn('again', 'Start a new campaign', 'class="ln"')}${btn('intro', 'See the intro again', 'class="ln"')}</div>`,
+  <p class="meta">${
+    once()
+      ? 'You are playing this one with one life. It saves itself in this browser, as it happens, and what’s done is done.'
+      : 'The campaign saves itself in this browser. A file keeps it if the browser forgets, or takes it to another computer.'
+  }</p>
+  <div class="foot">${once() ? '' : btn('file', 'Save to a file', 'class="go alt"') + btn('open', 'Load a file', 'class="go alt"')}${btn('again', 'Start a new campaign', 'class="ln"')}${btn('intro', 'See the intro again', 'class="ln"')}</div>`,
   ],
 };
 const bookPage = () => {
@@ -1790,8 +1801,8 @@ const endPage = () => {
   const e = ending();
   return `<h3>${esc(e.n)}</h3><div class="comic">${picture(e.pic)}</div>${[...e.text, ...epilogue().map(q => q.text)].map(q => `<p>${esc(q)}</p>`).join('')}
     ${C.d.fallen.length ? `<p>Not here to see it: ${C.d.fallen.map(p => p.n).join(', ')}.</p>` : ''}
-    <p class="meta">${STORY.n}. ${days(C.d.day)}, ${Object.values(C.d.done).filter(q => q === 'won').length} of ${Object.keys(C.d.done).length} missions won, ${cash(C.d.money)} in the bank.</p>
-    <div class="foot">${btn('rewind', e.again ? 'Go back and try' : 'Fight the last one again', 'class="go"')}${btn('again', 'Start a new campaign', 'class="go alt"')}</div>`;
+    <p class="meta">${STORY.n}${once() ? ', in one life' : ''}. ${days(C.d.day)}, ${Object.values(C.d.done).filter(q => q === 'won').length} of ${Object.keys(C.d.done).length} missions won, ${cash(C.d.money)} in the bank.</p>
+    <div class="foot">${once() ? '' : btn('rewind', e.again ? 'Go back and try' : 'Fight the last one again', 'class="go"')}${btn('again', 'Start a new campaign', `class="go${once() ? '' : ' alt'}"`)}</div>`;
 };
 const newPage = () => `<p>${esc(STORY.about)}</p>
   <p class="meta">It saves itself as you go. The single missions stay as they are.</p>
@@ -1803,6 +1814,7 @@ const newPage = () => `<p>${esc(STORY.about)}</p>
     )
     .join('')}</div>
   <p class="meta">You can change your mind later, under Books.</p>
+  <label class="deal"><input type="checkbox" name="once"> <b>One life</b><br><small>No saving to a file, and no second try at the last mission. Close the game in the middle of a fight and you’ve lost it. This stays as it is to the end.</small></label>
   ${older() ? `<p class="meta">You have begun a campaign of an older story, The Long Tide, which can’t go on here. Nothing has happened to it. ${btn('oldfile', 'Save it to a file', 'class="ln"')}</p>` : ''}
   <p class="warn" role="status">${word}</p>
   <div class="foot">${btn('new', 'Begin', 'class="go"')}${btn('open', 'Load a file', 'class="go alt"')}</div>`;
@@ -2086,7 +2098,10 @@ const paint = top => {
   // side by side where there is room for it
   $('base').classList.toggle(
     'boards',
-    !!d && !d.result && !d.over && (page !== 'work' || !(scene() || (d.going?.talk && !d.told))),
+    !!d &&
+      !d.result &&
+      !d.over &&
+      (page !== 'work' || !(scene() || walkedOut() || (d.going?.talk && !d.told))),
   );
   $('bbody').innerHTML = !d
     ? newPage()
@@ -2195,7 +2210,10 @@ const go = {
     return true;
   },
   new: () => {
-    begin(document.querySelector('#bbody [name=level]:checked')?.value);
+    begin(
+      document.querySelector('#bbody [name=level]:checked')?.value,
+      document.querySelector('#bbody [name=once]')?.checked,
+    );
     page = 'work';
     showIntro(STORY.intro);
     return true;
@@ -2255,10 +2273,17 @@ const go = {
   },
   launch: () => {
     voice(null);
+    const out = walkedOut();
     launch();
-    dropOff();
     $('base').hidden = true;
+    if (out) {
+      play();
+      settleUp(out);
+      return null;
+    }
+    dropOff();
     play();
+    if (once()) jot();
     hello();
     return null;
   },

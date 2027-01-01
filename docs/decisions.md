@@ -685,3 +685,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: both kinds of help share two calls.** With a pair of each, everybody would use all four every time. Two in all means choosing between hurting them and mending yourself, and the price asks whether this fight is worth it at all.
 
 **2027-01-02: the shells take five seconds and hurt anybody.** They are for somebody who stands still: guards, guns, a giant on one spot, a raider behind a house. Against one that runs at you, aim where it will be.
+
+**2027-01-02: with one life, a browser that crashes in a fight costs you that fight.** The game can't tell a crash from somebody who shuts the window because it goes badly. Only the fight is lost, never the campaign, and nobody is hurt worse than they already were.

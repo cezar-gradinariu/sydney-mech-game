@@ -27,7 +27,6 @@ Best first. None of these is in the game yet.
 15. **Your own paint.** Two colours and an emblem for the company. Pink stays the enemy's. Effort: medium.
 16. **Duel for a mech.** An enemy with a name offers to fight you alone. Whoever wins takes the other's mech. Effort: medium.
 17. **Giant hunt over several days.** You track it and choose where to meet it, and its damage stays between fights. Effort: medium to large.
-19. **One-life campaign.** There is no going back to an earlier save, and a dead pilot stays dead. Effort: small.
 20. **Photo mode.** You pause, fly the camera round and save a print with a title and a red seal. Effort: small to medium.
 21. **Buy Cockatoo Island.** You start poor, on a rented slip with tents around it, and buy the island a piece at a time until all of it is yours. The campaign is about debt, and near the end Voss comes for the slip, so by then you have something to lose. Effort: medium to large. The details are below.
 

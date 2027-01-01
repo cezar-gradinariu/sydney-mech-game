@@ -578,11 +578,12 @@ const pass = days => {
 };
 
 /* ---------- a new campaign ---------- */
-const begin = (level = 'normal') => {
+const begin = (level = 'normal', once = false) => {
   C.d = {
     v: 1,
     story: STORY.id,
     level,
+    ...(once && { once: 1 }),
     day: 1,
     money: COMPANY.money,
     next: 1,

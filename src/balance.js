@@ -3742,6 +3742,8 @@ const AIRSHIP = {
   sway: 1.1,
   pass: { off: 380, v: 58 },
 };
+// a campaign in one go (once.js): a fight is written down every so many seconds
+const ONCE = { every: 3 };
 // what the airship can send in a fight (support.js). calls: how many of either. cost: in the campaign, in thousands. why:
 // what the books call it. Shells: cnt of them, one every `every` seconds, up to `stray` metres from the spot, which is
 // `near` to `far` metres from you, or on an enemy no more than
@@ -7469,6 +7471,7 @@ export {
   RUBBLE,
   SEC,
   SUPPORT,
+  ONCE,
   SHOP,
   SIGHT,
   SMOKE,
