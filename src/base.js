@@ -24,6 +24,7 @@ import {
   WEATHER,
   WP,
   YOU,
+  OWN_QUIRK,
 } from './balance.js';
 import { S, game } from './state.js';
 import { phaseOn, shine, skyName } from './weather.js';
@@ -195,6 +196,7 @@ import { hurt } from './damage.js';
 import { frame, shape } from './shapes.js';
 import { AREAS, hang, squadReport } from './report.js';
 import { next, openTin, tin } from './tin.js';
+import { fix, fixing, marksOf, quirksOf, temper, unwilling } from './quirks.js';
 import { wasTaught } from './lesson.js';
 import { ac, sound } from './sound.js';
 import { VO } from './radio.js';
@@ -467,8 +469,8 @@ const contract = J => {
     one = (k, n, d, pay) =>
       `<label class="deal"><input type="radio" name="deal" data-deal="${k}"${(now ?? '') === k ? ' checked' : ''}> <b>${n}</b> ${cash(pay)}<br><small>${d}</small></label>`;
   return `<section class="deals"><h3>The contract</h3>${speak('sunny', now ? (nine(J) ? H.nine : 'Signed. I kept a copy. I keep a copy of everything.') : first ? H.hello : H.plain)}
-    ${one('', 'As it is', 'Paid if you win, and a little if you lose.', J.pay)}
-    ${l.map(k => one(k, H.clauses[k].n, H.clauses[k].say, Math.round(J.pay * DEAL.kinds[k].pay))).join('')}</section>`;
+    <div class="three">${one('', 'As it is', 'Paid if you win, and a little if you lose.', J.pay)}
+    ${l.map(k => one(k, H.clauses[k].n, H.clauses[k].say, Math.round(J.pay * DEAL.kinds[k].pay))).join('')}</div></section>`;
 };
 // what one of Wren's favours does to this job
 const does = (J, k) =>
@@ -629,6 +631,18 @@ const inTin = () =>
   Object.entries(C.d.stims)
     .map(([k, n]) => `${n} × ${STIM[k].n.toLowerCase()}`)
     .join(', ');
+// somebody who has thought it through says who is likely to come first
+const foretold = J => {
+  const p = C.d.pilots.find(p => ready(p) && temper(p).scout),
+    [first] = J.with?.groups ?? J.with?.waves ?? [],
+    l = (first ?? []).flatMap(q => q.f ?? q).filter(k => KIND[k]);
+  if (!p || !l.length) return '';
+  const names = [...new Set(l)].map(k => {
+    const n = l.filter(q => q === k).length;
+    return n > 1 ? `${n} × ${KIND[k].name}` : `a ${KIND[k].name}`;
+  });
+  return `<div class="say">${face({ look: p.look, n: p.name })}<p><b>${p.name}</b><br>They’ll open with ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}, or something very like it.</p></div>`;
+};
 const readyPage = () => {
   const m = C.d.going,
     far = !standing(m.place, m.dry),
@@ -637,7 +651,7 @@ const readyPage = () => {
     return `<h3>${esc(m.n)}</h3>${t.out}${t.open == null ? `<div class="foot">${btn('told', 'Get ready', 'class="go"')}</div>` : ''}`;
   const mine = myMech(),
     stop = grounded(mine),
-    going = m.alone ? [] : C.d.pilots.filter(p => p.in && ready(p)),
+    going = m.alone ? [] : C.d.pilots.filter(p => p.in && ready(p) && !unwilling(p)),
     full = going.length >= room(),
     heavy = tonnes(),
     most = lift(m),
@@ -647,7 +661,7 @@ const readyPage = () => {
       .filter(p => !twice.includes(p) && byId(p.mech) && grounded(byId(p.mech)))
       .map(p => `${p.name}: ${grounded(byId(p.mech)).toLowerCase()}`);
   // whoever is in bed or in class is not on offer, only named
-  const absent = C.d.pilots.filter(p => !ready(p));
+  const absent = C.d.pilots.filter(p => !ready(p) || unwilling(p));
   // how well they know it, once they do
   const trust = (who, m2) => {
     const n = knows(who, m2.k);
@@ -669,7 +683,6 @@ const readyPage = () => {
       <small>${stay ? stay : m2 ? `${Math.round(health(m2) * 100)}% armour. ${arms(m2)}${trust(who, m2)}` : ''}${does}</small></div>`;
   };
   return `<div class="slip ready"><div class="terms">${poster(m, '')}
-    ${contract(m)}
     <div class="off">${[
       stop && `Your ${KIND[mine.k].name}: ${stop.toLowerCase()}`,
       ...bad,
@@ -689,7 +702,7 @@ const readyPage = () => {
             `class="go"${stop || bad.length || twice.length || heavy > most ? ' disabled' : ''}`,
           )
     }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div></div></div>
-    <div class="stock">${spying(m)}
+    <div class="stock">${foretold(m)}${spying(m)}
     <h3>Who goes <small>The more you bring, the more the enemy sends.</small></h3>
     <p class="load${heavy > most ? ' warn' : ''}">${drawing('r:lift')}<b>${heavy} of ${most} tonnes</b> ${bar(Math.min(1, heavy / most), heavy > most ? 'low' : 'good')}<small>${m.tons && m.tons[0] === most ? m.tons[1] : 'What the Shearwater can carry. Gas cells lift more.'}</small></p>
     ${m.alone ? `<p class="meta">${esc(m.alone)}</p>` : ''}
@@ -706,7 +719,7 @@ const readyPage = () => {
       C.d,
     )}
     ${(m.alone ? [] : C.d.pilots)
-      .filter(ready)
+      .filter(p => ready(p) && !unwilling(p))
       .map(p =>
         row(
           p.name,
@@ -722,9 +735,10 @@ const readyPage = () => {
         ),
       )
       .join('')}</div>
-    ${absent.length && !m.alone ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${how(p)}`).join(' ')}</p>` : ''}
+    ${absent.length && !m.alone ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${unwilling(p) ? `${unwilling(p)}.` : how(p)}`).join(' ')}</p>` : ''}
     ${tin()}
     ${m.teach ? `<label class="tick teach"><input type="checkbox" data-teach="1"${(C.d.teach ?? !wasTaught()) ? ' checked' : ''}> Nan teaches me the ropes on the radio. She can be skipped at any time.</label>` : ''}
+    ${contract(m)}
     </div></div>`;
 };
 const arms = m => {
@@ -800,12 +814,13 @@ const glance = (m, who) => {
             .join('')}</li>`,
       )
       .join('')}</ul></div>
+    ${quirks(marksOf(m), q => (OWN_QUIRK.all[q.k]?.fix && C.d.mechs.includes(m) && who !== null ? btn(`cure:${m.id}:${q.k}`, sure === `cure:${m.id}:${q.k}` ? `Really? ${cash(fixing(m, q.k))}` : `Fix it, ${cash(fixing(m, q.k))}, ${days(OWN_QUIRK.days)}`, fixing(m, q.k) > C.d.money ? 'disabled' : '') : ''))}
     ${stop ? `<p class="warn">Can’t go: ${stop[0].toLowerCase()}${stop.slice(1)}.</p>` : ''}`;
 };
 // the same while choosing who drives it
 const mechCard = (m, sel) => {
   const who = others(m, sel);
-  return `${glance(m)}
+  return `${glance(m, null)}
     <p class="${who.length ? 'warn' : 'free'}">${who.length ? `Taken: ${who.join(' and ')} ${who[0] === 'you' || who.length > 1 ? 'have' : 'has'} it this time.` : 'Free to use.'}</p>`;
 };
 explain('#base [data-sel]', {
@@ -832,8 +847,18 @@ const HOW = {
   rest: p => `Resting. Back in ${days(daysLeft(p))}.`,
   surgery: p => `Getting over an operation. Back in ${days(daysLeft(p))}.`,
   training: p => `At the academy. Back in ${days(daysLeft(p))}.`,
+  off: p => `Having a lie-down after the last one. Back in ${days(daysLeft(p))}.`,
 };
 const how = p => HOW[wellness(p)](p);
+// what is good and bad about somebody, or about a mech. Each: { n, good, bad, left }. more: what comes after one of them
+const quirks = (l, more = () => '') =>
+  l
+    .filter(q => q.good || q.bad)
+    .map(
+      q =>
+        `<p class="quirk">${q.n ? `<b>${q.n}.</b> ` : ''}${q.good ? `<em class="good">${q.good}.</em> ` : ''}${q.bad ? `<em class="bad">${q.bad}.</em>` : ''}${q.left ? ` <small>${many(q.left, 'more fight', 'more fights')}</small>` : ''}${more(q)}</p>`,
+    )
+    .join('');
 const dots = n =>
   `<span class="dots" role="img" aria-label="${n} of ${CREW.top}">${'●'.repeat(n)}${'○'.repeat(CREW.top - n)}</span>`;
 // what they are called: how far they have come, and what they are good at
@@ -907,6 +932,7 @@ const BRIEF = {
   rest: p => `Resting, ${days(daysLeft(p))}`,
   surgery: p => `In bed, ${days(daysLeft(p))}`,
   training: p => `Academy, ${days(daysLeft(p))}`,
+  off: p => `Day off, ${days(daysLeft(p))}`,
 };
 const pilotTile = (p, on) => {
   const ours = p.id != null,
@@ -928,7 +954,8 @@ const file = p => {
     full = C.d.pilots.length >= mates();
   return `<section class="bench file" aria-label="${p.name ?? p.n}">
     <div class="who-is">${face({ look: p.look, n: p.name ?? p.n, job: title(p) })}<div><h4>${p.name ?? p.n}</h4><p class="trade" title="${esc(why(p))}">${title(p)}</p><p class="meta">${esc(p.about ?? '')}</p></div></div>
-    ${ours ? `<p class="${wellness(p) === 'grave' ? 'warn' : 'meta'}">${how(p)}${m ? ` Drives the ${KIND[m.k].name}.` : ''}</p>${record(p)}` : ''}
+    ${ours ? `<p class="${wellness(p) === 'grave' ? 'warn' : 'meta'}">${wellness(p) === 'fit' && m ? '' : how(p)}${m ? ` Drives the ${KIND[m.k].name}.` : ''}</p>${record(p)}` : ''}
+    ${quirks(quirksOf(p))}
     ${
       ours && (due(p) || undone(p))
         ? `<p class="earned">${due(p) ? `${many(due(p), 'point', 'points')} to use. Choose with +.` : 'All used. You can take them back with − until you leave this page.'}</p>`
@@ -1011,7 +1038,7 @@ const crewPage = () => {
   }</p></div>
   <div class="slip crew"><div class="stock"><div class="bots">${yourTile(self)}${C.d.pilots.map(p => pilotTile(p, on)).join('')}</div>
   <h3>Looking for work</h3>
-  <p class="meta">${full ? 'There is no bunk left. Somebody would have to go first.' : `Every pilot costs ${cash(COMPANY.wage)} a day. Others will ask in ${days(Math.max(1, C.d.fresh - C.d.day))}.`}</p>
+  <p class="meta">${full ? 'There is no bunk left. Somebody would have to go first.' : `Every pilot costs ${cash(COMPANY.wage)} a day. Somebody else will ask in ${days(Math.max(1, (C.d.asked ?? C.d.day) + CREW.hire.days - C.d.day))}.`}</p>
   ${
     recruits().length
       ? `<div class="bots">${recruits()
@@ -1022,7 +1049,7 @@ const crewPage = () => {
 };
 const sickPage = () => {
   // only those who can't fight: a pilot is on offer for a job or in a bed here, never both
-  const ill = C.d.pilots.filter(p => p.ill && !ready(p)),
+  const ill = C.d.pilots.filter(p => p.ill && p.ill !== 'off' && !ready(p)),
     grave = ill.filter(p => p.ill === 'grave'),
     { surgery } = CREW,
     rests = built('ward'),
@@ -1699,6 +1726,7 @@ const resultPage = () => {
     ${(R.standing ?? []).map(([f, n, l]) => `<p class="client">${crest(f)}<span>${faction(f).n} <b class="${n < 0 ? 'less' : ''}">${signed(n)}</b>. ${STANDS[l]}.</span></p>`).join('')}
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
     ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<div><p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p>${lessons(q)}</div></div>`).join('')}
+    ${(R.quirks ?? []).map(([who, n]) => `<p class="hurt"><span><b>${esc(who)}:</b> ${n.toLowerCase()}</span></p>`).join('')}
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
     ${R.found ? `${speak('sunny', STORY.helpers.sunny.found)}<div class="rarity">${drawing(R.found)}<span><i class="badge">Rare</i> <b>${part(R.found).n}</b><small>${part(R.found).d} ${cash(cheap(R.found))}, under the counter in the Store.</small></span></div>` : ''}
     ${
@@ -2071,6 +2099,12 @@ const saveFile = (text, name) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 const saveIt = () => saveFile(JSON.stringify(C.d), `sumi-mech-day-${C.d.day}.json`);
+// a mech that comes back from the dead isn't always the same. Dot says so. l: [mech, what mending it said]
+const marked = l => {
+  const told = l.filter(([, n]) => typeof n === 'string');
+  if (told.length)
+    word = `${told.map(([m, n]) => `The ${KIND[m.k].name} walks again, but it isn’t the same: ${n.toLowerCase()}`).join('. ')}.`;
+};
 // a new campaign takes the place of the old one, so it says what would be lost, and waits for a yes
 const askWipe = () => {
   $('wipep').textContent =
@@ -2175,12 +2209,19 @@ const go = {
     hello();
     return null;
   },
-  mend: id => void mend(byId(+id)),
+  mend: id => {
+    marked([[byId(+id), mend(byId(+id))]]);
+  },
+  cure: (id, k) => {
+    if (sure !== `cure:${id}:${k}`) return void (sure = `cure:${id}:${k}`);
+    sure = '';
+    if (fix(byId(+id), k)) word = 'Leave it with me. I know where it hurts.';
+  },
   compare: id => {
     compare(id && `own:${id}`);
     return null;
   },
-  mendall: () => repairs().forEach(([m]) => mend(m)),
+  mendall: () => marked(repairs().map(([m]) => [m, mend(m)])),
   mech: id => {
     chosen = +id;
   },
@@ -2338,7 +2379,7 @@ $('base').addEventListener('click', e => {
   if (act !== 'spec') shown = null;
   if (!['learn', 'unlearn', 'train', 'hire', 'letgo', 'spec', 'mate', 'path', 'back', 'become'].includes(act))
     used = {};
-  if (!['sell', 'letgo', 'become', 'part'].includes(act)) sure = '';
+  if (!['sell', 'letgo', 'become', 'part', 'cure'].includes(act)) sure = '';
   // parts have a colon in their names
   const top = go[act](
     ...(['part', 'order', 'save', 'counter', 'spec'].includes(act) ? [rest.join(':')] : rest),
@@ -2409,7 +2450,10 @@ $('base').addEventListener('change', e => {
   else if (sel) {
     const p = C.d.pilots.find(q => `p${q.id}` === sel);
     p.mech = v;
-    p.in = v != null && ready(p) && C.d.pilots.filter(q => q !== p && q.in && ready(q)).length < room();
+    p.in =
+      v != null &&
+      ready(p) &&
+      C.d.pilots.filter(q => q !== p && q.in && ready(q) && !unwilling(q)).length < room();
   } else if (id) C.d.pilots.find(q => q.id === +id).in = e.target.checked;
   else return;
   save();

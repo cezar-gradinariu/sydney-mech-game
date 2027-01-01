@@ -34,6 +34,7 @@ import { packClear, packGoal, packPart, packing } from './pack.js';
 import { lurking, tacticGoal } from './tactics.js';
 import { room, teamAim, teamGoal } from './teamwork.js';
 import { faint, jammed, misled, sport } from './ewar.js';
+import { trait, traits } from './traits.js';
 
 /* ---------- enemy pilots ---------- */
 // under your sights or under fire, they reverse, swerve or leap to spoil your aim
@@ -78,7 +79,7 @@ const yielding = (m, d, dt) => {
 };
 // whoever is nearest and in sight, with some loyalty to the one they are fighting. The squad helps with your target
 // metres at which a pilot can make somebody out
-const sightOf = m => sightWith(m) * (1 + (m.skills?.eyes ?? 0) * CREW.skills.eyes.k);
+const sightOf = m => sightWith(m) * (1 + (m.skills?.eyes ?? 0) * CREW.skills.eyes.k) * trait(m, 'sees');
 const choose = (m, range) => {
   // the enemy spreads its fire: every other one already on somebody makes them look further away. So does a squad that
   // was told to spread out
@@ -143,6 +144,11 @@ const think = (m, dt) => {
   const spot = m.ally && post(m),
     apart = m.ally ? m.p.distanceTo(game.pos) : 0,
     told = m.ally ? order(m) : {};
+  // somebody who has gone off after an enemy knows where they are going
+  if (m.rash > game.time) {
+    if (!A.foe?.alive) A.foe = nearest(m);
+    if (A.foe) A.mem = Math.max(A.mem, 1);
+  }
   if (told.target && S.order.tgt?.alive) {
     // they are told where it is, wherever they are
     A.foe = S.order.tgt;
@@ -312,14 +318,15 @@ const think = (m, dt) => {
   // with nobody to aim at, they look where they are going
   const want = A.mem > 0 || up ? Math.atan2(-(T.hs[0].w.x - o.x), -(T.hs[0].w.z - o.z)) : m.yaw,
     te = wrap(want - m.ty);
-  m.ty += clamp(te, -1.5 * dt, 1.5 * dt);
+  const quick = 1.5 * dt * trait(m, 'twist');
+  m.ty += clamp(te, -quick, quick);
   const tw = wrap(m.ty - m.yaw);
   const most = m.K.twist ?? USUAL.twist;
   if (!fixed && Math.abs(tw) > most) m.ty = m.yaw + Math.sign(tw) * most;
   m.pitch = A.mem > 0 || up ? clamp(Math.atan2(T.hs[0].w.y - o.y, gap), -0.6, m.K.up ?? 0.6) : 0;
   if (!T.alive || !game.me.alive || (S.wave === 1 && S.time < PILOT.grace)) return;
   // running, or holding fire out of good manners
-  if (A.flee || A.calm > 0) return;
+  if (A.flee || A.calm > 0 || m.mourns > game.time) return;
   // a scout gives nothing away, and nor does anybody on a night when nobody should
   // measured afresh: `gap` is still to where it was going when it has only just seen them
   const near = m.p.distanceTo(T.p) < SCOUT.fight;
@@ -350,6 +357,7 @@ const think = (m, dt) => {
         (kit(m, 'computer') ? MOD.computer.still : 1) *
         (T.span ? 0.4 : 1) *
         (A.skill ?? 1) *
+        trait(m, 'stray', { o: T }) *
         (m.ally ? 1 : level().miss * teamAim(m)) *
         (T.proto?.aim ?? 1);
     for (const sl in m.sl) {
@@ -378,7 +386,8 @@ const think = (m, dt) => {
         a.z -= Math.cos(T.yaw) * T.v * t;
       }
       // jammed or decoyed missiles go where they were pointed, more or less
-      const astray = homing && misled(T, lost, m);
+      const wild = homing && traits(m, 'wild'),
+        astray = homing && (misled(T, lost, m) || (wild > 0 && dice() < wild));
       if (astray) a.add({ x: R1() * 40, y: 0, z: R1() * 40 });
       if (
         !fireW(

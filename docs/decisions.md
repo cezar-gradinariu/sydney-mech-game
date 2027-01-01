@@ -659,3 +659,11 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: a portrait opens no larger than 322 pixels.** Most were cut from sheets where a head is about 168 pixels wide, and beyond that they look soft.
 
 **2027-01-02: the island is the real one, at half its size.** Its outline is from OpenStreetMap, which has to be credited in the game and in CREDITS.md. What stands on it is in proportion to the mechs and not to the island, or nobody could find the buildings.
+
+**2027-01-02: a quirk says its number.** “Shots stray 15% more standing still” is less pretty than “restless”, but you can act on it. The name of a quirk is only there when it was earned.
+
+**2027-01-02: the traits of a mech are a list that is looked up, not numbers worked out once.** Most depend on the moment: how far off somebody is, which side was hit, whether it runs. `src/traits.js` is loaded before nearly everything else, so `loop.js` hands it the ground, the trees and the weather.
+
+**2027-01-02: damage is changed by quirks in `hurt()`, and not where a shot is fired.** Only then is it known what was hit, and from how far. What counts is what was true when it was fired in three cases: the first shot, a shot just after landing, and one at somebody who hasn't seen you.
+
+**2027-01-02: Merle has Thursdays off by the day of the campaign, and not by a chance.** Day four is a Thursday, and every seventh after it, so you can plan around it.

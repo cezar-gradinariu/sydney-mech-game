@@ -10,6 +10,7 @@ import { veil } from './trees.js';
 import { smoked } from './screens.js';
 import { faint, loud, overhead } from './ewar.js';
 import { scoutSees } from './orders.js';
+import { trait } from './traits.js';
 
 const d = V(0, 0, 0);
 // nothing solid between two mechs, and few enough leaves
@@ -59,7 +60,11 @@ const contactStep = dt => {
     if (look)
       m.seen =
         !dark &&
-        (clearTo(game.me, m, mySight() * scoped(m) * (m.boss ? 1.4 : 1) * faint(m)) ||
+        (clearTo(
+          game.me,
+          m,
+          mySight() * trait(game.me, 'sees') * scoped(m) * (m.boss ? 1.4 : 1) * faint(m),
+        ) ||
           (feel > 0 && m.p.distanceTo(game.pos) < MOD.scanner.range));
     if (look) m.above = !dark && overhead(m);
     if (look) m.scouted = !dark && scoutSees(m);

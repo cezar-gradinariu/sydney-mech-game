@@ -10,6 +10,7 @@ import { mesh } from './geometry.js';
 import { cyl, mats } from './mechs.js';
 import { model } from './model.js';
 import { snd } from './sound.js';
+import { trait } from './traits.js';
 import { game, mechs, note, ours } from './state.js';
 
 const at = V(0, 0, 0),
@@ -22,7 +23,7 @@ const at = V(0, 0, 0),
 const grabOf = m => MELEE[m.K.built?.LA]?.grab;
 // who can't be dragged anywhere, whatever they weigh
 const rooted = o => !!(o.boss || o.K.fixed || o.still || o.ship);
-const ready = m => !m.hook && !((m.threw ?? -1e3) + grabOf(m).every > game.time);
+const ready = m => !m.hook && !((m.threw ?? -1e3) + grabOf(m).every * trait(m, 'hook') > game.time);
 // metres from the middle of one to somebody's side, on the flat
 const apart = (m, h) => Math.hypot(h.w.x - m.p.x, h.w.z - m.p.z) - h.r;
 // whoever is nearest to where it points, too far for a blow and near enough for the hook, with nothing in between
@@ -151,7 +152,7 @@ const bite = m => {
   }
   if (o === game.me) note(them ? 'Hooked! You’re being dragged in' : 'Hooked! They’re coming to you');
   else if (m === game.me) note(them ? 'Got them. Hauling them in' : 'Too heavy. It pulls you to them');
-  hurt(o, h.sec, H.dmg, m);
+  hurt(o, h.sec, H.dmg, m, false, 'hook');
 };
 // after pose(), once for everybody who has thrown one
 const hookStep = (m, dt) => {

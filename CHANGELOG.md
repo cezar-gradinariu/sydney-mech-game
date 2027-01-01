@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Every mech has something good and something bad about it,** the raiders' as much as yours. The Great White is 10% faster straight ahead and turns 15% slower at full speed, and the Black Rock takes 15% less from the front and a quarter more from behind. The bay and the Mechs page say what it is
+- **So has every pilot,** and you see it before you sign them. Kez takes less damage while she moves and aims worse standing still. Merle never works on a Thursday
+- **Pilots change with what happens to them.** Shot down by somebody with a name, they bear a grudge. They can be shaken for a few fights, get cocky after five easy wins, or end up as best mates. Nobody has more than two of these
+- **A mech picks things up too.** One fight in ten may leave it lucky or well run in, and one that is put together from a wreck may come back with a bad knee. Dot can put that right for money and four days
+- **Sixteen new pilots,** each with a painted portrait: Dazza, Merle, Pip, Gwen, Tomasz, Shaz, Ravi, Col, Bea, Hamish, Trudy, Felix, Jo, Ines, Kev and Ivan. Four people ask for work at a time, and one of them changes every five days
+- **Before a job everything fits on one page,** with the button to leave always in sight. The contract is under those who go
 - **A new look for every screen.** The page is the sea now, and what you read lies on it on sheets of cream paper: the title, a single fight, the squad, the reports, the comic and the whole campaign
 - **Headquarters is Cockatoo Island as it really is,** with its docks, cliff, tunnels and cranes. Turn it with the mouse, and click a building to go in
 - **Mechs and the Store are two pages.** Yours stand in a row by weight, and move on their card. Buying and selling is in the Store

@@ -1560,6 +1560,102 @@ const RECRUITS = [
     look: { hair: 'bob', glasses: 'round', mark: 'smudge' },
     skills: { guns: 2 },
   },
+  {
+    n: 'Dazza',
+    about: 'Drove a tow truck for ten years. Still can’t leave a wreck alone.',
+    look: { hair: 'short', beard: 'full', hat: 'cap' },
+    skills: { guns: 1 },
+  },
+  {
+    n: 'Merle',
+    about: 'Calls the bingo on Thursdays. Never forgets a number.',
+    look: { hair: 'curls', glasses: 'round' },
+    skills: { orders: 2 },
+  },
+  {
+    n: 'Pip',
+    about: 'Delivered pizzas across Sydney in eleven minutes flat.',
+    look: { hair: 'messy', brow: 'light' },
+    skills: { dodge: 1 },
+  },
+  {
+    n: 'Gwen',
+    about: 'Taught high school for thirty years. Nothing frightens her.',
+    look: { hair: 'bob', glasses: 'square' },
+    skills: { orders: 1, eyes: 1 },
+  },
+  {
+    n: 'Tomasz',
+    about: 'Repaired church organs. Hears a fault before it happens.',
+    look: { hair: 'slick', beard: 'moustache' },
+    skills: { guns: 2 },
+  },
+  {
+    n: 'Shaz',
+    about: 'Played roller derby. Was sent off in every final.',
+    look: { hair: 'spike', brow: 'heavy' },
+    skills: { dodge: 2 },
+  },
+  {
+    n: 'Ravi',
+    about: 'Was a wedding photographer. Patient, and good at waiting for the moment.',
+    look: { hair: 'wave', beard: 'thin' },
+    skills: { aim: 1, hide: 1 },
+  },
+  {
+    n: 'Col',
+    about: 'Flew rescue helicopters. Always goes back for people.',
+    look: { hair: 'short', beard: 'moustache' },
+    skills: { eyes: 1, dodge: 1 },
+  },
+  {
+    n: 'Bea',
+    about: 'Kept bees until the hives moved out. Very calm.',
+    look: { hair: 'bun', brow: 'light' },
+    skills: { hide: 2 },
+  },
+  {
+    n: 'Hamish',
+    about: 'Professional golfer, briefly. Blames the wind.',
+    look: { hair: 'slick', hat: 'cap' },
+    skills: { aim: 2 },
+  },
+  {
+    n: 'Trudy',
+    about: 'Ran the school tuckshop. Will not be rushed.',
+    look: { hair: 'curls', brow: 'heavy' },
+    skills: { guns: 1 },
+  },
+  {
+    n: 'Felix',
+    about: 'Magician on cruise ships. Says the sinking had nothing to do with him.',
+    look: { hair: 'slick', beard: 'thin', collar: 'high' },
+    skills: { hide: 1, dodge: 1 },
+  },
+  {
+    n: 'Jo',
+    about: 'Mined opal for nine years and found one.',
+    look: { hair: 'short', brow: 'heavy' },
+    skills: { dodge: 1 },
+  },
+  {
+    n: 'Ines',
+    about: 'Chess champion of Wagga Wagga. Has already planned this.',
+    look: { hair: 'bob', brow: 'light' },
+    skills: { orders: 2, eyes: 1 },
+  },
+  {
+    n: 'Kev',
+    about: 'Won his mech licence in a raffle, he says. Nobody has checked.',
+    look: { hair: 'bald', beard: 'moustache' },
+    skills: {},
+  },
+  {
+    n: 'Ivan',
+    about: 'Used to play soccer. His knees are the only two things that don’t do as he says.',
+    look: { hair: 'short', beard: 'thin' },
+    skills: { orders: 2 },
+  },
 ];
 
 // What Sunny, Wren and Priya have to offer, in their own words. from: the flag that says you have met them. The rules

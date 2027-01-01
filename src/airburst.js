@@ -39,7 +39,7 @@ const fuse = (s, len) => {
 const burst = (s, q) => {
   const { p, m: by } = s;
   if (q) {
-    hurt(q.m, q.h.sec, s.dmg * s.n * BURST.hit * inHead(q, by), by, q.h.head);
+    hurt(q.m, q.h.sec, s.dmg * s.n * BURST.hit * inHead(q, by), by, q.h.head, s.gun);
     snd.clang(q.m);
   }
   for (const m of foesOf(by)) {
@@ -61,6 +61,8 @@ const burst = (s, q) => {
         h.sec,
         s.dmg * lerp(1, BURST.least, clamp(d / BURST.far, 0, 1)) * (h.w.y < 0 ? WATER.shell : 1),
         by,
+        false,
+        s.gun,
       );
     }
     if (by === game.me) S.hit = 0.2;
@@ -72,7 +74,7 @@ const burst = (s, q) => {
   setOff(p, BURST.mines, by);
   blastTrees(p, s.dmg * s.n * 0.5, 'missile');
   blastLamps(p);
-  waterBlast(p, s.dmg * s.n * WATER.missile, by);
+  waterBlast(p, s.dmg * s.n * WATER.missile, by, null, s.gun);
 };
 // a wall, a house or the ground stopped it
 const land = (s, hit) => {
@@ -83,7 +85,7 @@ const land = (s, hit) => {
 };
 
 // what one rocket does to everybody near, but for whoever it hit
-const scorch = (p, dmg, by, hit) => {
+const scorch = (p, dmg, by, hit, how) => {
   for (const m of foesOf(by)) {
     if (m === hit) continue;
     let near = null,
@@ -99,7 +101,7 @@ const scorch = (p, dmg, by, hit) => {
     way.copy(near.w).sub(p);
     const long = way.length();
     if (long > 1 && cast(p, way.divideScalar(long), long - near.r, true).hit) continue;
-    hurt(m, near.sec, dmg * ROCKET.share * (1 - clamp(d / ROCKET.blast, 0, 1)), by);
+    hurt(m, near.sec, dmg * ROCKET.share * (1 - clamp(d / ROCKET.blast, 0, 1)), by, false, how);
     if (by === game.me) S.hit = 0.2;
   }
 };

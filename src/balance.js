@@ -3936,8 +3936,9 @@ const CREW = {
   you: 2,
   // the academy: price and days for the first point, twice and three times that for the next, and how many at once
   train: { cost: 60, days: 4, places: 2 },
-  // recruits: how many ask, what they cost to sign, and more for each point of skill
-  hire: { n: 3, fee: 30, point: 55 },
+  // recruits: how many ask, what they cost to sign, and more for each point of skill. days: how often one of them gives up
+  // and somebody else asks
+  hire: { n: 4, fee: 30, point: 55, days: 5 },
 };
 // your own experience in the campaign. first, more: what the first point costs, and how much more each one after it. cap:
 // the most there can be, which is fewer than there are steps. past: experience for each fight from before there was any.
@@ -6476,7 +6477,618 @@ const AMBIENCE = {
   },
 };
 
+/* ---------- quirks ---------- */
+// One good thing and one bad about a mech or somebody who drives one. `do` lists what it changes, each as [what, how much
+// of the usual, when]. The times are in WHEN in traits.js, and a number after a colon belongs to them: `far:200` is beyond
+// 200 metres. What can be changed:
+//   dmg, take      damage done, and damage that gets through
+//   stray          how far shots stray. load, heat, jam: time to load a gun, the heat of it, and how often it jams
+//   cool, spd, act, turn, twist      heat shed, top speed, getting going, turning, and turning the body
+//   seen, sees     how far from it is seen, and how far it sees
+//   jets, burn     time the jets take to fill up, and to run dry
+//   lock, reveal, jamming, shove, hook      seconds to lock missiles and to hide again, strength of a jammer, how far a
+//                  blow throws it, and time until a hook is ready
+//   mend, hurt, xp      price of repairs, chance of a bad injury, and experience
+// and these are added up instead: astray, the share of missiles that lose their way, wild the same for its own, thorns
+// the share of a claw's damage that comes back, drone and slow, seconds
+const SUMS = ['astray', 'wild', 'thorns', 'drone', 'slow'];
+// by kind of mech. A raider's has the same as yours
+const MECH_QUIRK = {
+  wren: {
+    good: 'Seen from 15% less far while it runs',
+    bad: 'Hits on the legs do 20% more',
+    do: [
+      ['seen', 0.85, 'run'],
+      ['take', 1.2, 'leg'],
+    ],
+  },
+  bilby: {
+    good: 'Sees 15% further',
+    bad: 'Hits on the legs do 15% more',
+    do: [
+      ['sees', 1.15],
+      ['take', 1.15, 'leg'],
+    ],
+  },
+  lorikeet: {
+    good: 'Jets refill 20% sooner',
+    bad: 'Seen from 15% further off',
+    do: [
+      ['jets', 0.8],
+      ['seen', 1.15],
+    ],
+  },
+  stingray: {
+    good: 'Shots stray 20% less in the air',
+    bad: 'Hits from the side do 15% more',
+    do: [
+      ['stray', 0.8, 'air'],
+      ['take', 1.15, 'side'],
+    ],
+  },
+  gecko: {
+    good: 'Shots stray 20% less standing still',
+    bad: 'Gets going 15% slower',
+    do: [
+      ['stray', 0.8, 'still'],
+      ['act', 0.85],
+    ],
+  },
+  quoll: {
+    good: '15% more damage within 60 metres',
+    bad: '15% less damage beyond 200 metres',
+    do: [
+      ['dmg', 1.15, 'near:60'],
+      ['dmg', 0.85, 'far:200'],
+    ],
+  },
+  possum: {
+    good: 'Hides again a quarter sooner after a shot',
+    bad: 'Hits from the front do 15% more',
+    do: [
+      ['reveal', 0.75],
+      ['take', 1.15, 'front'],
+    ],
+  },
+  wallaby: {
+    good: 'Shots stray 15% less in the air',
+    bad: 'Jets run dry 20% sooner',
+    do: [
+      ['stray', 0.85, 'air'],
+      ['burn', 0.8],
+    ],
+  },
+  brolga: {
+    good: 'Sees 15% further from high ground',
+    bad: 'A blow throws it 25% further',
+    do: [
+      ['sees', 1.15, 'high'],
+      ['shove', 1.25],
+    ],
+  },
+  funnelweb: {
+    good: 'Hits on the legs do 25% less',
+    bad: 'Jets take 20% longer to refill',
+    do: [
+      ['take', 0.75, 'leg'],
+      ['jets', 1.2],
+    ],
+  },
+  frilled: {
+    good: 'Cools 20% faster below half armour',
+    bad: 'Seen from 15% further off',
+    do: [
+      ['cool', 1.2, 'low:0.5'],
+      ['seen', 1.15],
+    ],
+  },
+  wolfspider: {
+    good: '20% more damage to drones and flyers',
+    bad: 'The hook takes 20% longer to be ready',
+    do: [
+      ['dmg', 1.2, 'flyer'],
+      ['hook', 1.2],
+    ],
+  },
+  cockatosaurus: {
+    good: 'Guns jam 30% less often',
+    bad: 'Hits on the head do 15% more',
+    do: [
+      ['jam', 0.7],
+      ['take', 1.15, 'head'],
+    ],
+  },
+  wombat: {
+    good: 'Hits from behind do 25% less',
+    bad: 'The body turns 15% slower',
+    do: [
+      ['take', 0.75, 'back'],
+      ['twist', 0.85],
+    ],
+  },
+  echidna2: {
+    good: 'Whoever claws it takes 20% of that damage back',
+    bad: 'Shots stray 20% more beyond 200 metres',
+    do: [
+      ['thorns', 0.2],
+      ['stray', 1.2, 'far:200'],
+    ],
+  },
+  cockatoo: {
+    good: 'Cannons and machine guns load 10% faster',
+    bad: 'Guns make 10% more heat standing still',
+    do: [
+      ['load', 0.9, 'gun:cannon,mg,rotary'],
+      ['heat', 1.1, 'still'],
+    ],
+  },
+  pelican: {
+    good: 'Missiles load 15% faster',
+    bad: 'Missiles that hit it do 20% more',
+    do: [
+      ['load', 0.85, 'gun:missile,swarm,hornet,micron'],
+      ['take', 1.2, 'gun:missile,swarm,hornet,micron'],
+    ],
+  },
+  kangaroo: {
+    good: 'Shots stray 15% less in the air',
+    bad: 'Jets run dry 25% sooner',
+    do: [
+      ['stray', 0.85, 'air'],
+      ['burn', 0.75],
+    ],
+  },
+  greatwhite: {
+    good: '10% faster straight ahead',
+    bad: 'Turns 15% slower at full speed',
+    do: [
+      ['spd', 1.1, 'straight'],
+      ['turn', 0.85, 'run'],
+    ],
+  },
+  saltie: {
+    good: 'Cools twice as fast in water',
+    bad: 'Cools 15% slower where it is dry and dusty',
+    do: [
+      ['cool', 2, 'wading'],
+      ['cool', 0.85, 'desert'],
+    ],
+  },
+  thylacine: {
+    good: 'Gets going 20% faster',
+    bad: 'Hits on the side torsos do 15% more',
+    do: [
+      ['act', 1.2],
+      ['take', 1.15, 'torso'],
+    ],
+  },
+  tassie: {
+    good: '15% more damage below half armour',
+    bad: 'In the squad it does what you say a second later',
+    do: [
+      ['dmg', 1.15, 'low:0.5'],
+      ['slow', 1],
+    ],
+  },
+  redbelly: {
+    good: '20% more damage just after it lands',
+    bad: 'Hits on the legs do 15% more just after it lands',
+    do: [
+      ['dmg', 1.2, 'landed:1.5'],
+      ['take', 1.15, 'leglanded:3'],
+    ],
+  },
+  python: {
+    good: 'Lasers make 10% less heat',
+    bad: 'Gets going 20% slower',
+    do: [
+      ['heat', 0.9, 'gun:laser,llaser,dual'],
+      ['act', 0.8],
+    ],
+  },
+  blackrock: {
+    good: 'Hits from the front do 15% less',
+    bad: 'Hits from behind do 25% more',
+    do: [
+      ['take', 0.85, 'front'],
+      ['take', 1.25, 'back'],
+    ],
+  },
+  magpie: {
+    good: 'Repairs cost 30% less',
+    bad: 'Guns jam 20% more often',
+    do: [
+      ['mend', 0.7],
+      ['jam', 1.2],
+    ],
+  },
+  dingo: {
+    good: '10% faster below half armour',
+    bad: 'Shots stray 15% more while it runs',
+    do: [
+      ['spd', 1.1, 'low:0.5'],
+      ['stray', 1.15, 'run'],
+    ],
+  },
+  kookaburra: {
+    good: 'Shots stray 15% less beyond 300 metres',
+    bad: 'The body turns 15% slower',
+    do: [
+      ['stray', 0.85, 'far:300'],
+      ['twist', 0.85],
+    ],
+  },
+  redback: {
+    good: 'Its jammer is 15% stronger',
+    bad: 'Hits from behind do 20% more',
+    do: [
+      ['jamming', 1.15],
+      ['take', 1.2, 'back'],
+    ],
+  },
+  goanna: {
+    good: 'Missiles lock 15% sooner',
+    bad: '10% slower uphill',
+    do: [
+      ['lock', 0.85],
+      ['spd', 0.9, 'uphill'],
+    ],
+  },
+  koala: {
+    good: 'Flak does 15% more damage',
+    bad: 'Gets going 15% slower',
+    do: [
+      ['dmg', 1.15, 'gun:flak'],
+      ['act', 0.85],
+    ],
+  },
+  cassowary: {
+    good: 'Kicks and rams do 25% more',
+    bad: 'Turns 15% slower',
+    do: [
+      ['dmg', 1.25, 'gun:claw,maul,hook,kick,ram'],
+      ['turn', 0.85],
+    ],
+  },
+};
+// what one mech of the company's own picks up. every, chance: after so many fights, and from a wreck that is rebuilt.
+// wrecked: how often that is a bad one. most: how many it can have, where one more takes the place of the oldest. fix: days
+// Dot takes to get rid of a bad one, and what it costs as a share of the mech. given: what one with no price counts as,
+// by weight: from so much at 20 tonnes and more for each tonne
+const OWN_QUIRK = {
+  every: 10,
+  chance: 0.35,
+  rebuilt: 0.3,
+  wrecked: 0.65,
+  most: 2,
+  days: 4,
+  given: { from: 80, at: 20, more: 6.5 },
+  all: {
+    lucky: { n: 'Lucky', good: 'The first deadly hit in a fight does half the damage', do: [] },
+    worn: { n: 'Well run in', good: 'Guns make 5% less heat', do: [['heat', 0.95]] },
+    dots: { n: 'Dot’s favourite', good: 'Repairs cost 20% less', do: [['mend', 0.8]] },
+    bones: { n: 'Good bones', good: 'Hits on the legs do 8% less', do: [['take', 0.92, 'leg']] },
+    trigger: {
+      n: 'Sticky trigger',
+      good: 'Guns load 8% faster',
+      bad: 'Guns jam 30% more often',
+      do: [
+        ['load', 0.92],
+        ['jam', 1.3],
+      ],
+      wreck: 1,
+    },
+    patchwork: {
+      n: 'Patchwork',
+      good: 'Repairs cost 25% less',
+      bad: 'Hits do 6% more',
+      do: [
+        ['mend', 0.75],
+        ['take', 1.06],
+      ],
+      wreck: 1,
+    },
+    knee: { n: 'Bad knee', bad: '7% slower', do: [['spd', 0.93]], fix: 0.5 },
+    pipes: { n: 'Leaky pipes', bad: 'Cools 8% slower', do: [['cool', 0.92]], fix: 0.4 },
+    sight: { n: 'Crooked sight', bad: 'Shots stray 10% more', do: [['stray', 1.1]], fix: 0.3 },
+    rattle: { n: 'Rattle', bad: 'Seen from 10% further off', do: [['seen', 1.1]], fix: 0.25 },
+  },
+};
+// what each pilot is like. Beside `do`, some of them have something of their own: see TEMPER
+//   bold       chance that they charge ahead for the first seconds of a fight
+//   sport      chance that they shoot at a drone first
+//   rest       days off after each fight
+//   picky      won't work for a faction that dislikes you
+//   off        never on this day of every seven
+//   picks      more parts carried home. heal: everybody is well so many days sooner. scout: a look at the first of those
+//              who come. calm: never Shaken or Gun shy. clear: guns only jam above this heat, and never from damage
+//   chase      chance that they go after whoever hit them. mourn: seconds they hold fire when a squadmate falls
+//   save       share of the chance that a squadmate who is shot down dies
+//   luck       chance of a good fight, and of a bad one, and what that is worth either way
+//   aura       what they do for the rest of the squad, and `within` how many metres
+const PILOT_QUIRK = {
+  Bluey: {
+    good: 'The first shot of a fight does 30% more',
+    bad: 'Charges ahead at the start of one fight in five',
+    do: [['dmg', 1.3, 'first']],
+    bold: 0.2,
+  },
+  Kez: {
+    good: 'Hits do 12% less while she moves',
+    bad: 'Shots stray 15% more standing still',
+    do: [
+      ['take', 0.88, 'moving'],
+      ['stray', 1.15, 'still'],
+    ],
+  },
+  Macca: {
+    good: 'Guns make 15% less heat',
+    bad: 'Guns load 8% slower',
+    do: [
+      ['heat', 0.85],
+      ['load', 1.08],
+    ],
+  },
+  Jaz: {
+    good: '25% more damage to drones and flyers',
+    bad: 'Would sooner shoot at those than at a mech',
+    do: [['dmg', 1.25, 'flyer']],
+    sport: 0.6,
+  },
+  Tilly: {
+    good: 'Earns 50% more experience',
+    bad: 'Shots stray 25% more below 40% armour',
+    do: [
+      ['xp', 1.5],
+      ['stray', 1.25, 'low:0.4'],
+    ],
+  },
+  'Old Stan': {
+    good: 'Squadmates within 100 metres stray 10% less',
+    bad: 'Needs a day off after each fight',
+    do: [],
+    aura: { do: [['stray', 0.9]], within: 100 },
+    rest: 1,
+  },
+  Bronte: {
+    good: 'Drones stay up 5 seconds longer',
+    bad: '10% slower among trees and buildings',
+    do: [
+      ['drone', 5],
+      ['spd', 0.9, 'hemmed'],
+    ],
+  },
+  Davo: {
+    good: 'Half as likely to be badly hurt or killed',
+    bad: 'Shots stray 10% more',
+    do: [
+      ['hurt', 0.5],
+      ['stray', 1.1],
+    ],
+  },
+  Lin: {
+    good: 'Does what you say at once',
+    bad: 'Won’t work for a faction that dislikes you',
+    do: [['slow', -9]],
+    picky: 1,
+  },
+  Marnie: {
+    good: '20% more damage with claws, kicks and rams',
+    bad: '15% less damage beyond 250 metres',
+    do: [
+      ['dmg', 1.2, 'gun:claw,maul,hook,kick,ram'],
+      ['dmg', 0.85, 'far:250'],
+    ],
+  },
+  Percy: {
+    good: 'Shots stray 20% less with nobody of ours within 150 metres',
+    bad: 'Shots stray 10% more in a full squad',
+    do: [
+      ['stray', 0.8, 'alone:150'],
+      ['stray', 1.1, 'full'],
+    ],
+  },
+  Noor: {
+    good: '10% faster in rain, fog and dust',
+    bad: 'Turns 10% slower',
+    do: [
+      ['spd', 1.1, 'rough'],
+      ['turn', 0.9],
+    ],
+  },
+  Wes: {
+    good: 'Everybody on the job earns 10% more experience',
+    bad: 'Does what you say a second later',
+    do: [['slow', 1]],
+    aura: { do: [['xp', 1.1]], all: 1 },
+  },
+  Oskar: {
+    good: 'His jammer is 20% stronger',
+    bad: '10% less damage while it is on',
+    do: [
+      ['jamming', 1.2],
+      ['dmg', 0.9, 'jamming'],
+    ],
+  },
+  Ada: {
+    good: 'Repairs to her mech cost 20% less',
+    bad: 'Guns jam 20% more often',
+    do: [
+      ['mend', 0.8],
+      ['jam', 1.2],
+    ],
+  },
+  Dazza: {
+    good: 'You carry home one more part after a win',
+    bad: '10% slower',
+    do: [['spd', 0.9]],
+    picks: 1,
+  },
+  Merle: {
+    good: 'The squad does 8% more damage to whoever you point at',
+    bad: 'Never works on a Thursday',
+    do: [],
+    aura: { do: [['dmg', 1.08, 'marked']], all: 1 },
+    off: 4,
+  },
+  Pip: {
+    good: '8% faster',
+    bad: 'Hits do 8% more',
+    do: [
+      ['spd', 1.08],
+      ['take', 1.08],
+    ],
+  },
+  Gwen: {
+    good: 'Never shaken or gun shy',
+    bad: 'The others do what you say half a second later: she corrects them',
+    do: [],
+    aura: { do: [['slow', 0.5]], all: 1, others: 1 },
+    calm: 1,
+  },
+  Tomasz: {
+    good: 'Guns only jam when they are nearly too hot to fire',
+    bad: 'Shots stray 10% more for 3 seconds after an explosion close by',
+    do: [['stray', 1.1, 'shocked']],
+    clear: 85,
+  },
+  Shaz: {
+    good: '25% more damage with claws, kicks and rams',
+    bad: 'Now and then goes after whoever hit her',
+    do: [['dmg', 1.25, 'gun:claw,maul,hook,kick,ram']],
+    chase: 0.15,
+  },
+  Ravi: {
+    good: 'Shots at somebody who hasn’t seen him do 25% more',
+    bad: 'Guns load 8% slower',
+    do: [
+      ['dmg', 1.25, 'unseen'],
+      ['load', 1.08],
+    ],
+  },
+  Col: {
+    good: 'Squadmates who are shot down die half as often',
+    bad: 'Stops shooting for 10 seconds when one falls',
+    do: [],
+    save: 0.5,
+    mourn: 10,
+  },
+  Bea: {
+    good: 'Enemies come 10% closer before they notice',
+    bad: '10% less damage in the first 20 seconds',
+    do: [
+      ['seen', 0.9],
+      ['dmg', 0.9, 'early:20'],
+    ],
+  },
+  Hamish: {
+    good: 'Shots stray 20% less beyond 300 metres',
+    bad: 'Shots stray 20% more in rain',
+    do: [
+      ['stray', 0.8, 'far:300'],
+      ['stray', 1.2, 'rain'],
+    ],
+  },
+  Trudy: {
+    good: 'Everybody is well again a day sooner',
+    bad: 'Does what you say a second later',
+    do: [['slow', 1]],
+    heal: 1,
+  },
+  Felix: {
+    good: 'A fifth of the missiles aimed at him lose their way',
+    bad: 'So do a tenth of his own',
+    do: [
+      ['astray', 0.2],
+      ['wild', 0.1],
+    ],
+  },
+  Jo: {
+    good: 'Hits do 15% less in caves, pits and gorges',
+    bad: 'Sees 15% less far in bright desert sun',
+    do: [
+      ['take', 0.85, 'dug'],
+      ['sees', 0.85, 'glare'],
+    ],
+  },
+  Ines: {
+    good: 'Tells you before a job who comes first',
+    bad: 'Shots stray 15% more for 10 seconds after a surprise',
+    do: [['stray', 1.15, 'startled']],
+    scout: 1,
+  },
+  Kev: {
+    good: 'One fight in ten, everything he fires does 25% more',
+    bad: 'One fight in ten, it does 25% less',
+    do: [],
+    luck: [0.1, 1.25, 0.1, 0.75],
+  },
+  Ivan: {
+    good: 'The squad does what you say a second sooner. It’s quicker than arguing with him',
+    bad: 'Always stressed: guns make 10% more heat, and cooling is 5% slower',
+    do: [
+      ['heat', 1.1],
+      ['cool', 0.95],
+    ],
+    aura: { do: [['slow', -1]], all: 1 },
+  },
+};
+// quirks a pilot earns beside those two. most: how many at once. for: fights it lasts. The rest are the chances and the
+// counts that bring it on
+const EARNED = {
+  most: 2,
+  shaken: { chance: 0.4, for: 3 },
+  hard: { downs: 3 },
+  giant: { kills: 2 },
+  mates: { fights: 10, near: 150 },
+  grieving: { for: 5 },
+  owl: { nights: 5 },
+  shy: { graves: 2, back: 50 },
+  over: { wins: 5, left: 0.5 },
+  all: {
+    grudge: {
+      n: 'Grudge',
+      good: '20% more damage to #, until one of them is beaten',
+      do: [['dmg', 1.2, 'grudge']],
+    },
+    shaken: { n: 'Shaken', bad: 'Shots stray 20% more for a few fights', do: [['stray', 1.2]] },
+    hard: { n: 'Hard to kill', good: 'Half as likely to die', do: [] },
+    giant: { n: 'Giant killer', good: '10% more damage to giants', do: [['dmg', 1.1, 'giant']] },
+    mates: {
+      n: 'Best mates',
+      good: 'Shots stray 10% less within 150 metres of #',
+      do: [['stray', 0.9, 'mate:150']],
+    },
+    grieving: { n: 'Grieving', bad: 'Shots stray 15% more for a few fights', do: [['stray', 1.15]] },
+    owl: { n: 'Night owl', good: 'Sees 15% further at night', do: [['sees', 1.15, 'night']] },
+    shy: { n: 'Gun shy', bad: 'Stays 50 metres further back', do: [] },
+    over: {
+      n: 'Overconfident',
+      good: '10% more damage',
+      bad: 'Hits do 10% more, until the next loss',
+      do: [
+        ['dmg', 1.1],
+        ['take', 1.1],
+      ],
+    },
+  },
+};
+// how long things last that belong to quirks. startled: after a hit from somebody nobody had seen. shock: after something
+// blew up this near. rash: somebody goes off after an enemy by themselves, when they are hit or as a fight starts, makes up
+// their mind about it once in so many seconds, and goes as far as the leash
+const QUIRKS = {
+  startled: 10,
+  shock: { for: 3, near: 25 },
+  rash: { chase: 8, bold: 15, gap: 10, leash: 500 },
+};
+
 export {
+  SUMS,
+  MECH_QUIRK,
+  OWN_QUIRK,
+  PILOT_QUIRK,
+  EARNED,
+  QUIRKS,
   CLASSES,
   BURST,
   LITHO,

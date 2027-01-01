@@ -7202,6 +7202,240 @@ const campaign = async () => {
   check('the story holds together', !odd.length, odd.join());
 };
 
+/* ---------- quirks: what is special about a mech and about a pilot ---------- */
+const quirks = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  // everybody has one good thing and one bad, and the lists say nothing the game doesn't know
+  const lists = await page.evaluate(() => {
+    const g = __g,
+      { WHEN, quirkOf } = g.traits,
+      all = [...g.STORY.crew, ...g.STORY.recruits],
+      whens = l => l.map(q => q[2]?.split(':')[0]).filter(w => w && !WHEN[w]);
+    return {
+      mechs: Object.keys(g.KIND).filter(
+        k => (g.KIND[k].mine || g.KIND[k].as) && !(quirkOf(k)?.good && quirkOf(k)?.bad),
+      ),
+      pilots: [
+        all.length,
+        all.filter(p => !(g.quirks.temper(p).good && g.quirks.temper(p).bad)).map(p => p.n),
+      ],
+      odd: [
+        ...g.MINE.flatMap(k => whens(quirkOf(k).do)),
+        ...all.flatMap(p => [...whens(g.quirks.temper(p).do), ...whens(g.quirks.temper(p).aura?.do ?? [])]),
+      ],
+      faces: all.filter(p => !document.createElement('template')).length,
+    };
+  });
+  check(
+    'every mech and all 31 pilots have something good and something bad about them',
+    !lists.mechs.length && lists.pilots[0] === 31 && !lists.pilots[1].length && !lists.odd.length,
+    JSON.stringify(lists),
+  );
+  // what they do in a fight, one at a time
+  const does = await page.evaluate(() => {
+    const g = __g,
+      { trait, giveTraits } = g.traits,
+      r = n => +n.toFixed(3);
+    document.getElementById('go').click();
+    g.step(1 / 30);
+    const ride = k => {
+        g.HG.kind = k;
+        g.setMech();
+        return g.me;
+      },
+      foe = g.send('goanna', g.me.p.x, g.me.p.z - 50),
+      hit = (k, sec, turn) => {
+        const m = ride(k);
+        foe.p.set(m.p.x, m.p.y, m.p.z - 50);
+        m.yaw = turn;
+        const was = m.hp[sec];
+        g.hurt(m, sec, 10, foe);
+        return was - m.hp[sec];
+      },
+      out = {
+        leg: r(hit('wren', 'LL', 0) / hit('kangaroo', 'LL', 0)),
+        back: r(hit('blackrock', 'CT', Math.PI) / hit('blackrock', 'CT', 0)),
+      };
+    let m = ride('quoll');
+    out.near = ['near', 'far'].map((q, i) => {
+      foe.p.set(m.p.x, m.p.y, m.p.z - [40, 260][i]);
+      return trait(m, 'dmg', { o: foe });
+    });
+    m = ride('cockatoo');
+    out.gun = [trait(m, 'load', { w: 'cannon' }), trait(m, 'load', { w: 'laser' })];
+    // somebody else's doing ends with them
+    giveTraits(m, [['stray', 0.9]], foe, 100);
+    foe.p.set(m.p.x, m.p.y, m.p.z - 50);
+    out.with = [trait(m, 'stray')];
+    foe.p.z -= 200;
+    out.with.push(trait(m, 'stray'));
+    // spines
+    m = ride('echidna2');
+    out.spines = g.traits.traits(m, 'thorns');
+    // the last of its luck
+    m = ride('bilby');
+    m.lucky = true;
+    g.hurt(m, 'CT', m.hp.CT * 1.5, foe);
+    out.lucky = [m.alive];
+    g.hurt(m, 'CT', 1e4, foe);
+    out.lucky.push(m.alive);
+    return out;
+  });
+  check(
+    'quirks change what a hit does by where it lands, how far off it came from and with what',
+    does.leg === 1.2 &&
+      does.back === 1.471 &&
+      does.near.join() === '1.15,0.85' &&
+      does.gun.join() === '0.9,1' &&
+      does.with.join() === '0.9,1' &&
+      does.spines === 0.2 &&
+      does.lucky.join() === 'true,false',
+    JSON.stringify(does),
+  );
+  await page.close();
+
+  // in a campaign: who won't come, what a fight leaves behind, and what Dot can do about it
+  const camp = await open({ url: `${url}#sydney` }),
+    P = camp.page,
+    press = a => P.click(`[data-act="${a}"]`);
+  await P.evaluate(() => document.getElementById('camp').click());
+  await press('new');
+  await P.click('#iskip');
+  const life = await P.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      Q = g.quirks,
+      who = n => C.d.pilots.find(p => p.name === n),
+      hire = n => {
+        C.d.recruits = [n];
+        g.crew.hire(g.STORY.recruits.find(p => p.n === n));
+        return who(n);
+      },
+      quiet = f => {
+        g.rig(() => 0.1);
+        try {
+          return f();
+        } finally {
+          g.rig();
+        }
+      };
+    C.d.money = 9000;
+    const merle = hire('Merle'),
+      lin = hire('Lin'),
+      stan = hire('Old Stan');
+    C.d.day = 4;
+    const off = [!!Q.unwilling(merle, null)];
+    C.d.day = 5;
+    off.push(!!Q.unwilling(merle, null));
+    C.d.standing.rust = -30;
+    off.push(!!Q.unwilling(lin, { by: 'rust' }), !!Q.unwilling(lin, { by: 'port' }));
+    // what a fight leaves behind: shot down by somebody with a name, three times over
+    const kez = who('Kez'),
+      bluey = who('Bluey'),
+      down = { p: kez, what: 'out', down: true, by: { rival: { id: 'boyd', n: 'Boyd Marsh' } }, left: 0 },
+      fine = { p: bluey, what: null, down: false, left: 0.9 },
+      fight = (team, won = true, beaten = []) =>
+        quiet(() => Q.afterwards(team, { won, how: won ? 'won' : 'lost', night: false, giants: 0, beaten }));
+    const news = [
+      fight([down, fine])
+        .map(q => q.join(': '))
+        .join(),
+    ];
+    for (let i = 0; i < 4; i++) fight([fine]);
+    news.push(bluey.earned.map(q => q.k).join());
+    fight([fine], false);
+    news.push(bluey.earned.map(q => q.k).join());
+    fight([{ ...down, down: false }], true, ['boyd']);
+    news.push(kez.earned.map(q => q.k + q.left).join());
+    // a mech out of a wreck, and what it costs to put right
+    const m = C.d.mechs[1];
+    for (const s in m.hp) m.hp[s] = 0;
+    const said = quiet(() => g.company.mend(m)),
+      cost = Q.fixing(m, m.own?.[0]),
+      had = C.d.money;
+    const shop = [said, m.own?.length, Q.fix(m, m.own?.[0]), had - C.d.money === cost, m.own.length];
+    C.d.mechs[2].own = ['sight'];
+    stan.in = true;
+    return { off, news, shop, mend: g.company.mending(m) };
+  });
+  check(
+    'Merle has Thursdays off, and Lin is picky about who pays',
+    life.off.join() === 'true,false,true,false',
+    JSON.stringify(life.off),
+  );
+  check(
+    'a fight leaves its mark on a pilot: a grudge, a shake, too much of a good thing',
+    life.news.join('|') === 'Kez: Grudge,Kez: Shaken|over||shaken2',
+    JSON.stringify(life.news),
+  );
+  check(
+    'a mech that was a wreck may never be the same, and Dot can put it right',
+    typeof life.shop[0] === 'string' && life.shop.slice(1).join() === '1,true,true,0',
+    JSON.stringify(life.shop),
+  );
+  // on the pages
+  await press('page:crew');
+  await P.evaluate(() => {
+    const { C } = __g.company;
+    document.querySelector(`[data-act="mate:${C.d.pilots.find(p => p.name === 'Kez').id}"]`).click();
+  });
+  const words = await P.textContent('.bench.file');
+  await P.screenshot({ path: new URL('quirks-crew.png', shots).pathname });
+  await press('page:mechs');
+  await P.evaluate(() => document.querySelector(`[data-act="mech:${__g.company.C.d.mechs[2].id}"]`).click());
+  const mech = await P.textContent('.bench');
+  await P.screenshot({ path: new URL('quirks-mech.png', shots).pathname });
+  check(
+    'the Crew and Mechs pages say what is good and bad about them',
+    words.includes('Hits do 12% less') &&
+      words.includes('Shaken') &&
+      mech.includes('Crooked sight') &&
+      mech.includes('Fix it'),
+    words.slice(0, 300) + mech.slice(0, 300),
+  );
+  // and into a fight, everybody with theirs
+  const out = await P.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c;
+    c.take(c.offers()[0]);
+    C.d.told = true;
+    C.d.day = 5;
+    while (C.d.mechs.length < 4) c.addMech('quoll');
+    const ids = C.d.mechs.filter(m => m.hp.CT > 0).map(m => m.id);
+    C.d.mine = ids[0];
+    for (const m of C.d.mechs) delete m.until;
+    C.d.pilots.forEach(p => Object.assign(p, { in: false, mech: null }));
+    ['Merle', 'Old Stan'].forEach((n, i) =>
+      Object.assign(
+        C.d.pilots.find(p => p.name === n),
+        { in: true, mech: ids[i + 1] },
+      ),
+    );
+    c.launch();
+    const aura = [
+      g.me.traits.stray?.some(q => q.by),
+      g.mates.map(q => !!q.m.traits.dmg?.some(t => t.by)),
+    ].join();
+    for (let i = 0; i < 60; i++) g.step(1 / 30);
+    g.S.won = true;
+    const R = c.debrief('won');
+    return [
+      aura,
+      R.won,
+      Array.isArray(R.quirks),
+      g.crew.wellness(C.d.pilots.find(p => p.name === 'Old Stan')),
+    ];
+  });
+  check(
+    'they bring all of it into a fight, and Old Stan has a lie-down afterwards',
+    out.join() === 'true,true,true,true,true,off',
+    JSON.stringify(out),
+  );
+  check('quirks: no errors', !errors.length && !camp.errors.length, errors[0] || camp.errors[0]);
+};
+
 // any face can be looked at larger: the first press on a tile picks the pilot, and one more looks
 const portraits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -15176,6 +15410,7 @@ const parts = {
   campaign,
   rivals,
   pilots,
+  quirks,
   deals,
   shop,
   counter,

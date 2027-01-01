@@ -40,8 +40,11 @@ import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
 import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
 import { renewed, stored } from './saves.js';
+import { afterwards, rebuilt, risk, settleIn, shareOf, sumOf, temper, unwilling, wentOut } from './quirks.js';
 import {
+  breather,
   catchUp,
+  comeAndGo,
   comeDown,
   freshFaces,
   flew,
@@ -340,6 +343,7 @@ const mending = m => {
       (LEVEL[C.d.level] ?? LEVEL.normal).repair *
       built('shop') *
       share('mend') *
+      shareOf('mend', { m, p: C.d.pilots.find(p => p.mech === m.id) }) *
       cut('mine') *
       (has('gateOpen') ? CLAIMS.guests : 1) *
       (sunk() ? CLAIMS.sunk : 1),
@@ -386,9 +390,11 @@ const mend = m => {
   if (n) pay(-n, `Repairs: ${KIND[m.k].name}`);
   const days = workdays(m);
   if (days) m.until = C.d.day + days;
+  // some never run quite the same again
+  const mark = m.hp.CT > 0 || m.loan ? null : rebuilt(m);
   m.hp = whole();
   save();
-  return true;
+  return mark ?? true;
 };
 // takes the fit made in the bay, if there is money for it. Says what went wrong, or nothing
 const refit = (m, fit) => {
@@ -504,6 +510,7 @@ const buyMech = m => {
   pay(-n, `Bought: ${KIND[m.k].name}`);
   C.d.yard = C.d.yard.filter(q => q !== m);
   delete m.price;
+  m.bought = n;
   C.d.mechs.push(m);
   save();
   return true;
@@ -524,8 +531,8 @@ const pass = days => {
   if (C.d.day >= C.d.fresh) {
     stock();
     smuggle();
-    freshFaces();
   }
+  comeAndGo();
 };
 
 /* ---------- a new campaign ---------- */
@@ -704,7 +711,7 @@ const room = () => (C.d.going?.alone ? 0 : SQUAD.most - (sunk() ? 1 : 0));
 // pilots who come along, with the mech each of them drives
 const crew = () =>
   C.d.pilots
-    .filter(p => p.in && ready(p) && byId(p.mech) && p.mech !== C.d.mine)
+    .filter(p => p.in && ready(p) && !unwilling(p) && byId(p.mech) && p.mech !== C.d.mine)
     .slice(0, room())
     .map(p => ({ p, m: byId(p.mech) }));
 
@@ -920,6 +927,7 @@ const launch = () => {
   game.me.craft = craft();
   for (const { m } of mates) if (m.ai) m.ai.skill *= game.me.craft.squad ?? 1;
   mates.forEach((q, i) => (q.m.proto = LAB[team[i]?.m.proto]));
+  settleIn(team, me);
 };
 // the state of a mech after a fight, as shares of what each section had
 const state = m => {
@@ -983,6 +991,13 @@ const debrief = how => {
     R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive && !f.felled });
   };
   put(myMech(), game.me, 'You');
+  const marks = [],
+    mark = m => {
+      const n = m.loan || how === 'left' ? null : wentOut(m);
+      if (n) marks.push([KIND[m.k].name, n]);
+    };
+  mark(myMech());
+  for (const { m } of team) mark(m);
   if (how !== 'left') flew(C.d, myMech().k);
   mates.forEach((q, i) => team[i] && put(team[i].m, q.m, q.name));
   R.squad.forEach((q, i) => {
@@ -993,14 +1008,21 @@ const debrief = how => {
     q.k = m?.k ?? q.k;
   });
   // the pilots, after the mechs: some of them won't be there when you turn round
+  const all = team.map(t => t.p),
+    told = [];
   mates.forEach((q, i) => {
     const t = team[i];
     if (!t) return;
     if (how !== 'left') flew(t.p, t.m.k);
-    const what = wounds(t.p, !q.m.alive, t.m.loan ? 1 : health(t.m)),
+    const what = wounds(t.p, !q.m.alive, t.m.loan ? 1 : health(t.m), risk(t.p, all)),
       stim = t.p.stim,
       bad = comeDown(t.p, what),
-      xp = what === 'dead' ? null : gain(t.p, R.squad[i + 1], how, bad === 'fog');
+      xp =
+        what === 'dead'
+          ? null
+          : gain(t.p, R.squad[i + 1], how, bad === 'fog', shareOf('xp', { p: t.p, team: all }));
+    told.push({ p: t.p, what, down: !q.m.alive, by: q.m.downBy, left: health(t.m) });
+    if (how !== 'left' && what !== 'dead') breather(t.p, temper(t.p).rest);
     R.squad[i + 1].crew = R.crew.length;
     R.crew.push({ id: t.p.id, n: t.p.name, look: t.p.look, what, xp, stim, bad });
   });
@@ -1012,6 +1034,16 @@ const debrief = how => {
     },
     how,
   );
+  R.quirks = [
+    ...afterwards(told, {
+      won,
+      how,
+      night: ['night', 'dark'].includes(J.time),
+      giants: mechs.filter(m => m.boss && !m.alive).length,
+      beaten: (game.plan?.foes ?? []).filter(f => f.how === 'down').map(f => f.id),
+    }),
+    ...marks,
+  ];
   const abed = game.me.alive ? 0 : CREW.you;
   if (abed) R.abed = abed;
   const earn = (n, why) => {
@@ -1037,7 +1069,7 @@ const debrief = how => {
     earn(Math.round(l.reduce((a, K) => a + K.t, 0) * COMPANY.salvage.scrap), 'Scrap from the wrecks');
     R.salvage = pickings(S.wrecks);
     R.picks = Math.min(
-      COMPANY.salvage.picks + built('hold') + opens('picks') + morePicks(J),
+      COMPANY.salvage.picks + built('hold') + opens('picks') + morePicks(J) + sumOf('picks', all),
       R.salvage.length,
     );
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');

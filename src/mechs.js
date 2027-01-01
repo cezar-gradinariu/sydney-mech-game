@@ -15,6 +15,7 @@ import { clawPose } from './claw.js';
 import { leap } from './leap.js';
 import { scorpion } from './scorpion.js';
 import { print, slosh } from './underfoot.js';
+import { born } from './traits.js';
 
 /* ---------- building a mech: original machines, named for the locals ---------- */
 const FL = (c, id, lo = 0.5, hi = 0.92, i = 0.34) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1, mech: 1 });
@@ -137,6 +138,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     scorpion(m, lo, bay);
     if (inside) greens(root);
     m.disc = mesh(discG, discM, null, 0, [7, 1, 8]);
+    born(m);
     return m;
   }
   const put = (g, c, at, to, turn) => {
@@ -330,6 +332,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   if (inside) greens(root);
   if (K.camo && !bay) ownPaint(m);
   m.disc = mesh(discG, discM, null, 0, [5 * K.sc, 1, 4.4 * K.sc]);
+  born(m);
   return m;
 };
 // a gun that can't walk. It answers to the same names as a mech, so everything that works on one works on it

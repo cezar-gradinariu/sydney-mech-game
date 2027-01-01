@@ -47,6 +47,8 @@ A group works together. One keeps you busy while another comes round the side, a
 
 No two waves should feel the same. Each has a plan you can work out and answer: go to those who hold the high ground, look for those who hide, let the one who wants to be chased go, and turn to face the second half of a wave that comes from two sides. A strong enemy is a few heavy mechs, never a crowd of light ones.
 
+Every mech has a quirk: one thing it does better than you would think, and one it does worse. Both are 10 to 25%, small enough that any mech can do any job and big enough that you drive it differently. Raiders' mechs have the same ones, so what you learn about yours helps against theirs.
+
 ## The squad
 
 You can fight alone or bring up to four others, each in any of your mechs.
@@ -141,6 +143,8 @@ Fifteen missions that have to be played, four only if you want them and one for 
 - Everything in the story can be read. Voices are extra, and off until you ask for them.
 - The first mission teaches the controls by using them, and can be skipped at any moment.
 - The single missions stay, for anybody who only wants a fight.
+
+A pilot has one good thing and one bad about them from the start, and earns others by what happens to them. They should give you something to tell: who bears a grudge, who got cocky, who can't be sent out on a Thursday. They are told in one line each, with the number in it.
 
 ## Difficulty
 

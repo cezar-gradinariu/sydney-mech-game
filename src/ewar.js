@@ -20,6 +20,7 @@ import { clearMenders, hives, menderStep, menders, launches, letFly } from './me
 import { boom, emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
+import { trait, traits } from './traits.js';
 
 const skill = (m, s = 'eyes') => m.skills?.[s] ?? 0;
 
@@ -47,10 +48,11 @@ const hideStep = (m, dt) => {
   if (m.uHide) m.uHide.value = m.hide;
 };
 // share of the usual distance at which somebody can be made out: how well it hides, and what its pilot knows about it
-const faint = m => (1 - (m.hide || 0)) * (1 - skill(m, 'hide') * CREW.skills.hide.k) * shown(m);
+const faint = m =>
+  (1 - (m.hide || 0)) * (1 - skill(m, 'hide') * CREW.skills.hide.k) * shown(m) * trait(m, 'seen');
 // firing gives it away
 const reveal = m => {
-  if (m.K.camo) m.shown = EWAR.hide.shot;
+  if (m.K.camo) m.shown = EWAR.hide.shot * trait(m, 'reveal');
 };
 // what a shot is worth from close by, when it comes from behind or from somebody they never saw
 const ambush = (m, by) => {
@@ -74,7 +76,10 @@ const strength = m => {
     ...['jammer', 'hush'].map(x => (kit(m, x) ? (ours(m) ? MOD[x].jam : EWAR.foe.jam) : 0)),
   );
   return base
-    ? Math.min(EWAR.jam.most, base + skill(m) * CREW.skills.eyes.also.jam + (m.knows ?? 0) * CREW.know.jam)
+    ? Math.min(
+        EWAR.jam.most,
+        (base + skill(m) * CREW.skills.eyes.also.jam + (m.knows ?? 0) * CREW.know.jam) * trait(m, 'jamming'),
+      )
     : 0;
 };
 // the best jammer near enough to somebody, on their own side or the other. They don't add up
@@ -105,7 +110,7 @@ const misled = (t, lost = 0, by = null) => {
     }
     return true;
   }
-  if (!(dice() < skill(t, 'dodge') * CREW.skills.dodge.also.astray)) return false;
+  if (!(dice() < skill(t, 'dodge') * CREW.skills.dodge.also.astray + traits(t, 'astray'))) return false;
   // a handful of flares goes up
   const { x, y, z } = t.hs[0].w;
   for (let i = 0; i < 8; i++) emit(fire, x, y + 1, z, 16, 9, 0.6, 1.1, 0.4, 9);
@@ -196,7 +201,7 @@ const launch = (m, way = m.ty) => {
     out: 0,
     yaw: way,
     ty: way,
-    l: foe ? EWAR.foe.life : MOD.drone.life + skill(m) * D.skill,
+    l: foe ? EWAR.foe.life : MOD.drone.life + skill(m) * D.skill + traits(m, 'drone'),
     // which of the enemy have a go at it
     sport: new Map(),
   });
@@ -235,7 +240,7 @@ const overhead = m => {
 const sport = m => {
   if (m.boss) return null;
   // whoever mends you is worth a shot, some of them think
-  if (menders.length && (m.fussy ??= dice() < MENDER.sport)) {
+  if (menders.length && (m.fussy ??= dice() < (m.sporting ?? MENDER.sport))) {
     const l = menders.filter(
       h => h.alive && ours(h) !== ours(m) && !(h.wait > 0) && clearTo(m, h, MENDER.shot),
     );
@@ -244,7 +249,7 @@ const sport = m => {
   return (
     drones.find(d => {
       if (!d.alive || ours(d) === ours(m)) return false;
-      if (!d.sport.has(m)) d.sport.set(m, dice() < EWAR.drone.sport);
+      if (!d.sport.has(m)) d.sport.set(m, dice() < (m.sporting ?? EWAR.drone.sport));
       return d.sport.get(m) && clearTo(m, d, EWAR.drone.shot);
     }) ?? null
   );
@@ -441,7 +446,9 @@ const ewarHud = () => {
   put(
     'drone',
     d ? `Drone, ${Math.ceil(d.l)} s` : `Drones: ${left(m)}`,
-    d ? d.l / (MOD.drone.life + skill(m) * EWAR.drone.skill) : left(m) / MOD.drone.launches,
+    d
+      ? d.l / (MOD.drone.life + skill(m) * EWAR.drone.skill + traits(m, 'drone'))
+      : left(m) / MOD.drone.launches,
   );
   const n = canisters(m),
     wait = clamp(m.cd.sm / SMOKE.screen.cd || 0, 0, 1);

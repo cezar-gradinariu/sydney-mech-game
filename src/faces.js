@@ -4,6 +4,7 @@ const bust = k => `assets/people/${k}.webp`;
 const BUSTS = new Set(
   (
     'you bluey kez macca jaz tilly old-stan bronte davo lin marnie percy noor wes oskar ada ' +
+    'dazza merle pip gwen tomasz shaz ravi col bea hamish trudy felix jo ines kev ivan ' +
     'fergus-baird len-kelleher joss-aldous sparrow tyson gus-petrakis a-guard ' +
     'dunmore tink boyd-marsh ash ' +
     'nan-kelleher kaye nora bess-tully minh-tran mai-tran ' +

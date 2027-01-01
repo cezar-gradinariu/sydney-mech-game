@@ -57,6 +57,7 @@ import { fired, route } from './spine.js';
 import { braced } from './claw.js';
 import { swing } from './melee.js';
 import { bits, hurt, inHead, struck, waterBlast } from './damage.js';
+import { shake, trait } from './traits.js';
 
 const aim_y = d => Math.atan2(-d.x, -d.z);
 const shots = [],
@@ -111,9 +112,16 @@ const near = (o, m) => Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z) < YOU.near;
 // pushed too hard, a gun with moving parts sticks for a while. `held`: seconds this shot took to load
 const jam = (m, sl, D, held) => {
   if (D.ty === 'laser' || D.ty === 'claw' || D.uses || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
-  const hot = clamp((m.heat - JAM.heat) / (HEAT.max - JAM.heat), 0, 1),
-    hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
-    risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns', 'jam'));
+  // somebody with an ear for it hears it coming: only heat does it then, and a lot of it
+  const from = m.clear ?? JAM.heat,
+    hot = clamp((m.heat - from) / (HEAT.max - from), 0, 1),
+    hurt = m.clear ? 0 : clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
+    risk =
+      (hot * JAM.rate[0] + hurt * JAM.rate[1]) *
+      held *
+      (D.jam ?? 1) *
+      (1 - drill(m, 'guns', 'jam')) *
+      trait(m, 'jam');
   if (!(dice() < risk)) return;
   (m.jam ??= {})[sl] = JAM.clear + (m.craft?.clear ?? 0);
   if (m !== game.me) return;
@@ -126,9 +134,10 @@ const loads = (m, w, sl) =>
   (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) *
   (m === game.me ? 1 : PILOT.reload[w]) *
   (1 - drill(m, 'guns')) *
-  (m.craft?.load ?? 1);
+  (m.craft?.load ?? 1) *
+  trait(m, 'load', { w });
 // a beam, and everything it does on its way
-const beam = (m, D, o, d, k) => {
+const beam = (m, D, o, d, k, w) => {
   let h = cast(o, d, 900),
     left = 1,
     from = o;
@@ -155,7 +164,7 @@ const beam = (m, D, o, d, k) => {
   snuff(from, d, t);
   beamsL.push({ a: from, b: e, l: 0.26, m, w: (D.bw || 1) * left });
   if (q) {
-    hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m), m, q.h.head);
+    hurt(q.m, q.h.sec, D.dmg * k * (q.wet ? WATER.laser : 1) * inHead(q, m), m, q.h.head, w);
     q.wet ? splash(e.x, e.z, 1.6) : chip(e);
     if (m === game.me) S.hit = 0.25;
   } else if (h.hit) {
@@ -197,7 +206,7 @@ const pulseStep = (m, dt) => {
           : s.d.clone().transformDirection(m.torso.matrixWorld);
     kicked(m, s.sl, n);
     snd.pulse(m, D.min);
-    beam(m, D, o, d, s.k);
+    beam(m, D, o, d, s.k, s.w);
     s.left--;
     s.t += D.pulse;
   }
@@ -223,7 +232,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   m.cd[sl || w] = (one ? one.wait : held) + late - (D.charge ? spent(m, w, sl) : 0);
   if (D.spin || D.ty === 'fire' || D.rail || ['burst', 'cannon', 'mg', 'flak'].includes(like)) kicked(m, sl);
   if (w === 'spine') fired(m);
-  k *= m.proto?.dmg ?? 1;
+  k *= (m.proto?.dmg ?? 1) * trait(m, 'dmg', { fire: 1, o: tgt ?? (m === game.me ? S.tgt : null), w });
+  m.fired1 = true;
   if (m.craft?.lone && !mechs.some(o => o.ally && o.alive && near(o, m))) k *= m.craft.lone;
   // whoever you point at, by an order or with your sights
   if (m.ally && tgt && (tgt === S.order.tgt || tgt === S.tgt)) k *= 1 + drill(m, 'orders', 'help');
@@ -239,7 +249,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       (m === game.me ? 1 : PILOT.heat) *
       (1 - drill(m, 'guns', 'heat')) *
       (m.proto?.heat ?? 1) *
-      (m.craft?.heat ?? 1),
+      (m.craft?.heat ?? 1) *
+      trait(m, 'heat', { w }),
   );
   if (D.ty === 'claw') {
     m.cd[sl] += swing(m, w, D.dmg * k);
@@ -254,7 +265,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   d.z += R1() * spread;
   d.normalize();
   if (D.rail) {
-    shots.push({ p: o, d, v: D.v, l: 1520 / D.v, m, dmg: D.dmg * k, rail: 1 });
+    shots.push({ p: o, d, v: D.v, l: 1520 / D.v, m, gun: w, dmg: D.dmg * k, rail: 1 });
     for (let i = 0; i < 26; i++) {
       const u = 3 + i * 7;
       emit(
@@ -279,13 +290,13 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       aim.p = Math.min(steepest(), aim.p + 0.018);
     }
   } else if (like === 'rotary') {
-    shots.push({ p: o, d, v: D.v, l: D.fa[1] / D.v, m, dmg: D.dmg * k, fa: D.fa, mg: 1, wide: 0.24 });
+    shots.push({ p: o, d, v: D.v, l: D.fa[1] / D.v, m, gun: w, dmg: D.dmg * k, fa: D.fa, mg: 1, wide: 0.24 });
     emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 1, 0, 0.55, 0.06, 2.5);
     if (dice() < 0.25) emit(smoke, o.x, o.y, o.z, 2, 2, 0.5, 0.6, 1.4);
     snd.rotary(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.06);
   } else if (like === 'burst') {
-    shots.push({ p: o, d, v: D.v, l: BURST.life, m, dmg: D.dmg * k, n: D.cnt, burst: 1 });
+    shots.push({ p: o, d, v: D.v, l: BURST.life, m, gun: w, dmg: D.dmg * k, n: D.cnt, burst: 1 });
     for (let i = 0; i < 5; i++) emit(fire, o.x + d.x * i, o.y + d.y * i, o.z + d.z * i, 4, 1, 1, 0.13, 4);
     for (let i = 0; i < 5; i++) emit(smoke, o.x + d.x * i, o.y + d.y * i, o.z + d.z * i, 5, 3, 0.9, 1, 2.4);
     snd.lob(m);
@@ -295,12 +306,12 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       aim.p = Math.min(steepest(), aim.p + 0.012);
     }
   } else if (like === 'mg') {
-    shots.push({ p: o, d, v: D.v, l: 0.5, m, dmg: D.dmg * k, fa: D.fa, mg: 1 });
+    shots.push({ p: o, d, v: D.v, l: 0.5, m, gun: w, dmg: D.dmg * k, fa: D.fa, mg: 1 });
     emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 1, 0, 0.5, 0.07, 3);
     snd.mg(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.035);
   } else if (like === 'cannon') {
-    shots.push({ p: o, d, v: D.v, l: 2.4, m, dmg: D.dmg * k });
+    shots.push({ p: o, d, v: D.v, l: 2.4, m, gun: w, dmg: D.dmg * k });
     emit(fire, o.x + d.x, o.y + d.y, o.z + d.z, 2, 0, 1.1, 0.12, 4);
     emit(smoke, o.x, o.y, o.z, 2, 2, 0.7, 0.7, 1.6);
     snd.gun(m);
@@ -321,6 +332,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
         v: D.v + dice() * 50,
         l: 0.6,
         m,
+        gun: w,
         dmg: D.dmg * k,
         fl: D.fa,
       });
@@ -349,7 +361,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       kicked(m, sl);
       snd.zap(m);
     }
-    beam(m, D, o, d, k);
+    beam(m, D, o, d, k, w);
   } else if (one) {
     msl.push({
       w: 0,
@@ -357,6 +369,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       d,
       l: ROCKET.life,
       m,
+      gun: w,
       // yours swing round to where you aim by then
       aim: m === game.me ? aim : null,
       dmg: D.dmg * k,
@@ -369,7 +382,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
     snd.rocket(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.14);
   } else if (D.ty === 'fire') {
-    lick(m, o, d, k, D);
+    lick(m, o, d, k, D, w);
     if (m.works[sl].fired % 3 === 1) snd.flame(m);
     if (m === game.me) game.shake = Math.max(game.shake, 0.03);
   } else if (D.ty === 'drones') release(m, sl, o, tgt);
@@ -396,6 +409,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
         near: rises ? STORM.near : HOMING.near,
         l: HOMING.life,
         m,
+        gun: w,
         tgt,
         at: tgt,
         aim: aim.clone(),
@@ -458,11 +472,11 @@ const shotStep = dt => {
         q.m.v *= 0.86;
         for (const c in q.m.cd) q.m.cd[c] = Math.max(q.m.cd[c], 0.7);
       }
-      hurt(q.m, q.h.sec, dm * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
+      hurt(q.m, q.h.sec, dm * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head, s.gun);
       if (!quiet) q.wet ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.4) : chip(s.p);
       if (s.rail) {
         boom(s.p, 1.6);
-        waterBlast(s.p, dm * WATER.rail, s.m, q.m);
+        waterBlast(s.p, dm * WATER.rail, s.m, q.m, s.gun);
       }
       if (s.m === game.me) S.hit = 0.2;
       if ((!s.fl && !s.mg) || dice() < 0.2) snd.clang(q.m);
@@ -473,7 +487,7 @@ const shotStep = dt => {
       if (h.hit.land && !s.fl && !s.mg && !s.rail) dig(s.p.x, s.p.z, BLAST.crater * 0.4);
       if (s.rail) {
         boom(s.p, 1.8);
-        waterBlast(s.p, dm * WATER.rail, s.m);
+        waterBlast(s.p, dm * WATER.rail, s.m, null, s.gun);
       }
       hitSolid(h.hit.s, dm, s.d, s.m);
       if (h.hit.tree) hitTree(h.hit.tree, dm, s.d, 'shell');
@@ -541,7 +555,7 @@ const shotStep = dt => {
     s.p.addScaledVector(s.d, gone);
     if (q || h.hit || s.l < 0 || (!free && !live && ds < 4)) {
       if (q) {
-        hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head);
+        hurt(q.m, q.h.sec, s.dmg * (q.wet ? WATER.shell : 1) * inHead(q, s.m), s.m, q.h.head, s.gun);
         if (s.m === game.me) S.hit = 0.2;
       } else {
         // a near miss still shakes a bridge or a house
@@ -550,13 +564,14 @@ const shotStep = dt => {
         // a step back from it, or it would be in the way of the blast
         if (free && h.hit) s.p.addScaledVector(s.d, -0.6);
       }
-      if (free) scorch(s.p, s.dmg, s.m, q?.m);
+      if (free) scorch(s.p, s.dmg, s.m, q?.m, s.gun);
+      shake(s.p);
       boom(s.p, free ? 0.8 : 1);
       snd.pop(s.p);
       setOff(s.p, 5, s.m);
       blastTrees(s.p, s.dmg * 1.5, 'missile');
       blastLamps(s.p);
-      waterBlast(s.p, s.dmg * WATER.missile, s.m);
+      waterBlast(s.p, s.dmg * WATER.missile, s.m, null, s.gun);
       msl.splice(i, 1);
     }
   }

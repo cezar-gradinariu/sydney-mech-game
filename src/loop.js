@@ -8,7 +8,7 @@ import { wheel } from './landmarks.js';
 import { showStep } from './fireworks.js';
 import { lifeStep } from './life.js';
 import { streetStep } from './streets.js';
-import { cast, terrain } from './collision.js';
+import { cast, near, terrain } from './collision.js';
 import { craterStep } from './craters.js';
 import { hulks } from './litter.js';
 import {
@@ -44,6 +44,7 @@ import { can, fireW, pulseStep, shotStep, tB, tC2 } from './weapons.js';
 import { move } from './movement.js';
 import { barredStep } from './barred.js';
 import { leafy, lockTime, mounts, stray } from './kit.js';
+import { trait, world } from './traits.js';
 import { blowStep } from './melee.js';
 import { cut, hookStep } from './grapple.js';
 import { inView } from './claw.js';
@@ -55,7 +56,7 @@ import { tacticStep } from './tactics.js';
 import { teamStep } from './teamwork.js';
 import { hud } from './hud.js';
 import { stainStep, wear } from './wear.js';
-import { fireStep, veil } from './trees.js';
+import { fireStep, treesNear, veil } from './trees.js';
 import { evacStep } from './evac.js';
 import { airshipStep } from './airship.js';
 import { siltStep } from './silt.js';
@@ -81,6 +82,7 @@ import { jungleStep } from './jungle.js';
 import { roof } from './geography.js';
 import { MAP } from './maps.js';
 
+Object.assign(world, { near, terrain, treesNear, weather });
 const camP = V(0, 0, 0),
   F = V(0, 0, 0),
   AP = V(0, 0, 0);
@@ -91,7 +93,7 @@ const aimDir = () => {
   const m = game.me,
     z = mdev || S.mode !== 'play' ? 0 : clamp(cam.zoom - 1, 0, 1),
     // more still with somebody jamming
-    off = stray(m, Math.abs(m.v) / m.K.spd, m.air) / (1 - (m.lost || 0)),
+    off = stray(m, Math.abs(m.v) / m.K.spd, m.air, S.tgt) / (1 - (m.lost || 0)),
     a = z * AIM.sway * off,
     t = game.time,
     y = aim.y + a * (Math.sin(t * 2.3) * 0.6 + Math.sin(t * 5.1 + 1) * 0.4),
@@ -150,7 +152,7 @@ function step(dt) {
     if (D?.turn == null) aim.y += r.dy;
     const tw = wrap(aim.y - game.me.yaw);
     if (Math.abs(tw) > most) aim.y = game.me.yaw + Math.sign(tw) * most;
-    const swing = (game.me.K.tors || USUAL.tors) * (game.me.act?.turn ?? 1) * dt;
+    const swing = (game.me.K.tors || USUAL.tors) * (game.me.act?.turn ?? 1) * trait(game.me, 'twist') * dt;
     game.me.ty += clamp(wrap(aim.y - game.me.ty), -swing, swing);
     game.me.pitch = aim.p;
   } else if ((filming = filmStep(dt))) {

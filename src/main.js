@@ -125,6 +125,8 @@ import { murk } from './silt.js';
 import * as company from './company.js';
 import * as career from './career.js';
 import * as crew from './crew.js';
+import * as quirks from './quirks.js';
+import * as traits from './traits.js';
 import * as assists from './assists.js';
 import { advice } from './tin.js';
 import { picture } from './pictures.js';
@@ -224,6 +226,8 @@ window.__g = {
   STORY,
   U,
   crew,
+  quirks,
+  traits,
   deals,
   order,
   openBase,

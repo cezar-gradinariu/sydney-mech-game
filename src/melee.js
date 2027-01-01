@@ -11,6 +11,7 @@ import { model } from './model.js';
 import { snd } from './sound.js';
 import { hitTree, inWay } from './trees.js';
 import { hurl, prey } from './grapple.js';
+import { trait, traits } from './traits.js';
 
 const at = V(0, 0, 0),
   dir = V(0, 0, 0),
@@ -110,13 +111,16 @@ const land = m => {
     }
     if (b.push && !o.boss && !o.K.fixed && !o.still && !o.ship) {
       // it reels: pushed back, slower, and its guns wait
-      const far = (b.push * m.K.t) / o.K.t;
+      const far = ((b.push * m.K.t) / o.K.t) * trait(o, 'shove');
       // move() finds out where that leaves it, so nobody ends up in a wall
       o.shove = { x: dir.x * far, z: dir.z * far };
       o.v *= 0.4;
       for (const c in o.cd) o.cd[c] = Math.max(o.cd[c], MELEE.reel);
     }
-    hurt(o, h.sec, dmg, m);
+    hurt(o, h.sec, dmg, m, false, b.w);
+    // spines
+    const back = traits(o, 'thorns');
+    if (back) hurt(m, 'LA', dmg * back, o, false, 'thorns');
     return;
   }
   // nobody there. A wall, a house or a tree may be

@@ -155,7 +155,13 @@ const lineUp = () => {
     pose(m, 0);
   });
 };
+// off after somebody, whatever the orders. o: who, or whoever is nearest
+const rush = (m, o, secs) => {
+  m.rash = game.time + secs;
+  if (o) Object.assign(m.ai, { foe: o, mem: secs });
+};
 const squadLoss = m => {
+  for (const o of mechs) if (o.mourn && o.alive && o !== m) o.mourns = game.time + o.mourn;
   const left = mates.some(q => q.m.alive);
   note(`${m.pilot} is down`);
   say(
@@ -448,6 +454,7 @@ export {
   muster,
   paintSquad,
   roster,
+  rush,
   about as sizeUp,
   squadHud,
   squadLoss,

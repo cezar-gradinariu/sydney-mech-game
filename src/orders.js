@@ -1,6 +1,6 @@
 // What you tell your squad to do: keys 1 to 6, or the buttons under their names.
 import { $ } from './core.js';
-import { CREW, JOB, KEEP, ORDER, SCOUT } from './balance.js';
+import { CREW, JOB, KEEP, ORDER, QUIRKS, SCOUT } from './balance.js';
 import { S, aim, foes, game, mechs, note } from './state.js';
 import { MAP } from './maps.js';
 import { clearTo, known } from './contacts.js';
@@ -10,6 +10,7 @@ import { kit } from './kit.js';
 import { faint, jamming } from './ewar.js';
 import { say } from './radio.js';
 import { snd } from './sound.js';
+import { traits } from './traits.js';
 
 const NAMES = Object.keys(ORDER);
 const REST = { ...ORDER.with, leash: SCOUT.rest };
@@ -17,8 +18,11 @@ const team = () => mechs.filter(m => m.ally && m.alive);
 // what one of them is doing about it: some take a moment to come round to an order
 const GUARD = { ...ORDER.with, ...JOB.guard, near: true },
   PUSH = { ...ORDER.with, leash: JOB.push.leash },
-  JAM = { ...REST, jam: true };
+  JAM = { ...REST, jam: true },
+  RUSH = { ...ORDER.with, leash: QUIRKS.rash.leash };
 const order = m => {
+  // off on their own
+  if (m?.rash > game.time) return RUSH;
   const what = (m?.ai?.slow > game.time && m.ai.old) || S.order.what,
     o = ORDER[what];
   // the job they were given before the fight
@@ -142,7 +146,7 @@ const set = what => {
       if (m.skills && was !== what) {
         m.ai.old = was;
         m.ai.slow = game.time + CREW.slow * Math.max(0, 1 - m.skills.orders * CREW.skills.orders.k - 0.01);
-        m.ai.slow = Math.max(game.time, m.ai.slow + (game.me.craft?.slow ?? 0));
+        m.ai.slow = Math.max(game.time, m.ai.slow + (game.me.craft?.slow ?? 0) + traits(m, 'slow'));
       }
       m.ai.pick = 0;
       m.ai.t = Math.min(m.ai.t, 0.1);

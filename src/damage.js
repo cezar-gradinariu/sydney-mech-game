@@ -3,12 +3,12 @@ import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp, dice } from './core.js';
 import { G1, S, foes, game, mechs, note, ours } from './state.js';
-import { CREW, HEAD, MOD, SEC, WATER, WP, YOU } from './balance.js';
+import { CREW, HEAD, MOD, QUIRKS, SEC, WATER, WP, YOU } from './balance.js';
 import { scene } from './ink.js';
 import { STEEL, boom, fling, inWater } from './effects.js';
 import { snd } from './sound.js';
 import { NUM, hush, say } from './radio.js';
-import { squadLoss } from './squad.js';
+import { rush, squadLoss } from './squad.js';
 import { hitGiant } from './bosses.js';
 import { hitShip } from './convoy.js';
 import { lines, mission } from './missions.js';
@@ -17,6 +17,7 @@ import { ambush, drones, hitDrone } from './ewar.js';
 import { hitMender, menders } from './menders.js';
 import { thank } from './assists.js';
 import { frame, shape } from './shapes.js';
+import { shake, trait } from './traits.js';
 
 /* ---------- damage ---------- */
 // the outlines with the state of the armour: yours, and whoever is in your sights
@@ -125,19 +126,27 @@ const cripple = (m, hp) => {
     if (m.spine && m.pods[s]) m.pods[s].off = true;
   }
 };
-// `by` is who did it, if anybody, and `head` says the shot hit the cockpit
-const hurt = (m, sec, d, by, head) => {
+// `by` is who did it, if anybody, `head` says the shot hit the cockpit, and `how` is the gun it came from
+const hurt = (m, sec, d, by, head, how) => {
   const L = level(),
     was = armour(m);
+  if (by) d *= trait(by, 'dmg', { o: m, sec, w: how });
   // how hard the game is: their shots do more or less, and so do yours
-  wound(m, sec, ours(m) ? (by && !ours(by) ? d * L.dmg : d) : d / L.armour, by, head);
+  wound(m, sec, ours(m) ? (by && !ours(by) ? d * L.dmg : d) : d / L.armour, by, head, how);
   // for the report: only what there was to lose
   const lost = was - armour(m);
   if (ours(m)) m.took = (m.took || 0) + lost;
   else if (by && ours(by)) by.did = (by.did || 0) + lost;
 };
 const armour = m => Object.values(m.hp).reduce((a, n) => a + Math.max(0, n), 0);
-const wound = (m, sec, d, by, head) => {
+// hit by somebody nobody had seen is a surprise, and some of them can't let a hit go
+const stung = (m, by) => {
+  if (!(by.track > 0) && !by.boss) m.startled = game.time + QUIRKS.startled;
+  if (!m.chase || !m.ai || m.asked > game.time) return;
+  m.asked = game.time + QUIRKS.rash.gap;
+  if (dice() < m.chase) rush(m, by, QUIRKS.rash.chase);
+};
+const wound = (m, sec, d, by, head, how) => {
   if (!m.alive) return;
   // only your side's heads have armour of their own
   if (sec === 'HD' && !ours(m)) sec = 'CT';
@@ -155,7 +164,8 @@ const wound = (m, sec, d, by, head) => {
     sec = 'CT';
     d *= 0.7;
   }
-  d *= (m.proto?.cut ?? 1) * ambush(m, by);
+  d *= (m.proto?.cut ?? 1) * ambush(m, by) * trait(m, 'take', { o: by, sec, w: how });
+  if (by && ours(m) && !ours(by)) stung(m, by);
   if (m.skills) d *= 1 - m.skills.dodge * CREW.skills.dodge.k;
   // and what you have learned yourself
   if (m.craft) {
@@ -173,6 +183,12 @@ const wound = (m, sec, d, by, head) => {
   // a raider's head is part of its core, so a clean shot through it is the end of the core
   if (head && by === game.me && !ours(m) && d * HEAD.thick >= m.max.HD && dice() < HEAD.clean)
     d = Math.max(d, m.hp[sec]);
+  // a lucky one gets away with it once
+  if (m.lucky && ['CT', 'HD'].includes(sec) && d >= m.hp[sec]) {
+    d /= 2;
+    m.lucky = false;
+    note(m === game.me ? 'Lucky. That should have been the end' : `${m.pilot} was lucky there`);
+  }
   const was = m.hp[sec];
   m.hp[sec] = Math.max(0, was - d);
   if (sec === 'HD' && m === game.me && m.hp.HD > 0) {
@@ -193,7 +209,10 @@ const wound = (m, sec, d, by, head) => {
           .map(q => WP[m.sl[q]].n)
       : [];
   const w = m.hs.find(h => h.sec === sec).w;
-  if (!legless) boom(w, fatal ? 3 : 1.8);
+  if (!legless) {
+    boom(w, fatal ? 3 : 1.8);
+    shake(w);
+  }
   // scrap flies off, some of it burning, and stays where it lands
   fling(w, fatal && !legless ? 34 : 14, 17, 0.42 * m.K.sc, STEEL, legless ? 0 : 0.35);
   if (legless) snd.crunch(m.p);
@@ -237,6 +256,7 @@ const wound = (m, sec, d, by, head) => {
   if (fatal) {
     m.alive = false;
     m.felled = legless;
+    m.downBy = by;
     if (m !== game.me && game.physics && !legless) for (const a of ['LA', 'RA']) shed(m, a);
     m.die = 0;
     m.disc.visible = false;
@@ -319,7 +339,7 @@ const struck = (o, d, h, owner) => {
 };
 // water carries a blast much better than air does. hit: who was struck by the shot itself. They feel the rest of it in the
 // legs, or a single rail shot could take a whole core
-const waterBlast = (p, dmg, owner, hit) => {
+const waterBlast = (p, dmg, owner, hit, how) => {
   if (!inWater(p)) return;
   snd.deep(p);
   for (const m of mechs) {
@@ -331,6 +351,8 @@ const waterBlast = (p, dmg, owner, hit) => {
       ['LL', 'RL', 'LL', 'RL', 'CT'][(dice() * (m === hit ? 4 : 5)) | 0],
       dmg * (1 - d / WATER.blast),
       owner,
+      false,
+      how,
     );
     if (owner === game.me) S.hit = 0.2;
   }

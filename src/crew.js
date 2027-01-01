@@ -7,6 +7,7 @@ import { C, lot, pay, restock, save } from './company.js';
 import { count, opens, share, sum } from './career.js';
 import { smuggle } from './deals.js';
 import { classes, mates, step, worth } from './home.js';
+import { lost, shareOf, sumOf } from './quirks.js';
 
 const SKILLS = Object.keys(CREW.skills);
 const none = () => Object.fromEntries(SKILLS.map(s => [s, 0]));
@@ -91,6 +92,7 @@ const daysLeft = p => Math.max(0, (p.until ?? 0) - C.d.day);
 const state = p => {
   if (p.ill === 'grave') return 'grave';
   if (!daysLeft(p)) return 'fit';
+  if (p.away) return 'leave';
   return p.ill || 'training';
 };
 const ready = p => ['fit', 'light'].includes(state(p));
@@ -121,16 +123,18 @@ const heal = () => {
 const lose = (p, how) => {
   C.d.pilots = C.d.pilots.filter(q => q !== p);
   C.d.fallen.push({ n: p.name, look: p.look, day: C.d.day, how });
+  if (how !== 'in battle') lost(p);
 };
 // what the fight did to a pilot. `down`: their mech was destroyed. `left`: the armour it came home with, from 0 to 1.
 // Says what happened, or nothing
-const wounds = (p, down, left) => {
+// share: of the usual chance that it ends badly
+const wounds = (p, down, left, share = 1) => {
   const H = CREW.hurt,
     hurt = (state(p) === 'light' ? H.again : 1) * (LEVEL[C.d.level] ?? LEVEL.normal).hurt,
     roll = dice();
   p.fights++;
   // somebody starts on them before they are home
-  const bad = hurt * worth('berth');
+  const bad = hurt * worth('berth') * share * shareOf('hurt', { p });
   if (down) {
     if (roll < H.dead * bad) {
       lose(p, 'in battle');
@@ -202,7 +206,8 @@ const settle = p => {
 // they found, volleys of missiles they threw off, and whether
 // nobody caught them at a quiet job. Whoever walked away only has what they did to show for it. Says what they got, and
 // how many points that made
-const gain = (p, { kills = 0, assists = 0, finds = 0, astray = 0, unseen = false }, how, fog) => {
+// more: a share on top, for what they are like and who was with them
+const gain = (p, { kills = 0, assists = 0, finds = 0, astray = 0, unseen = false }, how, fog, more = 1) => {
   const X = CREW.xp,
     stayed = how !== 'left',
     got = {
@@ -217,7 +222,7 @@ const gain = (p, { kills = 0, assists = 0, finds = 0, astray = 0, unseen = false
     was = rank(p),
     top = full(p),
     // `fog`: they remember none of it
-    all = fog || top ? 0 : Math.round(Object.values(got).reduce((a, n) => a + n, 0) * share('xp'));
+    all = fog || top ? 0 : Math.round(Object.values(got).reduce((a, n) => a + n, 0) * share('xp') * more);
   p.kills += kills;
   p.assists += assists;
   p.xp += all;
@@ -248,6 +253,14 @@ const unlearn = (p, s) => {
   save();
   return true;
 };
+// days more or less in bed: what you have learned, and whoever looks after them
+const healing = () => sum('heal') - sumOf('heal', C.d.pilots);
+// some need to put their feet up after every fight
+const breather = (p, n) => {
+  if (!n || p.ill) return;
+  p.ill = 'off';
+  p.until = C.d.day + (C.d.going?.days ?? 0) + n;
+};
 const scratch = p => {
   const [a, b] = CREW.hurt.days;
   p.ill = 'light';
@@ -255,7 +268,7 @@ const scratch = p => {
   p.until =
     C.d.day +
     (C.d.going?.days ?? 0) +
-    Math.max(1, a + ((dice() * (b - a + 1)) | 0) - step('ward') + sum('heal'));
+    Math.max(1, a + ((dice() * (b - a + 1)) | 0) - step('ward') + healing());
   return 'light';
 };
 
@@ -263,7 +276,7 @@ const scratch = p => {
 // rest is safe, slow, and costs them something. The operation is quick and dear, and may go wrong
 const rest = p => {
   p.ill = 'rest';
-  p.until = C.d.day + worth('ward') + sum('heal');
+  p.until = C.d.day + Math.max(1, worth('ward') + healing());
   const best = SKILLS.reduce((a, s) => (p.skills[s] > p.skills[a] ? s : a));
   if (p.skills[best]) {
     p.skills[best]--;
@@ -280,7 +293,7 @@ const operate = p => {
   const well = dice() >= CREW.surgery.risk * (C.d.flags.ward ? CREW.surgery.ward : 1);
   if (well) {
     p.ill = 'surgery';
-    p.until = C.d.day + CREW.surgery.days + sum('heal');
+    p.until = C.d.day + Math.max(1, CREW.surgery.days + healing());
   } else lose(p, 'on the table');
   save();
   return well;
@@ -312,13 +325,25 @@ const train = (p, s) => {
   return true;
 };
 // people who would like to be pilots. Nobody the company has known turns up again
+const strangers = () => {
+    const known = new Set([...C.d.pilots.map(p => p.name), ...(C.d.fallen ?? []).map(p => p.n)]);
+    return STORY.recruits.filter(p => !known.has(p.n)).sort(() => dice() - 0.5);
+  },
+  asking = () => CREW.hire.n + opens('asks');
 const freshFaces = () => {
-  const known = new Set([...C.d.pilots.map(p => p.name), ...(C.d.fallen ?? []).map(p => p.n)]),
-    l = STORY.recruits.filter(p => !known.has(p.n));
-  C.d.recruits = l
-    .sort(() => dice() - 0.5)
-    .slice(0, CREW.hire.n + opens('asks'))
+  C.d.recruits = strangers()
+    .slice(0, asking())
     .map(p => p.n);
+  C.d.asked = C.d.day;
+};
+// one gives up, and somebody else asks. They come and go by themselves, not with the port's ships
+const comeAndGo = () => {
+  if (C.d.day - (C.d.asked ?? 0) < CREW.hire.days) return;
+  C.d.asked = C.d.day;
+  const l = C.d.recruits,
+    next = strangers().filter(p => !l.includes(p.n));
+  if (l.length >= asking()) l.splice((dice() * l.length) | 0, 1);
+  for (const p of next.slice(0, asking() - l.length)) l.push(p.n);
 };
 const fee = p =>
   CREW.hire.fee + CREW.hire.point * Object.values({ ...none(), ...p.skills }).reduce((a, n) => a + n, 0);
@@ -338,6 +363,7 @@ const letGo = p => {
 
 export {
   SKILLS,
+  breather,
   catchUp,
   comeDown,
   daysLeft,
@@ -347,6 +373,7 @@ export {
   fee,
   flew,
   full,
+  comeAndGo,
   freshFaces,
   gain,
   heal,

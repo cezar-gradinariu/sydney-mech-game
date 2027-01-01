@@ -5093,6 +5093,13 @@ em.bad {
 .quirk em {
   font-style: normal;
 }
+body.sea #base .quirk button {
+  display: inline;
+  margin: 0 0 0 6px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+}
 /* a mech that could be put together: its outline, and a button that builds it */
 .frames {
   grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
@@ -7038,11 +7045,11 @@ body.sea #base .port > .bench {
 }
 /* Crew: everybody sits at one long table */
 body.sea #base .slip.crew {
-  grid-template-columns: 1fr 540px;
+  grid-template-columns: 1fr 620px;
   gap: 8px 22px;
 }
 .crew .bots {
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 0;
   row-gap: 10px;
 }
@@ -8234,7 +8241,6 @@ body.sea #leads path.on {
   #base .factions .ladder,
   #base:not(.boards, .wide) #bbody,
   .ready > .stock,
-  .ready .deals,
   #base .chairs,
   #pwhat,
   .after,
@@ -8519,8 +8525,16 @@ body:has(#start[data-at='home']:not([hidden])) #cred {
   border-width: 1.5px;
   border-radius: 7px;
 }
-/* before a job: the contract, and who goes */
-.ready .deals,
+/* before a job: who goes, and the contract under them */
+.ready .deals {
+  margin-top: 8px;
+  border-top: 1.5px dashed #8b826c99;
+}
+.ready .three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 2px 14px;
+}
 .ready > .stock,
 #base .chairs {
   padding: 10px 16px 12px;
