@@ -48,7 +48,7 @@ const label = b => {
 };
 // e: where it goes. q: the mech, as stand() in pictures.js takes it. sky: what is behind it
 const parade = (e, q, sky) => {
-  const key = JSON.stringify([q.k, q.fit, q.hp, q.alive]);
+  const key = JSON.stringify([q.k, q.fit, q.hp, q.alive, q.marks]);
   if (now?.key !== key) {
     const { yaw = 0 } = now ?? {};
     end();

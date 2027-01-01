@@ -679,3 +679,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: the storm comes as a wall you can see.** A fog that comes up from nowhere is only annoying. Half a minute with the thing on the horizon is time to close in, to get out of the open, or to fire the last missiles while they still fly straight.
 
 **2027-01-02: no cyclone in Sydney or on the Tasman coast.** They don't reach that far south.
+
+**2027-01-02: the patches sit on the model itself.** `src/scars.js` looks for the armour with a ray, once for each kind of mech, so a new model needs nothing of its own. Paint on a texture would have needed a drawing for each of the eighteen.

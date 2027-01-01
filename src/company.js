@@ -3,6 +3,7 @@
 import { clamp, dice } from './core.js';
 import {
   GALE,
+  SCARS,
   CLAIMS,
   COMPANY,
   CREW,
@@ -32,6 +33,7 @@ import { copy, fitRole, paste, trim } from './layouts.js';
 import { WANT, phaseOn, settle, stormy, turn } from './weather.js';
 import { reset, tape } from './waves.js';
 import { craft, learnt, opens, share, sum } from './career.js';
+import { dress } from './scars.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { whole as tanksLeft } from './jungle.js';
@@ -183,6 +185,7 @@ const load = () => {
       shoulder();
       recall();
       catchUp();
+      nameAll();
     }
   } catch {}
   return !!C.d;
@@ -209,6 +212,7 @@ const restore = text => {
   shoulder();
   recall();
   catchUp();
+  nameAll();
   save();
   return '';
 };
@@ -219,7 +223,34 @@ const freshFit = (k, role) =>
     if (role != null) fitRole(k, ROLE[role]);
     return copy(k);
   });
-const mech = (k, more = {}) => ({ id: C.d.next++, k, fit: freshFit(k, more.role), hp: whole(), ...more });
+// a name nobody else has yet
+const christen = () => {
+  const had = new Set([...C.d.mechs, ...(C.d.yard ?? [])].map(m => m.n)),
+    l = STORY.names.filter(n => !had.has(n));
+  return l.length ? l[(C.d.next * 7) % l.length] : 'Number ' + C.d.next;
+};
+const mech = (k, more = {}) => ({
+  n: christen(),
+  id: C.d.next++,
+  k,
+  fit: freshFit(k, more.role),
+  hp: whole(),
+  ...more,
+});
+// those from before mechs had names
+const nameAll = () => {
+  for (const m of [...C.d.mechs, ...(C.d.yard ?? [])]) m.n ??= christen();
+};
+const rename = (m, n) => {
+  n = n.trim().slice(0, SCARS.letters);
+  if (!n) return;
+  m.n = n;
+  save();
+};
+// how the others talk about it
+const called = m => m.n ?? `The ${KIND[m.k].name}`;
+// what it has to show for itself, for the pictures
+const marks = m => ({ kills: m.kills ?? 0, scars: m.scars ?? [] });
 const byId = id => C.d.mechs.find(m => m.id === id);
 // flares and the laser are two parts, even when a mech carries both
 const single = p => (p === 'c:both' ? ['c:flare', 'c:ams'] : [p]);
@@ -395,6 +426,12 @@ const mend = m => {
   if (days) m.until = C.d.day + days;
   // some never run quite the same again
   const mark = m.hp.CT > 0 || m.loan ? null : rebuilt(m);
+  // and what was nearly shot off shows for good
+  for (const s in m.torn ?? {}) {
+    const l = (m.scars ??= []);
+    if (l.filter(q => q.s === s).length < SCARS.each) l.push({ s, ...m.torn[s] });
+  }
+  delete m.torn;
   m.hp = whole();
   save();
   return mark ?? true;
@@ -935,6 +972,7 @@ const launch = () => {
   HG.kind = me.k;
   paste(me.k, me.fit);
   setMech();
+  dress(game.me, marks(me));
   getUsedTo(game.me, knows(C.d, me.k));
   const handy = share('act');
   game.me.act = { ...game.me.act, acc: game.me.act.acc * handy, turn: game.me.act.turn * handy };
@@ -1007,16 +1045,17 @@ const debrief = how => {
     if (m.loan) return;
     const before = health(m);
     m.hp = state(f);
+    for (const s of SEC) if (m.hp[s] < SCARS.from) (m.torn ??= {})[s] = { day: C.d.day, at: J.place };
     // Dot's people start on the way home, on whatever is still there
     const mended = built('bay');
     for (const s of SEC) if (mended && m.hp.CT > 0 && m.hp[s] > 0) m.hp[s] += (1 - m.hp[s]) * mended;
     R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive && !f.felled });
   };
   put(myMech(), game.me, 'You');
-  const marks = [],
+  const changed = [],
     mark = m => {
       const n = m.loan || how === 'left' ? null : wentOut(m);
-      if (n) marks.push([KIND[m.k].name, n]);
+      if (n) changed.push([called(m), n]);
     };
   mark(myMech());
   for (const { m } of team) mark(m);
@@ -1028,6 +1067,11 @@ const debrief = how => {
     q.loan = !m || !!m.loan;
     q.cost = m ? mending(m) : 0;
     q.k = m?.k ?? q.k;
+    if (!m) return;
+    m.kills = (m.kills ?? 0) + q.kills;
+    if (how !== 'left') m.fights = (m.fights ?? 0) + 1;
+    q.n = m.n;
+    q.marks = structuredClone(marks(m));
   });
   // the pilots, after the mechs: some of them won't be there when you turn round
   const all = team.map(t => t.p),
@@ -1065,7 +1109,7 @@ const debrief = how => {
       giants: mechs.filter(m => m.boss && !m.alive).length,
       beaten: (game.plan?.foes ?? []).filter(f => f.how === 'down').map(f => f.id),
     }),
-    ...marks,
+    ...changed,
   ];
   const abed = game.me.alive ? 0 : CREW.you;
   if (abed) R.abed = abed;
@@ -1175,6 +1219,9 @@ export {
   room,
   shaped,
   addMech,
+  called,
+  marks,
+  rename,
   asked,
   tag,
   workdays,

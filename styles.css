@@ -3629,6 +3629,15 @@ h2 {
   gap: 0 14px;
   letter-spacing: 0.5px;
 }
+.bench .acts input {
+  width: 150px;
+  padding: 7px 10px;
+  color: var(--ink);
+  font: inherit;
+  background: #fff8;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+}
 .bench .acts button {
   min-height: 34px;
 }

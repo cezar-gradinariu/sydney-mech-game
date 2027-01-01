@@ -1,4 +1,5 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
+import { dress } from './scars.js';
 import { cause } from './cause.js';
 import { $, cap, clamp, tmp, dice } from './core.js';
 import { CREW, EWAR, JOB, KIND, MELEE, ROLE, SEC, SQUAD, WP } from './balance.js';
@@ -118,6 +119,7 @@ const build = (q, i) =>
       fit: { n: '', ...jobbed(manner(m.sl, m.K), jobOf(q.j, k)) },
     });
     getUsedTo(m, q.knows);
+    if (q.m) dress(m, q.m);
     mechs.push(m);
     mates.push({ m, name: m.pilot, guest: q.guest, fit: copy(k) });
     return m;

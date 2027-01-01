@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Your mechs show what they have been through.** A section that came home nearly shot off is patched for good: a plate welded over it, or a gouge nobody filled in. Each kill is a stroke on a pale plate on the chest, up to twenty. You see it in the fight, on the pages and in the report
+- **Every mech has a name,** painted on by Dot's people, and you can change it. Its card says how many fights and kills it has, and where it was patched
 - **A storm can come in while you fight.** In dry country it is a wall of red dust, and in the far north and on the reef a cyclone. You see it on the horizon and have half a minute. Then nobody sees further than a hundred metres or so, missiles are blown off their way, and whoever jumps is carried along. A cyclone has an eye, twenty seconds of dead calm, and takes trees down. And then it is suddenly clear. Pick it under Weather, where a place has one, or meet it in an odd job
 - What was called a dust storm, the one that never ends, is now a dust haze
 - **The Kangaroo kicks.** Jump at somebody and it comes down feet first: up to 46 damage, and they are thrown back with their guns silent for a moment. The harder it comes down, the harder the kick

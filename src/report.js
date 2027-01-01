@@ -19,7 +19,8 @@ const AREAS = {
   LL: 'left leg',
   RL: 'right leg',
 };
-const cash = n => `$${n.toLocaleString('en-AU')}k`,
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`),
+  cash = n => `$${n.toLocaleString('en-AU')}k`,
   some = (n, one, more) => `${n} ${n === 1 ? one : more}`,
   bar = (k, c = '') =>
     `<span class="bar ${c}"><i style="transform:scaleX(${Math.max(0, Math.min(1, k)).toFixed(3)})"></i></span>`,
@@ -37,7 +38,7 @@ const column = (q, i, l, more) => {
     row = (n, v, tail = '') => `<div><dt>${n}</dt><dd>${v}</dd>${tail}</div>`;
   return `<article class="after${wreck ? ' wreck' : ''}">
     <header>${face({ look: look ?? looks(q.name), n: q.name })}<div><h4>${q.name}</h4><small>${title}</small>${news}</div></header>
-    <figure><div class="shot" data-shot="${i}"></div><figcaption>${KIND[q.k].name}, ${KIND[q.k].t} t</figcaption></figure>
+    <figure><div class="shot" data-shot="${i}"></div><figcaption>${q.n ? `${esc(q.n)}, ` : ''}${KIND[q.k].name}, ${KIND[q.k].t} t</figcaption></figure>
     <dl>
       ${row('Damage done', q.did, bar(q.did / top))}
       ${row('Damage taken', q.took, bar(q.took / top, 'low'))}

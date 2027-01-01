@@ -7437,6 +7437,106 @@ const quirks = async () => {
 };
 
 /* ---------- pilots who want some days off ---------- */
+const scars = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C, debrief, mend, buy } = g.company,
+      out = {},
+      plates = m => {
+        let n = 0;
+        m.root.traverse(o => (n += !!o.userData.scar));
+        return n;
+      },
+      mine = () => C.d.mechs.find(m => m.id === C.d.mine) ?? C.d.mechs[0];
+    C.d.money = 5000;
+    out.names = [new Set(C.d.mechs.map(m => m.n)).size === C.d.mechs.length, !!mine().n];
+    const go = () => {
+      C.d.going = {
+        id: 'x',
+        n: 'x',
+        kind: 'waves',
+        job: true,
+        days: 1,
+        pay: 10,
+        place: 'sydney',
+        with: { waves: [] },
+      };
+      g.company.launch();
+      g.S.mode = 'play';
+    };
+    const m = mine();
+    m.loan = 0;
+    go();
+    out.clean = plates(g.me);
+    g.hurt(g.me, 'LA', g.me.max.LA * 0.8);
+    g.hurt(g.me, 'RL', g.me.max.RL * 0.3);
+    g.G1.kills = 7;
+    const R = debrief('won');
+    out.torn = Object.keys(m.torn ?? {});
+    out.report = [R.squad[0].n === m.n, R.squad[0].marks.kills];
+    C.d.result = null;
+    out.mend = !!mend(m);
+    out.scars = (m.scars ?? []).map(q => [q.s, q.at]);
+    m.until = 0;
+    go();
+    // a patch with four bolts, a plate and seven strokes
+    out.worn = plates(g.me);
+    C.d.going = null;
+    out.hp = m.hp.LA;
+    m.scars.push(
+      { s: 'CT', day: 3, at: 'outback' },
+      { s: 'LT', day: 4, at: 'reef' },
+      { s: 'LT', day: 9, at: 'reef' },
+    );
+    m.kills = 13;
+    m.fights = 12;
+    g.company.stand?.();
+    g.toHangar();
+    g.openBase();
+    return out;
+  });
+  check(
+    'a section nearly shot off is patched for good, and each kill is a stroke on the chest',
+    r.clean === 0 &&
+      r.torn.join() === 'LA' &&
+      r.mend &&
+      r.scars.join() === 'LA,sydney' &&
+      r.worn === 5 + 8 &&
+      r.hp === 1 &&
+      r.report.join() === 'true,7',
+    JSON.stringify(r),
+  );
+  await act('page:mechs');
+  await page.waitForTimeout(900);
+  const id = await page.evaluate(() => {
+    const d = __g.company.C.d;
+    return d.mine ?? d.mechs[0].id;
+  });
+  await page.evaluate(id => document.querySelector(`[data-act="mech:${id}"]`).click(), id);
+  await page.evaluate(id => document.querySelector(`[data-act="name:${id}"]`).click(), id);
+  await page.fill('#nick', 'Old <Mate>');
+  await page.press('#nick', 'Enter');
+  await page.waitForTimeout(900);
+  const s = await page.evaluate(() => [
+    __g.company.C.d.mechs.some(m => m.n === 'Old <Mate>'),
+    document.querySelector('.bench').innerText.replace(/\s+/g, ' ').slice(0, 260),
+    [...document.querySelectorAll('.bots')].some(e => e.innerText.includes('Old <Mate>')),
+  ]);
+  await page.screenshot({ path: new URL('scars.png', shots).pathname });
+  check(
+    'every mech has a name, which you can change, and its card says what it has been through',
+    r.names.every(Boolean) && s[0] && s[2] && /Old <Mate>.*12 fights, 13 kills.*Patched/.test(s[1]),
+    JSON.stringify(s),
+  );
+  check('scars: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
 const storm = place => async () => {
   const wet = place === 'reef',
     { page, errors } = await open({ url: `${url}#${place}` });
@@ -15847,6 +15947,7 @@ const parts = {
   rivals,
   pilots,
   quirks,
+  scars,
   dustStorm: storm('outback'),
   cyclone: storm('reef'),
   strike,

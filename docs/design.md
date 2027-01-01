@@ -154,6 +154,8 @@ A pilot has one good thing and one bad about them from the start, and earns othe
 
 **Leave.** Every 8 to 20 days somebody wants 2 to 7 days off, most often whoever has flown most. Seven in ten ask first, on the Crew page, and the Work page says so; the rest leave a note. You let them go (shots stray 10% less for two fights back), pay them to stay, or say no (21 days of sulking: shots stray 10% more, orders take a second longer, half the experience). No answer is a yes. Never more than two are away, somebody always stays, and nobody goes when one main job is left in the act. While somebody is away there is a job for you alone that pays a quarter more. Whoever hasn't fought for 10 days learns half as much again from the next fight, so a rested pilot is worth taking. Numbers: `LEAVE`.
 
+**Scars, tallies and names.** A section that comes home with less than 35% of its armour gets a mark when it is mended, up to three on each, and the card says where and on which day. Twenty kills fit on the plate on the chest, and the card counts all of them. They cost nothing and change nothing. Every mech gets a name of up to 14 letters. Selling one asks for it by name. Numbers: `SCARS`.
+
 ## Difficulty
 
 Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.

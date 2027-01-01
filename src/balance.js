@@ -7274,7 +7274,19 @@ const CAUSE = {
   },
 };
 
+// what a mech of the company's carries on its armour (scars.js). from: a section that comes home with less than this of its
+// armour is patched for good. each: so many of them on one section at most. letters: how long a name may be. tally: a stroke for each kill, up to `most`,
+// `per` in a row, `step` apart and `high` from row to row. grid: how closely the chest is searched for a flat place, and
+// wide, tall: where it would be best
+const SCARS = {
+  from: 0.35,
+  each: 3,
+  letters: 14,
+  tally: { most: 20, per: 5, step: 0.27, high: 0.5, size: [0.12, 0.38], grid: 0.38, wide: 1.5, tall: 2.3 },
+};
+
 export {
+  SCARS,
   GALE,
   CAUSE,
   KICK,

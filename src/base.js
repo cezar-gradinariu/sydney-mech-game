@@ -26,6 +26,7 @@ import {
   YOU,
   OWN_QUIRK,
   LEAVE,
+  SCARS,
 } from './balance.js';
 import { S, game } from './state.js';
 import { phaseOn, shine, skyName } from './weather.js';
@@ -55,6 +56,9 @@ import {
   buyMech,
   buyNew,
   byId,
+  called as nameOf,
+  marks,
+  rename,
   chores,
   costs,
   crew,
@@ -649,7 +653,8 @@ const options = (list, now) =>
   list
     .map(([v, t]) => `<option value="${v}"${String(v) === String(now) ? ' selected' : ''}>${t}</option>`)
     .join('');
-const label = m => `${KIND[m.k].name}, ${KIND[m.k].t} t${m.loan ? ', on loan' : ''}`;
+const label = m =>
+  `${KIND[m.k].name}${m.n ? ` “${esc(m.n)}”` : ''}, ${KIND[m.k].t} t${m.loan ? ', on loan' : ''}`;
 // what Sunny sold you for pilots
 const inTin = () =>
   Object.entries(C.d.stims)
@@ -807,6 +812,15 @@ const layout = m =>
     return l;
   });
 // a mech at a glance: how it fights, what is where, and what state it is in
+// what it has been through, in a line
+const past = m => {
+  const l = (m.scars ?? [])
+    .slice(-2)
+    .map(q => `${AREAS[q.s]}, ${PLACE[q.at]?.n ?? 'somewhere'}, on day ${q.day}`);
+  return m.fights || l.length
+    ? `<p class="meta">${many(m.fights ?? 0, 'fight', 'fights')}, ${many(m.kills ?? 0, 'kill', 'kills')}.${l.length ? ` Patched: ${l.join('; ')}${m.scars.length > 2 ? `; and ${m.scars.length - 2} older` : ''}.` : ''}</p>`
+    : '';
+};
 const glance = (m, who) => {
   const l = layout(m),
     f = shape(m.k),
@@ -815,7 +829,7 @@ const glance = (m, who) => {
     stop = grounded(m),
     group = p => BIN.find(([, , its]) => its.includes(p))?.[0] ?? 'w',
     state = s => (m.hp[s] <= 0 ? 'gone' : m.hp[s] < 0.5 ? 'low' : 'ok');
-  return `<b>${icon(m.k)}${label(m)}${who ? `<span class="who">${who}</span>` : ''}</b><p><em>${n}</em>: ${does}. ${sizeUp({ ...m, f: 'std' }).speed} km/h, ${Math.round(k * 100)}% armour.</p>
+  return `<b>${icon(m.k)}${label(m)}${who ? `<span class="who">${who}</span>` : ''}</b><p><em>${n}</em>: ${does}. ${sizeUp({ ...m, f: 'std' }).speed} km/h, ${Math.round(k * 100)}% armour.</p>${past(m)}
     <div class="plan"><svg viewBox="${frame(m.k, 2.5)}" aria-hidden="true">${f.sec
       .map(s => `<path class="${state(s)}" d="${f.d[s]}"/>`)
       .join('')}${Object.entries(l)
@@ -1308,6 +1322,8 @@ const store = l => {
   )}`;
 };
 /* ---------- the slip: every mech as a small tile, one of them in full, and one shelf of stock at a time ---------- */
+// the one that is getting another name
+let naming = null;
 // the mech shown in full, by its number, and the shelf that is open
 let chosen = null,
   stall = 'port';
@@ -1340,7 +1356,7 @@ const tile = m => {
     who = driver(m),
     down = m.hp.CT <= 0,
     busy = !m.price && inShop(m);
-  return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}" style="--t:${KIND[m.k].t}"><span class="pose" data-pose="${m.id}">${icon(m.k)}</span><span class="tag"><b>${KIND[m.k].name.replace('saurus', '\u00adsaurus')}</b><small>${KIND[m.k].t} t</small>${k < 1 ? bar(k, k < 0.35 ? 'low' : 'good') : ''}<small class="state${down ? ' warn' : ''}">${
+  return `<button class="bot${down ? ' down' : ''}" data-act="mech:${m.id}" aria-pressed="${inFull() === m}" style="--t:${KIND[m.k].t}"><span class="pose" data-pose="${m.id}">${icon(m.k)}</span><span class="tag"><b>${KIND[m.k].name.replace('saurus', '\u00adsaurus')}</b><small>${m.n ? `${esc(m.n)}, ` : ''}${KIND[m.k].t} t</small>${k < 1 ? bar(k, k < 0.35 ? 'low' : 'good') : ''}<small class="state${down ? ' warn' : ''}">${
     m.price
       ? cash(asked(m))
       : down
@@ -1375,10 +1391,15 @@ const bench = () => {
         (m.loan
           ? '<span class="meta">Belongs to the port. Mended for nothing, and not ours to change or sell.</span>'
           : btn(`fit:${m.id}`, 'Refit') +
+            (naming === m.id
+              ? `<input id="nick" maxlength="${SCARS.letters}" value="${esc(m.n ?? '')}" aria-label="Its name">${btn(`name:${m.id}`, 'Paint it on', 'class="go"')}`
+              : btn(`name:${m.id}`, 'Rename')) +
             btn(`compare:${m.id}`, 'Compare') +
             btn(
               `sell:${m.id}`,
-              sure === `sell:${m.id}` ? `Really sell it for ${cash(price)}?` : `Sell, ${cash(price)}`,
+              sure === `sell:${m.id}`
+                ? `Really sell ${esc(nameOf(m))} for ${cash(price)}?`
+                : `Sell, ${cash(price)}`,
             ))
   }</div></section>`;
 };
@@ -1811,7 +1832,7 @@ const copyOf = c => {
   o.setAttribute('aria-hidden', 'true');
   return o;
 };
-const asIs = m => ({ k: m.k, fit: m.fit, hp: m.hp, alive: m.hp.CT > 0 });
+const asIs = m => ({ k: m.k, fit: m.fit, hp: m.hp, alive: m.hp.CT > 0, marks: marks(m) });
 const either = id => byId(id) ?? C.d.yard.find(m => m.id === id);
 let sky = null;
 const portrait = e => {
@@ -2135,7 +2156,7 @@ const saveIt = () => saveFile(JSON.stringify(C.d), `sumi-mech-day-${C.d.day}.jso
 const marked = l => {
   const told = l.filter(([, n]) => typeof n === 'string');
   if (told.length)
-    word = `${told.map(([m, n]) => `The ${KIND[m.k].name} walks again, but it isn’t the same: ${n.toLowerCase()}`).join('. ')}.`;
+    word = `${told.map(([m, n]) => `${esc(nameOf(m))} walks again, but isn’t the same: ${n.toLowerCase()}`).join('. ')}.`;
 };
 // a new campaign takes the place of the old one, so it says what would be lost, and waits for a yes
 const askWipe = () => {
@@ -2254,8 +2275,14 @@ const go = {
     return null;
   },
   mendall: () => marked(repairs().map(([m]) => [m, mend(m)])),
+  name: id => {
+    if (naming !== +id) return void (naming = +id);
+    rename(byId(+id), $('nick').value);
+    naming = null;
+  },
   mech: id => {
     chosen = +id;
+    naming = null;
   },
   job: id => {
     looked = id;
@@ -2444,6 +2471,7 @@ $('base').addEventListener('click', e => {
     [...document.querySelectorAll(`#base [data-act="${a}"]`)].find(e => e.offsetParent !== null);
   if (['spec', 'mech', 'mate', 'job', 'pick', 'stall', 'group'].includes(act))
     again(b.dataset.act)?.focus({ preventScroll: true });
+  if (act === 'name') $('nick')?.select();
   // the last point went, or came back: then on its other half
   if (/learn/.test(act))
     (again(b.dataset.act) ?? again(`${act === 'learn' ? 'un' : ''}learn:${rest.join(':')}`))?.focus({
@@ -2464,6 +2492,11 @@ addEventListener('resize', () => {
   for (const e of document.querySelectorAll('#bbody .row > :nth-child(2)')) e.onscroll?.();
   place();
   untangle(document.querySelector('#bbody .map'));
+});
+$('base').addEventListener('keydown', e => {
+  if (e.target.id !== 'nick') return;
+  e.stopPropagation();
+  if (e.code === 'Enter') e.target.nextElementSibling.click();
 });
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' || !shown || $('base').hidden) return;
