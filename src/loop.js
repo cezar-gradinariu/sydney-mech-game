@@ -75,6 +75,7 @@ import { clearAir, screenStep, smoked } from './screens.js';
 import { lessonStep } from './lesson.js';
 import { dieGiant } from './bosses.js';
 import { weather, weatherStep } from './weather.js';
+import { stormStep } from './storm.js';
 import { wildStep } from './wild.js';
 import { plainStep } from './plain.js';
 import { pitStep } from './pit.js';
@@ -115,6 +116,7 @@ function step(dt) {
   game.time += dt;
   zoomStep(dt);
   weatherStep(dt);
+  stormStep(S.mode === 'play' ? dt : 0);
   showStep(dt);
   if (S.mode === 'bay') {
     U.uT.value = game.time;

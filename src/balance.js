@@ -5764,6 +5764,68 @@ const WEATHER = {
   pour: { n: 'Heavy rain', far: 480, see: 0.46, rain: 1.5, murk: 0.75, cool: 1.18 },
   fog: { n: 'Fog', far: 230, see: 0.32, rain: 0, murk: 1, cool: 1 },
 };
+// a storm that comes in during a fight (storm.js). wet: the places that get a cyclone. Dust comes where the place is marked
+// `dust`. odds: how often changing weather, or an odd job there, brings one. at: seconds into the fight. from: metres off when
+// you first see it. comes, goes: seconds it takes from there and back. edge: how near it is when it has you. ease: how
+// fast your sight goes, and comes back. wall: how many lumps in how many rows, and how wide, high and big, in metres
+// n, says, here, over: what you are told. runs: its parts, each with how long it lasts, what the air is like (see
+// WEATHER), and how hard it blows: how fast missiles turn off their way, in radians a second. turned: from the other side.
+// heat: how far thermal sight still reaches. dim: how dark it gets, where a night is 1. fly: bits flying past you a second, and how fast. most: trees it takes down,
+// and how many a second. lift: metres a second somebody in the air is carried
+const GALE = {
+  wet: ['jungle', 'reef'],
+  odds: { any: 0.35, job: 0.25 },
+  at: [50, 120],
+  from: 1500,
+  comes: 30,
+  goes: 26,
+  edge: 170,
+  ease: 2,
+  lift: 3,
+  wall: { n: 210, rows: 5, wide: 1500, high: 190, size: [46, 96] },
+  dust: {
+    n: 'A dust storm',
+    says: 'Dust storm on its way. Find yersel a friend and stay close tae them.',
+    here: 'Dust storm. Missiles fly wild in it',
+    over: 'It has blown over',
+    runs: [
+      {
+        secs: 50,
+        blows: 2.8,
+        sky: { far: 120, see: 0.2, rain: 0, murk: 1, heat: 0.55, roar: 0.8, dim: 0.34 },
+      },
+    ],
+    fly: 70,
+    speed: 46,
+  },
+  cyclone: {
+    n: 'A cyclone',
+    says: 'There is a cyclone coming in aff the sea. Hold on tae something.',
+    here: 'Cyclone. Missiles fly wild in it',
+    over: 'The cyclone has gone through',
+    runs: [
+      { secs: 40, blows: 2.4, sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38 } },
+      {
+        secs: 20,
+        calm: 'The eye of it. Dead calm, for a moment',
+        says: "That's the eye. The other half's still tae come.",
+        sky: { far: 1300, see: 1, rain: 0, murk: 0.12 },
+      },
+      {
+        secs: 30,
+        blows: 2.4,
+        turned: 1,
+        sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38 },
+      },
+    ],
+    inks: ['#8fa3ab', '#62798a', '#41566a'],
+    wet: 1,
+    fly: 110,
+    speed: 60,
+    most: 24,
+    snaps: 0.6,
+  },
+};
 // share of sight left in the dark: for you, for you with night vision, and for enemy pilots. gloom: metres at which
 // the dark swallows things, and how much nearer without a moon (black) or further with a full one (pale). moon: how
 // much further everybody sees by it. first: its phase as a campaign begins, where 0 is new and 0.5 full. A moon thinner
@@ -7213,6 +7275,7 @@ const CAUSE = {
 };
 
 export {
+  GALE,
   CAUSE,
   KICK,
   RAM,

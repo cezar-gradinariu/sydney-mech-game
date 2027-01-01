@@ -114,6 +114,8 @@ The place reacts to the fight. Birds, traffic and people leave at the first shot
 
 The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides. The Harbour Bridge is the largest thing that can be brought down: the road in sections, and in the end the arch.
 
+**Storms.** A dust storm where a place is marked `dust`, a cyclone only in the Far north and on the Reef, which have the sea beside them. It comes 50 to 120 seconds into the fight. You see its wall for 30 seconds. Dust lasts 50 seconds and leaves a fifth of your sight; thermal sight reaches a little over half as far. A cyclone blows for 40 seconds, holds its breath for 20 and blows from the other side for 30. Both bend missiles, more than half of them past somebody standing still at 130 metres across the wind. Both sides see equally badly. Single fights offer it where it can happen, changing weather brings one in three times, and a quarter of the odd jobs there with a clear sky. Story missions keep the weather they were written for. Numbers: `GALE`.
+
 ## The campaign
 
 Fifteen missions that have to be played, four only if you want them and one for whoever changes sides, told in `docs/story.md`, and as good to play a second time with other choices.

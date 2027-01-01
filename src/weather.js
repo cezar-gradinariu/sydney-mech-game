@@ -2,7 +2,20 @@
 import { $, V, clamp, lerp, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
-import { BLIND, BOW, PUDDLE, SHADOW, SKIES, NIGHT, PLACE, SHOW, SIGHT, SMOKE, WEATHER } from './balance.js';
+import {
+  BLIND,
+  BOW,
+  GALE,
+  PUDDLE,
+  SHADOW,
+  SKIES,
+  NIGHT,
+  PLACE,
+  SHOW,
+  SIGHT,
+  SMOKE,
+  WEATHER,
+} from './balance.js';
 import { glass } from './kit.js';
 import { mission } from './missions.js';
 import { U, sundown } from './ink.js';
@@ -35,6 +48,10 @@ const sky = {
   bow: 0,
   left: 0,
   soaked: false,
+  // a storm that is on its way or here, and what the air is like in it. See storm.js
+  front: null,
+  over: null,
+  dim: 0,
 };
 // where the light comes from: the sun, the moon, or nowhere much
 const SUN = U.uSun.value.clone(),
@@ -47,6 +64,11 @@ const phaseOn = day => (NIGHT.first + day / 29.5) % 1,
     const k = (1 - Math.cos(p * 6.283)) / 2;
     return k < NIGHT.least ? 0 : k;
   };
+// which sort of storm a place can get, if any
+const stormy = (place = MAP.id) =>
+  PLACE[place]?.under ? null : PLACE[place]?.dust ? 'dust' : GALE.wet.includes(place) ? 'cyclone' : null;
+// what the air is like now
+const air = () => sky.over ?? WEATHER[sky.kind];
 const VIEWS = ['plain', 'night', 'heat'];
 let view = 'plain';
 
@@ -58,9 +80,16 @@ const turn = first => {
   let time = mission().time ?? WANT.time;
   if (time === 'show' && !MAP.city) time = 'dark';
   sky.show = time === 'show';
+  const storm = stormy() && !sky.show && WANT.weather;
+  if (first) {
+    sky.over = null;
+    sky.front = storm === 'storm' || (storm === 'random' && dice() < GALE.odds.any) ? {} : null;
+  }
   // nobody lets them off in the rain
   if (sky.show) sky.kind = 'clear';
   else if (MAP.under) sky.kind = 'clear';
+  // before a storm the sky is clear, and while there is one nothing else counts
+  else if (WANT.weather === 'storm') sky.kind = 'clear';
   else if (WANT.weather !== 'random') sky.kind = WANT.weather;
   else if (first || dice() < SIGHT.change) sky.kind = pick(WEATHER);
   if (time === 'random') {
@@ -85,7 +114,7 @@ const settle = () => {
 // a rainbow comes when hard rain gives way to sun, and to nothing else
 const bowStep = dt => {
   if (sky.rain > BOW.soaked) sky.soaked = true;
-  const fair = sky.kind === 'clear' && !sky.dark && !sky.low && !MAP.under;
+  const fair = sky.kind === 'clear' && !sky.over && !sky.dark && !sky.low && !MAP.under;
   if (!fair) sky.left = 0;
   else if (sky.soaked && sky.rain < BOW.from) {
     sky.soaked = false;
@@ -95,11 +124,12 @@ const bowStep = dt => {
   sky.bow = clamp(sky.bow + (sky.left > BOW.fade ? dt : -dt) / BOW.fade, 0, 1);
 };
 const ease = dt => {
-  const w = WEATHER[sky.kind],
-    k = 1 - Math.exp(-dt / 6);
+  const w = air(),
+    k = 1 - Math.exp(-dt / (sky.front?.i >= 0 ? GALE.ease : 6));
   sky.rain = lerp(sky.rain, w.rain, k);
   sky.wet = Math.max(sky.rain, sky.wet - dt / PUDDLE.dry);
   sky.murk = lerp(sky.murk, w.murk, k);
+  sky.dim = lerp(sky.dim, w.dim ?? 0, k);
   // distances are eased by their inverse, so fog rolls in evenly
   sky.far = 1 / lerp(1 / sky.far, 1 / (w.far * (MAP.haze ?? 1)), k);
   sky.night = lerp(sky.night, sky.dark ? 1 : 0, k);
@@ -126,7 +156,7 @@ const lamp = () =>
     : { from: MOON, high: SHADOW.high, k: SHADOW.moon * moonlight() * clamp(sky.night * 3 - 2, 0, 1) };
 // how far eyes reach: the weather, then the dark. g: a sight that helps with either
 const eyes = (night, g = {}) => {
-  const w = WEATHER[sky.kind];
+  const w = air();
   // a moon helps everybody, but not through goggles
   const lit = night === NIGHT.goggles ? 1 : sky.show ? SHOW.sight : lerp(1, NIGHT.moon, moonlight());
   // and not far at all through a jungle
@@ -146,6 +176,7 @@ const plainSight = g => {
       SIGHT.heat *
       (g.heat ?? 1) *
       (g.dry ? 1 : lerp(1, SIGHT.wetHeat, sky.rain)) *
+      (sky.over?.heat ?? 1) *
       (MAP.id === 'outback' && !g.dry ? lerp(SIGHT.hotSand, 1, sky.night) : 1)
     );
   return eyes(NIGHT.see, g);
@@ -155,7 +186,7 @@ const theirSight = () => eyes(NIGHT.pilots);
 const sightWith = m => {
   const g = glass(m);
   return (
-    Math.max(eyes(NIGHT.pilots, g), g.heat ? SIGHT.heat * g.heat : 0) *
+    Math.max(eyes(NIGHT.pilots, g), g.heat ? SIGHT.heat * g.heat * (sky.over?.heat ?? 1) : 0) *
     (g.see ?? 1) *
     // a scope needs a steady hand
     (g.far && Math.abs(m.v) < 1 ? g.far : 1)
@@ -176,10 +207,16 @@ const setSight = v => {
 const nextSight = () => setSight(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]);
 // inland, what hides things is dust
 const skyName = (k, place = MAP.id) =>
-  PLACE[place]?.under ? 'Underground' : k === 'fog' && PLACE[place]?.dust ? 'Dust storm' : WEATHER[k].n;
+  PLACE[place]?.under
+    ? 'Underground'
+    : k === 'storm'
+      ? { dust: 'Dust storm', cyclone: 'Cyclone' }[stormy(place)]
+      : k === 'fog' && PLACE[place]?.dust
+        ? 'Dust haze'
+        : WEATHER[k].n;
 const words = () =>
   [
-    skyName(sky.kind),
+    skyName(sky.over ? 'storm' : sky.kind),
     sky.low ? 'sunset' : sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon'),
   ]
     .filter(Boolean)
@@ -192,7 +229,7 @@ const weatherStep = dt => {
     v = S.mode === 'play' ? view : 'plain';
   U.uHold.value = +inBay;
   // it is never light down there, and never quite dark: the opal sees to that
-  U.uNight.value = inBay ? 0 : MAP.under ? lerp(NIGHT.under, 0.97, sky.night) : sky.night;
+  U.uNight.value = inBay ? 0 : MAP.under ? lerp(NIGHT.under, 0.97, sky.night) : Math.max(sky.night, sky.dim);
   sundown(inBay ? 0 : sky.dusk);
   U.uDusk.value = inBay ? 0 : sky.dusk * sunshine();
   U.uShaft.value = 1 - sky.night * 0.94;
@@ -221,7 +258,7 @@ const weatherStep = dt => {
   document.body.classList.toggle('blind', out);
   // straight away once the fight is over
   if (S.mode !== 'play') U.uBlind.value = 0;
-  hiss(S.mode === 'play' && !game.paused ? Math.min(1.3, sky.rain) : 0);
+  hiss(S.mode === 'play' && !game.paused ? Math.min(1.3, Math.max(sky.rain, sky.over?.roar ?? 0)) : 0);
   document.body.classList.toggle('dark', !inBay && (sky.night > 0.5 || v !== 'plain'));
 };
 $('sight').onclick = () => {
@@ -243,6 +280,7 @@ export {
   shine,
   sky as weather,
   skyName,
+  stormy,
   lamp,
   theirSight,
   turn,

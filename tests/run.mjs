@@ -7437,6 +7437,115 @@ const quirks = async () => {
 };
 
 /* ---------- pilots who want some days off ---------- */
+const storm = place => async () => {
+  const wet = place === 'reef',
+    { page, errors } = await open({ url: `${url}#${place}` });
+  const menu = await page.evaluate(() => {
+    document.getElementById('fight')?.click();
+    return document.querySelector('[data-weather=storm]')?.title;
+  });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      said = () => document.getElementById('note').textContent,
+      run = s => {
+        for (let i = 0; i < s * 30; i++) {
+          g.step(1 / 30);
+          g.me.heat = 0;
+          g.me.fuel = 1;
+        }
+      };
+    g.toHangar();
+    g.SQ.n = 0;
+    g.WANT.weather = 'storm';
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    const F = g.weather.front;
+    F.at = 3;
+    const fair = g.mySight();
+    // how many of a few salvos hit somebody who stands still, 130 metres off
+    const salvo = (way, shots = 6) => {
+      const f = g.send('koala', g.me.p.x, g.me.p.z, 1);
+      f.still = true;
+      f.p.copy(g.me.p);
+      f.p.x += Math.cos(way) * 130;
+      f.p.z += Math.sin(way) * 130;
+      f.p.y = g.me.p.y;
+      run(0.1);
+      let n = 0;
+      for (const s in f.hp) f.hp[s] = f.max[s] = 1e5;
+      const had = Object.values(f.hp).reduce((a, q) => a + q, 0);
+      for (let i = 0; i < shots; i++) {
+        g.me.cd = {};
+        g.fireW(g.me, 'missile', f.hs[0].w.clone(), f, 1, 0, 'LT');
+        run(3.5);
+      }
+      n = had - Object.values(f.hp).reduce((a, q) => a + q, 0);
+      f.alive = false;
+      return Math.round(n);
+    };
+    run(3.2);
+    out.coming = [said(), F.i];
+    F.t = -1e3;
+    // across the wind, and with nothing in the way
+    const way = [0, 3.14, 0.3, -0.3, 2.84, 3.44, 0.6, -0.6, 2.5, 3.7, 1, -1, 2.1, 4.1, 1.5, 4.6]
+      .map(a => a - F.way)
+      .find(a => salvo(a, 1) > 0);
+    out.calm = salvo(way);
+    F.t = 20;
+    run(15);
+    out.here = [F.i, +(g.mySight() / fair).toFixed(2), Math.abs(g.gust().x) + Math.abs(g.gust().z) > 0.3];
+    out.them = +(g.theirSight() / fair).toFixed(2);
+    F.t = 3;
+    out.wild = salvo(way);
+    const parts = [];
+    for (let i = 0; i < 140 && g.weather.front; i++) {
+      run(1);
+      parts.push(`${g.weather.front?.i}:${Math.round((g.mySight() / fair) * 10)}`);
+    }
+    out.parts = [...new Set(parts)];
+    run(3);
+    out.after = [g.weather.front, g.weather.over, g.weather.murk < 0.05, g.mySight() === fair];
+    out.felled = g.trees.filter(t => t.down).length;
+    out.bow = g.weather.bow > 0 || g.weather.left > 0;
+    return out;
+  });
+  check(
+    `${place}: you see the storm coming, it takes your sight and theirs, and then it is suddenly clear`,
+    new RegExp(wet ? 'A cyclone coming in from the' : 'A dust storm coming in from the').test(r.coming[0]) &&
+      r.here[0] === 0 &&
+      r.here[1] < 0.35 &&
+      r.here[2] &&
+      r.them < 0.4 &&
+      r.after.join() === ',,true,true' &&
+      menu === `${wet ? 'Cyclone' : 'Dust storm'} on its way`,
+    JSON.stringify({ ...r, menu }),
+  );
+  check(
+    `${place}: missiles fly wild in it, most of them but not all`,
+    r.calm > 0 && r.wild < r.calm * 0.7,
+    `${r.wild} of ${r.calm}`,
+  );
+  if (wet)
+    check(
+      'a cyclone has an eye, takes trees down, and leaves a rainbow',
+      r.parts.includes('1:10') && r.parts.includes('2:3') && r.felled > 2 && r.bow,
+    );
+  const none = await page.evaluate(() => {
+    const g = __g;
+    return ['sydney', 'forest', 'mountains', 'opal', 'jungle', 'reef', 'outback', 'plain'].map(
+      p => g.stormy(p) ?? 0,
+    );
+  });
+  check(
+    `${place}: a cyclone only in the far north by the sea, dust only where it is dry`,
+    none.slice(0, 4).every(q => !q) && none[4] === 'cyclone' && none[5] === 'cyclone' && none[6] === 'dust',
+    none.join(),
+  );
+  check(`${place}: no errors in a storm`, !errors.length, errors.join('\n'));
+  await page.close();
+};
+
 const strike = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
   const r = await page.evaluate(() => {
@@ -15738,6 +15847,8 @@ const parts = {
   rivals,
   pilots,
   quirks,
+  dustStorm: storm('outback'),
+  cyclone: storm('reef'),
   strike,
   cause,
   leave,

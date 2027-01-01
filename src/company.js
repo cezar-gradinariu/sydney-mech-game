@@ -2,6 +2,7 @@
 // draws anything (see base.js), and nothing here knows the story (see paper.js).
 import { clamp, dice } from './core.js';
 import {
+  GALE,
   CLAIMS,
   COMPANY,
   CREW,
@@ -28,7 +29,7 @@ import { S, game, mechs } from './state.js';
 import { STORY } from './paper.js';
 import { BUILT, HG, MINE, SOLD, bare, crammed, fits2, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste, trim } from './layouts.js';
-import { WANT, phaseOn, settle, turn } from './weather.js';
+import { WANT, phaseOn, settle, stormy, turn } from './weather.js';
 import { reset, tape } from './waves.js';
 import { craft, learnt, opens, share, sum } from './career.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
@@ -662,16 +663,21 @@ const board = () => {
     };
   C.d.board = {
     day: C.d.day,
-    jobs: list.map(j => ({
-      id: j.id,
-      ...(j === solo && { solo: 1 }),
-      ...(j === heard && { tip: C.d.tip }),
-      place: j.here
-        ? at()
-        : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
-      weather: j.weather ?? any(['clear', 'clear', 'clear', any(['drizzle', 'rain', 'pour']), 'fog']),
-      time: j.time ?? any(['day', 'day', 'dusk', 'night']),
-    })),
+    jobs: list
+      .map(j => ({
+        id: j.id,
+        ...(j === solo && { solo: 1 }),
+        ...(j === heard && { tip: C.d.tip }),
+        place: j.here
+          ? at()
+          : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
+        weather: j.weather ?? any(['clear', 'clear', 'clear', any(['drizzle', 'rain', 'pour']), 'fog']),
+        time: j.time ?? any(['day', 'day', 'dusk', 'night']),
+      }))
+      // and now and then a storm, where there are any
+      .map(b =>
+        b.weather === 'clear' && stormy(b.place) && dice() < GALE.odds.job ? { ...b, weather: 'storm' } : b,
+      ),
   };
   delete C.d.tip;
   save();

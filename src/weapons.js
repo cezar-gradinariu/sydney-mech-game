@@ -19,6 +19,7 @@ import {
   YOU,
 } from './balance.js';
 import { dig } from './craters.js';
+import { gust } from './storm.js';
 import { setOff } from './mines.js';
 import { MAP } from './maps.js';
 import { scene } from './ink.js';
@@ -530,7 +531,7 @@ const shotStep = dt => {
       : HOMING.life - s.l > (s.bend ?? HOMING.bend)
         ? 1 - Math.exp(-dt * (ds < 60 ? (s.near ?? HOMING.near) : HOMING.turn))
         : 0;
-    s.d.lerp(to, tr).normalize();
+    s.d.lerp(to, tr).addScaledVector(gust(), dt).normalize();
     const len = (s.v ?? HOMING.v + Math.min(HOMING.gain, (HOMING.life - s.l) * 60)) * dt,
       h = cast(s.p, s.d, len),
       trunk = inWay(s.p, s.d, h.t, free ? 0 : 2);

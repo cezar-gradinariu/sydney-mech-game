@@ -1,7 +1,7 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp, dice } from './core.js';
 import { game, mechs, note } from './state.js';
-import { HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
+import { GALE, HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
 import { glass, heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
@@ -21,6 +21,7 @@ import { snd } from './sound.js';
 import { say } from './radio.js';
 import { charge } from './melee.js';
 import { kickStep, ram, ramWall } from './strike.js';
+import { gust } from './storm.js';
 import { trait } from './traits.js';
 
 /* ---------- walking, wading, jumping ---------- */
@@ -100,6 +101,11 @@ const move = (m, th, turn, jump, dt) => {
     m.shove.x *= 1 - k;
     m.shove.z *= 1 - k;
     if (Math.hypot(m.shove.x, m.shove.z) < 0.1) m.shove = null;
+  }
+  if (m.air) {
+    // a storm carries you along
+    m.p.x += gust().x * GALE.lift * dt;
+    m.p.z += gust().z * GALE.lift * dt;
   }
   if (m.tow?.till > game.time) {
     // on a cable, at one end or the other. See grapple.js

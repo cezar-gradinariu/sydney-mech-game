@@ -675,3 +675,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: the report counts the last 25 seconds, not the whole fight.** The damage over ten minutes says who was busy. The last half minute says what went wrong.
 
 **2027-01-02: the kick and the ram have no key.** There are enough keys. A jump that lands on somebody and a run that ends in somebody are things people try anyway, and now they work.
+
+**2027-01-02: the storm comes as a wall you can see.** A fog that comes up from nowhere is only annoying. Half a minute with the thing on the horizon is time to close in, to get out of the open, or to fire the last missiles while they still fly straight.
+
+**2027-01-02: no cyclone in Sydney or on the Tasman coast.** They don't reach that far south.

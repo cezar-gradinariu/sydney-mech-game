@@ -314,6 +314,7 @@ const ICON = {
     'M3 10.700l-1.500 4.500M5.600 10.700l-1.500 4.500M8.200 10.700l-1.500 4.500M10.800 10.700l-1.500 4.500M13.400 10.700l-1.500 4.500',
     'M4.500 9.500a3 3 0 0 1 0-6 4 4 0 0 1 7.200 1 2.600 2.600 0 0 1 .3 5z',
   ],
+  'q:storm': ['M2 3.500h12M3.500 6h9M5 8.500h7M6 11h4.500M7.500 13.500h2'],
   'q:fog': ['M1.500 4h9M4 7h10.500M1.500 10h10M5 13h9'],
   'q:night': ['', 'M10 1.500a6.500 6.500 0 1 0 4.500 9.500A6 6 0 0 1 10 1.500z'],
   // the sun over the horizon and sinking behind it, the stars alone, fireworks, whatever comes, and three steps of trouble

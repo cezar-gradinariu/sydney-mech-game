@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A storm can come in while you fight.** In dry country it is a wall of red dust, and in the far north and on the reef a cyclone. You see it on the horizon and have half a minute. Then nobody sees further than a hundred metres or so, missiles are blown off their way, and whoever jumps is carried along. A cyclone has an eye, twenty seconds of dead calm, and takes trees down. And then it is suddenly clear. Pick it under Weather, where a place has one, or meet it in an odd job
+- What was called a dust storm, the one that never ends, is now a dust haze
 - **The Kangaroo kicks.** Jump at somebody and it comes down feet first: up to 46 damage, and they are thrown back with their guns silent for a moment. The harder it comes down, the harder the kick
 - **The Great White rams.** At seven tenths of its top speed or more it hits whoever is in the way, a lighter one harder, and takes a little of it itself. Walls feel it too. Raiders who stole either of them do the same, and a Great White coming for you is announced, so you can step aside
 - **When somebody goes down, the report says why.** A small map of the last 25 seconds shows who hit you, with what and from where, and a line below it what made it worse: you stood still, the heat had shut you down, three were shooting at once, or nobody had seen them. Your squad gets the same
