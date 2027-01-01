@@ -203,6 +203,7 @@ import { AREAS, hang, squadReport } from './report.js';
 import { sketch, verdicts } from './cause.js';
 import { asking, bribe, keep, leaves, letThem, read, refuse, relent, sulking } from './leave.js';
 import { next, openTin, tin } from './tin.js';
+import { theirs, unstakeable } from './dare.js';
 import { jot, once, settleUp, walkedOut } from './once.js';
 import { fix, fixing, marksOf, quirksOf, temper, unwilling } from './quirks.js';
 import { wasTaught } from './lesson.js';
@@ -397,15 +398,24 @@ const loadOf = m =>
     ? `${drawing('r:lift')}Up to ${m.tons[0]} tonnes, all told. ${m.tons[1]}`
     : '';
 // a job in full. What sort of mission it is comes first, and then whatever the client has to say about it
+// what it is for
+const wage = m => (m.dare ? 'A mech' : cash(m.pay));
+// what can be won and lost in a duel
+const stakes = m => {
+  const q = theirs(m.dare),
+    K = KIND[q.k],
+    until = C.d.dare?.until - C.d.day;
+  return `<p class="good">Win, and their ${K.name}, ${K.t} t, is yours${q.n ? `. It’s your own ${esc(q.n)}` : ''}.</p><p class="warn">Lose, or leave, and they keep the mech you came in, and all that’s on it.</p>${m === C.d.going || !(until > 0) ? '' : `<p class="meta">The offer is good for another ${days(until)}.</p>`}`;
+};
 const poster = (m, acts) => {
   const M = { ...MISSIONS[m.kind], ...m.with };
   return `<section class="bench job" aria-label="${esc(m.n)}">
   <p class="rank${m.job ? '' : ' main'}"><em>${sortOfWork(m)}</em></p>
-  <p class="sort">${drawing(sort(m))}<b>${M.type}</b><span>${cash(m.pay)}</span></p>
+  <p class="sort">${drawing(sort(m))}<b>${M.type}</b><span>${wage(m)}</span></p>
   <h4>${esc(m.n)}</h4>
   <p class="brief">${esc(m.brief)}</p>
   <p class="task"><b>To do:</b> ${typeof M.task === 'string' ? M.task : M.task(M)}</p>
-  ${facts(m)}${client(m)}${m.tip ? `<p class="good">${m.tip} heard about this one. It pays ${Math.round((LEAVE.tip - 1) * 100)}% more.</p>` : ''}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
+  ${facts(m)}${client(m)}${m.dare ? stakes(m) : ''}${m.tip ? `<p class="good">${m.tip} heard about this one. It pays ${Math.round((LEAVE.tip - 1) * 100)}% more.</p>` : ''}${m.side ? '<p class="meta">This one can be left alone, but it won’t wait for ever.</p>' : ''}${acts}
 </section>`;
 };
 // the job shown in full, out of all those on the map
@@ -414,9 +424,9 @@ const kindOf = m => ({ ...MISSIONS[m.kind], ...m.with }).type;
 // the story, or work for money
 const sortOfWork = m => (m.job ? 'Odd job' : 'Story');
 const pin = (m, on) =>
-  `<button class="pin${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}" title="${sortOfWork(m)}. ${kindOf(m)}: ${esc(m.n)}" aria-label="${sortOfWork(m)}, ${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${cash(m.pay)}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<span>${cash(m.pay)}</span></button>`;
+  `<button class="pin${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}" title="${sortOfWork(m)}. ${kindOf(m)}: ${esc(m.n)}" aria-label="${sortOfWork(m)}, ${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${wage(m)}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<span>${wage(m)}</span></button>`;
 const jobTile = (m, on) =>
-  `<button class="bot work${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<b>${kindOf(m)}</b><small>${esc(m.n)}</small><span>${cash(m.pay)}</span><small>${PLACE[m.place].n}, ${days(trip(m))}</small></button>`;
+  `<button class="bot work${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<b>${kindOf(m)}</b><small>${esc(m.n)}</small><span>${wage(m)}</span><small>${PLACE[m.place].n}, ${days(trip(m))}</small></button>`;
 const chart = (all, on) =>
   `<div class="map">${ground({ at: at(), to: on?.place, days: on && days(trip(on)) })}${Object.keys(ATLAS.at)
     .map(p => {
@@ -686,7 +696,7 @@ const readyPage = () => {
   if (t)
     return `<h3>${esc(m.n)}</h3>${t.out}${t.open == null ? `<div class="foot">${btn('told', 'Get ready', 'class="go"')}</div>` : ''}`;
   const mine = myMech(),
-    stop = grounded(mine),
+    stop = grounded(mine) || (m.dare ? unstakeable(mine) : ''),
     going = m.alone ? [] : C.d.pilots.filter(p => p.in && ready(p) && !unwilling(p)),
     full = going.length >= room(),
     heavy = tonnes(),
@@ -738,7 +748,7 @@ const readyPage = () => {
             `class="go"${stop || bad.length || twice.length || heavy > most ? ' disabled' : ''}`,
           )
     }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div></div></div>
-    <div class="stock">${foretold(m)}${spying(m)}
+    <div class="stock">${foretold(m)}${m.dare ? '' : spying(m)}
     <h3>Who goes <small>The more you bring, the more the enemy sends.</small></h3>
     <p class="load${heavy > most ? ' warn' : ''}">${drawing('r:lift')}<b>${heavy} of ${most} tonnes</b> ${bar(Math.min(1, heavy / most), heavy > most ? 'low' : 'good')}<small>${m.tons && m.tons[0] === most ? m.tons[1] : 'What the Shearwater can carry. Gas cells lift more.'}</small></p>
     ${m.alone ? `<p class="meta">${esc(m.alone)}</p>` : ''}
@@ -774,7 +784,7 @@ const readyPage = () => {
     ${absent.length && !m.alone ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${unwilling(p) ? `${unwilling(p)}.` : how(p)}`).join(' ')}</p>` : ''}
     ${tin()}
     ${m.teach ? `<label class="tick teach"><input type="checkbox" data-teach="1"${(C.d.teach ?? !wasTaught()) ? ' checked' : ''}> Nan teaches me the ropes on the radio. She can be skipped at any time.</label>` : ''}
-    ${contract(m)}
+    ${m.dare ? '' : contract(m)}
     </div></div>`;
 };
 const arms = m => {
@@ -1786,6 +1796,12 @@ const resultPage = () => {
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
     ${(R.crew ?? []).map(q => `<div class="say">${face({ look: q.look, n: q.n })}<div><p class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}</p>${lessons(q)}</div></div>`).join('')}
     ${(R.quirks ?? []).map(([who, n]) => `<p class="hurt"><span><b>${esc(who)}:</b> ${n.toLowerCase()}</span></p>`).join('')}
+    ${
+      R.dare
+        ? `<div class="say foe">${face(STORY.people[R.dare.id])}<p><b>${STORY.people[R.dare.id].n}</b><br>${STORY.dares[R.dare.id][R.dare.won ? 'yields' : 'lost']}</p></div>
+           <div class="rarity">${icon(R.dare.k)}<span><b>${esc(R.dare.n)}</b><small>${KIND[R.dare.k].name}, ${KIND[R.dare.k].t} t. ${R.dare.won ? 'Yours now, as the fight left it.' : 'Theirs now. They may let you try for it.'}</small></span></div>`
+        : ''
+    }
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
     ${R.found ? `${speak('sunny', STORY.helpers.sunny.found)}<div class="rarity">${drawing(R.found)}<span><i class="badge">Rare</i> <b>${part(R.found).n}</b><small>${part(R.found).d} ${cash(cheap(R.found))}, under the counter in the Store.</small></span></div>` : ''}
     ${

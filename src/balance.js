@@ -3742,6 +3742,10 @@ const AIRSHIP = {
   sway: 1.1,
   pass: { off: 380, v: 58 },
 };
+// a duel for a mech (dare.js and duel.js). first: days into the campaign before anybody offers one. every: days from one offer to the next,
+// which then `lasts` so long. days: how long it takes. far: metres between you as it begins. knows: seconds they know
+// where you are. yields: share of armour left when they give up. watch: seconds until it is over
+const DUEL = { first: 14, every: 12, lasts: 7, days: 2, far: 330, knows: 20, yields: 0.25, watch: 6 };
 // a campaign in one go (once.js): a fight is written down every so many seconds
 const ONCE = { every: 3 };
 // what the airship can send in a fight (support.js). calls: how many of either. cost: in the campaign, in thousands. why:
@@ -7474,6 +7478,7 @@ export {
   SEC,
   SUPPORT,
   ONCE,
+  DUEL,
   SHOP,
   SIGHT,
   SMOKE,

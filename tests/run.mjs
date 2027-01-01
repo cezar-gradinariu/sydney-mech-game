@@ -7537,6 +7537,173 @@ const oneLife = async () => {
   await page.close();
 };
 
+// somebody with a name fights you alone, and whoever wins keeps the other's mech
+const duel = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const offer = await page.evaluate(() => {
+    const g = __g,
+      { C, chores } = g.company,
+      { d } = C;
+    for (const q of g.STORY.scenes) (d.scenes ??= {})[q.id] = 1;
+    for (const m of g.STORY.missions.filter(m => m.act === 1)) d.done[m.id] = 'won';
+    d.flags.chosen = 1;
+    d.money = 2000;
+    const o = { none: !chores('outback').some(j => j.dare) };
+    // nobody you haven't met asks
+    for (let i = 0; i < 20; i++) g.company.pass(1);
+    o.strangers = !chores('outback').some(j => j.dare);
+    d.rivals = { halloran: { met: 1, last: 'again' } };
+    for (let i = 0; i < 20 && !chores('outback').some(j => j.dare); i++) g.company.pass(1);
+    d.dare.place = 'outback';
+    d.mine = d.mechs.find(m => m.loan).id;
+    g.openBase();
+    const j = chores('outback').find(q => q.dare);
+    o.job = [j?.dare, j?.kind];
+    document.querySelector('.pin[data-act="job:dare"]').click();
+    o.says = document.querySelector('.bench.job').innerText;
+    return o;
+  });
+  await page.screenshot({ path: new URL('duel-offer.png', shots).pathname });
+  await act('chore:dare');
+  const loan = [await page.isDisabled('[data-act=launch]'), await page.textContent('.terms .off')];
+  const fight = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      { d } = C,
+      m = d.mechs.find(m => !m.loan);
+    d.mine = m.id;
+    d.pilots.forEach(p => p.mech === m.id && (p.mech = null));
+    window.was = d.mechs.length;
+    g.openBase();
+    document.querySelector('[data-act=launch]').click();
+    for (let i = 0; i < 60; i++) {
+      g.step(1 / 30);
+      Object.assign(g.me.hp, g.me.max);
+    }
+    const f = g.mechs.filter(q => q !== g.me),
+      o = { foes: f.map(q => q.kind), far: Math.round(f[0].p.distanceTo(g.me.p)), help: g.call('shells') };
+    o.alone = g.mates.length;
+    g.S.cock = false;
+    g.draw();
+    return o;
+  });
+  await page.screenshot({ path: new URL('duel.png', shots).pathname });
+  const won = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C,
+      f = g.mechs.find(q => q !== g.me);
+    // down to nearly nothing, but not scrap
+    for (const s in f.hp) f.hp[s] = f.max[s] * 0.2;
+    for (let i = 0; i < 300 && g.S.mode === 'play'; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      g.step(1 / 30);
+    }
+    const R = d.result,
+      got = d.mechs.at(-1);
+    return {
+      how: R?.how,
+      alive: f.alive,
+      n: d.mechs.length - was,
+      k: got.k,
+      hp: got.hp.CT,
+      dare: R?.dare,
+      salvage: R?.salvage,
+      beaten: d.rivals.halloran.beaten,
+      flags: Object.keys(d.flags).filter(k => /halloran/.test(k)),
+    };
+  });
+  await page.click('#tobase');
+  await page.evaluate(() => document.querySelector('[data-act=looked]')?.click());
+  await page.screenshot({ path: new URL('duel-won.png', shots).pathname });
+  // and the other way round, and back again
+  const lost = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C,
+      fight = (won, mine) => {
+        d.result = null;
+        d.mine = mine.id;
+        Object.assign(mine.hp, Object.fromEntries(Object.keys(mine.hp).map(s => [s, 1])));
+        mine.until = 0;
+        d.dare = { id: 'sparrow', place: 'outback', until: d.day + 5 };
+        g.company.take(g.company.chores('outback').find(j => j.dare));
+        g.company.launch();
+        g.S.mode = 'play';
+        for (let i = 0; i < 30; i++) g.step(1 / 30);
+        const f = g.mechs.find(q => q !== g.me),
+          k = f.kind;
+        if (won) for (const s in f.hp) f.hp[s] = f.max[s] * 0.2;
+        else g.hurt(g.me, 'CT', 1e9);
+        for (let i = 0; i < 300 && g.S.mode === 'play'; i++) g.step(1 / 30);
+        return k;
+      };
+    d.rivals.sparrow = { met: 2, last: 'again' };
+    const m = d.mechs.find(q => !q.loan),
+      n = d.mechs.length;
+    m.n = 'Old Faithful';
+    m.kills = 9;
+    fight(false, m);
+    const o = {
+      less: n - d.mechs.length,
+      gone: !d.mechs.includes(m),
+      took: d.rivals.sparrow.took?.n,
+      how: d.result.how,
+    };
+    o.drives =
+      fight(
+        true,
+        d.mechs.find(q => !q.loan),
+      ) === m.k;
+    const back = d.mechs.at(-1);
+    o.back = [back.n, back.kills];
+    o.took2 = !!d.rivals.sparrow.took;
+    return o;
+  });
+  check(
+    'somebody you have met offers a duel, and it has to be fought in a mech of your own',
+    offer.none &&
+      offer.strangers &&
+      offer.job.join() === 'halloran,duel' &&
+      /A mech/.test(offer.says) &&
+      /Win, and their/.test(offer.says) &&
+      loan[0] &&
+      /on loan/.test(loan[1]),
+    JSON.stringify([offer, loan]),
+  );
+  check(
+    'it is one against one, with no help, and the winner gets the other’s mech as the fight left it',
+    fight.foes.length === 1 &&
+      fight.far > 150 &&
+      !fight.help &&
+      !fight.alone &&
+      won.how === 'won' &&
+      won.alive &&
+      won.n === 1 &&
+      won.hp > 0.05 &&
+      won.hp < 0.4 &&
+      won.beaten &&
+      !won.salvage &&
+      !won.flags.length,
+    JSON.stringify([fight, won]),
+  );
+  check(
+    'the loser’s mech is gone, until it is won back with its name and its tally',
+    lost.less === 1 &&
+      lost.gone &&
+      lost.took === 'Old Faithful' &&
+      lost.how === 'lost' &&
+      lost.drives &&
+      lost.back.join() === 'Old Faithful,9' &&
+      !lost.took2,
+    JSON.stringify(lost),
+  );
+  check('duel: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
 const scars = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
@@ -16199,6 +16366,7 @@ const parts = {
   strike,
   support,
   oneLife,
+  duel,
   cause,
   leave,
   deals,

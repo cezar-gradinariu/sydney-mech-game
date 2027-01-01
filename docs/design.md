@@ -160,6 +160,8 @@ A pilot has one good thing and one bad about them from the start, and earns othe
 
 **One life.** A tick when the campaign begins, and it can't be changed later, though the difficulty can. Pilots who die stay dead either way. During a fight the state of every mech of yours is written down every 3 seconds, and after an interruption that is how they come home. Numbers: `ONCE`.
 
+**Duels.** Halloran, Mai, Minh and Sparrow, each only once you have met and only until you have won. From day 14 of the campaign, every 12 days or so, good for 7 days, and two days’ work. They start 330 m apart, they give up at 25% of their armour, and the mech comes home as the fight left it. No squad and no help from the Shearwater. Leaving counts as losing. It changes nothing in the story, and no bounty is paid. Numbers: `DUEL`.
+
 ## Difficulty
 
 Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.

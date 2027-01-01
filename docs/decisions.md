@@ -687,3 +687,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: the shells take five seconds and hurt anybody.** They are for somebody who stands still: guards, guns, a giant on one spot, a raider behind a house. Against one that runs at you, aim where it will be.
 
 **2027-01-02: with one life, a browser that crashes in a fight costs you that fight.** The game can't tell a crash from somebody who shuts the window because it goes badly. Only the fight is lost, never the campaign, and nobody is hurt worse than they already were.
+
+**2027-01-02: whoever loses a duel to you still drives the same kind of mech in the story.** Their missions are written round it. They bought another.
+
+**2027-01-02: a mech on loan can’t be staked.** It would be a free try, and the Fairy Wren is what keeps a company going that has lost everything else.

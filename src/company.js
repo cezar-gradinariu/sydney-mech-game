@@ -34,6 +34,8 @@ import { WANT, phaseOn, settle, stormy, turn } from './weather.js';
 import { reset, tape } from './waves.js';
 import { craft, learnt, opens, share, sum } from './career.js';
 import { dress } from './scars.js';
+import { beaten } from './duel.js';
+import { dare, dareStep, settleDuel } from './dare.js';
 import { supportBill } from './support.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
 import { convoyThrough } from './convoy.js';
@@ -575,6 +577,7 @@ const pass = days => {
   }
   comeAndGo();
   leaveStep();
+  dareStep();
 };
 
 /* ---------- a new campaign ---------- */
@@ -755,7 +758,8 @@ const chores = place => {
         time: b.time,
       };
       return { ...J, grudge: grudge(J) };
-    });
+    })
+    .concat(dare() ?? []);
 };
 const take = m => {
   C.d.going = { ...m, days: trip(m), rivals: ambush(m) };
@@ -837,6 +841,20 @@ const rivals = J => {
       .filter(q => q.leaves || J.wren?.what !== 'trail' || !C.d.rivals[q.id]?.met)
       .filter(q => has(q.if) && !C.d.flags[q.id + 'Down'])
       .map(foe)
+      // for a mech they fight to the end, and maybe in yours
+      .map(f => {
+        if (!J.dare) return f;
+        const took = C.d.rivals[f.id]?.took,
+          D = STORY.dares[f.id];
+        return {
+          ...f,
+          ...(took && { k: took.k, fit: mirror(took.k, habit()) }),
+          breaks: 0,
+          hold: 0,
+          pair: null,
+          lines: { ...f.lines, in: D.in, yields: D.yields },
+        };
+      })
   );
 };
 // everybody at the long table sends a pilot to the pumps. The same one comes against you for an empty chair. Those who
@@ -1133,7 +1151,8 @@ const debrief = how => {
   // what the fight counted: pumps still standing, townspeople shot
   Object.assign(C.d.flags, S.tally);
   if (J.kind === 'ferries') earn(convoyThrough() * COMPANY.ferry, 'Ferries that got through');
-  if (won) {
+  // whatever is left of theirs goes home in one piece
+  if (won && !J.dare) {
     const l = S.wrecks.map(w => KIND[w.kind]).filter(Boolean);
     earn(Math.round(l.reduce((a, K) => a + K.t, 0) * COMPANY.salvage.scrap), 'Scrap from the wrecks');
     R.salvage = pickings(S.wrecks);
@@ -1143,7 +1162,7 @@ const debrief = how => {
     );
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
   for (const [why, n] of supportBill()) earn(-n, why);
-  remember(R);
+  if (!J.dare) remember(R);
   R.standing = remembered(J, won);
   C.d.at = J.place;
   const day = C.d.day;
@@ -1163,6 +1182,7 @@ const debrief = how => {
   }
   if (how !== 'left' && !C.d.over) R.found = find();
   C.d.going = null;
+  if (J.dare) R.dare = settleDuel(J, won, beaten(), state);
   C.d.result = R;
   save();
   return R;
@@ -1222,6 +1242,8 @@ export {
   room,
   shaped,
   addMech,
+  remains,
+  whole,
   called,
   marks,
   rename,
@@ -1269,6 +1291,7 @@ export {
   owned,
   part,
   pay,
+  pass,
   price,
   rare,
   rares,

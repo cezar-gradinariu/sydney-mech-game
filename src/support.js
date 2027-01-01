@@ -12,6 +12,7 @@ import { MAP } from './maps.js';
 import { airship, pass } from './airship.js';
 import { C } from './company.js';
 import { tape } from './waves.js';
+import { job } from './missions.js';
 import { leaving } from './evac.js';
 import { openGround } from './search.js';
 import { lob } from './shells.js';
@@ -32,15 +33,17 @@ const price = k => (paying() ? `, for $${SUPPORT[k].cost}k` : '');
 const no = k =>
   MAP.under
     ? 'The Shearwater can’t reach you down here'
-    : left() <= 0
-      ? 'The Shearwater has nothing left to send'
-      : Q.due.length || (Q.box && !Q.box.down)
-        ? 'The Shearwater is still busy'
-        : k === 'crate' && (leaving() || airship())
-          ? 'The Shearwater is busy picking up or dropping off'
-          : paying() && bill() + SUPPORT[k].cost > C.d.money
-            ? `That costs $${SUPPORT[k].cost}k, and you haven’t got it`
-            : '';
+    : job() === 'duel'
+      ? 'No help in a duel'
+      : left() <= 0
+        ? 'The Shearwater has nothing left to send'
+        : Q.due.length || (Q.box && !Q.box.down)
+          ? 'The Shearwater is still busy'
+          : k === 'crate' && (leaving() || airship())
+            ? 'The Shearwater is busy picking up or dropping off'
+            : paying() && bill() + SUPPORT[k].cost > C.d.money
+              ? `That costs $${SUPPORT[k].cost}k, and you haven’t got it`
+              : '';
 // the spot in the middle of your view
 const spot = () => {
   way.set(-Math.sin(aim.y) * Math.cos(aim.p), Math.sin(aim.p), -Math.cos(aim.y) * Math.cos(aim.p));
@@ -192,7 +195,7 @@ const clearSupport = () => {
   game.me.chill = 0;
 };
 // the two lines beside the weapons: what it is, the key, and whether it can be had
-const supportRows = () => (MAP.under ? [] : [['ship', 'Shells or crate', 'L, R']]),
+const supportRows = () => (MAP.under || job() === 'duel' ? [] : [['ship', 'Shells or crate', 'L, R']]),
   supportHud = put => {
     put('ship', `Shells or crate: ${left()}`, left() / SUPPORT.calls);
   },

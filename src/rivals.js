@@ -132,7 +132,7 @@ const gone = r => {
 // only those you have met in this fight, and who came to fight
 const rivalAims = () =>
   all()
-    .filter(r => r.m && !r.leaves)
+    .filter(r => r.m && !r.leaves && r.at !== 'duel')
     .map(r => [
       r.how === 'spared'
         ? `Beat ${r.n}: you let them go`
@@ -233,4 +233,4 @@ const clearRivals = () => {
   $('names').innerHTML = '';
 };
 
-export { moment, repaint, rivalAims, bring, clearRivals, coming, instead, rivalStep };
+export { hail, moment, repaint, rivalAims, bring, clearRivals, coming, instead, rivalStep };

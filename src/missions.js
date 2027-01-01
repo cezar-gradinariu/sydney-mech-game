@@ -36,6 +36,7 @@ import {
   TRUCKS,
   WAVES,
 } from './balance.js';
+import { clearDuel, duelAims, duelStep, duelWords } from './duel.js';
 import { MAP } from './maps.js';
 import { S, game } from './state.js';
 import { WANT } from './weather.js';
@@ -344,6 +345,21 @@ const MISSIONS = {
     tale: () => plansTale(),
     won: () => ['You have the plans', `We have the plans. ${PINT}`],
     lost: () => ['The plans are gone', "They've wiped the lot. Come home, lad."],
+  },
+  duel: {
+    n: 'A duel',
+    type: 'Duel for a mech',
+    story: true,
+    task: () => 'Beat them on your own. The winner keeps the other’s mech.',
+    brief: 'One against one, for a mech.',
+    foes: () => 'one mech, and somebody you’ve met in it',
+    open: true,
+    step: dt => duelStep(dt),
+    words: () => duelWords(),
+    aims: () => duelAims(),
+    clear: () => clearDuel(),
+    won: () => ['The mech is yours', "That's a fair win, and a free mech. Bring them both home."],
+    lost: () => ['They keep the mech', 'Ach. Well, walk home, lad. We have others.'],
   },
   retreat: {
     n: 'Get out alive',

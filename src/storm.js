@@ -2,7 +2,7 @@
 // then it is on top of you, and then it is suddenly clear. What it does to eyes is in weather.js, which also says where
 // it can happen. The numbers are GALE in balance.js.
 import * as T from 'three';
-import { R1, V, clamp, dice, lerp } from './core.js';
+import { J1, R1, V, clamp, dice, lerp } from './core.js';
 import { GALE } from './balance.js';
 import { S, game, note } from './state.js';
 import { TINT, ink, scene } from './ink.js';
