@@ -3409,9 +3409,9 @@ const HOME = {
     store: { cost: [90, 180], days: [3, 5], k: [0.5, 0.56, 0.62] },
   },
   ship: {
-    engine: { cost: [120, 230], days: [4, 6], k: [99, 4, 2] },
+    engine: { cost: [320, 700], days: [4, 6], k: [99, 4, 2] },
     hoist: {
-      cost: [70, 140],
+      cost: [180, 400],
       days: [3, 4],
       k: [
         [8, 420],
@@ -3419,10 +3419,10 @@ const HOME = {
         [3, 260],
       ],
     },
-    bay: { cost: [110, 220], days: [4, 6], k: [0, 0.15, 0.3] },
-    hold: { cost: [80, 160], days: [3, 5], k: [0, 1, 2] },
-    berth: { cost: [90, 180], days: [3, 5], k: [1, 0.75, 0.5] },
-    lift: { cost: [130, 260], days: [4, 6], k: [170, 240, 320] },
+    bay: { cost: [300, 640], days: [4, 6], k: [0, 0.15, 0.3] },
+    hold: { cost: [220, 480], days: [3, 5], k: [0, 1, 2] },
+    berth: { cost: [240, 520], days: [3, 5], k: [1, 0.75, 0.5] },
+    lift: { cost: [350, 750], days: [4, 6], k: [170, 240, 320] },
   },
   // a job where the airship already is takes this many days less
   near: 1,
@@ -4325,21 +4325,32 @@ const BOSS = {
   },
 };
 // how your squad takes on a giant: see pack.js. dmg: how much harder they hit something that big. more: the share of
-// their strength, and of your weight, that its company grows by. room: metres they keep beyond its reach. far: the furthest they stand.
-// apart: radians between two of them. leash: how near it you have to be. wait: how much further out they gather, for no
-// longer than `most` seconds. sore: how much is left of one that drops back. moment: seconds until the next stamp for
-// somebody with a claw to dare. shell: what they run from. legs: how much later they shoot at a leg than at a gun
+// their strength, and of your weight, that its company grows by. room: metres they keep beyond its reach. far: the
+// furthest they stand. apart: radians between two of them, and between two of them when it has quick guns. leash: how
+// near it you have to be. wait: how much further out they gather, for no longer than `most` seconds. sore: how much is
+// left of one that drops back, and the same when it has quick guns. moment: seconds until the next stamp for somebody with
+// a claw to dare. shell: what they run from. legs: how much later they shoot at a leg than at a gun.
+// quick: guns that fire again sooner than this many seconds are the ones to fear. first: how much sooner they shoot at
+// those. tired: below this share of itself, the one it is after gets out of their range, and `clear` metres more. berth:
+// metres more they keep from a giant while they fight somebody else, and three times that while it has such a gun. guns: the share
+// of its guns' range from which one with a claw shoots until it can go in
 const PACK = {
   dmg: 1.4,
   more: 0.5,
   room: 16,
   far: 320,
-  apart: 0.55,
+  apart: [0.55, 0.9],
   leash: 420,
   wait: 45,
   most: 12,
-  sore: 0.4,
+  sore: [0.4, 0.5],
   moment: 2.5,
+  quick: 1,
+  clear: 25,
+  tired: 0.75,
+  berth: 30,
+  guns: 0.6,
+  first: 0.3,
   shell: { near: 22, time: 3 },
   legs: 0.35,
 };

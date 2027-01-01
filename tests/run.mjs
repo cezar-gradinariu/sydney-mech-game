@@ -4661,6 +4661,35 @@ const pack = async () => {
         );
     });
     out.sore = Math.round(gone.reduce((a, b) => a + b, 0) / gone.length);
+
+    // those with a claw stay out of it as well while its side guns are on, and go in once they are off
+    const kept = g.SQ.list.map(q => ({ ...q })),
+      steady = () => {
+        for (const s in m.hp) if (m.hp[s] > 0) m.hp[s] = m.max[s];
+        for (const q of g.mates) Object.assign(q.m.hp, q.m.max);
+      },
+      off = q => Math.hypot(q.p.x - m.p.x, q.p.z - m.p.z);
+    for (const q of g.SQ.list) Object.assign(q, { k: 'echidna2', f: 'std' });
+    m = start('crab', 4);
+    put(m, 170);
+    const claws = g.mates.map(q => q.m);
+    let all = 0,
+      under = 0,
+      least = 1e9;
+    st(40, t => {
+      steady();
+      if (t < 15) return;
+      all += claws.length;
+      under += claws.filter(q => off(q) < reach - 14).length;
+    });
+    out.claws = +(under / all).toFixed(2);
+    m.hp.GL = m.hp.GR = 0;
+    st(40, () => {
+      steady();
+      least = Math.min(least, ...claws.map(off));
+    });
+    out.goIn = Math.round(least);
+    kept.forEach((q, i) => Object.assign(g.SQ.list[i], q));
     return out;
   });
   check(
@@ -4683,6 +4712,11 @@ const pack = async () => {
     'the squad keeps out of the reach of a giant, spreads out, and shoots at one part',
     r.inside < 0.1 && r.close < 0.25 && r.part === 'RACK',
     JSON.stringify(r),
+  );
+  check(
+    'a squadmate with a claw keeps away from the Crab until its side guns are off, and then goes in',
+    r.claws < 0.1 && r.goIn < 48,
+    `${r.claws} of the time too near, then ${r.goIn} m from it`,
   );
   check('one that is badly hurt drops back', r.sore > 20, `${r.sore} m further off`);
   check('no page errors in the fight with a squad against a giant', errors.length === 0, errors.join());

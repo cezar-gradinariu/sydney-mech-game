@@ -30,7 +30,7 @@ import { can, fireW } from './weapons.js';
 import { move } from './movement.js';
 import { level } from './level.js';
 import { longest } from './grapple.js';
-import { packGoal, packPart, packing } from './pack.js';
+import { packClear, packGoal, packPart, packing } from './pack.js';
 import { lurking, tacticGoal } from './tactics.js';
 import { room, teamAim, teamGoal } from './teamwork.js';
 import { faint, jammed, misled, sport } from './ewar.js';
@@ -238,7 +238,7 @@ const think = (m, dt) => {
     if (pack) {
       [A.gx, A.gz] = pack;
       A.pick = 0;
-    }
+    } else if (m.ally) [A.gx, A.gz] = packClear(m, [A.gx, A.gz]);
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
     // one on a bad leg is only slow, and a squadmate waiting in its place isn't stuck
     const there = (m.ally || A.plan) && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
