@@ -5,6 +5,7 @@ import { KIND, SEC } from './balance.js';
 import { STORY } from './paper.js';
 import { face, helmet } from './faces.js';
 import { picture } from './pictures.js';
+import { dawn } from './slip.js';
 import { roster } from './squad.js';
 
 const AREAS = {
@@ -62,7 +63,7 @@ const hang = (l, at) => {
   for (const e of at.querySelectorAll('[data-shot]')) {
     const q = l[e.dataset.shot];
     try {
-      const c = picture(q);
+      const c = picture(q, 480, 384, dawn(480, 384));
       c.setAttribute('role', 'img');
       c.setAttribute('aria-label', `${q.name}: ${KIND[q.k].name} after the fight`);
       e.replaceChildren(c);

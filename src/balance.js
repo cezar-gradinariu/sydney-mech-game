@@ -3422,7 +3422,7 @@ const HOME = {
   rooms: {
     shop: { cost: [110, 210], days: [4, 6], k: [1, 0.9, 0.8] },
     hall: { cost: [80, 160], days: [3, 5], k: [0, 1, 2] },
-    bunks: { cost: [70, 140], days: [3, 5], k: [0, 1, 2] },
+    bunks: { cost: [70, 140], days: [3, 5], k: [0, 2, 5] },
     ward: { cost: [80, 160], days: [3, 5], k: [15, 11, 7] },
     radio: { cost: [60, 120], days: [2, 4], k: [0, 1, 2] },
     lab: { cost: [90, 170], days: [4, 6], k: [1, 0.85, 0.7], from: 'priya' },
@@ -3482,7 +3482,8 @@ const SLIP = {
 };
 // the airship over a fight. high: metres over the ground. stay: seconds it hangs there before it leaves, climbing `rise`
 // metres a second and going up to `v`, for `away` seconds. come: seconds it takes to get to the flag. sway: metres
-const AIRSHIP = { high: 62, stay: 7, rise: 2.2, v: 38, away: 34, come: 11, from: 520, sway: 1.1 };
+// long, wide: half of the bag, in metres. cabin: how long the one under it is
+const AIRSHIP = { long: 84, wide: 15, cabin: 50, high: 62, over: 24, stay: 7, rise: 2.2, v: 38, away: 34, come: 11, from: 520, sway: 1.1 };
 // the map of the country, 690 by 560, with the coast by longitude and latitude. at: each place. side: the way its jobs
 // go from it, across and down. holds: whose country it is
 const ATLAS = {

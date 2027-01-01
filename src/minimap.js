@@ -221,9 +221,9 @@ const mark = (m, colour, px, x, y, hollow) => {
   mc.translate(-24, -30);
   mc.lineJoin = 'round';
   mc.lineWidth = 9;
-  mc.strokeStyle = '#f5f5f4';
+  mc.strokeStyle = '#e0d7bf';
   mc.stroke(shape(m));
-  mc.fillStyle = hollow ? '#f5f5f4' : colour;
+  mc.fillStyle = hollow ? '#e0d7bf' : colour;
   mc.fill(shape(m));
   if (hollow) {
     mc.lineWidth = 4;
@@ -241,7 +241,7 @@ const rim = (a, r) => {
 };
 const NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const compass = (a, unit) => {
-  mc.fillStyle = '#f5f5f4';
+  mc.fillStyle = '#e0d7bf';
   mc.beginPath();
   mc.rect(0, 0, SIZE, SIZE);
   mc.rect(BAND, BAND, SIZE - BAND * 2, SIZE - BAND * 2);
@@ -275,7 +275,7 @@ const compass = (a, unit) => {
   mc.lineTo(-9, 6);
   mc.closePath();
   mc.fillStyle = '#4c7657';
-  mc.strokeStyle = '#f5f5f4';
+  mc.strokeStyle = '#e0d7bf';
   mc.lineWidth = 3;
   mc.stroke();
   mc.fill();
@@ -297,7 +297,7 @@ const paintMap = (seen, lost) => {
     to = z => C + (z - pz) * Z,
     // degrees clockwise from north
     way = -aim.y;
-  mc.fillStyle = '#f5f5f4';
+  mc.fillStyle = '#e0d7bf';
   mc.fillRect(0, 0, SIZE, SIZE);
   const w = HALF * 2 * Z;
   mc.drawImage(land, at(MID[0] - HALF), to(MID[1] - HALF), w, w);
@@ -347,7 +347,7 @@ const paintMap = (seen, lost) => {
     mc.lineTo(a + 6, b + 4);
     mc.lineTo(a - 6, b + 4);
     mc.closePath();
-    mc.strokeStyle = '#f5f5f4';
+    mc.strokeStyle = '#e0d7bf';
     mc.lineWidth = 5;
     mc.stroke();
     mc.strokeText(h, a + 10, b);
@@ -388,7 +388,7 @@ const paintMap = (seen, lost) => {
       fuzzy ? Math.sin(game.time * 1.3 * k + m.p.y + (m.root?.id ?? 0) * k) * EWAR.foe.static : 0;
   if (fuzzy)
     for (let i = 0; i < 130; i++) {
-      mc.fillStyle = ['#18181840', '#f5f5f480', '#cf4d7660'][i % 3];
+      mc.fillStyle = ['#18181840', '#e0d7bf80', '#cf4d7660'][i % 3];
       const w = 8 + dice() * 46;
       mc.fillRect(BAND + dice() * (SIZE - BAND * 2 - w), BAND + dice() * (SIZE - BAND * 2 - 4), w, 4);
     }
@@ -418,7 +418,7 @@ const blankMap = () => {
   mc.fillStyle = '#e2932f';
   mc.fillRect(0, 0, SIZE, SIZE);
   for (let i = 0; i < 420; i++) {
-    mc.fillStyle = ['#18181830', '#f5f5f459', '#e6b44099'][i % 3];
+    mc.fillStyle = ['#18181830', '#e0d7bf59', '#e6b44099'][i % 3];
     mc.fillRect(dice() * SIZE, dice() * SIZE, 20 + dice() * 90, 5);
   }
   $('hdg').textContent = 'No signal';

@@ -83,7 +83,7 @@ const face = ({ look = {}, foe, n }) => {
     heavy = look.brow === 'heavy',
     c = foe ? '#cf4d76' : '#4c7657';
   return `<svg class="face" viewBox="0 0 64 72" role="img" aria-label="${n}">
-${blot('M4 72Q6 54 24 50L32 54L40 50Q58 54 60 72Z', c, 'opacity=".55"')}${line('M4 72Q6 54 24 50M40 50Q58 54 60 72', 2.4)}
+${blot('M4 72Q6 54 24 50L32 54L40 50Q58 54 60 72Z', c, 'opacity=".55"')}${blot('M25 42L24 50L32 54L40 50L39 42Z', '#f5f5f4')}${line('M4 72Q6 54 24 50M40 50Q58 54 60 72', 2.4)}
 ${back}${blot(HEAD, '#f5f5f4')}${blot('M38 12Q46 18 44 30Q42 41 33 45Q40 32 38 12Z', WASH, 'opacity=".6"')}${line(HEAD)}
 ${line('M25 27h3M36 27h3', 2.8)}${line(heavy ? 'M22 22L29 23M42 22L35 23' : 'M23 22Q26 20 29 22M35 22Q38 20 41 22', heavy ? 2.8 : 1.6)}
 ${line('M32 28L30.500 34L33 34.500', 1.5)}${look.beard === 'full' ? '' : line('M28 39Q32 40.500 36 39', 1.8)}

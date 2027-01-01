@@ -29,42 +29,53 @@ const build = () => {
       if (turn) o.rotation.set(...turn);
       return o;
     };
-  // the bag, fuller in front
-  const bag = new T.SphereGeometry(1, 28, 18),
+  const { long, wide, cabin } = AIRSHIP,
+    deep = wide * 0.91,
+    // how thick it is at z, of the thickest: fuller in front
+    thick = z => Math.sqrt(Math.max(0, 1 - (z / long) ** 2)) * (1 - 0.28 * Math.max(0, z / long)),
+    bag = new T.SphereGeometry(1, 32, 26),
     p = bag.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const z = p.getZ(i),
       k = 1 - 0.28 * Math.max(0, z);
-    p.setXYZ(i, p.getX(i) * 11.5 * k, p.getY(i) * 10.5 * k, z * 42);
+    p.setXYZ(i, p.getX(i) * wide * k, p.getY(i) * deep * k, z * long);
   }
   bag.computeVertexNormals();
   add(bag, cloth, [0, 0, 0]);
-  // hoops, and a green band round the middle
-  for (const [z, w, m] of [
-    [-24, 0.5, dark],
-    [-9, 3.4, green],
-    [6, 0.5, dark],
-    [22, 0.5, dark],
+  // ridges from nose to tail, where the cloth lies over the frame
+  for (let i = 0; i < 14; i++) {
+    const a = ((i + 0.5) * Math.PI * 2) / 14,
+      l = [];
+    for (let n = 0; n <= 22; n++) {
+      const z = -Math.cos((n / 22) * Math.PI) * long * 0.992,
+        k = thick(z) * 1.004;
+      l.push(V(Math.cos(a) * wide * k, Math.sin(a) * deep * k, z));
+    }
+    add(new T.TubeGeometry(new T.CatmullRomCurve3(l), 44, 0.2, 4), dark, [0, 0, 0]);
+  }
+  // one green band round the middle, and a cap on the nose
+  for (const [at, w] of [
+    [-0.2, 5.5],
+    [-0.955, 3],
   ]) {
-    const k = Math.sqrt(1 - (z / 42) ** 2) * (1 - 0.28 * Math.max(0, z / 42)) * 1.012;
-    add(new T.CylinderGeometry(1, 1, w, 28, 1, true).rotateX(Math.PI / 2).scale(11.5 * k, 10.5 * k, 1), m, [
-      0,
-      0,
-      z,
-    ]);
+    const z = at * long,
+      [k0, k1] = [thick(z - w / 2) * 1.018, thick(z + w / 2) * 1.018];
+    add(new T.CylinderGeometry(k1, k0, w, 32, 1, true).rotateX(Math.PI / 2).scale(wide, deep, 1), green, [0, 0, z]);
   }
   // patches
-  for (const [a, z, s] of [
-    [0.5, -17, 3.2],
-    [2.5, 1, 2.6],
-    [0.2, 13, 2.2],
-    [2.9, -28, 2.4],
+  for (const [a, at, s] of [
+    [0.5, -0.38, 4],
+    [2.5, 0.02, 3.4],
+    [0.2, 0.28, 3],
+    [2.9, -0.64, 3.2],
+    [0.35, 0.5, 2.6],
   ]) {
-    const k = Math.sqrt(1 - (z / 42) ** 2) * (1 - 0.28 * Math.max(0, z / 42));
+    const z = at * long,
+      k = thick(z);
     add(
       new T.BoxGeometry(0.4, s, s * 1.3),
       patch,
-      [Math.cos(a) * 11.4 * k, Math.sin(a) * 10.4 * k, z],
+      [Math.cos(a) * wide * 0.99 * k, Math.sin(a) * deep * 0.99 * k, z],
       [0, 0, a],
     );
   }
@@ -72,29 +83,32 @@ const build = () => {
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
     add(
-      new T.BoxGeometry(0.5, 11, 10),
+      new T.BoxGeometry(0.6, 15, 18),
       i % 2 ? green : wood,
-      [Math.cos(a) * 8.5, Math.sin(a) * 8.5, 35],
+      [Math.cos(a) * wide * 0.72, Math.sin(a) * wide * 0.72, long * 0.83],
       [0, 0, a + Math.PI / 2],
     );
   }
-  // the cabin, its windows and the cradle under it
-  add(new T.BoxGeometry(5.5, 4, 22), wood, [0, -12.4, -6]);
-  add(new T.BoxGeometry(5.8, 1.3, 19), dark, [0, -11.9, -6]);
-  add(new T.BoxGeometry(4.4, 2.8, 3), wood, [0, -12.2, -18.2]);
-  add(new T.BoxGeometry(9, 0.7, 13), dark, [0, -15, -4]);
+  // the cabin, its windows, its nose and the cradle under it
+  const y = -deep - 2.3,
+    mid = -6;
+  add(new T.BoxGeometry(7, 5.8, cabin), wood, [0, y, mid]);
+  add(new T.BoxGeometry(7.3, 1.6, cabin - 4), dark, [0, y + 0.3, mid]);
+  add(new T.BoxGeometry(5.4, 4.2, 4), wood, [0, y + 0.3, mid - cabin / 2 - 1.8]);
+  add(new T.BoxGeometry(10, 0.7, cabin * 0.62), dark, [0, y - 3.5, mid + 2]);
   for (const s of [-1, 1]) {
-    add(new T.BoxGeometry(0.4, 4, 0.4), dark, [s * 3, -9.6, -13]);
-    add(new T.BoxGeometry(0.4, 4, 0.4), dark, [s * 3, -9.6, 3]);
-    // an engine on an arm at each side
-    add(new T.BoxGeometry(7, 0.5, 1), dark, [s * 7, -10.5, 6]);
-    add(new T.CylinderGeometry(1.4, 1, 5, 10).rotateX(Math.PI / 2), green, [s * 11, -10.5, 6]);
-    const prop = new T.Group();
-    for (let i = 0; i < 2; i++)
-      mesh(new T.BoxGeometry(0.5, 7.5, 0.2), dark, [0, 0, 0], 0, null, prop).rotation.z = (i * Math.PI) / 2;
-    prop.position.set(s * 11, -10.5, 9);
-    g.add(prop);
-    props.push(prop);
+    for (const o of [-0.36, 0, 0.36]) add(new T.BoxGeometry(0.4, 4.4, 0.4), dark, [s * 3.4, y + 3, mid + o * cabin]);
+    // two engines on arms at each side, one behind the other
+    for (const z of [mid - cabin * 0.2, mid + cabin * 0.36]) {
+      add(new T.BoxGeometry(8, 0.5, 1.2), dark, [s * 8, y + 2, z]);
+      add(new T.CylinderGeometry(1.7, 1.1, 8, 10).rotateX(Math.PI / 2), green, [s * 12.6, y + 2, z]);
+      const prop = new T.Group();
+      for (let i = 0; i < 2; i++)
+        mesh(new T.BoxGeometry(0.5, 8.4, 0.2), dark, [0, 0, 0], 0, null, prop).rotation.z = (i * Math.PI) / 2;
+      prop.position.set(s * 12.6, y + 2, z + 4.6);
+      g.add(prop);
+      props.push(prop);
+    }
   }
   for (const [x, z] of [
     [-3, -9],
@@ -103,7 +117,7 @@ const build = () => {
     [3, 1],
   ])
     mesh(new T.BoxGeometry(0.22, 1, 0.22).translate(0, -0.5, 0), dark, [x, 0, z], 0, null, line);
-  line.position.y = -15;
+  line.position.y = y - 3.5;
   g.add(line);
   return { g, props, line };
 };
@@ -119,6 +133,8 @@ const put = (x, y, z, yaw) => {
   body.position.set(x, y, z);
   body.rotation.set(0, yaw, 0);
 };
+// over a cave it stays above the roof, as no hole is large enough for it, and only the lines come down
+const high = () => AIRSHIP.high + (MAP.under ? AIRSHIP.over : 0);
 // over the start, a little in front of you, pointing the way you look
 const dropOff = () => {
   const { p, yaw } = game.me,
@@ -126,13 +142,13 @@ const dropOff = () => {
     off = MAP.under ? 0 : 70,
     x = p.x - Math.sin(yaw) * off,
     z = p.z - Math.cos(yaw) * off;
-  A = { what: 'leave', t: 0, x, z, y: Math.max(terrain(x, z), p.y) + AIRSHIP.high, yaw, v: 0, down: 1 };
+  A = { what: 'leave', t: 0, x, z, y: Math.max(terrain(x, z), p.y) + high(), yaw, v: 0, down: 1 };
   put(x, A.y, z, yaw);
 };
 // to the flag, from the side you are on, so that you see it come
 const fetch = ([x, z]) => {
   const { p } = game.me,
-    y = Math.max(terrain(x, z), 0) + AIRSHIP.high;
+    y = Math.max(terrain(x, z), 0) + high();
   let a = Math.atan2(x - p.x, z - p.z) + 0.7;
   if (MAP.under) a = 0;
   A = {
@@ -175,7 +191,7 @@ const airshipStep = dt => {
   line.visible = A.down > 0.02;
   line.scale.y = Math.max(
     0.01,
-    A.down * (body.position.y - 15 - terrain(body.position.x, body.position.z) - 6),
+    A.down * (body.position.y + line.position.y - terrain(body.position.x, body.position.z) - 6),
   );
 };
 const clearAirship = () => {

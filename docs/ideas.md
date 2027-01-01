@@ -17,7 +17,7 @@ Next: a few special moves. The rest can come at any time.
 
 7. **More kinds of enemy.** The raiders have seven kinds of their own and five stolen ones. More with a model of their own would help. Effort: medium for each, with a model.
 8. **Gamepad, and keys you can change.** There is neither. Effort: medium.
-9. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
+9. **Training grounds at Holsworthy.** An army range in the bush south-west of Sydney, as a spot of its own on the map. On site: a control tower, a few tin sheds, a repair shed, a water tank, a spotter's hut and a small village of empty walls to fight through. First the shooting range: take any mech and its guns to targets at set distances, for no days and no repairs. Later, a mock fight with your squad against your own spare mechs, for a day and a little experience, and timed drills with Nan. The academy teaches for money. Here you practise yourself. Effort: medium for the range, because it is a new place, and medium for the rest.
 10. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
 
 ## From a talk on 1 January 2027
@@ -34,3 +34,26 @@ Best first. None of these is in the game yet.
 18. **Cyclone and dust storm.** Either one rolls in during a fight, cuts how far you see and bends missiles, and then it is suddenly clear. Effort: medium.
 19. **One-life campaign.** There is no going back to an earlier save, and a dead pilot stays dead. Effort: small.
 20. **Photo mode.** You pause, fly the camera round and save a print with a title and a red seal. Effort: small to medium.
+21. **Buy Cockatoo Island.** You start poor, on a rented slip with tents around it, and buy the island a piece at a time until all of it is yours. The campaign is about debt, and near the end Voss comes for the slip, so by then you have something to lose. Effort: medium to large. The details are below.
+
+### Buying the island, in more detail
+
+The prices are a first guess, in thousands of dollars. An odd job pays about 110 to 330.
+
+| Piece         | Price                 | What you can build up there                |
+| ------------- | --------------------- | ------------------------------------------ |
+| The slip      | rented from the start | tents, and one mech on the rails           |
+| Cliff top     | 200                   | academy, ward, dorms and radio room        |
+| Workshop yard | 350                   | workshop                                   |
+| East shore    | 400                   | storehouse                                 |
+| Tunnels       | 450                   | laboratory                                 |
+| North shore   | 500                   | the mast, and later the places for leisure |
+
+- Land you don't own looks grey and overgrown on the island, and clears up when you buy it.
+- Repairs and rest work from the first day. Only building a room up needs your own land.
+- The 7 a day that goes to the bank becomes rent, and shrinks with every piece. Upkeep grows by less than that, so owning is always cheaper than renting.
+- If you can't pay, the bank takes one piece back, and you can buy it again. The campaign never ends over money.
+- Once all of it is yours, you can add fishing, small sailing boats, a swimming spot and a gym, for pilots on leave. Each does one clear thing: the gym might shorten recovery, and fishing might calm a shaken pilot. Boats, a jetty and swimmers show on the island. The gym is only a line on the card of the dorms.
+- The risk is a slow start. The land comes to 1,900, on top of 1,720 for all the rooms and 5,100 for the whole airship. Play whole campaigns by script before settling the prices (see 6).
+
+Order: pilots and leave first, then the island with its places for leisure, then the training grounds (see 9).

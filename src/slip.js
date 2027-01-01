@@ -27,6 +27,7 @@ const colours = () =>
     cloth: flat('#d8cfb8', 0.5, 0.2, 0.75, 0.3),
     dark: flat('#33363a', 0.95, 0.5, 0.95, 0.4),
     glass: flat('#cfe2dc', 0.2, 0.05, 0.4, 0.1),
+    stone: flat('#dca75c', 0.44),
     green: flat('#4c7657', 0.38, 0.4, 0.85, 0.3),
   });
 // x runs from left to right as you look at it, y is up, and z away from you
@@ -84,14 +85,19 @@ const ROOMS = {
   hall: (q, n) => {
     const { M } = q;
     if (!n) return void q.roof(M.cloth, 0, 0, 0, 9, 5.6, 8, true);
-    q.box(M.wood, 0, 0, 1, 14, 5.6, 9);
+    // timber at first, and sandstone with a clock tower in the end
+    const fine = n > 1;
+    q.box(fine ? M.stone : M.wood, 0, 0, 1, 14, 5.6, 9);
     q.roof(M.roof, 0, 5.6, 1, 15.6, 4.4, 10.4);
     q.box(M.dark, 0, 0, -3.6, 2.4, 3.8, 0.4);
     for (const x of [-4.6, 4.6]) panes(q, 2, x, 1.8, -3.6, 4.4);
-    if (n > 1) {
-      q.box(M.wall, 0, 0, -1, 4.6, 12, 5);
-      q.put(new T.ConeGeometry(3.8, 4.4, 4).rotateY(Math.PI / 4), M.roof, 0, 14.2, -1);
-      q.put(new T.CylinderGeometry(1.4, 1.4, 0.4, 14).rotateX(Math.PI / 2), M.dark, 0, 9.4, -3.6);
+    if (fine) {
+      q.box(M.stone, 0, 0, -1, 4.6, 12, 5);
+      q.box(M.wall, 0, 11.5, -1, 5.2, 0.6, 5.6);
+      q.put(new T.ConeGeometry(3.8, 4.4, 4).rotateY(Math.PI / 4), M.roof, 0, 14.3, -1);
+      q.put(new T.CylinderGeometry(1.6, 1.6, 0.4, 18).rotateX(Math.PI / 2), M.wall, 0, 9.3, -3.6);
+      q.box(M.dark, 0, 9.2, -3.9, 0.3, 1.2, 0.2);
+      q.box(M.dark, 0.4, 9.15, -3.9, 0.9, 0.3, 0.2);
       q.box(M.dark, 0, 0, -3.7, 2.4, 3.8, 0.4);
     }
   },
@@ -253,8 +259,9 @@ const sky = (w, h) => {
 // a plain one behind a single mech: the same sky, the red sun low behind it, and bare ground
 const skies = {};
 const dawn = (w, h) => {
-  if (skies[w]) return skies[w];
-  const one = (skies[w] = document.createElement('canvas'));
+  const key = `${w}x${h}`;
+  if (skies[key]) return skies[key];
+  const one = (skies[key] = document.createElement('canvas'));
   one.width = w;
   one.height = h;
   const x = one.getContext('2d'),
@@ -376,4 +383,4 @@ const slip = ({ rooms, job, first }, w, h) => {
   }
 };
 
-export { dawn, slip };
+export { ROOMS, at, dawn, scaffold, slip };

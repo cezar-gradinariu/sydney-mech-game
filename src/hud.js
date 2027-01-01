@@ -163,7 +163,7 @@ const hud = dt => {
       t?.alive && t.p.distanceTo(game.pos) < 60
         ? '#cf4d76'
         : document.body.classList.contains('dark')
-          ? '#f5f5f4'
+          ? '#e0d7bf'
           : '#181818',
     );
     for (const sl of mounts(game.me.K)) {

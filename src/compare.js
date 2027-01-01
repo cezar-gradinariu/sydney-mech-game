@@ -6,7 +6,9 @@ import { S } from './state.js';
 import { mounts } from './kit.js';
 import { HG, SLOT, PICK, cooling, lively, load, off, plate, quick, sight } from './hangar.js';
 import { fitted } from './squad.js';
+import { copy } from './layouts.js';
 import { C } from './company.js';
+import { alone } from './pictures.js';
 
 const nf = (v, d = 0) => (Number.isFinite(v) ? v.toFixed(d).replace('-', '−') : '–');
 const sum = (l, f) => l.reduce((a, q) => a + f(q), 0);
@@ -151,6 +153,28 @@ const better = (more, a, b) => {
   return gap < 0.01 ? [null, 0] : [(a > b ? 1 : -1) * more > 0 ? 0 : 1, gap];
 };
 /* ---------- the page ---------- */
+// it stands over its figures, as it is
+const figure = v => {
+  const [from, id, i] = v.split(':'),
+    whole = { hp: {}, alive: true },
+    m = from === 'own' && [...C.d.mechs, ...C.d.yard].find(m => m.id === +id),
+    drawn = alone(
+      m
+        ? { k: m.k, fit: m.fit, hp: m.hp, alive: m.hp.CT > 0 }
+        : from === 'foe'
+          ? { k: id, foe: +i, ...whole }
+          : from === 'std'
+            ? { k: id, f: 'std', ...whole }
+            : { k: id, fit: copy(id), ...whole },
+      360,
+      360,
+    ),
+    c = document.createElement('canvas');
+  c.width = drawn.width;
+  c.height = drawn.height;
+  c.getContext('2d').drawImage(drawn, 0, 0);
+  return c;
+};
 const pick = { a: '', b: '' },
   SEL = { a: 'cmpa', b: 'cmpb2' };
 const table = () => {
@@ -158,30 +182,38 @@ const table = () => {
     wins = [[], []],
     cell = (f, r, q, i) =>
       `<td class="${q === i ? 'up' : q === 1 - i ? 'down' : ''}">${f[r[2]] == null ? '–' : r[3](f[r[2]])}${q === i ? '<b aria-label="better">✓</b>' : ''}</td>`;
+  const twins = l[0].name === l[1].name,
+    // which column is which, over every group
+    head = n =>
+      `<tr><th scope="colgroup">${n}</th>${l.map((f, i) => `<th scope="col">${twins ? ['This one', 'Beside it'][i] : f.name}</th>`).join('')}</tr>`,
+    half = ROWS.findIndex(r => r[0] === 'Lasting');
   const rows = ROWS.map(r => {
-    if (r.length === 1) return `<tr><th colspan="3" scope="colgroup">${r[0]}</th></tr>`;
+    if (r.length === 1) return head(r[0]);
     const [q, gap] = better(r[1], l[0][r[2]], l[1][r[2]]);
     if (q != null && r[4]) wins[q].push([gap, r[4]]);
     return `<tr><td>${r[0]}</td>${l.map((f, i) => cell(f, r, q, i)).join('')}</tr>`;
   });
   const list = f => f.list.map(([s, n]) => `<span><small>${s}</small> ${n}</span>`).join('');
-  rows.push(
-    '<tr><th colspan="3" scope="colgroup">What is on it</th></tr>',
+  const on = [
+    head('What is on it'),
     `<tr><td>Guns</td>${l.map(f => `<td class="on">${list(f)}</td>`).join('')}</tr>`,
     `<tr><td>Engine</td>${l.map(f => `<td>${f.eng ?? '–'}</td>`).join('')}</tr>`,
     `<tr><td>Against missiles</td>${l.map(f => `<td>${f.cm}</td>`).join('')}</tr>`,
     `<tr><td>Weight in use</td>${l.map(f => `<td>${f.full ? `${f.full} of ${f.t} t` : '–'}</td>`).join('')}</tr>`,
-  );
+  ];
   // in a sentence each: where it is ahead, by the most first
   const names =
-      l[0].name === l[1].name ? ['The first', 'The second'] : [`The ${l[0].name}`, `The ${l[1].name}`],
+      twins ? ['The first', 'The second'] : [`The ${l[0].name}`, `The ${l[1].name}`],
     best = wins.map(w =>
       w
         .sort((a, b) => b[0] - a[0])
         .slice(0, 3)
         .map(q => q[1]),
     );
-  $('cmpt').innerHTML = `<tbody>${rows.join('')}</tbody>`;
+  $('cmpt').innerHTML = [rows.slice(0, half), rows.slice(half), on]
+    .map(q => `<tbody>${q.join('')}</tbody>`)
+    .join('');
+  [pick.a, pick.b].forEach((v, i) => $('cmpf').children[i].replaceChildren(figure(v)));
   $('cmps').textContent = wins.flat().length
     ? best
         .map(

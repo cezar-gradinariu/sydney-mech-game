@@ -2,7 +2,7 @@
 // the same ink as the world, and taken apart again.
 import * as T from 'three';
 import { V } from './core.js';
-import { SEC } from './balance.js';
+import { KIND, SEC } from './balance.js';
 import { R, U, own, pC, pS, post, scene } from './ink.js';
 import { FL, free, mats, mk, pose, tg } from './mechs.js';
 import { boxG, mesh } from './geometry.js';
@@ -46,7 +46,7 @@ const sheets = (w, h) => {
 // whatever the weather and the hour, pictures are taken on a clear day, and always as prints
 const DAY = { uNight: 0, uDusk: 0, uView: 0, uRain: 0, uWet: 0, uMurk: 0, uHold: 0, uBlind: 0, uWood: 1 };
 // `sky`: a canvas to print behind it, instead of bare paper
-const shoot = (w, h, sky, at = eye) => {
+const shoot = (w, h, sky, at = eye, line = h / 384) => {
   const { raw, out } = sheets(w, h),
     q = post.material.uniforms,
     was = Object.fromEntries(Object.keys(DAY).map(k => [k, U[k].value])),
@@ -66,7 +66,7 @@ const shoot = (w, h, sky, at = eye) => {
     q.tC.value = raw.texture;
     q.tD.value = raw.depthTexture;
     q.uR.value.set(w, h);
-    q.uS.value = h / 384;
+    q.uS.value = line;
     R.setRenderTarget(out);
     R.render(pS, pC);
     R.readRenderTargetPixels(out, 0, 0, w, h, px);
@@ -189,11 +189,15 @@ const batter = (m, hp) => {
   } else if (gone('LL') || gone('RL')) m.land = 0.9;
 };
 const kept = new Map();
-// one mech as it is, standing in the room. The room has to be cleared of it afterwards
-const stand = ({ k, fit, hp, alive }) => {
-  const m = fitted({ k, fit }, q =>
-    mk(q, { ...HG.lo[q] }, false, { ...HG.ar[q] }, structuredClone(inside(q))),
-  );
+// one mech as it is, standing in the room. The room has to be cleared of it afterwards. foe: one of the enemy's, with
+// which of its fits
+const stand = ({ k, f, fit, foe, hp, alive }) => {
+  const m =
+    foe == null
+      ? fitted({ k, f, fit }, q =>
+          mk(q, { ...HG.lo[q] }, false, { ...HG.ar[q] }, structuredClone(inside(q))),
+        )
+      : mk(k, KIND[k].fits[foe]);
   scene.remove(m.root, m.disc);
   room.add(m.root, m.disc);
   const left = alive ? hp : { ...hp, CT: 0 },
@@ -216,17 +220,20 @@ const clear = m => {
   free(m);
   m.root.traverse(o => o.isMesh && o.geometry !== boxG && o.geometry.dispose());
 };
+// all from the same distance, so a big one is big. The small ones come a little nearer, to be seen at all
+const frame = (at, m, w, h) => {
+  const near = 0.36 + 0.68 * m.K.sc;
+  at.aspect = w / h;
+  at.position.set(-17 * near, 13 * near, -37 * near);
+  at.lookAt(0, 6.6 * near, 0);
+  at.updateProjectionMatrix();
+};
 // a canvas of one mech, as `roster` in squad.js describes it
 const picture = (q, w = 480, h = 384, sky) => {
   const key = JSON.stringify([q.k, q.fit, q.hp, q.alive, w, h, !!sky]);
   if (kept.has(key)) return kept.get(key);
   const m = stand(q);
-  // all from the same distance, so a big one is big. The small ones come a little nearer, to be seen at all
-  const near = 0.36 + 0.68 * m.K.sc;
-  eye.aspect = w / h;
-  eye.position.set(-17 * near, 13 * near, -37 * near);
-  eye.lookAt(0, 6.6 * near, 0);
-  eye.updateProjectionMatrix();
+  frame(eye, m, w, h);
   let c;
   try {
     c = shoot(w, h, sky);
@@ -238,4 +245,144 @@ const picture = (q, w = 480, h = 384, sky) => {
   return c;
 };
 
-export { clear, picture, room, shoot, stand };
+// the same picture with nothing behind it, sharp. It is drawn on black and on white, and what differs is what can be seen
+// through
+const bare = (w, h, at, line) => {
+  const over = c => {
+      const k = document.createElement('canvas'),
+        x = k.getContext('2d');
+      k.width = w;
+      k.height = h;
+      x.fillStyle = c;
+      x.fillRect(0, 0, w, h);
+      return shoot(w, h, k, at, line).getContext('2d').getImageData(0, 0, w, h);
+    },
+    dark = over('#000'),
+    pale = over('#fff'),
+    d = dark.data,
+    c = document.createElement('canvas');
+  for (let i = 0; i < d.length; i += 4)
+    d[i + 3] = 255 * Math.max(0, Math.min(1, (1 - (pale.data[i + 1] - d[i + 1]) / 255 - 0.3) / 0.6));
+  c.width = w;
+  c.height = h;
+  c.getContext('2d').putImageData(dark, 0, 0);
+  return c;
+};
+// one mech by itself, to stand on the page. All are drawn to one scale, so a heavy one is as much larger as it is
+const alone = (q, w, h) => {
+  const key = JSON.stringify(['alone', q.k, q.f, q.foe, q.fit, q.hp, q.alive, w, h]);
+  if (kept.has(key)) return kept.get(key);
+  const m = stand(q);
+  m.disc.visible = false;
+  eye.aspect = w / h;
+  eye.position.set(-21, 16, -45.5);
+  eye.lookAt(0, 8.6, 0);
+  eye.updateProjectionMatrix();
+  let c;
+  try {
+    c = bare(w, h, eye, h / 300);
+  } finally {
+    clear(m);
+  }
+  if (kept.size > 47) kept.delete(kept.keys().next().value);
+  kept.set(key, c);
+  return c;
+};
+
+// TRYING OUT: the same, straight from the graphics card, quick enough to turn a thing by
+// hand. It is drawn on black and on white, and what differs is what can be seen through. Gives the canvas it is on, and
+// how much of it: the picture is in the lower left corner, and gone at the next frame
+const plain = c => {
+  const k = document.createElement('canvas');
+  k.width = k.height = 1;
+  const x = k.getContext('2d');
+  x.fillStyle = c;
+  x.fillRect(0, 0, 1, 1);
+  return new T.CanvasTexture(k);
+};
+let cut = null;
+// sky: a canvas to print behind it, and then nothing is see-through
+const quick = (w, h, at, line, sky) => {
+  const full = R.getDrawingBufferSize(new T.Vector2()),
+    k = Math.min(1, full.x / w, full.y / h);
+  w = Math.floor(w * k);
+  h = Math.floor(h * k);
+  const { raw, out } = sheets(w, h),
+    q = post.material.uniforms,
+    behind = paper.material.uniforms;
+  cut ??= {
+    black: plain('#000'),
+    white: plain('#fff'),
+    other: new T.WebGLRenderTarget(4, 4, { colorSpace: T.LinearSRGBColorSpace }),
+    scene: new T.Scene(),
+    m: new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        blending: T.NoBlending,
+        uniforms: { a: { value: null }, b: { value: null } },
+        vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader:
+          'varying vec2 v;uniform sampler2D a,b;void main(){vec3 p=texture2D(a,v).rgb;float t=clamp((1.-(texture2D(b,v).g-p.g)-.3)/.6,0.,1.);gl_FragColor=vec4(p*t,t);}',
+      }),
+    ),
+  };
+  cut.m.frustumCulled = false;
+  cut.scene.add(cut.m);
+  cut.other.setSize(w, h);
+  const was = Object.fromEntries(Object.keys(DAY).map(k => [k, U[k].value])),
+    [blast, show] = [U.uBlast.value.w, U.uShow.value.w],
+    warm = q.uWarm.value,
+    sheet = [q.tC.value, q.tD.value, q.uS.value, q.uR.value.clone()],
+    back = R.getRenderTarget(),
+    port = R.getViewport(new T.Vector4()),
+    ratio = R.getPixelRatio();
+  for (const k in DAY) U[k].value = DAY[k];
+  U.uBlast.value.w = U.uShow.value.w = q.uWarm.value = 0;
+  behind.uSky.value = 1;
+  if (sky && cut.of !== sky) {
+    cut.sky?.dispose();
+    Object.assign(cut, { of: sky, sky: new T.CanvasTexture(sky) });
+  }
+  try {
+    for (const [back, to] of sky
+      ? [[cut.sky, out]]
+      : [
+          [cut.black, out],
+          [cut.white, cut.other],
+        ]) {
+      behind.sky.value = back;
+      R.setRenderTarget(raw);
+      R.render(room, at);
+      q.tC.value = raw.texture;
+      q.tD.value = raw.depthTexture;
+      q.uR.value.set(w, h);
+      q.uS.value = line * k;
+      R.setRenderTarget(to);
+      R.render(pS, pC);
+    }
+    cut.m.material.uniforms.a.value = out.texture;
+    // the same twice: nothing differs, so all of it is there
+    cut.m.material.uniforms.b.value = (sky ? out : cut.other).texture;
+    R.setRenderTarget(null);
+    R.setViewport(0, 0, w / ratio, h / ratio);
+    R.render(cut.scene, pC);
+  } finally {
+    for (const k in was) U[k].value = was[k];
+    q.uWarm.value = warm;
+    U.uBlast.value.w = blast;
+    U.uShow.value.w = show;
+    [q.tC.value, q.tD.value, q.uS.value] = sheet;
+    q.uR.value.copy(sheet[3]);
+    R.setRenderTarget(back);
+    R.setViewport(port);
+    behind.sky.value = null;
+    behind.uSky.value = 0;
+  }
+  return { c: R.domElement, w, h };
+};
+
+const live = (w, h, sky, at, line) => quick(w, h, at, line, sky);
+
+export { alone, bare, eye, frame, live, quick, clear, picture, room, shoot, stand };
