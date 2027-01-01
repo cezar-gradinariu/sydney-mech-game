@@ -940,6 +940,10 @@ const bayAndFights = async () => {
     near.y = 0;
     g.waterBlast(near, 10, g.me);
     out.near = +(was - total(m)).toFixed(1);
+    // whoever a rail shot hit itself feels the blast in the legs, and not in the core as well
+    const core = m.hp.CT;
+    for (let i = 0; i < 40; i++) g.waterBlast(near, 0.1, g.me, m);
+    out.spared = m.hp.CT === core;
     g.reset();
     return out;
   });
@@ -954,6 +958,7 @@ const bayAndFights = async () => {
     JSON.stringify(wading),
   );
   check('explosions in water reach mechs nearby', wading.near > 1, `${wading.near} damage`);
+  check('a rail shot in water doesn’t hit a core twice', wading.spared);
 
   // thirty volleys at a mech with each kind of countermeasure, both ways round
   const guard = await page.evaluate(() => {
@@ -1619,6 +1624,7 @@ const fullGame = async () => {
       'Cassowary Koala Kookaburra',
       'Cassowary Goanna Redback',
       'Dingo Great White Pelican',
+      'Black Rock Dingo Dingo',
     ],
   ];
   check(
@@ -3441,6 +3447,24 @@ const heads = async () => {
       core = foe.hp.CT;
     g.hurt(foe, 'HD', 30, g.me, true);
     out.foe = foe.alive && foe.hp.CT < core;
+    // a shot of yours that would take off a head like yours is sometimes the end of it. A weaker one never is, nor is one
+    // of somebody else's, or one that misses the head
+    const shot = (k, luck, by, head = true) => {
+      g.reset();
+      g.S.next = 1e9;
+      const q = g.send('cassowary', g.me.p.x, g.me.p.z - 200, 1);
+      g.rig(() => luck);
+      g.hurt(q, 'CT', q.max.HD * k, by, head);
+      g.rig();
+      return q.alive;
+    };
+    out.clean = [
+      shot(2.1, 0.29, g.me),
+      shot(2.1, 0.31, g.me),
+      shot(1.8, 0, g.me),
+      shot(2.1, 0, null),
+      shot(2.1, 0, g.me, false),
+    ];
     return out;
   });
   check('one good hit on the head is not the end', r.one && r.core, JSON.stringify(r));
@@ -3451,6 +3475,11 @@ const heads = async () => {
     JSON.stringify(r),
   );
   check('so it is for a squadmate, and a raider’s is part of its core', !r.mate && r.foe);
+  check(
+    'three in ten of your shots that are strong enough for a head destroy a raider at once',
+    r.clean.join() === 'false,true,true,true,true',
+    r.clean.join(),
+  );
   check('no errors without a head', !errors.length, errors.join(' '));
 };
 
@@ -3552,7 +3581,7 @@ const strangers = async () => {
   check('no errors with stolen mechs', !errors.length, errors.join(' '));
 };
 
-// the Black Rock: it charges only while it stands, fires where its hull points, stings whoever is close, never jumps, and
+// the Black Rock: Q braces it and it charges only then, a click fires it where its hull points, stings whoever is close, never jumps, and
 // loses its tail. Theirs does the same, and nobody sells one
 const scorpion = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
@@ -3616,7 +3645,7 @@ const scorpion = async () => {
     keys.Space = false;
     out.up = up;
     out.feet = Math.max(...low.flat().map(Math.abs));
-    // walking, it doesn't charge
+    // setting off gets it up, and a part of a charge fades
     const charge = () => me().wind?.CT?.k ?? 0;
     keys.KeyW = false;
     keys.KeyQ = true;
@@ -3627,7 +3656,7 @@ const scorpion = async () => {
     out.walks = [charge(), Math.round(me().v)];
     keys.KeyW = false;
     st(2);
-    // one press charges all of it, and it waits for the next
+    // Q gets it down, where it charges by itself, and it waits for a click
     const [far, aimFar] = dummy(150);
     let when = null;
     st(4.5, i => {
@@ -3636,14 +3665,38 @@ const scorpion = async () => {
       if (when === null && charge() >= 1) when = i / 30;
     });
     out.charge = [when, me().spine.brace, me().v < 0.5];
-    const was = total(far);
-    // it goes off as the key goes down, and doesn't charge again while it stays down
-    keys.KeyQ = true;
+    // full, it may get up, walk and get down again. Standing, a click is for the claw
+    const press = (k, s = 0.1) => {
+      keys[k] = true;
+      st(s);
+      keys[k] = false;
+    };
+    press('KeyQ');
+    st(1);
+    press('KeyF');
+    out.keeps = [charge(), me().spine.brace, me().cd.RA > 0, me().cd.CT > 0];
+    press('KeyW', 2);
+    out.keeps.push(charge(), me().heat < 50);
+    st(2);
+    // Q counts while you still walk
+    keys.KeyW = true;
+    st(0.5);
+    press('KeyQ');
+    st(1.5);
+    out.keeps.push(me().spine.brace, charge());
+    keys.KeyW = false;
+    st(0.5, aimFar);
+    // it goes off as the button goes down, the claw stays silent, and it stays down and charges again
+    me().cd.RA = 0;
+    const hpFar = total(far);
+    keys.KeyF = true;
     st(0.1, aimFar);
-    out.now = me().cd.CT > 0;
+    out.now = me().cd.CT > 0 && !(me().cd.RA > 0);
     st(0.6, aimFar);
-    keys.KeyQ = false;
-    out.shot = Math.round(was - total(far));
+    keys.KeyF = false;
+    out.shot = Math.round(hpFar - total(far));
+    st(9, aimFar);
+    out.again = [me().spine.brace, charge()];
     out.zoom = g.KIND.blackrock.zoom;
     // a low wall in front of its rail, which the pilot looks over: the shot comes up over it. Over a high one it can't
     const { route } = await import('/src/spine.js'),
@@ -3691,21 +3744,18 @@ const scorpion = async () => {
     st(2);
     const [near, aimNear] = dummy(12);
     me().cd.CT = me().heat = 0;
-    st(1.6, i => {
-      keys.KeyQ = i < 3;
-      aimNear();
-    });
+    if (!me().spine.down) press('KeyQ');
+    st(1.6, aimNear);
     const [hp, heat] = [total(near), near.heat];
-    st(1.3, i => (keys.KeyQ = i < 3));
+    st(1.3, i => (keys.KeyF = i < 1));
     out.sting = [Math.round(hp - total(near)), Math.round(near.heat - heat) > 30];
     // without its tail: no sting, half the speed, and the arms stay on
     st(4);
     g.hurt(me(), 'LT', 1e4);
     me().cd.CT = 0;
-    keys.KeyQ = true;
+    me().wind.CT.k = 0;
     st(3.5);
     out.tail = [charge().toFixed(1), me().hp.LA > 0, me().alive, me().pods.LT.off];
-    keys.KeyQ = false;
     // theirs stands, charges and fires
     g.toHangar();
     g.HG.kind = 'wombat';
@@ -3744,9 +3794,13 @@ const scorpion = async () => {
     r.up === 0 && r.feet < 0.15,
     `${r.up} ${r.feet}`,
   );
-  check('its rail doesn’t charge while it walks', r.walks[0] === 0 && r.walks[1] > 5, r.walks.join());
   check(
-    'one press charges it in three and a half seconds, down on its legs, and the next fires for 180',
+    'walking off gets it up, and a part of a charge fades',
+    r.walks[0] === 0 && r.walks[1] > 5,
+    r.walks.join(),
+  );
+  check(
+    'braced it charges in three and a half seconds, and a click fires for 180',
     r.now &&
       Math.abs(r.charge[0] - 3.5) < 0.2 &&
       r.charge[1] === 1 &&
@@ -3755,6 +3809,12 @@ const scorpion = async () => {
       r.shot <= 200,
     `${r.charge} ${r.shot}`,
   );
+  check(
+    'a full charge stays while it gets up, walks and braces again, and standing a click is for the claw',
+    r.keeps.join() === '1,0,true,false,1,true,1,1',
+    r.keeps.join(),
+  );
+  check('after a shot it stays braced and charges again', r.again.join() === '1,1', r.again.join());
   check(
     'its shot clears what the pilot looks over',
     r.over.join() === 'false,true,false,false',

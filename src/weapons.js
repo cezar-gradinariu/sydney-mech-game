@@ -462,7 +462,7 @@ const shotStep = dt => {
       if (!quiet) q.wet ? splash(s.p.x, s.p.z, s.fl || s.mg ? 0.6 : 1.4) : chip(s.p);
       if (s.rail) {
         boom(s.p, 1.6);
-        waterBlast(s.p, dm * WATER.rail, s.m);
+        waterBlast(s.p, dm * WATER.rail, s.m, q.m);
       }
       if (s.m === game.me) S.hit = 0.2;
       if ((!s.fl && !s.mg) || dice() < 0.2) snd.clang(q.m);

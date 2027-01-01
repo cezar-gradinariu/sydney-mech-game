@@ -1096,7 +1096,9 @@ const TAIL = { sway: 0.07, lag: 0.6 };
 // when you are warned. Without its head a mech of yours is out of the fight, so
 // it takes only a share of each hit, `thick`
 // most: the share of its armour that one shot can take, so that not even a spinal rail ends a fight by luck
-const HEAD = { dmg: 1.6, gap: 0.8, low: 0.5, thick: 0.5, most: 0.7 };
+// clean: how often a shot of yours at a raider's cockpit destroys the whole mech at once, if it does enough to have taken
+// off a head like yours
+const HEAD = { dmg: 1.6, gap: 0.8, low: 0.5, thick: 0.5, most: 0.7, clean: 0.3 };
 /* ---------- weapons ---------- */
 const WP = {
   none: { n: 'Empty', s: '', t: 0, d: 'Nothing fitted. Saves weight, and spare weight makes you faster.' },
@@ -1410,7 +1412,7 @@ const WP = {
     rail: 1,
     zoom: 3,
     charge: 3.5,
-    d: 'Spinal rail, part of the mech. One press charges it, standing still, for three and a half seconds. The next one fires, within a few degrees of where the hull points. Nobody can shoot it off.',
+    d: 'Spinal rail, part of the mech. Q braces the mech, and braced it charges by itself in three and a half seconds. Left click fires, within a few degrees of where the hull points. A full charge keeps while you walk. Nobody can shoot it off.',
   },
   sting: {
     n: 'Tail sting',

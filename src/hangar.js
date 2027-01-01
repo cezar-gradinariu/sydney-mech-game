@@ -52,7 +52,9 @@ const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
     RT: 'Right shoulder',
     CM: 'Countermeasures',
   },
-  SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q', CT: 'Q' };
+  SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q', CT: 'Q, then click' },
+  // the sting goes with the rail
+  keyOf = s => (WP[game.me.sl[s]].uses ? 'B' : WP[game.me.sl[s]].tail ? 'Left click' : SKEY[s]);
 const FIT = {
     arm: [
       'none',
@@ -226,7 +228,7 @@ const setMech = () => {
   $('right').innerHTML = on
     .map(
       s =>
-        `<div class="w" id="w-${s}"><span>${WP[game.me.sl[s]].n}</span><b>${WP[game.me.sl[s]].uses ? 'B' : SKEY[s]}</b><div class="bar"><i></i></div></div>`,
+        `<div class="w" id="w-${s}"><span>${WP[game.me.sl[s]].n}</span><b>${keyOf(s)}</b><div class="bar"><i></i></div></div>`,
     )
     .join('');
   const cm = CM[game.me.cm];

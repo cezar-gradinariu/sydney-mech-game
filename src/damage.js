@@ -170,6 +170,9 @@ const wound = (m, sec, d, by, head) => {
   }
   if (m.mod?.[sec]?.pad) d *= 1 - MOD.pad.cut;
   if (sec === 'HD') d = Math.min(d * HEAD.thick, head ? m.max.HD * HEAD.most : Infinity);
+  // a raider's head is part of its core, so a clean shot through it is the end of the core
+  if (head && by === game.me && !ours(m) && d * HEAD.thick >= m.max.HD && dice() < HEAD.clean)
+    d = Math.max(d, m.hp[sec]);
   const was = m.hp[sec];
   m.hp[sec] = Math.max(0, was - d);
   if (sec === 'HD' && m === game.me && m.hp.HD > 0) {
@@ -314,15 +317,21 @@ const struck = (o, d, h, owner) => {
   if (q) q.wet = o.y + d.y * q.t < 0;
   return q;
 };
-// water carries a blast much better than air does
-const waterBlast = (p, dmg, owner) => {
+// water carries a blast much better than air does. hit: who was struck by the shot itself. They feel the rest of it in the
+// legs, or a single rail shot could take a whole core
+const waterBlast = (p, dmg, owner, hit) => {
   if (!inWater(p)) return;
   snd.deep(p);
   for (const m of mechs) {
     if (!m.alive || ours(owner) === ours(m) || m.p.y > WATER.depth) continue;
     const d = Math.hypot(m.p.x - p.x, m.p.z - p.z);
     if (d > WATER.blast) continue;
-    hurt(m, ['LL', 'RL', 'LL', 'RL', 'CT'][(dice() * 5) | 0], dmg * (1 - d / WATER.blast), owner);
+    hurt(
+      m,
+      ['LL', 'RL', 'LL', 'RL', 'CT'][(dice() * (m === hit ? 4 : 5)) | 0],
+      dmg * (1 - d / WATER.blast),
+      owner,
+    );
     if (owner === game.me) S.hit = 0.2;
   }
 };

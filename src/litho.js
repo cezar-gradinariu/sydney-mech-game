@@ -26,13 +26,11 @@ const press = (m, w, sl, down) => {
     ready = can(m, w, sl);
   c.down = !!down;
   c.early = !!down && (c.early || (fresh && !ready));
-  c.tap = false;
   if (!ready) {
     c.on = c.go = false;
     return false;
   }
   if (c.on) {
-    c.tap = fresh;
     if (fresh && c.k >= 1) c.go = true;
   } else if (fresh || c.early) {
     c.on = true;
