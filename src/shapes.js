@@ -23,7 +23,7 @@ const CUTS = {
   echidna2: 'ThSsSsSsaaaaaAAAAAAAAAAcgggGGG',
   cockatoo: 'ThhhhaAaaAAAcgG',
   pelican: 'ThaaaAAAcgggGGG',
-  kangaroo: 'ThaaAAcgggGGG',
+  kangaroo: 'ThaaaAAAAcgggGGG',
   greatwhite: 'ThhaaaAAAcgggGGG',
   // the tail stands for its left torso, and the back of the hull for the right one
   blackrock: 'chsSSSSSSSSSSSaaaagggggggggAAAAGGGGGGGGG',

@@ -95,14 +95,21 @@ const trio = (kind, skin, knee) => (put, hip, s) => {
    bolted on in their place. back: height and depth of the
    countermeasures, if they don't fit behind the cockpit. rim: the paint of the shoulders' second colour, for a mech
    without markings */
-const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back }) => {
+const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back, steel = 'frame' }) => {
   const M = model(kind),
     { all, box, has, joints, part } = M,
     foe = a === 'foe',
-    skin = { plate: a, drum: foe ? 'foeL' : a === 'mineL' ? 'mineG' : 'mineL', dark: 'frame' },
+    skin = {
+      plate: a,
+      drum: foe ? 'foeL' : a === 'mineL' ? 'mineG' : 'mineL',
+      dark: 'frame',
+      // joints, rams and guns, on a model that tells them from its gaps
+      steel,
+      lens: 'glass',
+    },
     skin2 = { ...skin, plate: b },
     // everything in one colour but what is dark
-    one = c => ({ plate: c, drum: c, dark: 'frame' }),
+    one = c => ({ plate: c, drum: c, dark: 'frame', steel }),
     rest = (paints, but) => ({ ...paints, [but]: undefined }),
     [low, high] = box.lid,
     // the middle of the cockpit, and where the plates over it are measured from
@@ -191,7 +198,7 @@ const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back }) => {
       if (has2(s)) all(put, `fore${LR(s)}`, e, [0, 0, 0], skin);
       else if (!does(s, w)) all(put, `fore${LR(-s)}`, e, [0, 0, 0], skin, true);
       // a gun that is bolted on takes the place of the fist
-      if (w === 'none' || does(s, w)) {
+      if (w === 'none' || does(s, w) || (joints.shelf && /missile|swarm/.test(w))) {
         if (has(`hand${LR(s)}`).length) all(put, `hand${LR(s)}`, e, [0, 0, 0], skin);
         else if (!has2(s) && !does(s, w)) all(put, `hand${LR(-s)}`, e, [0, 0, 0], skin, true);
       }
@@ -250,7 +257,13 @@ const frame = (kind, { a, b, mark, mast = b, rim, own, tubes = [], back }) => {
       // an empty arm ends where the model's does without its gun
       if (w === 'none') return [0, 0, front(s)];
       const z = front(s) + 1.7;
-      g.position.set(has2(s) ? x : 0, has2(s) ? y : 0, z);
+      if (joints.shelf && /missile|swarm/.test(w)) {
+        // it stands on top of the forearm
+        const [x, y, z] = joints.shelf;
+        g.position.set(-s * x, y, z);
+        return [-s * x, y, z + rackOn(g, w, mats[a], mats[b])];
+      }
+      g.position.set(...(joints.mount?.[S] ?? (has2(s) ? [x, y] : [0, 0])), z);
       if (w === 'missile' || w === 'swarm')
         return [g.position.x, g.position.y, z + rackOn(g, w, mats[a], mats[b])];
       return null;
