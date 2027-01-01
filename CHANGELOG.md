@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A new Kangaroo.** It is a long, low wedge on heavy bent legs, with a gun as long as itself, a hand, six barrels on the other arm, and no tail. Its weight, guns and armour are the same. Raiders who stole one drive the new one too
+- **It leaps.** It pushes off with its toes, folds its legs under it in the air, reaches for the ground and sinks deep into its knees as it lands
+- **A new Harbour Bridge, and it comes down properly.** It is a model now, with sandstone pylons, girders, railings and train tracks. A section of the road that is shot away takes its hangers along and leaves torn ends. The arch holds while four of the ten are gone. With the fifth its middle falls into the harbour piece by piece, and what is left of it stays there. The arch stops shots, and enough of them bring it down too
+- **When the bridge is lost you get to see it fall,** because the mission ends five seconds later than before
 - **Your own experience counts.** In the campaign you earn it as your pilots do: for a fight, a win, a kill and a giant, and twice over on a job you do alone. Points go into three paths of five steps: Gunner, Driver and Commander. There are twelve points for fifteen steps, so you always go without something. Nothing helps you aim. A campaign you have already started is paid for the fights you have had
 - **Seven ranks, and each opens something:** a better paid job for you alone, more people looking for work, more jobs on the board, one more thing to carry home, and better pay
 - **One quirk of your own,** good and bad together, and for the whole campaign: Lead foot, Cool head, Haggler, Tinkerer, Born leader or Lone wolf. All of it is under You, on the Crew page

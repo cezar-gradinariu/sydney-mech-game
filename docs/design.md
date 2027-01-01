@@ -27,7 +27,7 @@ Yours come in three classes. No two should win the same way.
 - **Echidna** (65 t) runs in, leaps and fights with its claw. It has only two guns for everything out of reach.
 - **Palm Cockatoo** (65 t) shoots all the time, and jumps to where it can shoot from. As heavy as a Wombat, faster, and not nearly as tough.
 - **Pelican** (75 t) fires racks of missiles from behind a hill.
-- **Kangaroo** (75 t) jumps far for its weight with a big gun, and is thinner than the others of its class.
+- **Kangaroo** (75 t) jumps far for its weight with a big gun, and is thinner than the others of its class. You can see it coming: it folds its legs in the air and sinks deep as it lands.
 - **Black Rock** (90 t) is the gun it was built around. One shot can settle a fight, but it has to stand still for it, facing them, for three and a half seconds. Get behind it and it has only two small guns, and its sting for whoever comes too close. In the campaign it can't be bought, only put together from wrecks.
 - **Great White** (95 t) closes in faster than anything near its weight, and has only three mounts to do it with.
 - **Saltie** (100 t) has the most armour and is the slowest. A big gun keeps people at a distance and a big claw punishes those who come close. It can't chase anybody, and can't get out of trouble quickly.
@@ -106,7 +106,7 @@ Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 
-The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides.
+The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides. The Harbour Bridge is the largest thing that can be brought down: the road in sections, and in the end the arch.
 
 ## The campaign
 

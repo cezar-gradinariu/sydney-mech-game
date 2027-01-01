@@ -12,19 +12,22 @@ import { beams, boxG, inst, solid, solids } from './geometry.js';
 // each runs from a point in a direction, and is cut into sections: where one starts and ends along it, and how high.
 // limit: tonnes it carries, if it matters. A section with no `hp` never breaks
 const spans = [];
-const span = ({ at, dir, wide, thick = 4, mat, limit = 0, secs }) => {
+// draw: makes what a section looks like, from one end to the other. Without it, each is a plain box of `mat`
+const span = ({ at, dir, wide, thick = 4, mat, limit = 0, secs, draw }) => {
   const b = { at, dir, half: wide / 2, limit, secs: [], strain: 0 },
     ry = Math.atan2(dir[0], dir[1]),
     P = (s, y) => V(at[0] + dir[0] * s, y, at[1] + dir[1] * s);
-  for (const [s0, s1, y0, y1, hp] of secs) {
+  for (const [i, [s0, s1, y0, y1, hp]] of secs.entries()) {
     const a = P(s0, y0),
       e = P(s1, y1),
-      o = new T.Mesh(boxG, mat),
+      o = draw ? draw(a, e, i) : new T.Mesh(boxG, mat),
       k = { b, s0, s1, y0, y1, hp, full: hp, o, solids: [], dead: false };
-    o.position.copy(a).lerp(e, 0.5);
-    o.lookAt(e);
-    o.scale.set(wide, thick, a.distanceTo(e) + 0.5);
-    scene.add(o);
+    if (!draw) {
+      o.position.copy(a).lerp(e, 0.5);
+      o.lookAt(e);
+      o.scale.set(wide, thick, a.distanceTo(e) + 0.5);
+      scene.add(o);
+    }
     k.home = [o.position.clone(), o.quaternion.clone()];
     const n = Math.ceil((s1 - s0) / 30);
     for (let i = 0; i < n; i++) {

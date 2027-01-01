@@ -477,9 +477,9 @@ const KIND = {
     hp: 1.55,
     spd: 19,
     turn: 0.9,
-    w: 0.768,
-    leg: 0.958,
-    low: 3.2,
+    w: 0.806,
+    leg: 0.927,
+    low: 3.6,
     fore: 0.5,
     mine: 1,
     acc: 1.8,
@@ -495,7 +495,7 @@ const KIND = {
     mod: { CT: { sink: 4 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'mg', LT: 'laser', CM: 'flare' },
-    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. The tail stops it falling over when it fires.',
+    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. It folds them in the air and comes down on its toes.',
   },
   greatwhite: {
     name: 'Great White',
@@ -1092,6 +1092,10 @@ const FORT = {
 const ROTOR = { spin: 17, slow: 0.9 };
 // how far each piece of a tail swings as it walks, and how much later than the piece before, both in radians
 const TAIL = { sway: 0.07, lag: 0.6 };
+// how a mech jumps that came with moves of its own for it (leap.js). fold: from when to when of the move in the air its legs
+// are folded, in seconds. free: how far off the ground its feet let go, and reach: how far off they feel for it again. sink,
+// lean: how much of the move it makes, so that the view from the cockpit stays steady. least: of a soft landing
+const LEAP = { fold: [0.3, 1.6], free: 1.2, reach: 6, sink: 0.8, lean: 0.6, least: 0.3, ease: 14 };
 // a hit on the cockpit: how much worse it is, and seconds before another one counts. low: how much of its armour is left
 // when you are warned. Without its head a mech of yours is out of the fight, so
 // it takes only a share of each hit, `thick`
@@ -3006,7 +3010,8 @@ const GUARD = {
   share: 0.5,
   crowd: 0.6,
   dmg: 3,
-  // the bridge: where you begin, and its own waves
+  // the bridge: seconds to watch it come down when it is lost, where you begin, and its own waves
+  watch: 8,
   start: [-480, -216, -0.3],
   waves: [
     [
@@ -5751,6 +5756,11 @@ const RIM = { from: 4, full: 9, tall: 0.9 };
 // bridges out in the country are in sections `section` metres long, made of timber that takes `timber` damage. More
 // than `limit` tonnes on one section and it breaks after `hold` seconds. Harbour Bridge sections take `steel`. Falling
 // with one costs your legs `fall` a metre, between `least` and `worst`, and having one land on you costs `crush`
+// arch: the steel over the Harbour Bridge. hp: what each of its ten pieces takes. holds: how many sections of the road can
+// go before it does too, `wait` seconds after the next one. stays: pieces at each end that reach no further than they can
+// carry. each: seconds from one piece to the next, and road: until the road under it goes. spin: how much it turns as it
+// falls, and rest: the share of its height that its middle ends up above the bed of the harbour. boxes: in how many short
+// pieces each is for shots
 const SPAN = {
   section: 17,
   timber: 60,
@@ -5761,6 +5771,7 @@ const SPAN = {
   least: 8,
   worst: 26,
   crush: 30,
+  arch: { hp: 1500, holds: 4, wait: 0.9, stays: 3, each: 0.7, road: 0.25, spin: 0.14, rest: 0.3, boxes: 9 },
 };
 // a fuel tank: damage it takes, how far its blast reaches, what it does to each part of a mech, to buildings and to
 // trees, the heat it adds, and seconds until the next one goes up
@@ -6411,6 +6422,7 @@ export {
   SQUAD,
   STEEP,
   TAIL,
+  LEAP,
   TASMAN,
   TEAM,
   STRANGERS,

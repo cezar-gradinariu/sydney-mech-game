@@ -1,6 +1,6 @@
 // Builds every mech, and animates the walk.
 import * as T from 'three';
-import { R1, V, clamp, wrap } from './core.js';
+import { R1, V, clamp, lerp, wrap } from './core.js';
 import { game } from './state.js';
 import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TAIL, TURRET, WP } from './balance.js';
 import { C, U, ink, own, scene } from './ink.js';
@@ -12,6 +12,7 @@ import { snd } from './sound.js';
 import { HEAVY, counterOn, footOn, gunOn, heel, rackOn, rig } from './weapon-models.js';
 import { beltPose } from './belt.js';
 import { clawPose } from './claw.js';
+import { leap } from './leap.js';
 import { scorpion } from './scorpion.js';
 import { print, slosh } from './underfoot.js';
 
@@ -464,12 +465,13 @@ const pose = (m, dt) => {
   m.ph += (m.v / sc / S1) * dt + (mv < 0.05 && Math.abs(m.turning || 0) > 0.1 ? dt * 4 : 0);
   const stp = Math.max(mv, Math.abs(m.turning || 0) * 0.35);
   const bob = Math.abs(Math.sin(m.ph)) * 0.35 * stp,
-    crouch = m.air ? 0.5 : m.land || 0;
+    L = leap(m, dt),
+    crouch = L && (m.air || L.lands) ? 0 : m.air ? 0.5 : m.land || 0;
   m.land = Math.max(0, (m.land || 0) - dt * 4);
   // some can't fold their legs any shorter than this
   const hh = K.stand
     ? K.stand - bob * 0.4 - Math.min(1, crouch) * 0.8
-    : Math.max(K.low, 7.15 * K.leg - bob - crouch * 1.3 + (m.claw?.sink ?? 0));
+    : Math.max(K.low, 7.15 * K.leg - bob - crouch * 1.3 + (m.claw?.sink ?? L?.sink ?? 0));
   m.hip.position.y = hh;
   for (const l of m.legs) {
     const q = m.ph + (l.s > 0 ? Math.PI : 0),
@@ -486,7 +488,11 @@ const pose = (m, dt) => {
           (m.air ? -0.5 : Math.max(0, -Math.sin(t)) * 1.5 * stp * (dead ? 0.25 : 1)) + K.stand - hh,
         );
       });
-    else fold(l, (m.air ? -0.6 : z) + K.fore, hh - 0.9 - (m.air ? -0.2 : lift * (dead ? 0.25 : 1)));
+    else if (L?.foot) {
+      const [f, up, toe] = L.foot;
+      fold(l, lerp(K.fore, f, L.foot.free), Math.min(up, hh - 0.9 + L.foot.high));
+      l.an.rotation.x -= toe * L.foot.free;
+    } else fold(l, (m.air ? -0.6 : z) + K.fore, hh - 0.9 - (m.air ? -0.2 : lift * (dead ? 0.25 : 1)));
     const dn = Math.sin(q) > 0;
     if (dn && !l.down && !m.air && stp > 0.3) foot(m, l);
     l.down = dn;
@@ -494,6 +500,11 @@ const pose = (m, dt) => {
   m.torso.rotation.y = wrap(m.ty - m.yaw);
   m.torso.rotation.z = Math.sin(m.ph) * 0.025 * stp;
   for (const k in m.arms) m.arms[k].e.rotation.x = m.pitch;
+  // it leans, and its guns stay where they point
+  if (L) {
+    m.torso.rotation.x = -L.lean;
+    for (const k in m.arms) m.arms[k].e.rotation.x += L.lean * Math.cos(m.torso.rotation.y);
+  }
   if (m.claw) clawPose(m, dt);
   // barrels that turn: up to speed at once with every shot, and slowly to a stop
   for (const q of m.rotors) {

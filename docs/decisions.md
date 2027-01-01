@@ -2,6 +2,8 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-01: the Kangaroo has no tail.** The new one is built as the machine it would be, with the legs and the jump of a kangaroo and nothing of its shape. It keeps its name, because the radio calls it by that, and its weight, guns and armour, so no fight changes. Its leap came with the model, but only what the feet do is taken from it: the legs are bent by the game, so the feet stay on the ground until they are straight, whatever the slope.
+
 **2027-01-01: the airship's limit is on weight, and only in the campaign.** Whoever had one good heavy mech never changed it again. A limit for everybody together leaves the choice to the player: one big mech, or several small ones. It can be built up, so it stays a choice without becoming a wall. In an instant fight anything goes, because there you try things out.
 
 **2027-01-01: no mission of the story has a limit of its own.** Somebody could have sold everything light. Odd jobs can be left alone, and the Fairy Wren on loan fits all of them.
@@ -643,3 +645,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-01: your quirk is picked on the Crew page, not before the campaign starts.** A new player doesn't know yet what heat or a slow squad costs. Somebody in the middle of a campaign gets to pick one too. It can't be changed afterwards, so the button asks twice.
 
 **2027-01-01: an Ace carries home one more thing, for now.** Duels were meant to open there, and they don't exist yet.
+
+**2027-01-01: the arch of the Harbour Bridge falls when the mission is lost, not before.** In truth it would sag with the first section. But an arch that falls takes the road with it, so it would decide “Hold the Harbour Bridge” by itself. It holds for four sections of the road, as many as you may lose, and breaks with the fifth.
+
+**2027-01-01: shots hit the arch only above the road.** Raiders shoot up at the road from the water, and the legs of the arch stand in front of it there. If those stopped shots, half of them would never reach what they are meant for. Nobody bumps into the steel either, because it has no boxes that fit it closely enough.

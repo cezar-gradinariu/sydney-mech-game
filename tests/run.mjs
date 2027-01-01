@@ -3536,13 +3536,24 @@ const strangers = async () => {
     out.hook = [hooked, Math.round(spider.p.distanceTo(g.me.p))];
     // the Kangaroo leaves the ground a lot
     const [roo] = line(['kangarooR', 0, 130]);
-    let up = 0;
+    let up = 0,
+      low = 9,
+      tuck = 0,
+      sink = 9;
     st(40, i => {
       Object.assign(roo.hp, roo.max);
       roo.hp.LA = roo.max.LA * (1 - (i % 20) * 0.02);
       up += roo.air;
+      // how far its ankles are off the ground, and how far below its hips. Its hips sink as it comes down
+      const ankle = (roo.legs[0].an.matrixWorld.elements[13] - roo.g) / roo.K.sc,
+        hips = roo.hip.position.y + (roo.p.y - roo.g) / roo.K.sc;
+      if (roo.air) {
+        low = Math.min(low, ankle);
+        tuck = Math.max(tuck, 6 - (hips - ankle));
+      } else sink = Math.min(sink, roo.hip.position.y);
     });
     out.air = Math.round(up / 30);
+    out.leap = [low, tuck, sink].map(n => +n.toFixed(2));
     // the Pelican sends its drones to whoever is worst off
     const [pel, dog] = line(['pelicanR', 0, 260], ['dingo', 1, 200]);
     st(5);
@@ -3559,6 +3570,11 @@ const strangers = async () => {
   check('the raiders have six stolen mechs, in their own paint', r.n === 6 && !r.odd.length, r.odd.join());
   check('a Wolf Spider throws its hook at you', r.hook[0], JSON.stringify(r.hook));
   check('a Kangaroo jumps about', r.air >= 4, `${r.air} of 40 seconds in the air`);
+  check(
+    'it folds its legs in the air, keeps its feet out of the ground and sinks as it lands',
+    r.leap[0] > 0.8 && r.leap[1] > 1.5 && r.leap[2] < 6,
+    r.leap.join(),
+  );
   check('a Pelican mends whoever is worst off', r.mend[0] === 4 && r.mend[1], JSON.stringify(r.mend));
   // all six in one picture
   await page.evaluate(() => {
@@ -10358,6 +10374,100 @@ const hazards = async () => {
   );
 };
 
+// the Harbour Bridge: each section of the road takes its hangers along, the arch holds for four of them and not for five,
+// and then only its feet stay up. Shooting the steel itself works too, and a new game has it whole again
+const collapse = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      { bridge: B } = g,
+      st = s => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          g.step(1 / 30);
+        }
+      },
+      gone = l => l.map((k, i) => (k.dead ? i + 1 : 0)).filter(Boolean),
+      torn = () => Object.values(B.torn).map(l => l.reduce((a, I) => a + I.count, 0)),
+      hit = (k, d = 1e4) => g.hitSolid(k.solids[0], d, null, g.me);
+    document.getElementById('go').click();
+    st(0.1);
+    // the road is where it looks to be, all the way, and nothing but the arch is in the way of a shot across it
+    out.level = B.road.every(k => {
+      const [x, z] = [k.home[0].x, k.home[0].z];
+      return Math.abs(g.ground(x, z, 60) - 57) < 0.1;
+    });
+    const at = B.arch[4].solids.at(-1),
+      over = (y, x = at.x - at.c * 60, z = at.z + at.s * 60) =>
+        g.cast({ x, y, z }, { x: at.c, y: 0, z: -at.s }, 120).hit?.s?.sec === B.arch[4];
+    out.steel = [over((at.y0 + at.y1) / 2), over(75)];
+    hit(B.road[4]);
+    st(6);
+    out.one = [gone(B.road), gone(B.hangers), gone(B.arch), torn()];
+    for (const i of [2, 3, 6]) hit(B.road[i]);
+    st(6);
+    out.four = [gone(B.road).length, gone(B.arch).length];
+    hit(B.road[5]);
+    st(12);
+    out.five = [gone(B.arch), gone(B.road), B.arch[4].o.position.y < 15, B.arch[4].solids.every(s => s.dead)];
+    const c = B.arch[2].home[0];
+    g.cam.position.set(c.x + 330, 45, c.z + 90);
+    g.cam.lookAt(c.x + 40, 45, c.z - 90);
+    g.cam.updateMatrixWorld();
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('collapse.png', shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(() => {
+      const g = __g,
+        { bridge: B } = g,
+        out = {},
+        all = () => [...B.arch, ...B.road, ...B.hangers],
+        begin = () => {
+          g.toHangar();
+          document.getElementById('go').click();
+          g.step(1 / 30);
+        };
+      begin();
+      out.whole =
+        all().every(k => !k.dead && k.o.position.distanceTo(k.home[0]) < 0.01) &&
+        Object.values(B.torn).every(l => l.every(I => !I.count));
+      // the steel at one foot: everything from there to the other foot goes
+      g.hitSolid(B.arch[7].solids[0], g.SPAN.arch.hp - 1, null, g.me);
+      out.holds = !B.arch[7].dead;
+      g.hitSolid(B.arch[7].solids[0], 2, null, g.me);
+      for (let i = 0; i < 360; i++) {
+        g.S.next = 1e9;
+        g.step(1 / 30);
+      }
+      out.foot = B.arch.map(k => +k.dead).join('');
+      begin();
+      out.again = all().every(k => !k.dead);
+      return out;
+    }),
+  );
+  check(
+    'the road over the harbour is level, and the arch stops shots',
+    r.level && r.steel.join() === 'true,false',
+    JSON.stringify(r),
+  );
+  check(
+    'a section of the road takes its hangers along, and leaves torn ends',
+    JSON.stringify(r.one) === '[[5],[5],[],[2,0,0,4]]',
+    JSON.stringify(r.one),
+  );
+  check(
+    'the arch holds when four sections are gone, and its middle falls with the fifth',
+    r.four.join() === '4,0' && r.five[0].join() === '4,5,6,7' && r.five[2] && r.five[3],
+    JSON.stringify([r.four, r.five]),
+  );
+  check('enough shots at the steel bring it down as well', r.holds && r.foot === '0001111100', r.foot);
+  check('the bridge is whole again for the next game', r.whole && r.again && !errors.length, errors[0]);
+};
+
 // birds, traffic and passers-by clear out at the first shot, and come back with a new game
 const life = place => async () => {
   const { page, errors } = await open({ url: `${url}#${place}` });
@@ -14820,8 +14930,13 @@ const grapple = async () => {
       Object.assign(g.me.hp, g.me.max);
       Object.assign(m.hp, m.max);
       const t = m.threw;
-      g.me.p.x = m.p.x + 40;
-      g.me.p.z = m.p.z;
+      // you stand on the side of whoever is nearest, or it would follow you away from the fight
+      const [foe] = g.mechs
+          .filter(x => x !== g.me && !x.ally && x.alive)
+          .sort((a, b) => a.p.distanceTo(m.p) - b.p.distanceTo(m.p)),
+        way = foe ? Math.atan2(foe.p.x - m.p.x, foe.p.z - m.p.z) : 0;
+      g.me.p.x = m.p.x + Math.sin(way) * 40;
+      g.me.p.z = m.p.z + Math.cos(way) * 40;
       g.step(1 / 30);
       if (m.threw !== t) throws++;
       if (m.hook) all[m.hook.state] = 1;
@@ -15030,6 +15145,7 @@ const parts = {
   jobsRiver: jobs('menindee', true),
   jobsFront,
   bridge: harbour('bridge'),
+  collapse,
   ferries: harbour('ferries'),
   wilds,
   campaign,
