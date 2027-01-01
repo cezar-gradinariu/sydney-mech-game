@@ -262,7 +262,7 @@ const runOver = (m, x, z, v) => {
   m.v *= 0.3;
   if (m.hitBy > game.time) return;
   m.hitBy = game.time + 2;
-  for (const s of ['LL', 'RL']) hurt(m, s, PLAIN.ram);
+  for (const s of ['LL', 'RL']) hurt(m, s, PLAIN.ram, null, false, 'train');
   snd.boom(m.p, 0.8);
   if (m !== game.me) return;
   game.shake = 1;

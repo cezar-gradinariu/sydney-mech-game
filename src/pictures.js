@@ -8,6 +8,7 @@ import { FL, free, mats, mk, pose, tg } from './mechs.js';
 import { boxG, mesh } from './geometry.js';
 import { HG, inside } from './hangar.js';
 import { fitted } from './squad.js';
+import { dress } from './scars.js';
 
 const room = new T.Scene(),
   eye = new T.PerspectiveCamera(24, 1, 0.6, 9000);
@@ -191,7 +192,7 @@ const batter = (m, hp) => {
 const kept = new Map();
 // one mech as it is, standing in the room. The room has to be cleared of it afterwards. foe: one of the enemy's, with
 // which of its fits
-const stand = ({ k, f, fit, foe, hp, alive }) => {
+const stand = ({ k, f, fit, foe, hp, alive, marks }) => {
   const m =
     foe == null
       ? fitted({ k, f, fit }, q => mk(q, { ...HG.lo[q] }, false, { ...HG.ar[q] }, structuredClone(inside(q))))
@@ -204,6 +205,7 @@ const stand = ({ k, f, fit, foe, hp, alive }) => {
   m.ty = 0.16;
   m.pitch = -0.04;
   for (const s of SEC) m.hp[s] = m.max[s] * all[s];
+  dress(m, marks);
   batter(m, all);
   pose(m, 0);
   if (all.CT <= 0) {
@@ -228,7 +230,7 @@ const frame = (at, m, w, h) => {
 };
 // a canvas of one mech, as `roster` in squad.js describes it
 const picture = (q, w = 480, h = 384, sky) => {
-  const key = JSON.stringify([q.k, q.fit, q.hp, q.alive, w, h, !!sky]);
+  const key = JSON.stringify([q.k, q.fit, q.hp, q.alive, q.marks, w, h, !!sky]);
   if (kept.has(key)) return kept.get(key);
   const m = stand(q);
   frame(eye, m, w, h);
@@ -268,7 +270,7 @@ const bare = (w, h, at, line) => {
 };
 // one mech by itself, to stand on the page. All are drawn to one scale, so a heavy one is as much larger as it is
 const alone = (q, w, h) => {
-  const key = JSON.stringify(['alone', q.k, q.f, q.foe, q.fit, q.hp, q.alive, w, h]);
+  const key = JSON.stringify(['alone', q.k, q.f, q.foe, q.fit, q.hp, q.alive, q.marks, w, h]);
   if (kept.has(key)) return kept.get(key);
   const m = stand(q);
   m.disc.visible = false;

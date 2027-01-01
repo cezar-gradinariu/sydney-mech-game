@@ -30,7 +30,19 @@
 //   sets     flags for how it ended: won, lost, or a way of winning the mission has of its own
 //
 // Set by itself after a mission: its id with Met, and with Won or Lost.
-import { CREW, FACTIONS, HELPERS, JOBS, LESSON, RECRUITS, ROOMS, SHIP } from './harbour.js';
+import {
+  CREW,
+  FACTIONS,
+  HELPERS,
+  JOBS,
+  LANDS,
+  LEAVES,
+  LESSON,
+  PRACTICE,
+  RECRUITS,
+  ROOMS,
+  SHIP,
+} from './harbour.js';
 
 const PEOPLE = {
   fergus: {
@@ -229,6 +241,46 @@ const QUARRELS = [
   },
 ];
 
+// Who offers a duel for a mech (dare.js). n and brief: the offer on the board. again: when they have one of yours. in: as it
+// begins. yields: when they give up. lost: in the report, when you have
+const DARES = {
+  halloran: {
+    n: 'A letter, by hand',
+    brief:
+      'Halloran has written to you, with a stamp on it. One mech each, nobody else within a mile, and whoever is still standing keeps both.',
+    again:
+      'Halloran writes that your mech is running beautifully, and asks whether you would care to try for it.',
+    in: 'You came alone. I am glad. I told my people to stay at home as well, and they were rather hurt.',
+    yields: 'That’s quite enough, thank you. She’s yours. Do watch the left knee, it sticks when it’s cold.',
+    lost: 'That was well fought, and I shall tell anybody who asks. I’ll see she’s looked after.',
+  },
+  mai: {
+    n: 'Only the one Tran',
+    brief: 'Mai Tran has a bet on with Minh, and you’re in it. One mech each, and the loser walks home.',
+    again: 'Mai Tran says your mech pulls to the left, and that you can have it back if you can take it.',
+    in: 'Minh’s at home, with the radio on. Say hello. Right, just you and me.',
+    yields: 'All right, stop! It’s yours. You can explain it to Minh.',
+    lost: 'Minh, did you hear that? I’ve got a new one. No, you can’t drive it.',
+  },
+  minh: {
+    n: 'The other Tran',
+    brief:
+      'Minh Tran wants to find out how he does without his sister in his ear. One mech each, and the loser walks home.',
+    again: 'Minh Tran has your mech, and thinks it only fair to give you another go at it.',
+    in: 'Mai doesn’t know I’m here. Let’s be quick about it.',
+    yields: 'That’s me done. Take it. I’ll ring Mai for a lift.',
+    lost: 'I won? I won. She’ll never believe it.',
+  },
+  sparrow: {
+    n: 'No help from anybody',
+    brief:
+      'Sparrow wants to win something without anybody helping. One mech each, no friends, and the winner takes both home.',
+    again: 'Sparrow feels bad about your mech. Not bad enough to hand it back, but you can come and try.',
+    in: 'You really did come alone. I thought you’d bring somebody. I nearly did.',
+    yields: 'Stop, stop, I’m getting out! She’s yours. Be nice to her, will you? She doesn’t like the cold.',
+    lost: 'I did it? I did it! Sorry. Do you want a lift? I’ve room for two now. That came out wrong.',
+  },
+};
 // The pilots who fight for the other side. armour: share of the usual. skill: share of the usual error. breaks: share
 // of armour left when they have had enough, or 0 for never. hold: holds fire once, when you are nearly done. yours: comes
 // in the mech you have driven most, with guns against the way you fight.
@@ -2424,6 +2476,7 @@ const STORY = {
   captions: CAPTIONS,
   films: FILMS,
   rivals: RIVALS,
+  dares: DARES,
   claims: CLAIMS,
   chairs: CHAIRS,
   quarrels: QUARRELS,
@@ -2439,11 +2492,48 @@ const STORY = {
   jobs: JOBS,
   factions: FACTIONS,
   rooms: ROOMS,
+  lands: LANDS,
+  practice: PRACTICE,
   ship: SHIP,
   endings: ENDINGS,
   // who comes with you, and what the company owns on the first day. `loan` mechs are always there and cost nothing
   crew: CREW,
   recruits: RECRUITS,
+  // why they want some days off
+  leaves: LEAVES,
+  // what Dot's people paint on the nose of a mech
+  names: [
+    'Doris',
+    'Beryl',
+    'Noeline',
+    'Shirl',
+    'Gladys',
+    'Mavis',
+    'Ethel',
+    'Joyce',
+    'Dulcie',
+    'Edna',
+    'Norma',
+    'Thelma',
+    'Maude',
+    'Enid',
+    'Clive',
+    'Merv',
+    'Stan',
+    'Reg',
+    'Les',
+    'Nev',
+    'Barry',
+    'Wally',
+    'Arthur',
+    'Cyril',
+    'Ern',
+    'Horace',
+    'Bert',
+    'Perce',
+    'Vic',
+    'Alf',
+  ],
   mechs: [{ k: 'frilled' }, { k: 'bilby' }, { k: 'wren', loan: 1 }],
 };
 

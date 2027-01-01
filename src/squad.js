@@ -1,4 +1,6 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
+import { dress } from './scars.js';
+import { cause } from './cause.js';
 import { $, cap, clamp, tmp, dice } from './core.js';
 import { CREW, EWAR, JOB, KIND, MELEE, ROLE, SEC, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
@@ -117,8 +119,22 @@ const build = (q, i) =>
       fit: { n: '', ...jobbed(manner(m.sl, m.K), jobOf(q.j, k)) },
     });
     getUsedTo(m, q.knows);
+    if (q.m) dress(m, q.m);
     mechs.push(m);
     mates.push({ m, name: m.pilot, guest: q.guest, fit: copy(k) });
+    return m;
+  });
+// one of your own mechs against you, as it is fitted, in a mock fight: k, fit and name
+const opponent = (q, x, z) =>
+  fitted(q, k => {
+    const m = mk(k, { ...HG.lo[k] }, false, { ...HG.ar[k] }, structuredClone(inside(k)));
+    Object.assign(m, { pilot: q.name, bonus: quick(k), act: lively(k), kills: 0 });
+    m.fit = { n: '', ...jobbed(manner(m.sl, m.K), jobOf('own', k)) };
+    mechs.push(m);
+    place(m, x, z);
+    m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
+    wakeUp(m);
+    pose(m, 0);
     return m;
   });
 // beside you, for a fight
@@ -155,7 +171,13 @@ const lineUp = () => {
     pose(m, 0);
   });
 };
+// off after somebody, whatever the orders. o: who, or whoever is nearest
+const rush = (m, o, secs) => {
+  m.rash = game.time + secs;
+  if (o) Object.assign(m.ai, { foe: o, mem: secs });
+};
 const squadLoss = m => {
+  for (const o of mechs) if (o.mourn && o.alive && o !== m) o.mourns = game.time + o.mourn;
   const left = mates.some(q => q.m.alive);
   note(`${m.pilot} is down`);
   say(
@@ -271,6 +293,7 @@ const roster = (state = share) =>
     finds: m.finds || 0,
     astray: m.astray || 0,
     unseen: unseen(m),
+    cause: cause(m),
   }));
 // for the end screen: who destroyed how many, adding up to the total, and who is missing
 const squadTally = () => {
@@ -446,8 +469,10 @@ export {
   mates,
   might,
   muster,
+  opponent,
   paintSquad,
   roster,
+  rush,
   about as sizeUp,
   squadHud,
   squadLoss,

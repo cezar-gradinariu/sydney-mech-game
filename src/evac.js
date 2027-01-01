@@ -12,7 +12,7 @@ import { terrain } from './geography.js';
 import { clearTrees } from './trees.js';
 import { snd } from './sound.js';
 import { flagOn, mHome, mRing } from './fort.js';
-import { job } from './missions.js';
+import { job, mission } from './missions.js';
 import { homeward } from './breach.js';
 import { openGround } from './search.js';
 import { give } from './orders.js';
@@ -54,6 +54,11 @@ const pick = () => {
 };
 const callEvac = () => {
   if (!canEvac()) return false;
+  // from practice you just walk home
+  if (mission().leave) {
+    mission().leave();
+    return true;
+  }
   const at = pick(),
     mark = new T.Group(),
     ring = new T.Mesh(new T.RingGeometry(EVAC.zone - 1.6, EVAC.zone, 48, 1).rotateX(-Math.PI / 2), mRing),

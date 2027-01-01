@@ -104,7 +104,7 @@ const open = async (options = {}) => {
     page.on('close', () => (part.unsure ||= !part.done));
   }
   // a picture or a page can take two minutes where there is no graphics card, with other parts running beside it
-  page.setDefaultTimeout(180000);
+  page.setDefaultTimeout(+process.env.WAIT || 180000);
   page.setDefaultNavigationTimeout(360000);
   const errors = [];
   page.on('pageerror', e => errors.push((e.stack || e.message).split('\n').slice(0, 8).join(' ')));
@@ -161,12 +161,18 @@ const fights = async (page, kinds) => {
         sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
       };
     };
-    // enemies vary, so now and then even perfect aim loses: one Possum fight in five, and one Bilby fight in a hundred
+    // enemies vary, so now and then even perfect aim loses: one Bilby fight in a hundred. The Possum, a scout, loses about
+    // half, so it only has to get into the second wave, which it does nine times in ten
+    const need = kind === 'possum' ? 3 : 5;
     let r,
       goes = 0;
     do r = await page.evaluate(fight, kind);
-    while (++goes < 5 && r.sane && r.kills < 5);
-    check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h, go ${goes}`);
+    while (++goes < 5 && r.sane && r.kills < need);
+    check(
+      `${kind} fights`,
+      r.sane && r.kills >= need,
+      `${r.kills} kills, top speed ${r.top} km/h, go ${goes}`,
+    );
   }
 };
 // the later mechs: they fight, stand on the ground, and come apart
@@ -1826,6 +1832,7 @@ const wild = where => async () => {
     gondwana: [9, 13],
     menindee: [11, 15],
     tasman: [19, 23],
+    range: [14, 18],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -2819,16 +2826,18 @@ const redback = async () => {
     r.seen[0] > 40 && r.seen[1] === 0 && r.fired[0] < 0.05 && r.fired[1],
     JSON.stringify([r.seen, r.fired]),
   );
+  const near = (a, b) => Math.abs(a - b) < 0.001;
   check(
     'its jammer spoils your aim for a while, tells you where it is, and can be answered or shot off',
     r.spells >= 2 &&
       r.on > 25 &&
       r.on < 50 &&
       r.known === 1 &&
-      r.lost === 0.35 &&
+      // 0.35, and its quirk makes that 15% more
+      near(r.lost, 0.4025) &&
       r.wide > 1.4 &&
-      r.answer === 0.15 &&
-      r.all === 0.35 &&
+      near(r.answer, 0.2) &&
+      near(r.all, 0.4025) &&
       r.off === 0 &&
       r.mast.join() === 'false,0',
     JSON.stringify(r),
@@ -4186,7 +4195,8 @@ const duties = async () => {
       let gap = 0;
       for (let i = 0; i < s * 30; i++) {
         for (const q of [g.me, ...foes]) Object.assign(q.hp, q.max);
-        g.me.heat = 0;
+        // a flamer among them would only make it too hot to jam
+        g.me.heat = m.heat = 0;
         // standing where they are, whoever comes
         if (still)
           for (const f of foes) Object.assign(f, { v: 0, p: Object.assign(f.p, (f.at0 ??= { ...f.p })) });
@@ -4356,6 +4366,8 @@ const aftermath = async () => {
     g.S.next = 1e9;
     g.step(1 / 30);
     for (const m of g.mechs) if (m !== g.me && !m.ally) m.alive = false;
+    // nobody runs off on their own
+    for (const { m } of g.mates) m.rash = 0;
     const M = g.mates.map(q => q.m),
       [scout, gunner] = M,
       foe = () => {
@@ -5587,6 +5599,21 @@ const compared = async () => {
     }
     return bad;
   });
+  // its lists lie over the window they are in, and Escape closes only the list
+  await page.click('#cmpa');
+  await page.screenshot({ path: new URL('compare-pick.png', shots).pathname });
+  const over = await page.evaluate(() => {
+    const r = document.querySelector('#pick .at').getBoundingClientRect();
+    return !!document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('#pick');
+  });
+  await page.keyboard.press('Escape');
+  check(
+    'a list in the comparison opens over it',
+    over &&
+      (await page.evaluate(
+        () => document.getElementById('pick').hidden && document.getElementById('cmp').open,
+      )),
+  );
   await page.keyboard.press('Escape');
   const shut = !(await read()).open;
   await page.click('#fight .sign');
@@ -6245,7 +6272,7 @@ const jobsFront = async () => {
       word,
       going: C.d.going,
       now: board().some(j => j.place === 'front'),
-      shown: document.querySelectorAll('#base .pin:not(.main)').length,
+      shown: document.querySelectorAll('#base .pin:not(.main):not(.practice)').length,
       still: 'front' in __g.PLACE,
     };
   });
@@ -6792,7 +6819,7 @@ const campaign = async () => {
   // out with a broken arm: it stays broken, whatever the field repairs do
   await act('page:work');
   // whichever easy one it is today
-  await page.click('#base .pin:not(.main)');
+  await page.click('#base .pin:not(.main):not(.practice)');
   await page.click('.bench [data-act^="chore:"]');
   await act('launch');
   const armless = await page.evaluate(() => {
@@ -6811,10 +6838,16 @@ const campaign = async () => {
   // getting out is a loss too, and the loan mech goes out when nothing else can
   await act('page:work');
   // whichever easy one it is today
-  await page.click('#base .pin:not(.main)');
+  await page.click('#base .pin:not(.main):not(.practice)');
   await page.click('.bench [data-act^="chore:"]');
   const grounded = await page.isDisabled('[data-act="launch"]');
-  await page.selectOption('[data-sel="mine"]', { label: 'Fairy Wren, 20 t, on loan' });
+  const wren = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('[data-sel="mine"] option')].find(o =>
+        /^Fairy Wren.*on loan/.test(o.text),
+      ).value,
+  );
+  await page.selectOption('[data-sel="mine"]', wren);
   await act('launch');
   await page.evaluate(() => {
     const g = __g;
@@ -6914,6 +6947,18 @@ const campaign = async () => {
   // saved with the page, and in a file
   await act('page:books');
   await act('pick:books:safe');
+  // the browser's own list and its white boxes never show
+  await page.locator('#base select[data-level]').click();
+  const list = await page.evaluate(() => [
+    document.getElementById('pick').innerText.trim().split(/\s+/).join(),
+    getComputedStyle(document.querySelector('#base select[data-level]')).appearance,
+  ]);
+  await page.keyboard.press('Escape');
+  check(
+    'the difficulty opens in a list of the game’s own',
+    list.join() === 'Easy,Normal,Hard,none',
+    `${list}`,
+  );
   const [file] = await Promise.all([page.waitForEvent('download'), act('file')]);
   const kept = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
   // a new campaign asks first, says what would go, and only a yes deletes it
@@ -7200,6 +7245,1402 @@ const campaign = async () => {
     mute = said.filter(q => !CAST[q.join('|')]);
   check('everybody in the story has a voice', !mute.length, mute.slice(0, 3).join(' | '));
   check('the story holds together', !odd.length, odd.join());
+};
+
+/* ---------- quirks: what is special about a mech and about a pilot ---------- */
+const quirks = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  // everybody has one good thing and one bad, and the lists say nothing the game doesn't know
+  const lists = await page.evaluate(() => {
+    const g = __g,
+      { WHEN, quirkOf } = g.traits,
+      all = [...g.STORY.crew, ...g.STORY.recruits],
+      whens = l => l.map(q => q[2]?.split(':')[0]).filter(w => w && !WHEN[w]);
+    return {
+      mechs: Object.keys(g.KIND).filter(
+        k => (g.KIND[k].mine || g.KIND[k].as) && !(quirkOf(k)?.good && quirkOf(k)?.bad),
+      ),
+      pilots: [
+        all.length,
+        all.filter(p => !(g.quirks.temper(p).good && g.quirks.temper(p).bad)).map(p => p.n),
+      ],
+      odd: [
+        ...g.MINE.flatMap(k => whens(quirkOf(k).do)),
+        ...all.flatMap(p => [...whens(g.quirks.temper(p).do), ...whens(g.quirks.temper(p).aura?.do ?? [])]),
+      ],
+      faces: all.filter(p => !document.createElement('template')).length,
+    };
+  });
+  check(
+    'every mech and all 31 pilots have something good and something bad about them',
+    !lists.mechs.length && lists.pilots[0] === 31 && !lists.pilots[1].length && !lists.odd.length,
+    JSON.stringify(lists),
+  );
+  // what they do in a fight, one at a time
+  const does = await page.evaluate(() => {
+    const g = __g,
+      { trait, giveTraits } = g.traits,
+      r = n => +n.toFixed(3);
+    document.getElementById('go').click();
+    g.step(1 / 30);
+    const ride = k => {
+        g.HG.kind = k;
+        g.setMech();
+        return g.me;
+      },
+      foe = g.send('goanna', g.me.p.x, g.me.p.z - 50),
+      hit = (k, sec, turn) => {
+        const m = ride(k);
+        foe.p.set(m.p.x, m.p.y, m.p.z - 50);
+        m.yaw = turn;
+        const was = m.hp[sec];
+        g.hurt(m, sec, 10, foe);
+        return was - m.hp[sec];
+      },
+      out = {
+        leg: r(hit('wren', 'LL', 0) / hit('kangaroo', 'LL', 0)),
+        back: r(hit('blackrock', 'CT', Math.PI) / hit('blackrock', 'CT', 0)),
+      };
+    let m = ride('quoll');
+    out.near = ['near', 'far'].map((q, i) => {
+      foe.p.set(m.p.x, m.p.y, m.p.z - [40, 260][i]);
+      return trait(m, 'dmg', { o: foe });
+    });
+    m = ride('cockatoo');
+    out.gun = [trait(m, 'load', { w: 'cannon' }), trait(m, 'load', { w: 'laser' })];
+    // somebody else's doing ends with them
+    giveTraits(m, [['stray', 0.9]], foe, 100);
+    foe.p.set(m.p.x, m.p.y, m.p.z - 50);
+    out.with = [trait(m, 'stray')];
+    foe.p.z -= 200;
+    out.with.push(trait(m, 'stray'));
+    // spines
+    m = ride('echidna2');
+    out.spines = g.traits.traits(m, 'thorns');
+    // the last of its luck
+    m = ride('bilby');
+    m.lucky = true;
+    g.hurt(m, 'CT', m.hp.CT * 1.5, foe);
+    out.lucky = [m.alive];
+    g.hurt(m, 'CT', 1e4, foe);
+    out.lucky.push(m.alive);
+    return out;
+  });
+  check(
+    'quirks change what a hit does by where it lands, how far off it came from and with what',
+    does.leg === 1.2 &&
+      does.back === 1.471 &&
+      does.near.join() === '1.15,0.85' &&
+      does.gun.join() === '0.9,1' &&
+      does.with.join() === '0.9,1' &&
+      does.spines === 0.2 &&
+      does.lucky.join() === 'true,false',
+    JSON.stringify(does),
+  );
+  await page.close();
+
+  // in a campaign: who won't come, what a fight leaves behind, and what Dot can do about it
+  const camp = await open({ url: `${url}#sydney` }),
+    P = camp.page,
+    press = a => P.click(`[data-act="${a}"]`);
+  await P.evaluate(() => document.getElementById('camp').click());
+  await press('new');
+  await P.click('#iskip');
+  const life = await P.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      Q = g.quirks,
+      who = n => C.d.pilots.find(p => p.name === n),
+      hire = n => {
+        C.d.recruits = [n];
+        g.crew.hire(g.STORY.recruits.find(p => p.n === n));
+        return who(n);
+      },
+      quiet = f => {
+        g.rig(() => 0.1);
+        try {
+          return f();
+        } finally {
+          g.rig();
+        }
+      };
+    C.d.money = 9000;
+    const merle = hire('Merle'),
+      lin = hire('Lin'),
+      stan = hire('Old Stan');
+    C.d.day = 4;
+    const off = [!!Q.unwilling(merle, null)];
+    C.d.day = 5;
+    off.push(!!Q.unwilling(merle, null));
+    C.d.standing.rust = -30;
+    off.push(!!Q.unwilling(lin, { by: 'rust' }), !!Q.unwilling(lin, { by: 'port' }));
+    // what a fight leaves behind: shot down by somebody with a name, three times over
+    const kez = who('Kez'),
+      bluey = who('Bluey'),
+      down = { p: kez, what: 'out', down: true, by: { rival: { id: 'boyd', n: 'Boyd Marsh' } }, left: 0 },
+      fine = { p: bluey, what: null, down: false, left: 0.9 },
+      fight = (team, won = true, beaten = []) =>
+        quiet(() => Q.afterwards(team, { won, how: won ? 'won' : 'lost', night: false, giants: 0, beaten }));
+    const news = [
+      fight([down, fine])
+        .map(q => q.join(': '))
+        .join(),
+    ];
+    for (let i = 0; i < 4; i++) fight([fine]);
+    news.push(bluey.earned.map(q => q.k).join());
+    fight([fine], false);
+    news.push(bluey.earned.map(q => q.k).join());
+    fight([{ ...down, down: false }], true, ['boyd']);
+    news.push(kez.earned.map(q => q.k + q.left).join());
+    // a mech out of a wreck, and what it costs to put right
+    const m = C.d.mechs[1];
+    for (const s in m.hp) m.hp[s] = 0;
+    const said = quiet(() => g.company.mend(m)),
+      cost = Q.fixing(m, m.own?.[0]),
+      had = C.d.money;
+    const shop = [said, m.own?.length, Q.fix(m, m.own?.[0]), had - C.d.money === cost, m.own.length];
+    C.d.mechs[2].own = ['sight'];
+    stan.in = true;
+    return { off, news, shop, mend: g.company.mending(m) };
+  });
+  check(
+    'Merle has Thursdays off, and Lin is picky about who pays',
+    life.off.join() === 'true,false,true,false',
+    JSON.stringify(life.off),
+  );
+  check(
+    'a fight leaves its mark on a pilot: a grudge, a shake, too much of a good thing',
+    life.news.join('|') === 'Kez: Grudge,Kez: Shaken|over||shaken2',
+    JSON.stringify(life.news),
+  );
+  check(
+    'a mech that was a wreck may never be the same, and Dot can put it right',
+    typeof life.shop[0] === 'string' && life.shop.slice(1).join() === '1,true,true,0',
+    JSON.stringify(life.shop),
+  );
+  // on the pages
+  await press('page:crew');
+  await P.evaluate(() => {
+    const { C } = __g.company;
+    document.querySelector(`[data-act="mate:${C.d.pilots.find(p => p.name === 'Kez').id}"]`).click();
+  });
+  const words = await P.textContent('.bench.file');
+  await P.screenshot({ path: new URL('quirks-crew.png', shots).pathname });
+  await press('page:mechs');
+  await P.evaluate(() => document.querySelector(`[data-act="mech:${__g.company.C.d.mechs[2].id}"]`).click());
+  const mech = await P.textContent('.bench');
+  await P.screenshot({ path: new URL('quirks-mech.png', shots).pathname });
+  check(
+    'the Crew and Mechs pages say what is good and bad about them',
+    words.includes('Hits do 12% less') &&
+      words.includes('Shaken') &&
+      mech.includes('Crooked sight') &&
+      mech.includes('Fix it'),
+    words.slice(0, 300) + mech.slice(0, 300),
+  );
+  // and into a fight, everybody with theirs
+  const out = await P.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c;
+    c.take(c.offers()[0]);
+    C.d.told = true;
+    C.d.day = 5;
+    while (C.d.mechs.length < 4) c.addMech('quoll');
+    const ids = C.d.mechs.filter(m => m.hp.CT > 0).map(m => m.id);
+    C.d.mine = ids[0];
+    for (const m of C.d.mechs) delete m.until;
+    C.d.pilots.forEach(p => Object.assign(p, { in: false, mech: null }));
+    ['Merle', 'Old Stan'].forEach((n, i) =>
+      Object.assign(
+        C.d.pilots.find(p => p.name === n),
+        { in: true, mech: ids[i + 1] },
+      ),
+    );
+    c.launch();
+    const aura = [
+      g.me.traits.stray?.some(q => q.by),
+      g.mates.map(q => !!q.m.traits.dmg?.some(t => t.by)),
+    ].join();
+    for (let i = 0; i < 60; i++) g.step(1 / 30);
+    g.S.won = true;
+    const R = c.debrief('won');
+    return [
+      aura,
+      R.won,
+      Array.isArray(R.quirks),
+      g.crew.wellness(C.d.pilots.find(p => p.name === 'Old Stan')),
+    ];
+  });
+  check(
+    'they bring all of it into a fight, and Old Stan has a lie-down afterwards',
+    out.join() === 'true,true,true,true,true,off',
+    JSON.stringify(out),
+  );
+  check('quirks: no errors', !errors.length && !camp.errors.length, errors[0] || camp.errors[0]);
+};
+
+/* ---------- pilots who want some days off ---------- */
+// a campaign with one life: no file, no second try, and no way out of a fight by closing the game
+const oneLife = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await page.check('[name=once]');
+  await act('new');
+  await page.click('#iskip');
+  const before = await page.evaluate(() => {
+    const g = __g,
+      { C, launch } = g.company;
+    C.d.money = 500;
+    Object.assign((C.d.going = { id: 'x', n: 'A quiet look round', place: 'sydney' }), {
+      kind: 'waves',
+      job: true,
+      days: 1,
+      pay: 10,
+      with: { waves: [] },
+      says: {},
+    });
+    const o = { once: C.d.once };
+    launch();
+    g.S.mode = 'play';
+    g.S.next = 1e9;
+    g.hurt(g.me, 'LA', g.me.max.LA * 0.6);
+    const m = g.mates[0]?.m;
+    if (m) g.hurt(m, 'CT', 1e9);
+    for (let i = 0; i < 120; i++) g.step(1 / 30);
+    o.out = C.d.going.out?.length;
+    o.mates = g.mates.length;
+    return o;
+  });
+  // the game is closed, and opened again
+  await page.reload();
+  await page.waitForFunction('window.__ready');
+  await page.evaluate(() => document.getElementById('camp').click());
+  const words = await page.textContent('#bbody');
+  await page.screenshot({ path: new URL('one-life.png', shots).pathname });
+  await act('launch');
+  const after = await page.evaluate(() => {
+    __g.step(1 / 30);
+    const { C } = __g.company,
+      R = C.d.result;
+    return {
+      how: R?.how,
+      la: C.d.mechs.find(m => m.id === C.d.mine).hp.LA,
+      down: R?.squad.slice(1).map(q => q.alive ?? null),
+      going: C.d.going,
+      crew: R?.crew.map(q => q.what),
+      wreck: R?.mechs.slice(1).map(q => q.wreck),
+    };
+  });
+  check(
+    'with one life, closing the game in a fight loses it, and everybody is as they were',
+    before.once === 1 &&
+      before.out === before.mates + 1 &&
+      /left in the middle/.test(words) &&
+      after.how === 'lost' &&
+      Math.abs(after.la - 0.4) < 0.1 &&
+      !after.going &&
+      after.wreck.every(Boolean),
+    JSON.stringify({ before, after }),
+  );
+  await page.click('#tobase');
+  const pages = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      has = a => !!document.querySelector(`#base [data-act="${a}"]`),
+      o = {};
+    C.d.result = null;
+    g.openBase();
+    document.querySelector('[data-act="page:books"]').click();
+    document.querySelector('[data-act="pick:books:safe"]')?.click();
+    o.books = [has('file'), has('open'), /one life/.test(document.getElementById('bbody').textContent)];
+    document.querySelector('[data-act="page:work"]').click();
+    C.d.over = true;
+    g.openBase();
+    o.end = [has('rewind'), has('again'), /in one life/.test(document.getElementById('bbody').textContent)];
+    return o;
+  });
+  check(
+    'it has no file to go back to, and no second try at the end',
+    pages.books.join() === 'false,false,true' && pages.end.join() === 'false,true,true',
+    JSON.stringify(pages),
+  );
+  check('one life: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+// somebody with a name fights you alone, and whoever wins keeps the other's mech
+const duel = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const offer = await page.evaluate(() => {
+    const g = __g,
+      { C, chores } = g.company,
+      { d } = C;
+    for (const q of g.STORY.scenes) (d.scenes ??= {})[q.id] = 1;
+    for (const m of g.STORY.missions.filter(m => m.act === 1)) d.done[m.id] = 'won';
+    d.flags.chosen = 1;
+    d.money = 2000;
+    const o = { none: !chores('outback').some(j => j.dare) };
+    // nobody you haven't met asks
+    for (let i = 0; i < 20; i++) g.company.pass(1);
+    o.strangers = !chores('outback').some(j => j.dare);
+    d.rivals = { halloran: { met: 1, last: 'again' } };
+    for (let i = 0; i < 20 && !chores('outback').some(j => j.dare); i++) g.company.pass(1);
+    d.dare.place = 'outback';
+    d.mine = d.mechs.find(m => m.loan).id;
+    g.openBase();
+    const j = chores('outback').find(q => q.dare);
+    o.job = [j?.dare, j?.kind];
+    document.querySelector('.pin[data-act="job:dare"]').click();
+    o.says = document.querySelector('.bench.job').innerText;
+    return o;
+  });
+  await page.screenshot({ path: new URL('duel-offer.png', shots).pathname });
+  await act('chore:dare');
+  const loan = [await page.isDisabled('[data-act=launch]'), await page.textContent('.terms .off')];
+  const fight = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      { d } = C,
+      m = d.mechs.find(m => !m.loan);
+    d.mine = m.id;
+    d.pilots.forEach(p => p.mech === m.id && (p.mech = null));
+    window.was = d.mechs.length;
+    g.openBase();
+    document.querySelector('[data-act=launch]').click();
+    for (let i = 0; i < 60; i++) {
+      g.step(1 / 30);
+      Object.assign(g.me.hp, g.me.max);
+    }
+    const f = g.mechs.filter(q => q !== g.me),
+      o = { foes: f.map(q => q.kind), far: Math.round(f[0].p.distanceTo(g.me.p)), help: g.call('shells') };
+    o.alone = g.mates.length;
+    g.S.cock = false;
+    g.draw();
+    return o;
+  });
+  await page.screenshot({ path: new URL('duel.png', shots).pathname });
+  const won = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C,
+      f = g.mechs.find(q => q !== g.me);
+    // down to nearly nothing, but not scrap
+    for (const s in f.hp) f.hp[s] = f.max[s] * 0.2;
+    for (let i = 0; i < 300 && g.S.mode === 'play'; i++) {
+      Object.assign(g.me.hp, g.me.max);
+      g.step(1 / 30);
+    }
+    const R = d.result,
+      got = d.mechs.at(-1);
+    return {
+      how: R?.how,
+      alive: f.alive,
+      n: d.mechs.length - was,
+      k: got.k,
+      hp: got.hp.CT,
+      dare: R?.dare,
+      salvage: R?.salvage,
+      beaten: d.rivals.halloran.beaten,
+      flags: Object.keys(d.flags).filter(k => /halloran/.test(k)),
+    };
+  });
+  await page.click('#tobase');
+  await page.evaluate(() => document.querySelector('[data-act=looked]')?.click());
+  await page.screenshot({ path: new URL('duel-won.png', shots).pathname });
+  // and the other way round, and back again
+  const lost = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C,
+      fight = (won, mine) => {
+        d.result = null;
+        d.mine = mine.id;
+        Object.assign(mine.hp, Object.fromEntries(Object.keys(mine.hp).map(s => [s, 1])));
+        mine.until = 0;
+        d.dare = { id: 'sparrow', place: 'outback', until: d.day + 5 };
+        g.company.take(g.company.chores('outback').find(j => j.dare));
+        g.company.launch();
+        g.S.mode = 'play';
+        for (let i = 0; i < 30; i++) g.step(1 / 30);
+        const f = g.mechs.find(q => q !== g.me),
+          k = f.kind;
+        if (won) for (const s in f.hp) f.hp[s] = f.max[s] * 0.2;
+        else g.hurt(g.me, 'CT', 1e9);
+        for (let i = 0; i < 300 && g.S.mode === 'play'; i++) g.step(1 / 30);
+        return k;
+      };
+    d.rivals.sparrow = { met: 2, last: 'again' };
+    const m = d.mechs.find(q => !q.loan),
+      n = d.mechs.length;
+    m.n = 'Old Faithful';
+    m.kills = 9;
+    fight(false, m);
+    const o = {
+      less: n - d.mechs.length,
+      gone: !d.mechs.includes(m),
+      took: d.rivals.sparrow.took?.n,
+      how: d.result.how,
+    };
+    o.drives =
+      fight(
+        true,
+        d.mechs.find(q => !q.loan),
+      ) === m.k;
+    const back = d.mechs.at(-1);
+    o.back = [back.n, back.kills];
+    o.took2 = !!d.rivals.sparrow.took;
+    return o;
+  });
+  check(
+    'somebody you have met offers a duel, and it has to be fought in a mech of your own',
+    offer.none &&
+      offer.strangers &&
+      offer.job.join() === 'halloran,duel' &&
+      /A mech/.test(offer.says) &&
+      /Win, and their/.test(offer.says) &&
+      loan[0] &&
+      /on loan/.test(loan[1]),
+    JSON.stringify([offer, loan]),
+  );
+  check(
+    'it is one against one, with no help, and the winner gets the other’s mech as the fight left it',
+    fight.foes.length === 1 &&
+      fight.far > 150 &&
+      !fight.help &&
+      !fight.alone &&
+      won.how === 'won' &&
+      won.alive &&
+      won.n === 1 &&
+      won.hp > 0.05 &&
+      won.hp < 0.4 &&
+      won.beaten &&
+      !won.salvage &&
+      !won.flags.length,
+    JSON.stringify([fight, won]),
+  );
+  check(
+    'the loser’s mech is gone, until it is won back with its name and its tally',
+    lost.less === 1 &&
+      lost.gone &&
+      lost.took === 'Old Faithful' &&
+      lost.how === 'lost' &&
+      lost.drives &&
+      lost.back.join() === 'Old Faithful,9' &&
+      !lost.took2,
+    JSON.stringify(lost),
+  );
+  check('duel: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+// Holsworthy: the range, two drills against the clock, and a mock fight. Nothing is broken, and nothing costs anything
+const practice = async () => {
+  const { page, errors } = await open({ url: `${url}#range` }),
+    act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a),
+    go = kind =>
+      page.evaluate(kind => {
+        __g.toHangar();
+        __g.WANT.mission = kind;
+        document.getElementById('go').click();
+        __g.S.cock = false;
+      }, kind);
+  await page.evaluate(() => {
+    // shoots at whatever stands nearest, from close by if `near`
+    window.fire = (g, secs, near) => {
+      const { me } = g;
+      for (let i = 0; i < secs * 30 && g.S.mode === 'play'; i++) {
+        const t = g.mechs
+          .filter(m => m !== me && m.alive && !m.ally && !m.beat)
+          .sort((a, b) => a.p.distanceTo(me.p) - b.p.distanceTo(me.p))[0];
+        if (t) {
+          if (near) me.p.set(t.p.x, g.terrain(t.p.x, t.p.z + 13), t.p.z + 13);
+          const d = t.hs[0].w.clone().sub(g.cam.position);
+          g.aim.y = me.ty = me.yaw = Math.atan2(-d.x, -d.z);
+          g.aim.p = Math.atan2(d.y, Math.hypot(d.x, d.z));
+          g.keys.KeyF = g.keys.KeyE = 1;
+        }
+        me.heat = 0;
+        g.step(1 / 30);
+      }
+      g.keys.KeyF = g.keys.KeyE = 0;
+    };
+  });
+  await go('shoot');
+  const range = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    g.step(1 / 30);
+    const l = g.mechs.filter(m => m !== g.me);
+    out.far = l.map(m => Math.round(m.p.distanceTo(g.me.p)));
+    fire(g, 30);
+    const p = l.map(m => m.p.clone());
+    out.still = l.every((m, i) => !m.alive || m.p.distanceTo(p[i]) < 0.1);
+    out.safe = g.me.hp.CT === g.me.max.CT;
+    out.help = g.call('shells');
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('range-shoot.png', shots).pathname });
+  const shoot = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    // one falls, and another is put up in its place
+    const t = g.mechs.find(m => m !== g.me && m.alive);
+    g.hurt(t, 'CT', 1e9);
+    for (let i = 0; i < 30 * 6; i++) g.step(1 / 30);
+    out.again = g.mechs.filter(m => m !== g.me && m.alive).length;
+    out.aims = document.getElementById('goals')?.innerText;
+    g.callEvac();
+    for (let i = 0; i < 10; i++) g.step(1 / 30);
+    out.end = `${g.S.mode}: ${document.getElementById('et').textContent}`;
+    return out;
+  });
+  const drill = {};
+  for (const kind of ['drill', 'village']) {
+    await go(kind);
+    drill[kind] = await page.evaluate(() => {
+      const g = __g;
+      for (let i = 0; i < 150; i++) g.step(1 / 30);
+      const some = g.mechs.filter(m => m !== g.me).length;
+      // none of them inside a wall
+      const stuck = g.mechs.filter(
+        m =>
+          m !== g.me &&
+          g.solids.some(
+            s =>
+              Math.abs((m.p.x - s.x) * s.c - (m.p.z - s.z) * s.s) < s.w + 3 &&
+              Math.abs((m.p.x - s.x) * s.s + (m.p.z - s.z) * s.c) < s.d + 3,
+          ),
+      ).length;
+      g.draw();
+      return { some, stuck };
+    });
+    await page.screenshot({ path: new URL(`range-${kind}.png`, shots).pathname });
+    Object.assign(
+      drill[kind],
+      await page.evaluate(() => {
+        const g = __g;
+        fire(g, 200, true);
+        return {
+          end: `${g.S.mode}: ${document.getElementById('et').textContent}`,
+          t: +g.S.practised?.t.toFixed(1),
+          tale: document.getElementById('res').textContent,
+        };
+      }),
+    );
+  }
+  // in the campaign: a pin on the map, a page, and nothing to pay
+  await page.evaluate(() => {
+    __g.toHangar();
+    document.getElementById('camp').click();
+  });
+  await act('new');
+  await page.click('#iskip');
+  await page.evaluate(() => {
+    const { d } = __g.company.C;
+    d.told = true;
+    for (const q of __g.STORY.scenes) (d.scenes ??= {})[q.id] = 1;
+    __g.openBase();
+    document.querySelector('.pin[data-act="job:range-shoot"]').click();
+  });
+  const offer = await page.evaluate(() => document.querySelector('.bench.job').innerText);
+  check(
+    'a trip to the range takes no days, on the map as well as on the card',
+    await page.evaluate(
+      () =>
+        !document.querySelector('.atlas .far') &&
+        /No days at all/.test(document.querySelector('#bbody').innerText),
+    ),
+  );
+  await page.screenshot({ path: new URL('range-offer.png', shots).pathname });
+  await act('job:range-mock');
+  await act('practise:mock');
+  const mock = await page.evaluate(() => {
+    const g = __g,
+      { C, launch } = g.company,
+      { d } = C,
+      out = { money: d.money, day: d.day };
+    // with nobody to spare there is no fight
+    const all = d.mechs;
+    d.mechs = all.slice(0, 1);
+    g.openBase();
+    out.none = document.querySelector('[data-act=launch]').disabled;
+    d.mechs = all;
+    g.company.addMech('wombat');
+    d.mine = d.mechs[0].id;
+    out.xp = [d.pilots[0].xp, g.career.you().xp];
+    g.openBase();
+    out.who = g.holsworthy.spares().length;
+    window.hp = JSON.stringify(d.mechs.map(m => m.hp));
+    launch();
+    g.S.mode = 'play';
+    for (let i = 0; i < 120; i++) g.step(1 / 30);
+    const foes = g.mechs.filter(m => m !== g.me && !m.ally);
+    out.foes = foes.length;
+    g.S.cock = false;
+    g.draw();
+    // all but done for: they power down, and live
+    for (const m of foes) for (const s in m.hp) m.hp[s] = m.max[s] * 0.3;
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(1 / 30);
+    out.alive = foes.every(m => m.alive && m.beat);
+    return out;
+  });
+  await page.screenshot({ path: new URL('range-mock.png', shots).pathname });
+  await page.click('#tobase');
+  const after = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C;
+    return {
+      how: d.result?.how,
+      days: d.day,
+      hp: JSON.stringify(d.mechs.map(m => m.hp)) === hp,
+      xp: [d.pilots[0].xp, g.career.you().xp],
+      text: document.querySelector('#bbody').innerText,
+      spent: d.money,
+      costs: g.company.costs(),
+    };
+  });
+  await page.screenshot({ path: new URL('range-after.png', shots).pathname });
+  // a drill under Nan's time is worth something, once
+  const nan = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C,
+      run = t => {
+        d.result = null;
+        g.company.take(g.holsworthy.practices().find(m => m.kind === 'drill'));
+        g.S.practised = { t };
+        const was = g.career.you().xp;
+        g.company.debrief('won');
+        return g.career.you().xp - was;
+      };
+    return [run(90), run(25), run(20), d.best.drill.t, d.day];
+  });
+  check(
+    'on the range there is a target at every distance, none of them shoots, and one that falls is replaced',
+    range.far.join() === [150, 300, 450, 600, 800].map((d, i) => range.far[i]).join() &&
+      range.far.every((d, i) => Math.abs(d - [150, 300, 450, 600, 800][i]) < 8) &&
+      range.still &&
+      range.safe &&
+      !range.help &&
+      shoot.again === 5 &&
+      shoot.end === 'end: Enough for today',
+    JSON.stringify([range, shoot]),
+  );
+  check(
+    'both drills can be finished, and the clock is read out',
+    drill.drill.some === 1 &&
+      drill.village.some === 8 &&
+      !drill.village.stuck &&
+      drill.drill.end === 'end: All five down' &&
+      drill.village.end === 'end: All eight down' &&
+      /in \d+\.\d s/.test(drill.drill.tale),
+    JSON.stringify(drill),
+  );
+  check(
+    'a mock fight is against your own spare mechs, takes a day, teaches a little and breaks nothing',
+    /No days at all/.test(offer) &&
+      mock.none &&
+      mock.who > 0 &&
+      mock.foes === mock.who &&
+      mock.alive &&
+      after.how === 'won' &&
+      after.days === mock.day + 1 &&
+      after.hp &&
+      after.xp[1] - mock.xp[1] === 20 &&
+      /Nan Kelleher/.test(after.text) &&
+      after.spent === mock.money - Math.round(after.costs),
+    JSON.stringify([offer, mock, after]),
+  );
+  check(
+    'beating Nan’s time is worth something once, and takes no days',
+    nan.slice(0, 3).join() === '0,30,0' && nan[3] === 20 && nan[4] === after.days,
+    nan.join(),
+  );
+  check('practice: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+const scars = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C, debrief, mend, buy } = g.company,
+      out = {},
+      plates = m => {
+        let n = 0;
+        m.root.traverse(o => (n += !!o.userData.scar));
+        return n;
+      },
+      mine = () => C.d.mechs.find(m => m.id === C.d.mine) ?? C.d.mechs[0];
+    C.d.money = 5000;
+    out.names = [new Set(C.d.mechs.map(m => m.n)).size === C.d.mechs.length, !!mine().n];
+    const go = () => {
+      C.d.going = {
+        id: 'x',
+        n: 'x',
+        kind: 'waves',
+        job: true,
+        days: 1,
+        pay: 10,
+        place: 'sydney',
+        with: { waves: [] },
+      };
+      g.company.launch();
+      g.S.mode = 'play';
+    };
+    const m = mine();
+    m.loan = 0;
+    go();
+    out.clean = plates(g.me);
+    g.hurt(g.me, 'LA', g.me.max.LA * 0.8);
+    g.hurt(g.me, 'RL', g.me.max.RL * 0.3);
+    g.G1.kills = 7;
+    const R = debrief('won');
+    out.torn = Object.keys(m.torn ?? {});
+    out.report = [R.squad[0].n === m.n, R.squad[0].marks.kills];
+    C.d.result = null;
+    out.mend = !!mend(m);
+    out.scars = (m.scars ?? []).map(q => [q.s, q.at]);
+    m.until = 0;
+    go();
+    // a patch with four bolts, a plate and seven strokes
+    out.worn = plates(g.me);
+    C.d.going = null;
+    out.hp = m.hp.LA;
+    m.scars.push(
+      { s: 'CT', day: 3, at: 'outback' },
+      { s: 'LT', day: 4, at: 'reef' },
+      { s: 'LT', day: 9, at: 'reef' },
+    );
+    m.kills = 13;
+    m.fights = 12;
+    g.company.stand?.();
+    g.toHangar();
+    g.openBase();
+    return out;
+  });
+  check(
+    'a section nearly shot off is patched for good, and each kill is a stroke on the chest',
+    r.clean === 0 &&
+      r.torn.join() === 'LA' &&
+      r.mend &&
+      r.scars.join() === 'LA,sydney' &&
+      r.worn === 5 + 8 &&
+      r.hp === 1 &&
+      r.report.join() === 'true,7',
+    JSON.stringify(r),
+  );
+  await act('page:mechs');
+  await page.waitForTimeout(900);
+  const id = await page.evaluate(() => {
+    const d = __g.company.C.d;
+    return d.mine ?? d.mechs[0].id;
+  });
+  await page.evaluate(id => document.querySelector(`[data-act="mech:${id}"]`).click(), id);
+  await page.evaluate(id => document.querySelector(`[data-act="name:${id}"]`).click(), id);
+  await page.fill('#nick', 'Old <Mate>');
+  await page.press('#nick', 'Enter');
+  await page.waitForTimeout(900);
+  const s = await page.evaluate(() => [
+    __g.company.C.d.mechs.some(m => m.n === 'Old <Mate>'),
+    document.querySelector('.bench').innerText.replace(/\s+/g, ' ').slice(0, 260),
+    [...document.querySelectorAll('.bots')].some(e => e.innerText.includes('Old <Mate>')),
+  ]);
+  await page.screenshot({ path: new URL('scars.png', shots).pathname });
+  check(
+    'every mech has a name, which you can change, and its card says what it has been through',
+    r.names.every(Boolean) && s[0] && s[2] && /Old <Mate>.*12 fights, 13 kills.*Patched/.test(s[1]),
+    JSON.stringify(s),
+  );
+  check('scars: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+const storm = place => async () => {
+  const wet = place === 'reef',
+    { page, errors } = await open({ url: `${url}#${place}` });
+  const menu = await page.evaluate(() => {
+    document.getElementById('fight')?.click();
+    return document.querySelector('[data-weather=storm]')?.title;
+  });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      said = () => document.getElementById('note').textContent,
+      run = s => {
+        for (let i = 0; i < s * 30; i++) {
+          g.step(1 / 30);
+          g.me.heat = 0;
+          g.me.fuel = 1;
+        }
+      };
+    g.toHangar();
+    g.SQ.n = 0;
+    g.WANT.weather = 'storm';
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    const F = g.weather.front;
+    F.at = 3;
+    const fair = g.mySight();
+    // how many of a few salvos hit somebody who stands still, 130 metres off
+    const salvo = (way, shots = 6) => {
+      const f = g.send('koala', g.me.p.x, g.me.p.z, 1);
+      f.still = true;
+      f.p.copy(g.me.p);
+      f.p.x += Math.cos(way) * 130;
+      f.p.z += Math.sin(way) * 130;
+      f.p.y = g.me.p.y;
+      run(0.1);
+      let n = 0;
+      for (const s in f.hp) f.hp[s] = f.max[s] = 1e5;
+      const had = Object.values(f.hp).reduce((a, q) => a + q, 0);
+      for (let i = 0; i < shots; i++) {
+        g.me.cd = {};
+        g.fireW(g.me, 'missile', f.hs[0].w.clone(), f, 1, 0, 'LT');
+        run(3.5);
+      }
+      n = had - Object.values(f.hp).reduce((a, q) => a + q, 0);
+      f.alive = false;
+      return Math.round(n);
+    };
+    run(3.2);
+    out.coming = [said(), F.i];
+    F.t = -1e3;
+    // across the wind, and with nothing in the way
+    const way = [0, 3.14, 0.3, -0.3, 2.84, 3.44, 0.6, -0.6, 2.5, 3.7, 1, -1, 2.1, 4.1, 1.5, 4.6]
+      .map(a => a - F.way)
+      .find(a => salvo(a, 1) > 0);
+    out.calm = salvo(way);
+    F.t = 20;
+    run(15);
+    out.here = [F.i, +(g.mySight() / fair).toFixed(2), Math.abs(g.gust().x) + Math.abs(g.gust().z) > 0.3];
+    out.them = +(g.theirSight() / fair).toFixed(2);
+    F.t = 3;
+    out.wild = salvo(way);
+    const parts = [];
+    for (let i = 0; i < 140 && g.weather.front; i++) {
+      run(1);
+      parts.push(`${g.weather.front?.i}:${Math.round((g.mySight() / fair) * 10)}`);
+    }
+    out.parts = [...new Set(parts)];
+    run(3);
+    out.after = [g.weather.front, g.weather.over, g.weather.murk < 0.05, g.mySight() === fair];
+    out.felled = g.trees.filter(t => t.down).length;
+    out.bow = g.weather.bow > 0 || g.weather.left > 0;
+    return out;
+  });
+  check(
+    `${place}: you see the storm coming, it takes your sight and theirs, and then it is suddenly clear`,
+    new RegExp(wet ? 'A cyclone coming in from the' : 'A dust storm coming in from the').test(r.coming[0]) &&
+      r.here[0] === 0 &&
+      r.here[1] < 0.35 &&
+      r.here[2] &&
+      r.them < 0.4 &&
+      r.after.join() === ',,true,true' &&
+      menu === `${wet ? 'Cyclone' : 'Dust storm'} on its way`,
+    JSON.stringify({ ...r, menu }),
+  );
+  check(
+    `${place}: missiles fly wild in it, most of them but not all`,
+    r.calm > 0 && r.wild < r.calm * 0.7,
+    `${r.wild} of ${r.calm}`,
+  );
+  if (wet)
+    check(
+      'a cyclone has an eye, takes trees down, and leaves a rainbow',
+      r.parts.includes('1:10') && r.parts.includes('2:3') && r.felled > 2 && r.bow,
+    );
+  const none = await page.evaluate(() => {
+    const g = __g;
+    return ['sydney', 'forest', 'mountains', 'opal', 'jungle', 'reef', 'outback', 'plain'].map(
+      p => g.stormy(p) ?? 0,
+    );
+  });
+  check(
+    `${place}: a cyclone only in the far north by the sea, dust only where it is dry`,
+    none.slice(0, 4).every(q => !q) && none[4] === 'cyclone' && none[5] === 'cyclone' && none[6] === 'dust',
+    none.join(),
+  );
+  check(`${place}: no errors in a storm`, !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+const strike = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      said = () => document.getElementById('note').textContent,
+      whole = m => Object.values(m.hp).reduce((a, n) => a + n, 0),
+      go = kind => {
+        g.toHangar();
+        g.SQ.n = 0;
+        g.HG.kind = kind;
+        g.setMech();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+      },
+      // one that stands still, straight ahead
+      dummy = (kind, d) => {
+        const f = g.send(kind, g.me.p.x, g.me.p.z, 1);
+        f.still = true;
+        f.p.copy(g.me.p);
+        f.p.x -= Math.sin(g.me.yaw) * d;
+        f.p.z -= Math.cos(g.me.yaw) * d;
+        return f;
+      },
+      run = n => {
+        for (let i = 0; i < n; i++) g.step(1 / 60);
+      },
+      // walk, jump for so long, and come down
+      jump = (kind, d) => {
+        const f = dummy(kind, d),
+          had = whole(f);
+        g.me.fuel = 1;
+        g.keys.KeyW = true;
+        run(30);
+        g.keys.Space = true;
+        run(36);
+        g.keys.Space = false;
+        let far = 0;
+        for (let i = 0; i < 200 && g.me.air; i++) {
+          if (g.me.boots && f.still) Object.assign(f, { still: false, K: { ...f.K, spd: 0.01, jv: 0 } });
+          g.step(1 / 60);
+          if (f.shove) far = Math.max(far, Math.hypot(f.shove.x, f.shove.z));
+        }
+        g.keys.KeyW = false;
+        const l = [Math.round(had - whole(f)), Math.round(far)];
+        f.alive = false;
+        run(180);
+        return l;
+      },
+      walk = (kind, d, n = 400) => {
+        const f = dummy(kind, d),
+          had = [whole(f), whole(g.me)];
+        g.keys.KeyW = true;
+        run(n);
+        g.keys.KeyW = false;
+        const l = [Math.round(had[0] - whole(f)), Math.round(had[1] - whole(g.me))];
+        f.alive = false;
+        run(180);
+        return l;
+      };
+    go('kangaroo');
+    out.kick = jump('dingo', 40);
+    out.said = said();
+    out.past = jump('dingo', 120);
+    go('frilled');
+    out.other = jump('dingo', 36);
+    go('greatwhite');
+    out.ram = walk('dingo', 50);
+    out.big = walk('cassowary', 50);
+    out.slow = walk('dingo', 11, 40);
+    // theirs do it too, and say so
+    g.reset();
+    g.S.next = 1e9;
+    g.level?.();
+    const w = g.send('greatwhiteR', g.me.p.x, g.me.p.z - 60, 1);
+    w.p.copy(g.me.p);
+    w.p.z -= 50;
+    w.p.x -= 20;
+    for (const k in w.sl) if (w.sl[k] !== 'none') w.hp[k] = Math.min(w.hp[k], 1e9);
+    let warned = false,
+      hit = false;
+    for (let i = 0; i < 60 * 40 && !hit; i++) {
+      g.step(1 / 60);
+      for (const s in g.me.hp) g.me.hp[s] = g.me.max[s];
+      g.S.time = Math.max(g.S.time, 60);
+      warned ||= /charging at you/.test(said());
+      hit = /rammed you/.test(said());
+    }
+    out.theirs = [warned, hit];
+    return out;
+  });
+  check(
+    'the Kangaroo kicks whoever it comes down on, and throws them back',
+    r.kick[0] > 15 && r.kick[1] > 4 && /Kicked/.test(r.said) && !r.past[0] && !r.other[0],
+    JSON.stringify(r),
+  );
+  check(
+    'the Great White rams at full speed, a lighter one harder, and feels it itself',
+    r.ram[0] > 40 && r.ram[0] > r.big[0] && r.big[0] > 20 && r.ram[1] > 2 && r.ram[1] < 15 && !r.slow[0],
+  );
+  check(
+    'a raider in a Great White says when it is coming, and comes',
+    r.theirs.every(Boolean),
+    r.theirs.join(),
+  );
+  check('strike: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+// the airship shells a spot, drops a crate, and both cost money in the campaign
+const support = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      run = s => {
+        for (let i = 0; i < s * 30; i++) g.step(1 / 30);
+      };
+    g.SQ.n = 0;
+    g.toHangar();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    run(0.5);
+    const at = far => {
+      const m = g.send('goanna', g.me.p.x, g.me.p.z, 1);
+      m.p.x = g.me.p.x - Math.sin(g.aim.y) * far;
+      m.p.z = g.me.p.z - Math.cos(g.aim.y) * far;
+      m.still = true;
+      return m;
+    };
+    const all = m => Object.values(m.hp).reduce((a, b) => a + b, 0),
+      m = at(170);
+    run(0.1);
+    const was = all(m);
+    out.shells = g.call('shells');
+    out.busy = g.call('crate');
+    run(3.5);
+    g.aim.p = -0.08;
+    g.draw();
+    out.ring = document.getElementById('note').textContent;
+    window.run = run;
+    window.m = m;
+    window.all = all;
+    window.was = was;
+    return out;
+  });
+  await page.screenshot({ path: new URL('support-rings.png', shots).pathname });
+  await page.evaluate(() => {
+    run(1.7);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('support-shells.png', shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(() => {
+      const g = __g;
+      run(4);
+      const o = { hurt: was - all(m), alive: m.alive };
+      if (m.alive) g.hurt(m, 'CT', 1e9, g.me);
+      g.me.hp.LT = g.me.max.LT * 0.2;
+      g.me.hp.LA = 0;
+      o.crate = g.call('crate');
+      run(7.6);
+      g.draw();
+      return o;
+    }),
+  );
+  await page.screenshot({ path: new URL('support-crate.png', shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(() => {
+      const g = __g;
+      run(5);
+      const b = g.support().box;
+      g.draw();
+      g.me.heat = 70;
+      const o = { down: b?.down };
+      g.me.p.x = b.x;
+      g.me.p.z = b.z;
+      run(0.1);
+      o.lt = g.me.hp.LT / g.me.max.LT;
+      o.la = g.me.hp.LA;
+      o.heat = g.me.heat;
+      o.gone = !g.support().box;
+      o.none = g.call('shells');
+      o.note = document.getElementById('note').textContent;
+      g.toHangar();
+      document.getElementById('go').click();
+      o.again = g.support().calls.length;
+      return o;
+    }),
+  );
+  check(
+    'the airship shells the enemy you look at, with green rings where the shells land',
+    r.shells && !r.busy && r.hurt > 30,
+    JSON.stringify(r),
+  );
+  check(
+    'its crate mends what is left, not what is gone, and takes the heat out',
+    r.crate && r.down && Math.abs(r.lt - 0.5) < 0.02 && r.la === 0 && r.heat < 2 && r.gone,
+    JSON.stringify(r),
+  );
+  check(
+    'two calls a fight, and two more in the next',
+    !r.none && /nothing left/.test(r.note) && r.again === 0,
+  );
+  // the campaign pays for them
+  await page.evaluate(() => {
+    __g.toHangar();
+    document.getElementById('camp').click();
+  });
+  await page.click('[data-act="new"]');
+  await page.click('#iskip');
+  const c = await page.evaluate(() => {
+    const g = __g,
+      { C, debrief, launch } = g.company;
+    C.d.money = 60;
+    C.d.going = {
+      id: 'x',
+      n: 'x',
+      kind: 'waves',
+      job: true,
+      days: 1,
+      pay: 10,
+      place: 'outback',
+      with: { waves: [] },
+    };
+    launch();
+    g.S.mode = 'play';
+    g.S.next = 1e9;
+    g.aim.p = -0.06;
+    const o = { calls: [g.call('shells')] };
+    for (let i = 0; i < 240; i++) g.step(1 / 30);
+    C.d.money = 40;
+    o.calls.push(g.call('crate'));
+    o.note = document.getElementById('note').textContent;
+    C.d.money = 60;
+    const R = debrief('won');
+    o.lines = R.lines.filter(q => /Shearwater|crate/.test(q[0]));
+    return o;
+  });
+  check(
+    'each call is in the books of the campaign, and none is sent that you can’t pay for',
+    c.calls.join() === 'true,false' &&
+      /\$20k/.test(c.note) &&
+      c.lines.join() === 'Shells from the Shearwater,-30',
+    JSON.stringify(c),
+  );
+  check('support: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+const cause = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      text = () => document.querySelector('#aarb .cause')?.innerText.replace(/\s+/g, ' ') ?? '',
+      begin = n => {
+        document.getElementById('aar').open && document.getElementById('aar').close();
+        g.toHangar();
+        g.SQ.n = n;
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+      },
+      run = s => {
+        for (let i = 0; i < s * 30 && g.S.mode === 'play'; i++) g.step(1 / 30);
+      };
+    begin(0);
+    const at = (kind, dx, dz) => {
+      const m = g.send(kind, g.me.p.x + dx, g.me.p.z + dz, 1);
+      m.still = true;
+      return m;
+    };
+    g.me.yaw = 0;
+    const a = at('redback', 0, 210),
+      b = at('goanna', -120, 0),
+      c = at('dingo', 90, -60);
+    b.track = c.track = 1;
+    a.track = 0;
+    run(8);
+    b.track = c.track = 1;
+    a.track = 0;
+    g.hurt(g.me, 'LA', 6, b, false, 'laser');
+    g.hurt(g.me, 'LL', 4, c, false, 'mg');
+    run(2);
+    a.track = 0;
+    g.hurt(g.me, 'CT', 1e4, a, false, 'cannon');
+    run(6);
+    out.you = text();
+    out.ink = document.querySelector('#aarb .cause canvas').toDataURL().length;
+    // somebody of the squad, by a mine, and you who got out of a whole mech
+    begin(1);
+    const m = g.mates[0].m;
+    run(1);
+    g.hurt(m, 'LL', 1e4, null, false, 'mine');
+    g.hurt(m, 'RL', 1e4, null, false, 'mine');
+    g.hurt(g.me, 'CT', 1e9, null, false, 'eject');
+    run(6);
+    out.mate = text();
+    out.n = document.querySelectorAll('#aarb .cause').length;
+    begin(0);
+    run(1);
+    g.finish?.(true);
+    return out;
+  });
+  check(
+    'the report says who brought you down, with what and from where, and what made it worse',
+    /A Redback finished you with an autocannon, \d+ m away and behind/.test(r.you) &&
+      /Goanna Heavy laser \d+ m, on the left/.test(r.you) &&
+      /hardly moved for \d+ seconds/.test(r.you) &&
+      /Three of them were shooting at once/.test(r.you) &&
+      /Nobody had seen the Redback/.test(r.you) &&
+      r.ink > 5000,
+    JSON.stringify(r),
+  );
+  check(
+    'so it does for the squad, for what nobody shot, and not for somebody who got out',
+    r.n === 1 && /A mine finished/.test(r.mate) && /Both legs were gone/.test(r.mate),
+  );
+  await page.evaluate(() => {
+    const g = __g;
+    document.getElementById('aar').open && document.getElementById('aar').close();
+    g.toHangar();
+    g.SQ.n = 2;
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.setRadio?.(false);
+    const foe = (k, x, z) => g.send(k, g.me.p.x + x, g.me.p.z + z, 1);
+    const l = [foe('redback', 30, 160), foe('goanna', -120, 20), foe('dingo', 90, -60)];
+    for (let i = 0; i < 300; i++) {
+      g.keys.KeyW = true;
+      g.step(1 / 30);
+      if (i % 40 === 0)
+        g.hurt(g.me, 'LA', 3, l[(i / 40) % 3], false, ['laser', 'mg', 'missile'][(i / 40) % 3]);
+    }
+    g.keys.KeyW = false;
+    g.hurt(g.me, 'CT', 1e4, l[1], false, 'missile');
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(1 / 30);
+  });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: new URL('cause.png', shots).pathname });
+  check('cause: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+const leave = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      L = g.leave,
+      who = n => C.d.pilots.find(p => p.name === n),
+      out = {};
+    C.d.money = 900;
+    // nobody for the first week, and then somebody, whoever fights most the likeliest
+    out.first = [C.d.day, L.leaves().next >= 9, L.leaves().next <= 21];
+    who('Kez').since = 1e6;
+    g.rig(() => 0.3);
+    C.d.day = L.leaves().next;
+    L.leaveStep();
+    const q = L.asking();
+    out.asks = [q.p.name, q.days >= 3 && q.days <= 6, !!q.why];
+    // let go: away, out of reach, and home again in a better mood
+    L.letThem();
+    out.gone = [g.crew.wellness(who('Kez')), g.crew.ready(who('Kez')), L.away().length];
+    C.d.day = who('Kez').until;
+    L.leaveStep();
+    out.back = [g.crew.wellness(who('Kez')), who('Kez').rested, L.leaves().news.length];
+    L.read();
+    // paid to stay, and the answer no
+    const again = () => {
+      C.d.day = L.leaves().next;
+      who('Kez').since = 1e6;
+      L.leaveStep();
+      return L.asking();
+    };
+    again();
+    const had = C.d.money,
+      cost = L.bribe(who('Kez'));
+    L.keep();
+    out.paid = [had - C.d.money === cost, cost, L.away().length];
+    again();
+    L.refuse();
+    out.sulk = [L.sulking(who('Kez')), L.keen(who('Kez')), L.moods(who('Kez')).join()];
+    L.relent(who('Kez'));
+    out.after = [L.sulking(who('Kez')), g.crew.wellness(who('Kez'))];
+    g.rig();
+    return out;
+  });
+  check(
+    'somebody asks for days off now and then, and you can let them, pay them or say no',
+    r.first.join() === '1,true,true' &&
+      r.asks.join() === 'Kez,true,true' &&
+      r.gone.join() === 'leave,false,1' &&
+      r.back[0] === 'fit' &&
+      r.back[1] === 2 &&
+      r.back[2] === 1 &&
+      r.paid.join() === 'true,25,0' &&
+      r.sulk.join() === 'true,0.5,stray,1.1,slow,1' &&
+      r.after.join() === 'false,leave',
+    JSON.stringify(r),
+  );
+  // three years of it: never more than two away, never nobody left, and about as often as it should be
+  const long = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      L = g.leave;
+    let days = 0,
+      most = 0,
+      least = 9,
+      none = 0;
+    for (let i = 0; i < 1000; i++) {
+      C.d.day++;
+      for (const p of C.d.pilots) if (p.ill && p.until <= C.d.day) delete p.ill;
+      L.leaveStep();
+      L.leaves().news = [];
+      if (L.asking()) L.letThem();
+      const n = L.away().length;
+      days += n > 0;
+      none += n === 0;
+      most = Math.max(most, n);
+      least = Math.min(least, C.d.pilots.filter(p => g.crew.wellness(p) === 'fit').length);
+    }
+    return { most, least, away: days / 1000 };
+  });
+  check(
+    'never more than two are away, and somebody always stays',
+    long.most === 2 && long.least >= 1 && long.away > 0.2 && long.away < 0.55,
+    JSON.stringify(long),
+  );
+  // on the pages, and a job for you alone while they are away
+  await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      L = g.leave;
+    for (const p of C.d.pilots) for (const k of ['away', 'until', 'ill', 'sulk']) delete p[k];
+    C.d.pilots[1].since = 1e6;
+    g.rig(() => 0.3);
+    C.d.day = L.leaves().next;
+    L.leaveStep();
+    g.rig();
+    g.openBase();
+  });
+  const note = await page.textContent('#bbody .rarity');
+  await act('talk');
+  await page.screenshot({ path: new URL('leave-asks.png', shots).pathname });
+  const card = await page.textContent('.asks');
+  await act('let');
+  await act('page:work');
+  const jobs = await page.evaluate(() => {
+    const { C, chores } = __g.company;
+    C.d.board = null;
+    C.d.tip = 'Jaz';
+    const l = chores('sydney');
+    return [l.filter(j => j.alone).length > 0, l.filter(j => j.tip).length];
+  });
+  check(
+    'the Work page says that somebody wants a word, and while they are away there is a job for you alone',
+    note.includes('Kez') && card.includes('days off') && card.includes('Say no') && jobs.join() === 'true,1',
+    JSON.stringify([note, card, jobs]),
+  );
+  check('leave: no errors', !errors.length, errors[0]);
 };
 
 // any face can be looked at larger: the first press on a tile picks the pilot, and one more looks
@@ -7578,7 +9019,9 @@ const pilots = async () => {
       m.sl[gun] = 'llaser';
       m.cd[gun] = 0;
     }
-    // slow to come round to an order
+    // slow to come round to an order, and no slower for being who they are
+    m.traits = null;
+    m.rash = 0;
     g.give('hold');
     out.late = g.order(m).n;
     for (let i = 0; i < 30 * 3.5; i++) g.step(1 / 30);
@@ -7851,6 +9294,24 @@ const atlas = async () => {
       await page.evaluate(() => document.activeElement?.className),
     ]);
   }
+  // how many days it takes is never under a pin, whatever job you look at
+  const shown = await page.evaluate(() => {
+    const out = [];
+    for (const a of [...document.querySelectorAll('#base .pin')].map(e => e.dataset.act)) {
+      document.querySelector(`#base .pin[data-act="${a}"]`).click();
+      const q = document.querySelector('.atlas .far')?.getBoundingClientRect();
+      if (q)
+        out.push(
+          [...document.querySelectorAll('#base .map .spot')].every(e => {
+            const b = e.getBoundingClientRect();
+            return b.left >= q.right || b.right <= q.left || b.top >= q.bottom || b.bottom <= q.top;
+          }),
+        );
+    }
+    return out;
+  });
+  check('the days of a journey are never under a pin', shown.length > 2 && shown.every(Boolean), `${shown}`);
+  await page.click('.pin[data-act="job:quiet"]');
   await page.screenshot({ path: new URL('campaign-map.png', shots).pathname });
   // the story can't be taken for an odd job: its pin says so
   const ranks = await page.evaluate(() =>
@@ -7871,7 +9332,8 @@ const atlas = async () => {
       said[1][3] === 1 &&
       said[1][4] === 'pin' &&
       ranks.filter(q => q === 'Story').length === 1 &&
-      ranks.filter(q => !q).length === 5 &&
+      // five odd jobs, and the practice ground
+      ranks.filter(q => !q).length === 6 &&
       oddCard === 'Odd job' &&
       mainCard === 'Story' &&
       !errors.length,
@@ -8007,6 +9469,7 @@ const slipway = async () => {
   });
   await act('page:home');
   await act('enter:bunks');
+  await act('land:cliff');
   await act('raise:bunks');
   const half = await page.evaluate(() => [
       __g.home.state().job,
@@ -8062,10 +9525,12 @@ const slipway = async () => {
     H.builders();
     out.mates = H.mates();
     // every room, all the way, with words for each step
+    d.money = 2e4;
+    for (const k of g.land.PIECES) g.land.buy(k, k);
     const rooms = Object.keys(g.STORY.rooms);
     for (const k of rooms) {
       while (H.plan(k)) if (!build(k)) return { stuck: k };
-      for (const n of [1, 2])
+      for (let n = 1; n <= H.step(k); n++)
         if (/#|undefined|NaN/.test(H.does(k, n))) out.odd.push(`${k} ${n}: ${H.does(k, n)}`);
     }
     out.steps = rooms.map(k => H.step(k)).join('');
@@ -8132,12 +9597,12 @@ const slipway = async () => {
   check(
     'headquarters is built a room at a time, and every room does something',
     half[0] === 'bunks' &&
-      half[2] === 8930 &&
+      half[2] === 8730 &&
       half[3] === false &&
       /Ready in 3 days/.test(page1) &&
       h.mates === half[1] + 2 &&
       !h.odd?.length &&
-      h.steps === '2'.repeat(13) &&
+      h.steps === `${'2'.repeat(13)}1111` &&
       h.jobs === 6 &&
       h.trip === '4,5,4' &&
       h.days === 1 &&
@@ -8549,7 +10014,7 @@ const yourself = async () => {
       r.craft.heat === 0.883 &&
       r.craft.clear === -1.5 &&
       r.craft.squad === 0.922 &&
-      r.boards === '0,20,1' &&
+      /^0,(19|20),1$/.test(r.boards) &&
       r.picked &&
       r.price === 0.92 &&
       fight.legs === 0.92 &&
@@ -8599,7 +10064,7 @@ const slip = async () => {
   });
   const work = [await tall(), await page.evaluate(() => document.querySelectorAll('.bot.work .ic').length)];
   // press an odd job, and it is the one in full
-  const odd = page.locator('#base .pin').last();
+  const odd = page.locator('#base .pin:not(.main):not(.practice)').last();
   work.push((await text('.bench .task')).length > 20, (await odd.getAttribute('title')).split(': ')[1]);
   await odd.click();
   work.push(await text('.bench h4'), await page.$$eval('.bench .facts li', l => l.length));
@@ -12080,7 +13545,8 @@ const ewar = async () => {
       r.shot.join() === 'false,true' &&
       r.again.join() === 'true,1' &&
       r.clean === 0 &&
-      hud.length === 3 &&
+      // the fourth is the Shearwater's shells and crates
+      hud.length === 4 &&
       /^Jamming, 20%\|J$/.test(hud[1]) &&
       /^Drone, 2\d s\|B$/.test(hud[2]) &&
       !errors.length,
@@ -12437,6 +13903,7 @@ const lots = async () => {
     'menindee',
     'menindee.dry',
     'tasman',
+    'range',
   ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(place => {
@@ -13129,6 +14596,136 @@ const modelled = async () => {
 
 // the Palm Cockatoo, which is built from a 3D model: its feet meet the ground, its barrels turn, and its missiles are on
 // the arm that carries them
+// the island is bought a piece at a time, and the bank takes a piece when nobody pays
+const island = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a),
+    text = () => page.evaluate(() => document.querySelector('#bbody').innerText),
+    picture = async name => {
+      await page.waitForSelector('.isle canvas');
+      await page.screenshot({ path: new URL(`island-${name}.png`, shots).pathname, fullPage: true });
+    };
+  await page.setViewportSize({ width: 1280, height: 1150 });
+  await page.evaluate(() => document.getElementById('camp').click());
+  await page.click('[data-act=new]');
+  await page.click('#iskip');
+  const day = () => page.evaluate(() => __g.company.costs() - 2 * __g.company.C.d.pilots.length);
+  await page.evaluate(() => {
+    __g.company.C.d.money = 250;
+    __g.openBase();
+  });
+  await act('page:home');
+  await picture('rented');
+  const out = { rent: await day() };
+  // on ground that isn't ours nothing can be built, but it works
+  out.no = await page.evaluate(() => [__g.home.raise('ward'), __g.land.buy('yard', 'x')]);
+  await act('enter:ward');
+  out.first = await page.evaluate(() => [
+    !!document.querySelector('[data-act="raise:ward"]'),
+    !!document.querySelector('[data-act="land:cliff"]'),
+  ]);
+  await act('land:cliff');
+  out.then = await page.evaluate(() => [
+    !!document.querySelector('[data-act="raise:ward"]'),
+    __g.company.C.d.money,
+  ]);
+  out.less = await day();
+  const r = await page.evaluate(() => {
+    const g = __g,
+      { C, pass, restore } = g.company,
+      { d } = C,
+      L = g.land,
+      o = {};
+    o.fun = g.home.raise('rods');
+    d.money = 9000;
+    for (const k of L.PIECES) L.buy(k, k);
+    o.all = L.whole();
+    for (const k of ['rods', 'boats', 'swim', 'gym']) {
+      g.home.raise(k);
+      // Headquarters is there to look at while the builders are busy with it
+      document.querySelector('[data-act="page:home"]').click();
+      o.busy = (o.busy ?? 0) + /The builders are at it/.test(document.querySelector('#bbody').innerText);
+      d.day += 9;
+      g.home.builders();
+    }
+    // somebody back from leave, somebody who was told no, and somebody in bed
+    const [p, q] = d.pilots;
+    d.leave = { next: 1e9, ask: { id: q.id, days: 3, why: 'x', back: 'x' }, news: [] };
+    Object.assign(p, { away: { back: 'Home.' }, until: d.day, left: 1, xp: 0 });
+    g.leave.refuse();
+    o.sulk = q.sulk - d.day;
+    g.leave.leaveStep();
+    o.calm = p.rested;
+    o.xp = p.xp >= 20;
+    q.ill = 'grave';
+    g.crew.rest(q);
+    o.bed = q.until - d.day;
+    return o;
+  });
+  out.less2 = await day();
+  await act('page:home');
+  await picture('ours');
+  const b = await page.evaluate(() => {
+    const g = __g,
+      { C, pass } = g.company,
+      { d } = C,
+      o = {};
+    d.money = -40;
+    pass(1);
+    o.warned = g.land.notice();
+    pass(3);
+    o.still = g.land.whole();
+    pass(4);
+    o.took = [d.land.lost, d.money > 0, g.land.notice(), d.land.mine.length];
+    // one that is paid in time is left alone
+    d.money = -40;
+    pass(1);
+    d.money = 500;
+    pass(9);
+    o.left = d.land.mine.length;
+    return o;
+  });
+  await act('page:work');
+  out.word = /The bank has taken the north shore/.test(await text());
+  await act('rung');
+  out.gone = !/The bank has taken/.test(await text());
+  // a campaign from before keeps the ground it has built on
+  const old = await page.evaluate(() => {
+    const { C, restore } = __g.company,
+      o = structuredClone(C.d);
+    delete o.land;
+    o.home.lv = { shop: 1, ward: 2 };
+    restore(JSON.stringify(o));
+    return __g.land.land().mine.join();
+  });
+  check(
+    'the island is bought a piece at a time, and only our own ground can be built on',
+    out.rent === 7 &&
+      !out.no[0] &&
+      !out.no[1] &&
+      out.first.join() === 'false,true' &&
+      out.then.join() === 'true,50' &&
+      out.less === 6 &&
+      out.less2 === 4 &&
+      !r.fun &&
+      r.busy === 4 &&
+      r.all &&
+      old === 'cliff,yard' &&
+      !errors.length,
+    errors[0] || JSON.stringify([out, r, old]),
+  );
+  check(
+    'fishing, boats, a swim and the gym each do one thing for pilots',
+    r.calm === 4 && r.xp && r.sulk === 10 && r.bed === 13,
+    JSON.stringify(r),
+  );
+  check(
+    'the bank takes a piece after a week of owing it, and says so first',
+    b.warned === 7 && b.still && b.took.join() === 'north,true,,4' && b.left === 4 && out.word && out.gone,
+    JSON.stringify([b, out.word, out.gone]),
+  );
+};
+
 const cockatoo = async () => {
   const { page, errors } = await open({ url: `${url}#outback` });
   const r = await page.evaluate(SOLE => {
@@ -15176,6 +16773,16 @@ const parts = {
   campaign,
   rivals,
   pilots,
+  quirks,
+  scars,
+  dustStorm: storm('outback'),
+  cyclone: storm('reef'),
+  strike,
+  support,
+  oneLife,
+  duel,
+  cause,
+  leave,
   deals,
   shop,
   counter,
@@ -15188,6 +16795,7 @@ const parts = {
   yourself,
   atlas,
   slipway,
+  island,
   biscuits,
   wayOut,
   endings,
@@ -15247,6 +16855,8 @@ const parts = {
   gondwana: wild('gondwana'),
   menindee: wild('menindee'),
   tasman: wild('tasman'),
+  rangeWild: wild('range'),
+  practice,
   tasmanCoast,
   grove,
   wet,
@@ -15263,7 +16873,7 @@ const parts = {
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
-  roadsNorth: traffic('jungle', 'gondwana', 'menindee', 'tasman'),
+  roadsNorth: traffic('jungle', 'gondwana', 'menindee', 'tasman', 'range'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

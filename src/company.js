@@ -2,11 +2,14 @@
 // draws anything (see base.js), and nothing here knows the story (see paper.js).
 import { clamp, dice } from './core.js';
 import {
+  GALE,
+  SCARS,
   CLAIMS,
   COMPANY,
   CREW,
   FRAME,
   LAB,
+  LEAVE,
   LEVEL,
   PLACE,
   PUMPS,
@@ -27,9 +30,14 @@ import { S, game, mechs } from './state.js';
 import { STORY } from './paper.js';
 import { BUILT, HG, MINE, SOLD, bare, crammed, fits2, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste, trim } from './layouts.js';
-import { WANT, phaseOn, settle, turn } from './weather.js';
+import { WANT, phaseOn, settle, stormy, turn } from './weather.js';
 import { reset, tape } from './waves.js';
 import { craft, learnt, opens, share, sum } from './career.js';
+import { dress } from './scars.js';
+import { beaten } from './duel.js';
+import { others, settlePractice } from './holsworthy.js';
+import { dare, dareStep, settleDuel } from './dare.js';
+import { supportBill } from './support.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { whole as tanksLeft } from './jungle.js';
@@ -39,9 +47,14 @@ import { find, morePicks, smuggle, tinker, tougher, wages } from './deals.js';
 import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
 import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
+import { dues, landStep } from './land.js';
+import { away, fought, keen, leaveStep } from './leave.js';
 import { renewed, stored } from './saves.js';
+import { afterwards, rebuilt, risk, settleIn, shareOf, sumOf, temper, unwilling, wentOut } from './quirks.js';
 import {
+  breather,
   catchUp,
+  comeAndGo,
   comeDown,
   freshFaces,
   flew,
@@ -177,6 +190,7 @@ const load = () => {
       shoulder();
       recall();
       catchUp();
+      nameAll();
     }
   } catch {}
   return !!C.d;
@@ -203,6 +217,7 @@ const restore = text => {
   shoulder();
   recall();
   catchUp();
+  nameAll();
   save();
   return '';
 };
@@ -213,7 +228,34 @@ const freshFit = (k, role) =>
     if (role != null) fitRole(k, ROLE[role]);
     return copy(k);
   });
-const mech = (k, more = {}) => ({ id: C.d.next++, k, fit: freshFit(k, more.role), hp: whole(), ...more });
+// a name nobody else has yet
+const christen = () => {
+  const had = new Set([...C.d.mechs, ...(C.d.yard ?? [])].map(m => m.n)),
+    l = STORY.names.filter(n => !had.has(n));
+  return l.length ? l[(C.d.next * 7) % l.length] : 'Number ' + C.d.next;
+};
+const mech = (k, more = {}) => ({
+  n: christen(),
+  id: C.d.next++,
+  k,
+  fit: freshFit(k, more.role),
+  hp: whole(),
+  ...more,
+});
+// those from before mechs had names
+const nameAll = () => {
+  for (const m of [...C.d.mechs, ...(C.d.yard ?? [])]) m.n ??= christen();
+};
+const rename = (m, n) => {
+  n = n.trim().slice(0, SCARS.letters);
+  if (!n) return;
+  m.n = n;
+  save();
+};
+// how the others talk about it
+const called = m => m.n ?? `The ${KIND[m.k].name}`;
+// what it has to show for itself, for the pictures
+const marks = m => ({ kills: m.kills ?? 0, scars: m.scars ?? [] });
 const byId = id => C.d.mechs.find(m => m.id === id);
 // flares and the laser are two parts, even when a mech carries both
 const single = p => (p === 'c:both' ? ['c:flare', 'c:ams'] : [p]);
@@ -340,6 +382,7 @@ const mending = m => {
       (LEVEL[C.d.level] ?? LEVEL.normal).repair *
       built('shop') *
       share('mend') *
+      shareOf('mend', { m, p: C.d.pilots.find(p => p.mech === m.id) }) *
       cut('mine') *
       (has('gateOpen') ? CLAIMS.guests : 1) *
       (sunk() ? CLAIMS.sunk : 1),
@@ -386,9 +429,17 @@ const mend = m => {
   if (n) pay(-n, `Repairs: ${KIND[m.k].name}`);
   const days = workdays(m);
   if (days) m.until = C.d.day + days;
+  // some never run quite the same again
+  const mark = m.hp.CT > 0 || m.loan ? null : rebuilt(m);
+  // and what was nearly shot off shows for good
+  for (const s in m.torn ?? {}) {
+    const l = (m.scars ??= []);
+    if (l.filter(q => q.s === s).length < SCARS.each) l.push({ s, ...m.torn[s] });
+  }
+  delete m.torn;
   m.hp = whole();
   save();
-  return true;
+  return mark ?? true;
 };
 // takes the fit made in the bay, if there is money for it. Says what went wrong, or nothing
 const refit = (m, fit) => {
@@ -504,6 +555,7 @@ const buyMech = m => {
   pay(-n, `Bought: ${KIND[m.k].name}`);
   C.d.yard = C.d.yard.filter(q => q !== m);
   delete m.price;
+  m.bought = n;
   C.d.mechs.push(m);
   save();
   return true;
@@ -513,10 +565,10 @@ const buyMech = m => {
 const addMech = k => C.d.mechs.push(mech(k));
 
 /* ---------- time ---------- */
-const costs = () => COMPANY.bank + COMPANY.wage * C.d.pilots.length;
+const costs = () => dues() + COMPANY.wage * C.d.pilots.length;
 const pass = days => {
   C.d.day += days;
-  pay(-costs() * days, `Wages and the bank, ${days} ${days === 1 ? 'day' : 'days'}`);
+  pay(-Math.round(costs() * days), `Wages and the island, ${days} ${days === 1 ? 'day' : 'days'}`);
   heal();
   tinker();
   builders();
@@ -524,16 +576,20 @@ const pass = days => {
   if (C.d.day >= C.d.fresh) {
     stock();
     smuggle();
-    freshFaces();
   }
+  landStep(k => STORY.lands[k].n.toLowerCase());
+  comeAndGo();
+  leaveStep();
+  dareStep();
 };
 
 /* ---------- a new campaign ---------- */
-const begin = (level = 'normal') => {
+const begin = (level = 'normal', once = false) => {
   C.d = {
     v: 1,
     story: STORY.id,
     level,
+    ...(once && { once: 1 }),
     day: 1,
     money: COMPANY.money,
     next: 1,
@@ -542,6 +598,7 @@ const begin = (level = 'normal') => {
     standing: {},
     at: 'sydney',
     home: { lv: {}, job: null, until: 0 },
+    land: { mine: [], red: null, lost: null },
     store: {},
     mechs: [],
     pilots: [],
@@ -636,11 +693,15 @@ const board = () => {
   // a way back, with one of them at a time
   const cross = STORY.jobs.filter(j => j.peace && level(j.by) === 0);
   if (cross.length) list.push(cross[C.d.day % cross.length]);
+  // one that somebody heard of while they were away
+  const heard = C.d.tip && rest[0];
+  if (heard) list.push(heard);
   for (const j of list) seen[j.id] = C.d.day;
   // spread over the map, as far as it goes
   const went = new Set([at()]),
     // one of them for you alone, once people know your name. Never one that sets a limit of its own
-    solo = opens('solo') ? any(list.slice(1).filter(j => !j.peace && !j.alone && !j.tons)) : null,
+    solo =
+      opens('solo') || away().length ? any(list.slice(1).filter(j => !j.peace && !j.alone && !j.tons)) : null,
     spread = l => {
       const p = any(l.filter(q => !went.has(q)).length ? l.filter(q => !went.has(q)) : l);
       went.add(p);
@@ -648,16 +709,23 @@ const board = () => {
     };
   C.d.board = {
     day: C.d.day,
-    jobs: list.map(j => ({
-      id: j.id,
-      ...(j === solo && { solo: 1 }),
-      place: j.here
-        ? at()
-        : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
-      weather: j.weather ?? any(['clear', 'clear', 'clear', any(['drizzle', 'rain', 'pour']), 'fog']),
-      time: j.time ?? any(['day', 'day', 'dusk', 'night']),
-    })),
+    jobs: list
+      .map(j => ({
+        id: j.id,
+        ...(j === solo && { solo: 1 }),
+        ...(j === heard && { tip: C.d.tip }),
+        place: j.here
+          ? at()
+          : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
+        weather: j.weather ?? any(['clear', 'clear', 'clear', any(['drizzle', 'rain', 'pour']), 'fog']),
+        time: j.time ?? any(['day', 'day', 'dusk', 'night']),
+      }))
+      // and now and then a storm, where there are any
+      .map(b =>
+        b.weather === 'clear' && stormy(b.place) && dice() < GALE.odds.job ? { ...b, weather: 'storm' } : b,
+      ),
   };
+  delete C.d.tip;
   save();
   return C.d.board.jobs;
 };
@@ -671,8 +739,15 @@ const chores = place => {
         ...j,
         pay:
           Math.round(
-            (j.pay * rate(j.by) * (opens('pay') || 1) * share('pay') * (b.solo ? opens('solo') : 1)) / 5,
+            (j.pay *
+              rate(j.by) *
+              (opens('pay') || 1) *
+              share('pay') *
+              (b.solo ? Math.max(LEAVE.solo, opens('solo')) : 1) *
+              (b.tip ? LEAVE.tip : 1)) /
+              5,
           ) * 5,
+        ...(b.tip && { tip: b.tip }),
         ...(b.solo && {
           alone: 'They want you, and nobody else. It pays 25% more, and you learn twice as much.',
         }),
@@ -687,10 +762,11 @@ const chores = place => {
         time: b.time,
       };
       return { ...J, grudge: grudge(J) };
-    });
+    })
+    .concat(dare() ?? []);
 };
 const take = m => {
-  C.d.going = { ...m, days: trip(m), rivals: ambush(m) };
+  C.d.going = m.practice ? { ...m } : { ...m, days: trip(m), rivals: ambush(m) };
   C.d.told = false;
   save();
 };
@@ -704,7 +780,7 @@ const room = () => (C.d.going?.alone ? 0 : SQUAD.most - (sunk() ? 1 : 0));
 // pilots who come along, with the mech each of them drives
 const crew = () =>
   C.d.pilots
-    .filter(p => p.in && ready(p) && byId(p.mech) && p.mech !== C.d.mine)
+    .filter(p => p.in && ready(p) && !unwilling(p) && byId(p.mech) && p.mech !== C.d.mine)
     .slice(0, room())
     .map(p => ({ p, m: byId(p.mech) }));
 
@@ -769,6 +845,20 @@ const rivals = J => {
       .filter(q => q.leaves || J.wren?.what !== 'trail' || !C.d.rivals[q.id]?.met)
       .filter(q => has(q.if) && !C.d.flags[q.id + 'Down'])
       .map(foe)
+      // for a mech they fight to the end, and maybe in yours
+      .map(f => {
+        if (!J.dare) return f;
+        const took = C.d.rivals[f.id]?.took,
+          D = STORY.dares[f.id];
+        return {
+          ...f,
+          ...(took && { k: took.k, fit: mirror(took.k, habit()) }),
+          breaks: 0,
+          hold: 0,
+          pair: null,
+          lines: { ...f.lines, in: D.in, yields: D.yields },
+        };
+      })
   );
 };
 // everybody at the long table sends a pilot to the pumps. The same one comes against you for an empty chair. Those who
@@ -883,6 +973,7 @@ const launch = () => {
       (J.armour ?? 1) * tougher(J),
     ),
     bare: J.bare,
+    ...(J.kind === 'mock' && { mock: others() }),
     foes: [...rivals(J), ...chairs.filter(r => !r.friend)],
     ...(J.kind === 'pumps' && {
       comers: chairs,
@@ -906,6 +997,7 @@ const launch = () => {
   HG.kind = me.k;
   paste(me.k, me.fit);
   setMech();
+  dress(game.me, marks(me));
   getUsedTo(game.me, knows(C.d, me.k));
   const handy = share('act');
   game.me.act = { ...game.me.act, acc: game.me.act.acc * handy, turn: game.me.act.turn * handy };
@@ -920,6 +1012,7 @@ const launch = () => {
   game.me.craft = craft();
   for (const { m } of mates) if (m.ai) m.ai.skill *= game.me.craft.squad ?? 1;
   mates.forEach((q, i) => (q.m.proto = LAB[team[i]?.m.proto]));
+  settleIn(team, me);
 };
 // the state of a mech after a fight, as shares of what each section had
 const state = m => {
@@ -967,6 +1060,13 @@ const pickings = wrecks => {
 };
 // how it went, and what it earned. `how` is won, lost, or left if you walked away
 const debrief = how => {
+  if (C.d.going.practice) {
+    const J = C.d.going;
+    C.d.going = null;
+    C.d.result = settlePractice(J, how);
+    save();
+    return C.d.result;
+  }
   const { going: J } = C.d,
     won = how !== 'lost' && how !== 'left',
     team = crew(),
@@ -977,12 +1077,20 @@ const debrief = how => {
     if (m.loan) return;
     const before = health(m);
     m.hp = state(f);
+    for (const s of SEC) if (m.hp[s] < SCARS.from) (m.torn ??= {})[s] = { day: C.d.day, at: J.place };
     // Dot's people start on the way home, on whatever is still there
     const mended = built('bay');
     for (const s of SEC) if (mended && m.hp.CT > 0 && m.hp[s] > 0) m.hp[s] += (1 - m.hp[s]) * mended;
     R.mechs.push({ id: m.id, name, before, after: health(m), wreck: !f.alive && !f.felled });
   };
   put(myMech(), game.me, 'You');
+  const changed = [],
+    mark = m => {
+      const n = m.loan || how === 'left' ? null : wentOut(m);
+      if (n) changed.push([called(m), n]);
+    };
+  mark(myMech());
+  for (const { m } of team) mark(m);
   if (how !== 'left') flew(C.d, myMech().k);
   mates.forEach((q, i) => team[i] && put(team[i].m, q.m, q.name));
   R.squad.forEach((q, i) => {
@@ -991,16 +1099,29 @@ const debrief = how => {
     q.loan = !m || !!m.loan;
     q.cost = m ? mending(m) : 0;
     q.k = m?.k ?? q.k;
+    if (!m) return;
+    m.kills = (m.kills ?? 0) + q.kills;
+    if (how !== 'left') m.fights = (m.fights ?? 0) + 1;
+    q.n = m.n;
+    q.marks = structuredClone(marks(m));
   });
   // the pilots, after the mechs: some of them won't be there when you turn round
+  const all = team.map(t => t.p),
+    told = [];
   mates.forEach((q, i) => {
     const t = team[i];
     if (!t) return;
     if (how !== 'left') flew(t.p, t.m.k);
-    const what = wounds(t.p, !q.m.alive, t.m.loan ? 1 : health(t.m)),
+    const what = wounds(t.p, !q.m.alive, t.m.loan ? 1 : health(t.m), risk(t.p, all)),
       stim = t.p.stim,
       bad = comeDown(t.p, what),
-      xp = what === 'dead' ? null : gain(t.p, R.squad[i + 1], how, bad === 'fog');
+      xp =
+        what === 'dead'
+          ? null
+          : gain(t.p, R.squad[i + 1], how, bad === 'fog', shareOf('xp', { p: t.p, team: all }) * keen(t.p));
+    fought(t.p, C.d.day + J.days);
+    told.push({ p: t.p, what, down: !q.m.alive, by: q.m.downBy, left: health(t.m) });
+    if (how !== 'left' && what !== 'dead') breather(t.p, temper(t.p).rest);
     R.squad[i + 1].crew = R.crew.length;
     R.crew.push({ id: t.p.id, n: t.p.name, look: t.p.look, what, xp, stim, bad });
   });
@@ -1012,6 +1133,16 @@ const debrief = how => {
     },
     how,
   );
+  R.quirks = [
+    ...afterwards(told, {
+      won,
+      how,
+      night: ['night', 'dark'].includes(J.time),
+      giants: mechs.filter(m => m.boss && !m.alive).length,
+      beaten: (game.plan?.foes ?? []).filter(f => f.how === 'down').map(f => f.id),
+    }),
+    ...changed,
+  ];
   const abed = game.me.alive ? 0 : CREW.you;
   if (abed) R.abed = abed;
   const earn = (n, why) => {
@@ -1032,22 +1163,24 @@ const debrief = how => {
   // what the fight counted: pumps still standing, townspeople shot
   Object.assign(C.d.flags, S.tally);
   if (J.kind === 'ferries') earn(convoyThrough() * COMPANY.ferry, 'Ferries that got through');
-  if (won) {
+  // whatever is left of theirs goes home in one piece
+  if (won && !J.dare) {
     const l = S.wrecks.map(w => KIND[w.kind]).filter(Boolean);
     earn(Math.round(l.reduce((a, K) => a + K.t, 0) * COMPANY.salvage.scrap), 'Scrap from the wrecks');
     R.salvage = pickings(S.wrecks);
     R.picks = Math.min(
-      COMPANY.salvage.picks + built('hold') + opens('picks') + morePicks(J),
+      COMPANY.salvage.picks + built('hold') + opens('picks') + morePicks(J) + sumOf('picks', all),
       R.salvage.length,
     );
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
-  remember(R);
+  for (const [why, n] of supportBill()) earn(-n, why);
+  if (!J.dare) remember(R);
   R.standing = remembered(J, won);
   C.d.at = J.place;
   const day = C.d.day;
-  const spent = costs() * (J.days + abed);
+  const spent = Math.round(costs() * (J.days + abed));
   pass(J.days + abed);
-  R.lines.push([`Wages and the bank, days ${day} to ${C.d.day}`, -spent]);
+  R.lines.push([`Wages and the island, days ${day} to ${C.d.day}`, -spent]);
   if (!J.job) {
     C.d.done[J.id] = won ? 'won' : 'lost';
     C.d.flags[J.id + 'Met'] = 1;
@@ -1061,6 +1194,7 @@ const debrief = how => {
   }
   if (how !== 'left' && !C.d.over) R.found = find();
   C.d.going = null;
+  if (J.dare) R.dare = settleDuel(J, won, beaten(), state);
   C.d.result = R;
   save();
   return R;
@@ -1120,6 +1254,11 @@ export {
   room,
   shaped,
   addMech,
+  remains,
+  whole,
+  called,
+  marks,
+  rename,
   asked,
   tag,
   workdays,
@@ -1164,6 +1303,7 @@ export {
   owned,
   part,
   pay,
+  pass,
   price,
   rare,
   rares,

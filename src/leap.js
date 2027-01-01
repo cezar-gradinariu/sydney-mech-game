@@ -1,7 +1,7 @@
 // How a mech jumps that came with moves of its own for it: its feet stay down until its legs are straight, then it folds
 // them, reaches for the ground and sinks deep into its knees. What the legs do with it, pose() in mechs.js says.
 import { clamp, lerp } from './core.js';
-import { LEAP } from './balance.js';
+import { KICK, LEAP } from './balance.js';
 import { model } from './model.js';
 
 // one moment of a move, `t` seconds into it: how far ahead of its hip a foot is, how far below it, how far its toes hang,
@@ -22,6 +22,8 @@ const leap = (m, dt) => {
     from = (q.touch ??= touch(J.land)),
     was = q.air;
   q.air = m.air;
+  // it goes feet first at whoever it comes down on (strike.js)
+  q.boots = lerp(q.boots ?? 0, m.boots ? 1 : 0, dt ? 1 - Math.exp(-dt * LEAP.ease) : 1);
   let sink = 0,
     lean = 0,
     foot = null;
@@ -36,7 +38,9 @@ const leap = (m, dt) => {
     foot = moment(J.air, q.t < a ? q.t : a + Math.min(over, 2 * (b - a) - over)).map((n, i) =>
       lerp(n, end[i], near),
     );
-    lean = foot[3];
+    foot[0] += KICK.out * q.boots;
+    foot[1] -= q.boots;
+    lean = foot[3] - 0.35 * q.boots;
     // how far it is from standing to hanging
     foot.free = clamp(high / LEAP.free, 0, 1);
     foot.high = high;

@@ -659,3 +659,49 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: a portrait opens no larger than 322 pixels.** Most were cut from sheets where a head is about 168 pixels wide, and beyond that they look soft.
 
 **2027-01-02: the island is the real one, at half its size.** Its outline is from OpenStreetMap, which has to be credited in the game and in CREDITS.md. What stands on it is in proportion to the mechs and not to the island, or nobody could find the buildings.
+
+**2027-01-02: a quirk says its number.** “Shots stray 15% more standing still” is less pretty than “restless”, but you can act on it. The name of a quirk is only there when it was earned.
+
+**2027-01-02: the traits of a mech are a list that is looked up, not numbers worked out once.** Most depend on the moment: how far off somebody is, which side was hit, whether it runs. `src/traits.js` is loaded before nearly everything else, so `loop.js` hands it the ground, the trees and the weather.
+
+**2027-01-02: damage is changed by quirks in `hurt()`, and not where a shot is fired.** Only then is it known what was hit, and from how far. What counts is what was true when it was fired in three cases: the first shot, a shot just after landing, and one at somebody who hasn't seen you.
+
+**2027-01-02: Merle has Thursdays off by the day of the campaign, and not by a chance.** Day four is a Thursday, and every seventh after it, so you can plan around it.
+
+**2027-01-02: a pilot who gets no answer goes anyway.** A question that waited for ever would be one more thing to click away. This way it costs nothing to ignore it, and saying no is a decision.
+
+**2027-01-02: saying no costs aim, not loyalty.** Nobody ever quits for good over leave. Losing a pilot you trained to a dice roll on a page would hurt more than it adds.
+
+**2027-01-02: the report counts the last 25 seconds, not the whole fight.** The damage over ten minutes says who was busy. The last half minute says what went wrong.
+
+**2027-01-02: the kick and the ram have no key.** There are enough keys. A jump that lands on somebody and a run that ends in somebody are things people try anyway, and now they work.
+
+**2027-01-02: the storm comes as a wall you can see.** A fog that comes up from nowhere is only annoying. Half a minute with the thing on the horizon is time to close in, to get out of the open, or to fire the last missiles while they still fly straight.
+
+**2027-01-02: no cyclone in Sydney or on the Tasman coast.** They don't reach that far south.
+
+**2027-01-02: the patches sit on the model itself.** `src/scars.js` looks for the armour with a ray, once for each kind of mech, so a new model needs nothing of its own. Paint on a texture would have needed a drawing for each of the eighteen.
+
+**2027-01-02: both kinds of help share two calls.** With a pair of each, everybody would use all four every time. Two in all means choosing between hurting them and mending yourself, and the price asks whether this fight is worth it at all.
+
+**2027-01-02: the shells take five seconds and hurt anybody.** They are for somebody who stands still: guards, guns, a giant on one spot, a raider behind a house. Against one that runs at you, aim where it will be.
+
+**2027-01-02: with one life, a browser that crashes in a fight costs you that fight.** The game can't tell a crash from somebody who shuts the window because it goes badly. Only the fight is lost, never the campaign, and nobody is hurt worse than they already were.
+
+**2027-01-02: whoever loses a duel to you still drives the same kind of mech in the story.** Their missions are written round it. They bought another.
+
+**2027-01-02: a mech on loan can’t be staked.** It would be a free try, and the Fairy Wren is what keeps a company going that has lost everything else.
+
+**2027-01-02: a room on ground the bank took back goes on working.** Losing a ward you paid for, because of one bad week, would be a punishment for playing badly, on top of the one you have already had. What you lose is the chance to build more.
+
+**2027-01-02: campaigns from before keep the ground they have built on.** Nobody should have to pay for a workshop twice. What they haven’t built on is for sale.
+
+**2027-01-02: the north shore has no room of its own.** It is the last piece most will buy, and it is what opens the places for days off. They need the whole island, because being done with the bank is the point of them.
+
+**2027-01-02: the targets at Holsworthy are old mechs, never round boards.** You learn where to hit a mech by hitting one. They are raiders with the power off, so aiming at legs or a cockpit does what it does in a fight.
+
+**2027-01-02: practice costs no money.** A price would make people skip it, and those who need it most have the least. It can’t be farmed either: Nan’s times pay once, and a mock fight takes a day, with its rent and wages.
+
+**2027-01-02: `npm run campaigns` presses the buttons on the pages, and never calls the campaign’s functions behind them.** It is slower, but it finds a page that leads nowhere as well as a wrong sum. A scripted player isn’t a good one: it fails at creeping about, it shops on a whim, and it gets help in long fights. Compare one run with another, and don’t take its bank balance for a player’s.
+
+**2027-01-02: the prices of the island, of leave and of repairs stayed as they were after eight campaigns played by the script.** About a fifth of what it earned went into the ground, and those that got to the end owned three to five of its pieces. Nobody fell into debt on the normal level. The bank’s visit is for somebody who loses a lot, and that is who it was made for.

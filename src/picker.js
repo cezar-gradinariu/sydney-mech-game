@@ -6,7 +6,9 @@ import { $, clamp } from './core.js';
 // which lists, as a selector, and what to say about a value. row: the line itself, card: beside it. Either may be left out
 const kinds = [];
 const explain = (which, say) => kinds.push([which, say]);
-const about = l => kinds.find(([which]) => l.matches?.(which))?.[1];
+// every list opens here, also one with nothing to add to its lines
+const about = l =>
+  kinds.find(([which]) => l.matches?.(which))?.[1] ?? (l.matches?.('select') ? {} : undefined);
 
 /* ---------- the card ---------- */
 let on = null;
@@ -46,7 +48,7 @@ const press = b => card(b, b.value, b.closest('.bot') ?? b, true);
 /* ---------- the list ---------- */
 let open = null,
   at = -1;
-const lines = () => [...$('pick').children];
+const lines = () => [...$('pick').querySelectorAll('[role=option]')];
 const close = back => {
   if (!open) return;
   const l = open;
@@ -76,11 +78,16 @@ const show = l => {
   open = l;
   const P = $('pick'),
     say = about(l);
+  // a dialog lies over everything that isn't in it
+  (l.closest('dialog') ?? document.body).append(P, $('jtip'));
   P.innerHTML = [...l.options]
-    .map(
-      (o, i) =>
-        `<li role="option" id="pick${i}" data-i="${i}" aria-selected="${o.selected}"${o.disabled ? ' aria-disabled="true"' : ''}>${say.row?.(o.value, l) ?? o.textContent}</li>`,
-    )
+    .map((o, i) => {
+      const { label } = o.parentElement,
+        // the name of a group stands over the first of it
+        head =
+          label && !o.previousElementSibling ? `<li role="presentation" class="group">${label}</li>` : '';
+      return `${head}<li role="option" id="pick${i}" data-i="${i}" aria-selected="${o.selected}"${o.disabled ? ' aria-disabled="true"' : ''}>${say.row?.(o.value, l) ?? `<span>${o.innerHTML}</span>`}</li>`;
+    })
     .join('');
   P.setAttribute('aria-label', l.getAttribute('aria-label') ?? '');
   l.setAttribute('aria-expanded', 'true');

@@ -23,6 +23,8 @@ const hide = m => m.hp.CT + (sum(m.hp) - m.hp.CT) * DANGER.rest;
 // from 0, harmless, to 4, deadly. A giant that still stands is never less than the worst
 const danger = m => {
   if (m.boss) return m.down ? 2 : 4;
+  // given up, or a target with its engine out
+  if (m.leave) return 0;
   const hits = bite(m) * level().dmg;
   if (!hits) return 0;
   const me = game.me,

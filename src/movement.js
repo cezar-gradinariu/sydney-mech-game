@@ -1,7 +1,7 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp, dice } from './core.js';
 import { game, mechs, note } from './state.js';
-import { HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
+import { GALE, HEAT, JET, MOD, PLAIN, ROAD, SILT, SUPPORT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
 import { glass, heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
@@ -20,6 +20,9 @@ import { fell, treesNear } from './trees.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { charge } from './melee.js';
+import { kickStep, ram, ramWall } from './strike.js';
+import { gust } from './storm.js';
+import { trait } from './traits.js';
 
 /* ---------- walking, wading, jumping ---------- */
 const AS_BUILT = { spd: 1, acc: 1, turn: 1 };
@@ -61,6 +64,7 @@ const move = (m, th, turn, jump, dt) => {
         : (terrain(m.p.x - Math.sin(m.yaw) * 7 * way, m.p.z - Math.cos(m.yaw) * 7 * way) -
             terrain(m.p.x, m.p.z)) /
           7;
+  m.rise = rise;
   const [left, most] = lame ? WALK.lame : [1, 1e3];
   m.limp = left;
   const full =
@@ -68,6 +72,7 @@ const move = (m, th, turn, jump, dt) => {
     (m.bonus || 1) *
     (m.proto?.spd ?? 1) *
     (m.craft?.spd ?? 1) *
+    trait(m, 'spd') *
     act.spd *
     (wet ? WALK.wade : 1) *
     lerp(1, WALK.mud, boggy) *
@@ -79,10 +84,10 @@ const move = (m, th, turn, jump, dt) => {
   m.v = lerp(
     m.v,
     th * top * (th < 0 ? WALK.back : 1),
-    1 - Math.exp(-dt * (m.air ? 0.6 : (K.acc || USUAL.acc) * act.acc)),
+    1 - Math.exp(-dt * (m.air ? 0.6 : (K.acc || USUAL.acc) * act.acc * trait(m, 'act'))),
   );
   if (m.rush > 0) charge(m, dt);
-  const dy = -turn * K.turn * act.turn * (m.air ? 0.6 : 1) * (lame ? WALK.limp : 1) * dt;
+  const dy = -turn * K.turn * act.turn * trait(m, 'turn') * (m.air ? 0.6 : 1) * (lame ? WALK.limp : 1) * dt;
   m.yaw += dy;
   const ox = m.p.x,
     oz = m.p.z;
@@ -96,6 +101,11 @@ const move = (m, th, turn, jump, dt) => {
     m.shove.x *= 1 - k;
     m.shove.z *= 1 - k;
     if (Math.hypot(m.shove.x, m.shove.z) < 0.1) m.shove = null;
+  }
+  if (m.air) {
+    // a storm carries you along
+    m.p.x += gust().x * GALE.lift * dt;
+    m.p.z += gust().z * GALE.lift * dt;
   }
   if (m.tow?.till > game.time) {
     // on a cable, at one end or the other. See grapple.js
@@ -125,6 +135,7 @@ const move = (m, th, turn, jump, dt) => {
       continue;
     }
     hit = true;
+    if (K.ram) ramWall(m, s);
     if (pu < pv) {
       const q = Math.sign(u) * pu;
       m.p.x += s.c * q;
@@ -145,6 +156,7 @@ const move = (m, th, turn, jump, dt) => {
       if (d < n && d > 0.01 && Math.abs(m.p.y - o.p.y) < 10) {
         m.p.x += (dx / d) * (n - d);
         m.p.z += (dz / d) * (n - d);
+        if (K.ram) ram(m, o);
         hit = true;
       }
     }
@@ -214,7 +226,10 @@ const move = (m, th, turn, jump, dt) => {
       snd.jet(m);
     }
     m.vy = Math.min(JET.top * jv, m.vy + JET.lift * jv * dt);
-    m.fuel = Math.max(0, m.fuel - dt / ((K.burn || USUAL.burn) * (1 + boost * MOD.jets.burn)));
+    m.fuel = Math.max(
+      0,
+      m.fuel - dt / ((K.burn || USUAL.burn) * (1 + boost * MOD.jets.burn) * trait(m, 'burn')),
+    );
     for (const s of [-1, 1]) {
       const x = m.p.x + Math.sin(m.yaw) * 2.4 * sc + Math.cos(m.yaw) * s * 1.4,
         z = m.p.z + Math.cos(m.yaw) * 2.4 * sc - Math.sin(m.yaw) * s * 1.4;
@@ -222,12 +237,16 @@ const move = (m, th, turn, jump, dt) => {
       if (dice() < dt * 18) emit(smoke, x, m.p.y + 5 * sc, z, 3, -14, 1.1, 1, 2);
     }
   } else if (m.air) m.vy -= JET.fall * MAP.grav * dt;
-  if (!m.air) m.fuel = Math.min(1, m.fuel + (dt * (K.re || USUAL.re)) / (m.craft?.jets ?? 1));
+  if (!m.air)
+    m.fuel = Math.min(1, m.fuel + (dt * (K.re || USUAL.re)) / ((m.craft?.jets ?? 1) * trait(m, 'jets')));
   if (m.air) {
     m.p.y += m.vy * dt;
+    if (K.kick) kickStep(m);
     if (m.p.y <= g && m.vy <= 0) {
       m.p.y = g;
       m.air = false;
+      m.boots = 0;
+      m.down = game.time;
       m.land = clamp(-m.vy / 22, 0, 1);
       if (m === game.me) game.shake = Math.max(game.shake, m.land * 0.8);
       if (g < 0) splash(m.p.x, m.p.z, 2.6);
@@ -239,7 +258,7 @@ const move = (m, th, turn, jump, dt) => {
       // nobody walks away from that
       if (MAP.sheer && sd(m.p.x, m.p.z) < 0 && m.alive) {
         if (m === game.me) note('Off the cliff');
-        hurt(m, 'CT', 1e5);
+        hurt(m, 'CT', 1e5, null, false, 'cliff');
       }
     }
   } else if (g < m.p.y - 4) {
@@ -252,7 +271,13 @@ const move = (m, th, turn, jump, dt) => {
       k = (Math.abs(m.v) * dt * K.t) / 55;
     stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - g / SILT.deep), foam * k);
   }
-  const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m) * seaWind(m) * oven(m);
+  const soak =
+    (m.p.y < -2 ? HEAT.wet : HEAT.cool) *
+    breeze(m) *
+    seaWind(m) *
+    oven(m) *
+    trait(m, 'cool') *
+    (m.chill > 0 ? SUPPORT.crate.cool : 1);
   if (m.engine) {
     // the engine heats you as you run, and sinks carry it away. Shut down, it makes none
     const { make, shed } = heatFlow(

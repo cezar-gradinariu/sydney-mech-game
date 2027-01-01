@@ -5,8 +5,9 @@ import { CLAIMS, CREW, HOME, LAB, PLACE } from './balance.js';
 import { STORY } from './paper.js';
 import { MAP } from './maps.js';
 import { C, act, pay, save } from './company.js';
+import { ground } from './land.js';
 
-const ALL = { ...HOME.rooms, ...HOME.ship };
+const ALL = { ...HOME.rooms, ...HOME.ship, ...HOME.fun };
 const state = () => (C.d.home ??= { lv: {}, job: null, until: 0 });
 const step = k => state().lv[k] ?? 0,
   // what a room does now, or would after `n` steps
@@ -18,7 +19,7 @@ const plan = k => {
 };
 const raise = k => {
   const q = plan(k);
-  if (!q || state().job || q.cost > C.d.money) return false;
+  if (!q || !ground(k) || state().job || q.cost > C.d.money) return false;
   pay(-q.cost, `Building: ${STORY.rooms[k].n.toLowerCase()}`);
   Object.assign(state(), { job: k, from: C.d.day, until: C.d.day + q.days });
   save();
@@ -63,6 +64,10 @@ const SAID = {
   hold: v => [some(v, 'more thing')],
   berth: v => [pct(1 - v)],
   lift: v => [`${v} tonnes`],
+  rods: v => [some(v, 'more fight')],
+  boats: v => [v],
+  swim: v => [some(v, 'day')],
+  gym: v => [some(v, 'day')],
 };
 // what a room does after so many steps
 const does = (k, n) => {

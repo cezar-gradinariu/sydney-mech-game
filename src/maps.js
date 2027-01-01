@@ -1,6 +1,19 @@
 // The places you can fight in: which one is chosen, and the shape of the ones that aren't Sydney.
 import { clamp, lerp, sm } from './core.js';
-import { FRONT, GROVE, OPAL, PIT, WET, PLACE, PLAIN, RIVER, TASMAN, YARDS } from './balance.js';
+import {
+  FRONT,
+  GROVE,
+  OPAL,
+  PIT,
+  PRACTICE,
+  RANGE,
+  WET,
+  PLACE,
+  PLAIN,
+  RIVER,
+  TASMAN,
+  YARDS,
+} from './balance.js';
 
 // the place is part of the address, so choosing another one reloads the page and rebuilds the world. One with a river
 // that can run dry says so there as well: `menindee.dry`
@@ -232,7 +245,50 @@ const cliffs = [
 // how black the ground is with coal
 const soot = (x, z) =>
   TASMAN.heaps.reduce((a, [p, q, w]) => Math.max(a, sm(0.95, 0.6, Math.hypot(x - p, z - q) / w)), 0);
+// metres from what was levelled at Holsworthy: the lane, the camp at its end, and the village
+const levelled = (x, z) => {
+  const { lane } = RANGE,
+    [a, b] = PRACTICE.village.mid;
+  return Math.max(
+    0,
+    Math.min(
+      Math.hypot(Math.max(0, Math.abs(x) - lane.wide), Math.max(0, z - lane.from, lane.to - z)),
+      Math.hypot(Math.max(0, Math.abs(x) - 250), Math.max(0, 300 - z, z - 400)),
+      Math.hypot(x - a, z - b) - 130,
+    ),
+  );
+};
 const SHAPE = {
+  range: {
+    // one creek, the far side of the camp
+    water: [
+      river(
+        [
+          [-4200, 560],
+          [-900, 660],
+          [-400, 620],
+          [60, 720],
+          [460, 690],
+          [900, 800],
+          [4200, 640],
+        ],
+        13,
+      ),
+    ],
+    // sandstone ridges, and the bank behind the last board
+    high: (x, z, d) => {
+      const { lane, hills, bank } = RANGE,
+        back = lane.to - 24;
+      return (
+        LEVEL +
+        (fb(x * 0.0052 + 21, z * 0.0052 + 4) - 0.38) * hills * sm(0, 210, levelled(x, z)) * sm(4, 110, d) +
+        bank * sm(40, 12, Math.abs(z - back)) * sm(lane.wide + 34, lane.wide, Math.abs(x))
+      );
+    },
+    green: (x, z) =>
+      clamp(0.2 + fb(x * 0.008 + 7, z * 0.008 + 19) * 1.1, 0, 0.95) * (levelled(x, z) ? 1 : 0.6),
+    mud: (x, z, d) => sm(20, 6, d) * 0.7,
+  },
   tasman: {
     water: cliffs,
     high: (x, z, d) => {

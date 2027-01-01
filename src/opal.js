@@ -178,7 +178,8 @@ const columnStep = dt => {
       const d = hypot(m.p.x - c.x, m.p.z - c.z);
       if (!m.alive || d > Q.reach) continue;
       for (const s of ['HD', 'LT', 'RT', 'LA', 'RA', 'CT'])
-        if (s in m.hp) hurt(m, s, Q.dmg * (1 - (d / Q.reach) * 0.5) * (s === 'HD' ? 0.4 : 1));
+        if (s in m.hp)
+          hurt(m, s, Q.dmg * (1 - (d / Q.reach) * 0.5) * (s === 'HD' ? 0.4 : 1), null, false, 'gas');
       m.v *= 0.3;
     }
   }

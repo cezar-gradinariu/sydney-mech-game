@@ -1,6 +1,7 @@
 // What the parts inside your mech do. Most enemies carry none, so for them nothing here changes anything.
 import { AIM, CLASSES, CREW, HEAT, KIND, LOCK, MOD, SIGHT, SPINE, WP } from './balance.js';
 import { clamp } from './core.js';
+import { trait } from './traits.js';
 
 // where a mech has something to fight with: its mounts, and what is built in. In the order of the keys
 const mounts = K =>
@@ -21,16 +22,19 @@ const heatFlow = (K, engine, sinks, run, warm = 0) => ({
 });
 
 // how far shots stray, in radians. run: 0 standing, 1 flat out
-const stray = (m, run, air) =>
+// o: whoever it is for, if anybody
+const stray = (m, run, air, o) =>
   (AIM.still * (kit(m, 'computer') ? MOD.computer.still : 1) +
     (air ? AIM.air : AIM.run * clamp(run, 0, 1)) * (kit(m, 'gyro') ? MOD.gyro.move : 1)) *
   // down on its legs, the Black Rock hardly moves
   (m.spine?.brace >= 1 ? SPINE.steady : 1) *
   // the better you know the mech
-  (1 - (m.knows ?? 0) * CREW.know.aim);
+  (1 - (m.knows ?? 0) * CREW.know.aim) *
+  trait(m, 'stray', { o });
 // metres of leaves it can see through, seconds to lock missiles, and seconds a lost enemy stays on the map
 const leafy = m => SIGHT.leaves * (kit(m, 'optics') ? MOD.optics.leaves : 1),
-  lockTime = m => LOCK.time * (kit(m, 'computer') ? MOD.computer.lock : 1) * (m.proto?.lock ?? 1),
+  lockTime = m =>
+    LOCK.time * (kit(m, 'computer') ? MOD.computer.lock : 1) * (m.proto?.lock ?? 1) * trait(m, 'lock'),
   trackTime = m => SIGHT.track * (kit(m, 'scanner') ? MOD.scanner.track : 1);
 
 // the longest reach among working weapons decides how far you can zoom

@@ -489,13 +489,14 @@ const KIND = {
     re: 0.3,
     cool: 1.35,
     base: 12.4,
+    kick: 1,
     need: 180,
     room: { HD: 4, CT: 12, LT: 6, RT: 6, LA: 7, RA: 7, HP: 4, LL: 6, RL: 6 },
     eng: 'brumby',
     mod: { CT: { sink: 4 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'mg', LT: 'laser', CM: 'flare' },
-    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. It folds them in the air and comes down on its toes.',
+    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. Jump at somebody and it kicks them as it comes down.',
   },
   greatwhite: {
     name: 'Great White',
@@ -516,6 +517,7 @@ const KIND = {
     re: 0.18,
     cool: 1.5,
     base: 13.2,
+    ram: 1,
     need: 180,
     room: { HD: 4, CT: 13, LT: 7, RT: 6, LA: 8, RA: 8, HP: 5, LL: 6, RL: 6 },
     eng: 'brumby',
@@ -523,7 +525,7 @@ const KIND = {
     slots: ['RA', 'LA', 'LT'],
     also: { LA: ['missile'] },
     def: { RA: 'cannon', LA: 'laser', LT: 'swarm', CM: 'flare' },
-    desc: 'Heavy. Quick for its weight, thickly armoured, and one mount short. Get in close and stay there.',
+    desc: 'Heavy. Quick for its weight, thickly armoured, and one mount short. Run into somebody at full speed and it rams them.',
   },
   saltie: {
     name: 'Saltie',
@@ -934,11 +936,31 @@ Object.assign(KIND, {
 // chance that a dodge is a jump, for one that likes jumping. mends: seconds between two launches of its repair drones
 // what only the scorpion has is copied with the rest
 const stolen = (as, more) => {
-  const { name, t, sc, spd, turn, w, leg, low, fore, stand, jv, built, spine, twist, girth, places } =
-    KIND[as];
+  const {
+    name,
+    t,
+    sc,
+    spd,
+    turn,
+    w,
+    leg,
+    low,
+    fore,
+    stand,
+    jv,
+    built,
+    kick,
+    ram,
+    spine,
+    twist,
+    girth,
+    places,
+  } = KIND[as];
   return {
     ...{ as, name, t, sc, spd, turn, w, leg, low, fore, stand, jv },
     ...(built && { built }),
+    ...(kick && { kick }),
+    ...(ram && { ram }),
     ...(spine && { spine, twist, girth, places }),
     ...more,
   };
@@ -1096,6 +1118,45 @@ const TAIL = { sway: 0.07, lag: 0.6 };
 // are folded, in seconds. free: how far off the ground its feet let go, and reach: how far off they feel for it again. sink,
 // lean: how much of the move it makes, so that the view from the cockpit stays steady. least: of a soft landing
 const LEAP = { fold: [0.3, 1.6], free: 1.2, reach: 6, sink: 0.8, lean: 0.6, least: 0.3, ease: 14 };
+// the Kangaroo's kick and the Great White's ram (strike.js). dmg: at its hardest. goes: the sections it may land on. push:
+// metres somebody as heavy is thrown back. reel: seconds their guns wait. every: seconds between two. foe: what a raider's
+// does of that. ai: when another pilot tries it: from near to far in metres, how often, for how many seconds, and how long
+// until the next try
+// kick, sees: from how far its feet go out for somebody, and over: from how high. low: metres above
+// them at which they land. reach: how close it has to get. least, full: metres a second down
+// for any kick and for the hardest. soft: what the softest does of it. out: how far ahead its feet go
+const KICK = {
+  dmg: 46,
+  goes: ['CT', 'LT', 'RT'],
+  push: 9,
+  reel: 0.8,
+  every: 2.5,
+  foe: 0.75,
+  sees: 24,
+  over: 40,
+  low: 5,
+  reach: 10,
+  least: 7,
+  full: 36,
+  soft: 0.45,
+  out: 4.2,
+  ai: { near: 24, far: 70, odds: 0.25, secs: 3.5, every: 11, jump: 46, up: 0.75 },
+};
+// from: the share of its top speed it needs. arc: how straight on. mass: the least and the most its weight counts for.
+// self: what it does to itself. walls: times that for a building. ai, past: metres it aims behind them
+const RAM = {
+  dmg: 52,
+  goes: ['CT', 'LT', 'RT'],
+  push: 11,
+  reel: 0.9,
+  every: 2.5,
+  from: 0.7,
+  arc: 0.75,
+  mass: [0.7, 1.6],
+  self: 0.15,
+  walls: 2.5,
+  ai: { near: 25, far: 80, odds: 0.25, secs: 4.5, every: 14, past: 40 },
+};
 // a hit on the cockpit: how much worse it is, and seconds before another one counts. low: how much of its armour is left
 // when you are warned. Without its head a mech of yours is out of the fight, so
 // it takes only a share of each hit, `thick`
@@ -2099,6 +2160,24 @@ const PLACE = {
       [-505, 405],
     ],
     fort: [260, -560],
+  },
+  range: {
+    n: 'Holsworthy',
+    d: 'An army range in the bush south-west of Sydney. A cleared lane with a board at every distance, and a village of empty walls that nobody ever lived in.',
+    start: [0, 300],
+    edge: 1300,
+    // behind the married quarters, and by the road in
+    fuel: [
+      [250, 470],
+      [420, 505],
+    ],
+    cool: 0.95,
+    grav: 1,
+    trees: 3800,
+    scrub: 1100,
+    rocks: 60,
+    huts: [330, 420],
+    fort: [600, -460],
   },
   jungle: {
     n: 'Far north',
@@ -3342,11 +3421,11 @@ const CLASSES = [
 ];
 // all money is in thousands of dollars.
 const COMPANY = {
-  // places the campaign never goes to: under the great guns whole squads were lost
-  never: ['front'],
+  // places no job is at: under the great guns whole squads were lost, and Holsworthy is for practice
+  never: ['front', 'range'],
   money: 220,
-  // for each day that passes: the bank and the ship, and each pilot
-  bank: 7,
+  // for each day that passes: the slip and the ship, and each pilot. The rest of the island is in LAND
+  bank: 1,
   wage: 2,
   // mending: a point of armour, a section that is gone, and a mech that was knocked out, by weight. heavy: how much more
   // all of that is for a heavy one, see `heavy`. tonnes: what the workshop gets through in a day, so a light mech is
@@ -3449,8 +3528,31 @@ const HOME = {
     berth: { cost: [240, 520], days: [3, 5], k: [1, 0.75, 0.5] },
     lift: { cost: [350, 750], days: [4, 6], k: [170, 240, 320] },
   },
+  // for pilots with time off, once the whole island is yours: fights more that somebody back from leave stays calm, experience
+  // they bring home, days fewer that somebody sulks, and days fewer in bed
+  fun: {
+    rods: { cost: [60], days: [2], k: [0, 2] },
+    boats: { cost: [120], days: [4], k: [0, 20] },
+    swim: { cost: [50], days: [2], k: [0, 11] },
+    gym: { cost: [100], days: [3], k: [0, 2] },
+  },
   // a job where the airship already is takes this many days less
   near: 1,
+};
+// Cockatoo Island, a piece at a time (land.js). cost: to buy it. rent: for a day until then, and keep: for a day after. rooms:
+// what stands there, which can only be built up on your own ground. grace: days you can owe more than you have before the
+// bank takes a piece, and back: the share of its price it counts for. fun: what can be built once all of it is yours, see HOME
+const LAND = {
+  pieces: {
+    cliff: { cost: 200, rent: 2, keep: 1, rooms: ['hall', 'ward', 'bunks', 'radio'] },
+    yard: { cost: 350, rent: 1, keep: 0.5, rooms: ['shop'] },
+    east: { cost: 400, rent: 1, keep: 0.5, rooms: ['store'] },
+    tunnels: { cost: 450, rent: 1, keep: 0.5, rooms: ['lab'] },
+    north: { cost: 500, rent: 1, keep: 0.5, rooms: [] },
+  },
+  fun: ['rods', 'boats', 'swim', 'gym'],
+  grace: 7,
+  back: 0.6,
 };
 // Cockatoo Island at headquarters, in metres from its middle, east and north. K: how large it is drawn. TOP, CLIFFTOP: how
 // high the shore and the cliff are. The rest is said beside each
@@ -3657,6 +3759,24 @@ const ISLE = {
   ],
   // the picture in the units of the page: how wide and high, where in it the island goes, where the airship hangs, and how
   // near it may come. Then how far up and down it turns
+  // whose the ground is that lies nearest to each of these. What isn't yours is grey and overgrown, and the slip is nobody's
+  LOTS: [
+    ['', -66, -160],
+    ['', -200, -165],
+    ['', -250, -115],
+    ['yard', 115, -130],
+    ['yard', 60, -60],
+    ['east', 225, -40],
+    ['tunnels', -48, -88],
+    ['tunnels', -95, 62],
+    ['tunnels', -225, 40],
+    ['north', 60, 168],
+    ['north', -10, 140],
+    ['north', 140, 120],
+  ],
+  // metres between weeds, and where the fishing, the boats and the bathing are
+  WEEDS: 18,
+  FUN: { rods: [124, 217], boats: [-40, 205], swim: [215, 100] },
   PAGE: { size: [1180, 710], isle: [30, 250, 1150, 692], ship: [508, 113], near: 3.3 },
   // the same in a strip along the top, over the page of one of the buildings. There is no room for the airship in it
   STRIP: { size: [1180, 206], isle: [16, 42, 790, 198], ship: [300, 50], near: 3.3, tilt: 0.34 },
@@ -3679,6 +3799,129 @@ const AIRSHIP = {
   come: 11,
   from: 520,
   sway: 1.1,
+  pass: { off: 380, v: 58 },
+};
+// a duel for a mech (dare.js and duel.js). first: days into the campaign before anybody offers one. every: days from one offer to the next,
+// which then `lasts` so long. days: how long it takes. far: metres between you as it begins. knows: seconds they know
+// where you are. yields: share of armour left when they give up. watch: seconds until it is over
+const DUEL = { first: 14, every: 12, lasts: 7, days: 2, far: 330, knows: 20, yields: 0.25, watch: 6 };
+// a campaign in one go (once.js): a fight is written down every so many seconds
+const ONCE = { every: 3 };
+// Holsworthy, where things stand: x and z, and for the ruins how wide, deep and high, and on which sides the gaps are. lane: half
+// as wide as what is cleared, and from where to where. camp: where the grass is kept short, as x, z, width, depth
+const RANGE = {
+  lane: { wide: 62, from: 340, to: -640 },
+  boards: [150, 300, 450, 600, 800],
+  camp: [
+    [158, 350, 170, 110],
+    [-118, 345, 120, 90],
+    [84, -40, 30, 30],
+  ],
+  towers: [[84, 316]],
+  sheds: [
+    [124, 376],
+    [164, 376],
+    [204, 376],
+    [226, 326, 1],
+  ],
+  repair: [[-104, 356]],
+  tanks: [[-152, 318]],
+  huts: [[84, -40]],
+  ruins: [
+    [-72, -72, 40, 34, 13, 'se'],
+    [0, -74, 36, 30, 11, 's'],
+    [72, -70, 42, 34, 14, 'sw'],
+    [-76, 2, 34, 40, 12, 'e'],
+    [74, 4, 34, 42, 13, 'w'],
+    [-70, 74, 42, 34, 12, 'ne'],
+    [2, 76, 36, 32, 14, 'n'],
+    [72, 74, 40, 34, 11, 'nw'],
+  ],
+  // the hills round it, and the bank behind the last board
+  hills: 42,
+  bank: 15,
+};
+// practice there (practice.js). line: where you shoot from. old: what the targets are, old mechs with the engine out. watch:
+// seconds to look at it when it is over. shoot: metres to each target and how far to the side, and seconds until a new one
+// stands there. drill and village: how many, their armour as a share of the usual, seconds to get ready, Nan's time and how
+// long you have. at, wide: where the next one comes up. spots: where they stand between the walls. xp: for beating her the first time.
+// mock: days, how many of your own, metres between you, the share of armour at which somebody is out, how well they shoot,
+// and experience for a win and for the rest
+const PRACTICE = {
+  line: 300,
+  old: ['dingo', 'goanna', 'magpie', 'redback'],
+  watch: 3,
+  shoot: {
+    armour: 0.7,
+    back: 4,
+    at: [
+      [150, -26],
+      [300, 24],
+      [450, -14],
+      [600, 30],
+      [800, 4],
+    ],
+  },
+  drill: { n: 5, armour: 0.25, ready: 4, par: 30, most: 180, at: [150, 560], wide: 90, xp: 30 },
+  village: {
+    n: 8,
+    armour: 0.2,
+    ready: 4,
+    par: 120,
+    most: 360,
+    xp: 30,
+    mid: [-430, 120],
+    spots: [
+      [-72, -72],
+      [72, -68],
+      [-76, 4],
+      [74, 6],
+      [2, 78],
+      [0, -74],
+      [-34, 36],
+      [36, -34],
+    ],
+  },
+  mock: { days: 1, most: 4, far: 380, apart: 46, out: 0.34, skill: 1.1, xp: [20, 10] },
+};
+// what the airship can send in a fight (support.js). calls: how many of either. cost: in the campaign, in thousands. why:
+// what the books call it. Shells: cnt of them, one every `every` seconds, up to `stray` metres from the spot, which is
+// `near` to `far` metres from you, or on an enemy no more than
+// `wide` metres from the middle of your view; each falls for `fly` seconds, and the rest is as in SHELL. The crate comes down
+// `ahead` metres in front of you, `fall` metres a second, and is yours within `reach`: every section that is left gets
+// `mend` of its armour back, and you cool `cool` times as fast for `chill` seconds
+const SUPPORT = {
+  calls: 2,
+  shells: {
+    cost: 30,
+    why: 'Shells from the Shearwater',
+    cnt: 6,
+    every: 0.45,
+    stray: 17,
+    near: 45,
+    far: 700,
+    wide: 9,
+    fly: 5,
+    size: 2.6,
+    reach: 20,
+    dmg: 34,
+    walls: 120,
+    trees: 60,
+    heat: 8,
+    quake: 0.3,
+    how: 'shells',
+    ours: true,
+  },
+  crate: {
+    cost: 20,
+    why: 'A crate of plates and coolant',
+    ahead: 45,
+    fall: 15,
+    reach: 9,
+    mend: 0.3,
+    chill: 12,
+    cool: 2,
+  },
 };
 // the map of the country, 690 by 560, with the coast by longitude and latitude. at: each place. side: the way its jobs
 // go from it, across and down. holds: whose country it is
@@ -3702,6 +3945,8 @@ const ATLAS = {
     jungle: [143.1, 14.6],
     gondwana: [143.3, 18.6],
     tasman: [148, 43.2],
+    // really next door to Sydney, but then neither could be pressed
+    range: [149.3, 34.9],
   },
   side: {
     sydney: [1, 14, 1],
@@ -3717,6 +3962,7 @@ const ATLAS = {
     jungle: [1, 0],
     gondwana: [-1, 2],
     tasman: [1, 10],
+    range: [-1, 6],
   },
   // where you can fight, but the campaign never goes
   apart: { front: { at: [122.6, 27.6], side: [1, 0] } },
@@ -3734,6 +3980,7 @@ const ATLAS = {
     jungle: 'root',
     gondwana: 'root',
     tasman: 'raid',
+    range: 'port',
   },
   land: [
     [142.5, 10.7],
@@ -3936,8 +4183,9 @@ const CREW = {
   you: 2,
   // the academy: price and days for the first point, twice and three times that for the next, and how many at once
   train: { cost: 60, days: 4, places: 2 },
-  // recruits: how many ask, what they cost to sign, and more for each point of skill
-  hire: { n: 3, fee: 30, point: 55 },
+  // recruits: how many ask, what they cost to sign, and more for each point of skill. days: how often one of them gives up
+  // and somebody else asks
+  hire: { n: 4, fee: 30, point: 55, days: 5 },
 };
 // your own experience in the campaign. first, more: what the first point costs, and how much more each one after it. cap:
 // the most there can be, which is fewer than there are steps. past: experience for each fight from before there was any.
@@ -5655,6 +5903,8 @@ const PILOT = {
   close: [0.4, 0.65],
   // one sent to break something fights you for `mad` seconds after you hurt it. others: how much further away a ferry
   // looks to those sent for you
+  // seconds somebody stands where they meant to and sees nobody, before they try from another side
+  blind: 5,
   prey: { mad: 7, others: 2 },
   // how much livelier enemies are than their machines suggest: top speed, getting going, and turning
   nimble: { spd: 1.08, acc: 1.4, turn: 1.2 },
@@ -5701,6 +5951,70 @@ const WEATHER = {
   rain: { n: 'Rain', far: 900, see: 0.65, rain: 1, murk: 0.6, cool: 1.12 },
   pour: { n: 'Heavy rain', far: 480, see: 0.46, rain: 1.5, murk: 0.75, cool: 1.18 },
   fog: { n: 'Fog', far: 230, see: 0.32, rain: 0, murk: 1, cool: 1 },
+};
+// a storm that comes in during a fight (storm.js). wet: the places that get a cyclone. Dust comes where the place is marked
+// `dust`. odds: how often changing weather, or an odd job there, brings one. at: seconds into the fight, and
+// soon: when you picked the storm or took a job in one. from: metres off when
+// you first see it. comes, goes: seconds it takes from there and back. edge: how near it is when it has you. ease: how
+// fast your sight goes, and comes back. wall: how many lumps in how many rows, and how wide, high and big, in metres
+// n, says, here, over: what you are told. runs: its parts, each with how long it lasts, what the air is like (see
+// WEATHER), and how hard it blows: how fast missiles turn off their way, in radians a second. turned: from the other side.
+// heat: how far thermal sight still reaches. dim: how dark it gets, where a night is 1. fly: bits flying past you a second, and how fast. most: trees it takes down,
+// and how many a second. lift: metres a second somebody in the air is carried
+const GALE = {
+  wet: ['jungle', 'reef'],
+  odds: { any: 0.35, job: 0.25 },
+  at: [30, 80],
+  soon: [5, 15],
+  from: 1500,
+  comes: 30,
+  goes: 26,
+  edge: 170,
+  ease: 2,
+  lift: 3,
+  wall: { n: 210, rows: 5, wide: 1500, high: 190, size: [46, 96] },
+  dust: {
+    n: 'A dust storm',
+    says: 'Dust storm on its way. Find yersel a friend and stay close tae them.',
+    here: 'Dust storm. Missiles fly wild in it',
+    over: 'It has blown over',
+    runs: [
+      {
+        secs: 50,
+        blows: 2.8,
+        sky: { far: 120, see: 0.2, rain: 0, murk: 1, heat: 0.55, roar: 0.8, dim: 0.34 },
+      },
+    ],
+    fly: 70,
+    speed: 46,
+  },
+  cyclone: {
+    n: 'A cyclone',
+    says: 'There is a cyclone coming in aff the sea. Hold on tae something.',
+    here: 'Cyclone. Missiles fly wild in it',
+    over: 'The cyclone has gone through',
+    runs: [
+      { secs: 40, blows: 2.4, sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38 } },
+      {
+        secs: 20,
+        calm: 'The eye of it. Dead calm, for a moment',
+        says: "That's the eye. The other half's still tae come.",
+        sky: { far: 1300, see: 1, rain: 0, murk: 0.12 },
+      },
+      {
+        secs: 30,
+        blows: 2.4,
+        turned: 1,
+        sky: { far: 260, see: 0.28, rain: 1.5, murk: 0.85, roar: 1.3, dim: 0.38 },
+      },
+    ],
+    inks: ['#8fa3ab', '#62798a', '#41566a'],
+    wet: 1,
+    fly: 110,
+    speed: 60,
+    most: 24,
+    snaps: 0.6,
+  },
 };
 // share of sight left in the dark: for you, for you with night vision, and for enemy pilots. gloom: metres at which
 // the dark swallows things, and how much nearer without a moon (black) or further with a full one (pale). moon: how
@@ -5846,6 +6160,7 @@ const ROAD = {
     jungle: 5,
     gondwana: 4,
     tasman: 6,
+    range: 5,
   },
   wide: {
     sydney: 5,
@@ -5862,6 +6177,7 @@ const ROAD = {
     jungle: 5,
     gondwana: 4.6,
     tasman: 4.4,
+    range: 5,
   },
   steep: 0.3,
   grid: [76, 92],
@@ -5897,6 +6213,7 @@ const LIFE = {
     jungle: 7,
     gondwana: 5,
     tasman: 6,
+    range: 5,
   },
   carFlee: 30,
   people: {
@@ -5914,6 +6231,7 @@ const LIFE = {
     jungle: 14,
     gondwana: 12,
     tasman: 13,
+    range: 14,
   },
   roos: {
     menindee: 9,
@@ -5929,6 +6247,7 @@ const LIFE = {
     jungle: 11,
     gondwana: 9,
     tasman: 8,
+    range: 12,
   },
   // people, kangaroos
   run: [6.5, 14],
@@ -6217,6 +6536,16 @@ const SUBURB = {
 // far from the middle stand alone on the map. Left out are the last colours of the cottages and the fifth of the
 // Queenslanders: they print as pink, and pink is the enemy's.
 const VILLAGE = {
+  // married quarters: one street of the same house, as the army builds them
+  range: [
+    ['cottage_01', -66, -22, 0, 1],
+    ['cottage_01', -22, -22, 0, 1],
+    ['cottage_01', 22, -22, 0, 2],
+    ['cottage_01', 66, -22, 0, 1],
+    ['cottage_06', -44, 26, 3.14, 0],
+    ['cottage_06', 0, 26, 3.14, 0],
+    ['cottage_06', 44, 26, 3.14, 3],
+  ],
   // miners' cottages on both sides of one street, and the last farm before the cliffs
   tasman: [
     ['cottage_01', -104, 16, 0, 2],
@@ -6473,10 +6802,709 @@ const AMBIENCE = {
     gondwana: [360, 0.9, 0.9, 11],
     // straight off the ice
     tasman: [290, 2.3, 2.3, 8],
+    range: [380, 0.6, 1.1, 16],
   },
 };
 
+/* ---------- quirks ---------- */
+// One good thing and one bad about a mech or somebody who drives one. `do` lists what it changes, each as [what, how much
+// of the usual, when]. The times are in WHEN in traits.js, and a number after a colon belongs to them: `far:200` is beyond
+// 200 metres. What can be changed:
+//   dmg, take      damage done, and damage that gets through
+//   stray          how far shots stray. load, heat, jam: time to load a gun, the heat of it, and how often it jams
+//   cool, spd, act, turn, twist      heat shed, top speed, getting going, turning, and turning the body
+//   seen, sees     how far from it is seen, and how far it sees
+//   jets, burn     time the jets take to fill up, and to run dry
+//   lock, reveal, jamming, shove, hook      seconds to lock missiles and to hide again, strength of a jammer, how far a
+//                  blow throws it, and time until a hook is ready
+//   mend, hurt, xp      price of repairs, chance of a bad injury, and experience
+// and these are added up instead: astray, the share of missiles that lose their way, wild the same for its own, thorns
+// the share of a claw's damage that comes back, drone and slow, seconds
+const SUMS = ['astray', 'wild', 'thorns', 'drone', 'slow'];
+// by kind of mech. A raider's has the same as yours
+const MECH_QUIRK = {
+  wren: {
+    good: 'Seen from 15% less far while it runs',
+    bad: 'Hits on the legs do 20% more',
+    do: [
+      ['seen', 0.85, 'run'],
+      ['take', 1.2, 'leg'],
+    ],
+  },
+  bilby: {
+    good: 'Sees 15% further',
+    bad: 'Hits on the legs do 15% more',
+    do: [
+      ['sees', 1.15],
+      ['take', 1.15, 'leg'],
+    ],
+  },
+  lorikeet: {
+    good: 'Jets refill 20% sooner',
+    bad: 'Seen from 15% further off',
+    do: [
+      ['jets', 0.8],
+      ['seen', 1.15],
+    ],
+  },
+  stingray: {
+    good: 'Shots stray 20% less in the air',
+    bad: 'Hits from the side do 15% more',
+    do: [
+      ['stray', 0.8, 'air'],
+      ['take', 1.15, 'side'],
+    ],
+  },
+  gecko: {
+    good: 'Shots stray 20% less standing still',
+    bad: 'Gets going 15% slower',
+    do: [
+      ['stray', 0.8, 'still'],
+      ['act', 0.85],
+    ],
+  },
+  quoll: {
+    good: '15% more damage within 60 metres',
+    bad: '15% less damage beyond 200 metres',
+    do: [
+      ['dmg', 1.15, 'near:60'],
+      ['dmg', 0.85, 'far:200'],
+    ],
+  },
+  possum: {
+    good: 'Hides again a quarter sooner after a shot',
+    bad: 'Hits from the front do 15% more',
+    do: [
+      ['reveal', 0.75],
+      ['take', 1.15, 'front'],
+    ],
+  },
+  wallaby: {
+    good: 'Shots stray 15% less in the air',
+    bad: 'Jets run dry 20% sooner',
+    do: [
+      ['stray', 0.85, 'air'],
+      ['burn', 0.8],
+    ],
+  },
+  brolga: {
+    good: 'Sees 15% further from high ground',
+    bad: 'A blow throws it 25% further',
+    do: [
+      ['sees', 1.15, 'high'],
+      ['shove', 1.25],
+    ],
+  },
+  funnelweb: {
+    good: 'Hits on the legs do 25% less',
+    bad: 'Jets take 20% longer to refill',
+    do: [
+      ['take', 0.75, 'leg'],
+      ['jets', 1.2],
+    ],
+  },
+  frilled: {
+    good: 'Cools 20% faster below half armour',
+    bad: 'Seen from 15% further off',
+    do: [
+      ['cool', 1.2, 'low:0.5'],
+      ['seen', 1.15],
+    ],
+  },
+  wolfspider: {
+    good: '20% more damage to drones and flyers',
+    bad: 'The hook takes 20% longer to be ready',
+    do: [
+      ['dmg', 1.2, 'flyer'],
+      ['hook', 1.2],
+    ],
+  },
+  cockatosaurus: {
+    good: 'Guns jam 30% less often',
+    bad: 'Hits on the head do 15% more',
+    do: [
+      ['jam', 0.7],
+      ['take', 1.15, 'head'],
+    ],
+  },
+  wombat: {
+    good: 'Hits from behind do 25% less',
+    bad: 'The body turns 15% slower',
+    do: [
+      ['take', 0.75, 'back'],
+      ['twist', 0.85],
+    ],
+  },
+  echidna2: {
+    good: 'Whoever claws it takes 20% of that damage back',
+    bad: 'Shots stray 20% more beyond 200 metres',
+    do: [
+      ['thorns', 0.2],
+      ['stray', 1.2, 'far:200'],
+    ],
+  },
+  cockatoo: {
+    good: 'Cannons and machine guns load 10% faster',
+    bad: 'Guns make 10% more heat standing still',
+    do: [
+      ['load', 0.9, 'gun:cannon,mg,rotary'],
+      ['heat', 1.1, 'still'],
+    ],
+  },
+  pelican: {
+    good: 'Missiles load 15% faster',
+    bad: 'Missiles that hit it do 20% more',
+    do: [
+      ['load', 0.85, 'gun:missile,swarm,hornet,micron'],
+      ['take', 1.2, 'gun:missile,swarm,hornet,micron'],
+    ],
+  },
+  kangaroo: {
+    good: 'Shots stray 15% less in the air',
+    bad: 'Jets run dry 25% sooner',
+    do: [
+      ['stray', 0.85, 'air'],
+      ['burn', 0.75],
+    ],
+  },
+  greatwhite: {
+    good: '10% faster straight ahead',
+    bad: 'Turns 15% slower at full speed',
+    do: [
+      ['spd', 1.1, 'straight'],
+      ['turn', 0.85, 'run'],
+    ],
+  },
+  saltie: {
+    good: 'Cools twice as fast in water',
+    bad: 'Cools 15% slower where it is dry and dusty',
+    do: [
+      ['cool', 2, 'wading'],
+      ['cool', 0.85, 'desert'],
+    ],
+  },
+  thylacine: {
+    good: 'Gets going 20% faster',
+    bad: 'Hits on the side torsos do 15% more',
+    do: [
+      ['act', 1.2],
+      ['take', 1.15, 'torso'],
+    ],
+  },
+  tassie: {
+    good: '15% more damage below half armour',
+    bad: 'In the squad it does what you say a second later',
+    do: [
+      ['dmg', 1.15, 'low:0.5'],
+      ['slow', 1],
+    ],
+  },
+  redbelly: {
+    good: '20% more damage just after it lands',
+    bad: 'Hits on the legs do 15% more just after it lands',
+    do: [
+      ['dmg', 1.2, 'landed:1.5'],
+      ['take', 1.15, 'leglanded:3'],
+    ],
+  },
+  python: {
+    good: 'Lasers make 10% less heat',
+    bad: 'Gets going 20% slower',
+    do: [
+      ['heat', 0.9, 'gun:laser,llaser,dual'],
+      ['act', 0.8],
+    ],
+  },
+  blackrock: {
+    good: 'Hits from the front do 15% less',
+    bad: 'Hits from behind do 25% more',
+    do: [
+      ['take', 0.85, 'front'],
+      ['take', 1.25, 'back'],
+    ],
+  },
+  magpie: {
+    good: 'Repairs cost 30% less',
+    bad: 'Guns jam 20% more often',
+    do: [
+      ['mend', 0.7],
+      ['jam', 1.2],
+    ],
+  },
+  dingo: {
+    good: '10% faster below half armour',
+    bad: 'Shots stray 15% more while it runs',
+    do: [
+      ['spd', 1.1, 'low:0.5'],
+      ['stray', 1.15, 'run'],
+    ],
+  },
+  kookaburra: {
+    good: 'Shots stray 15% less beyond 300 metres',
+    bad: 'The body turns 15% slower',
+    do: [
+      ['stray', 0.85, 'far:300'],
+      ['twist', 0.85],
+    ],
+  },
+  redback: {
+    good: 'Its jammer is 15% stronger',
+    bad: 'Hits from behind do 20% more',
+    do: [
+      ['jamming', 1.15],
+      ['take', 1.2, 'back'],
+    ],
+  },
+  goanna: {
+    good: 'Missiles lock 15% sooner',
+    bad: '10% slower uphill',
+    do: [
+      ['lock', 0.85],
+      ['spd', 0.9, 'uphill'],
+    ],
+  },
+  koala: {
+    good: 'Flak does 15% more damage',
+    bad: 'Gets going 15% slower',
+    do: [
+      ['dmg', 1.15, 'gun:flak'],
+      ['act', 0.85],
+    ],
+  },
+  cassowary: {
+    good: 'Kicks and rams do 25% more',
+    bad: 'Turns 15% slower',
+    do: [
+      ['dmg', 1.25, 'gun:claw,maul,hook,kick,ram'],
+      ['turn', 0.85],
+    ],
+  },
+};
+// what one mech of the company's own picks up. every, chance: after so many fights, and from a wreck that is rebuilt.
+// wrecked: how often that is a bad one. most: how many it can have, where one more takes the place of the oldest. fix: days
+// Dot takes to get rid of a bad one, and what it costs as a share of the mech. given: what one with no price counts as,
+// by weight: from so much at 20 tonnes and more for each tonne
+const OWN_QUIRK = {
+  every: 10,
+  chance: 0.35,
+  rebuilt: 0.3,
+  wrecked: 0.65,
+  most: 2,
+  days: 4,
+  given: { from: 80, at: 20, more: 6.5 },
+  all: {
+    lucky: { n: 'Lucky', good: 'The first deadly hit in a fight does half the damage', do: [] },
+    worn: { n: 'Well run in', good: 'Guns make 5% less heat', do: [['heat', 0.95]] },
+    dots: { n: 'Dot’s favourite', good: 'Repairs cost 20% less', do: [['mend', 0.8]] },
+    bones: { n: 'Good bones', good: 'Hits on the legs do 8% less', do: [['take', 0.92, 'leg']] },
+    trigger: {
+      n: 'Sticky trigger',
+      good: 'Guns load 8% faster',
+      bad: 'Guns jam 30% more often',
+      do: [
+        ['load', 0.92],
+        ['jam', 1.3],
+      ],
+      wreck: 1,
+    },
+    patchwork: {
+      n: 'Patchwork',
+      good: 'Repairs cost 25% less',
+      bad: 'Hits do 6% more',
+      do: [
+        ['mend', 0.75],
+        ['take', 1.06],
+      ],
+      wreck: 1,
+    },
+    knee: { n: 'Bad knee', bad: '7% slower', do: [['spd', 0.93]], fix: 0.5 },
+    pipes: { n: 'Leaky pipes', bad: 'Cools 8% slower', do: [['cool', 0.92]], fix: 0.4 },
+    sight: { n: 'Crooked sight', bad: 'Shots stray 10% more', do: [['stray', 1.1]], fix: 0.3 },
+    rattle: { n: 'Rattle', bad: 'Seen from 10% further off', do: [['seen', 1.1]], fix: 0.25 },
+  },
+};
+// what each pilot is like. Beside `do`, some of them have something of their own: see TEMPER
+//   bold       chance that they charge ahead for the first seconds of a fight
+//   sport      chance that they shoot at a drone first
+//   rest       days off after each fight
+//   picky      won't work for a faction that dislikes you
+//   off        never on this day of every seven
+//   picks      more parts carried home. heal: everybody is well so many days sooner. scout: a look at the first of those
+//              who come. calm: never Shaken or Gun shy. clear: guns only jam above this heat, and never from damage
+//   chase      chance that they go after whoever hit them. mourn: seconds they hold fire when a squadmate falls
+//   save       share of the chance that a squadmate who is shot down dies
+//   luck       chance of a good fight, and of a bad one, and what that is worth either way
+//   aura       what they do for the rest of the squad, and `within` how many metres
+const PILOT_QUIRK = {
+  Bluey: {
+    good: 'The first shot of a fight does 30% more',
+    bad: 'Charges ahead at the start of one fight in five',
+    do: [['dmg', 1.3, 'first']],
+    bold: 0.2,
+  },
+  Kez: {
+    good: 'Hits do 12% less while she moves',
+    bad: 'Shots stray 15% more standing still',
+    do: [
+      ['take', 0.88, 'moving'],
+      ['stray', 1.15, 'still'],
+    ],
+  },
+  Macca: {
+    good: 'Guns make 15% less heat',
+    bad: 'Guns load 8% slower',
+    do: [
+      ['heat', 0.85],
+      ['load', 1.08],
+    ],
+  },
+  Jaz: {
+    good: '25% more damage to drones and flyers',
+    bad: 'Would sooner shoot at those than at a mech',
+    do: [['dmg', 1.25, 'flyer']],
+    sport: 0.6,
+  },
+  Tilly: {
+    good: 'Earns 50% more experience',
+    bad: 'Shots stray 25% more below 40% armour',
+    do: [
+      ['xp', 1.5],
+      ['stray', 1.25, 'low:0.4'],
+    ],
+  },
+  'Old Stan': {
+    good: 'Squadmates within 100 metres stray 10% less',
+    bad: 'Needs a day off after each fight',
+    do: [],
+    aura: { do: [['stray', 0.9]], within: 100 },
+    rest: 1,
+  },
+  Bronte: {
+    good: 'Drones stay up 5 seconds longer',
+    bad: '10% slower among trees and buildings',
+    do: [
+      ['drone', 5],
+      ['spd', 0.9, 'hemmed'],
+    ],
+  },
+  Davo: {
+    good: 'Half as likely to be badly hurt or killed',
+    bad: 'Shots stray 10% more',
+    do: [
+      ['hurt', 0.5],
+      ['stray', 1.1],
+    ],
+  },
+  Lin: {
+    good: 'Does what you say at once',
+    bad: 'Won’t work for a faction that dislikes you',
+    do: [['slow', -9]],
+    picky: 1,
+  },
+  Marnie: {
+    good: '20% more damage with claws, kicks and rams',
+    bad: '15% less damage beyond 250 metres',
+    do: [
+      ['dmg', 1.2, 'gun:claw,maul,hook,kick,ram'],
+      ['dmg', 0.85, 'far:250'],
+    ],
+  },
+  Percy: {
+    good: 'Shots stray 20% less with nobody of ours within 150 metres',
+    bad: 'Shots stray 10% more in a full squad',
+    do: [
+      ['stray', 0.8, 'alone:150'],
+      ['stray', 1.1, 'full'],
+    ],
+  },
+  Noor: {
+    good: '10% faster in rain, fog and dust',
+    bad: 'Turns 10% slower',
+    do: [
+      ['spd', 1.1, 'rough'],
+      ['turn', 0.9],
+    ],
+  },
+  Wes: {
+    good: 'Everybody on the job earns 10% more experience',
+    bad: 'Does what you say a second later',
+    do: [['slow', 1]],
+    aura: { do: [['xp', 1.1]], all: 1 },
+  },
+  Oskar: {
+    good: 'His jammer is 20% stronger',
+    bad: '10% less damage while it is on',
+    do: [
+      ['jamming', 1.2],
+      ['dmg', 0.9, 'jamming'],
+    ],
+  },
+  Ada: {
+    good: 'Repairs to her mech cost 20% less',
+    bad: 'Guns jam 20% more often',
+    do: [
+      ['mend', 0.8],
+      ['jam', 1.2],
+    ],
+  },
+  Dazza: {
+    good: 'You carry home one more part after a win',
+    bad: '10% slower',
+    do: [['spd', 0.9]],
+    picks: 1,
+  },
+  Merle: {
+    good: 'The squad does 8% more damage to whoever you point at',
+    bad: 'Never works on a Thursday',
+    do: [],
+    aura: { do: [['dmg', 1.08, 'marked']], all: 1 },
+    off: 4,
+  },
+  Pip: {
+    good: '8% faster',
+    bad: 'Hits do 8% more',
+    do: [
+      ['spd', 1.08],
+      ['take', 1.08],
+    ],
+  },
+  Gwen: {
+    good: 'Never shaken or gun shy',
+    bad: 'The others do what you say half a second later: she corrects them',
+    do: [],
+    aura: { do: [['slow', 0.5]], all: 1, others: 1 },
+    calm: 1,
+  },
+  Tomasz: {
+    good: 'Guns only jam when they are nearly too hot to fire',
+    bad: 'Shots stray 10% more for 3 seconds after an explosion close by',
+    do: [['stray', 1.1, 'shocked']],
+    clear: 85,
+  },
+  Shaz: {
+    good: '25% more damage with claws, kicks and rams',
+    bad: 'Now and then goes after whoever hit her',
+    do: [['dmg', 1.25, 'gun:claw,maul,hook,kick,ram']],
+    chase: 0.15,
+  },
+  Ravi: {
+    good: 'Shots at somebody who hasn’t seen him do 25% more',
+    bad: 'Guns load 8% slower',
+    do: [
+      ['dmg', 1.25, 'unseen'],
+      ['load', 1.08],
+    ],
+  },
+  Col: {
+    good: 'Squadmates who are shot down die half as often',
+    bad: 'Stops shooting for 10 seconds when one falls',
+    do: [],
+    save: 0.5,
+    mourn: 10,
+  },
+  Bea: {
+    good: 'Enemies come 10% closer before they notice',
+    bad: '10% less damage in the first 20 seconds',
+    do: [
+      ['seen', 0.9],
+      ['dmg', 0.9, 'early:20'],
+    ],
+  },
+  Hamish: {
+    good: 'Shots stray 20% less beyond 300 metres',
+    bad: 'Shots stray 20% more in rain',
+    do: [
+      ['stray', 0.8, 'far:300'],
+      ['stray', 1.2, 'rain'],
+    ],
+  },
+  Trudy: {
+    good: 'Everybody is well again a day sooner',
+    bad: 'Does what you say a second later',
+    do: [['slow', 1]],
+    heal: 1,
+  },
+  Felix: {
+    good: 'A fifth of the missiles aimed at him lose their way',
+    bad: 'So do a tenth of his own',
+    do: [
+      ['astray', 0.2],
+      ['wild', 0.1],
+    ],
+  },
+  Jo: {
+    good: 'Hits do 15% less in caves, pits and gorges',
+    bad: 'Sees 15% less far in bright desert sun',
+    do: [
+      ['take', 0.85, 'dug'],
+      ['sees', 0.85, 'glare'],
+    ],
+  },
+  Ines: {
+    good: 'Tells you before a job who comes first',
+    bad: 'Shots stray 15% more for 10 seconds after a surprise',
+    do: [['stray', 1.15, 'startled']],
+    scout: 1,
+  },
+  Kev: {
+    good: 'One fight in ten, everything he fires does 25% more',
+    bad: 'One fight in ten, it does 25% less',
+    do: [],
+    luck: [0.1, 1.25, 0.1, 0.75],
+  },
+  Ivan: {
+    good: 'The squad does what you say a second sooner. It’s quicker than arguing with him',
+    bad: 'Always stressed: guns make 10% more heat, and cooling is 5% slower',
+    do: [
+      ['heat', 1.1],
+      ['cool', 0.95],
+    ],
+    aura: { do: [['slow', -1]], all: 1 },
+  },
+};
+// quirks a pilot earns beside those two. most: how many at once. for: fights it lasts. The rest are the chances and the
+// counts that bring it on
+const EARNED = {
+  most: 2,
+  shaken: { chance: 0.4, for: 3 },
+  hard: { downs: 3 },
+  giant: { kills: 2 },
+  mates: { fights: 10, near: 150 },
+  grieving: { for: 5 },
+  owl: { nights: 5 },
+  shy: { graves: 2, back: 50 },
+  over: { wins: 5, left: 0.5 },
+  all: {
+    grudge: {
+      n: 'Grudge',
+      good: '20% more damage to #, until one of them is beaten',
+      do: [['dmg', 1.2, 'grudge']],
+    },
+    shaken: { n: 'Shaken', bad: 'Shots stray 20% more for a few fights', do: [['stray', 1.2]] },
+    hard: { n: 'Hard to kill', good: 'Half as likely to die', do: [] },
+    giant: { n: 'Giant killer', good: '10% more damage to giants', do: [['dmg', 1.1, 'giant']] },
+    mates: {
+      n: 'Best mates',
+      good: 'Shots stray 10% less within 150 metres of #',
+      do: [['stray', 0.9, 'mate:150']],
+    },
+    grieving: { n: 'Grieving', bad: 'Shots stray 15% more for a few fights', do: [['stray', 1.15]] },
+    owl: { n: 'Night owl', good: 'Sees 15% further at night', do: [['sees', 1.15, 'night']] },
+    shy: { n: 'Gun shy', bad: 'Stays 50 metres further back', do: [] },
+    over: {
+      n: 'Overconfident',
+      good: '10% more damage',
+      bad: 'Hits do 10% more, until the next loss',
+      do: [
+        ['dmg', 1.1],
+        ['take', 1.1],
+      ],
+    },
+  },
+};
+// how long things last that belong to quirks. startled: after a hit from somebody nobody had seen. shock: after something
+// blew up this near. rash: somebody goes off after an enemy by themselves, when they are hit or as a fight starts, makes up
+// their mind about it once in so many seconds, and goes as far as the leash
+const QUIRKS = {
+  startled: 10,
+  shock: { for: 3, near: 25 },
+  rash: { chase: 8, bold: 15, gap: 10, leash: 500 },
+};
+
+/* ---------- leave ---------- */
+// every: days until somebody asks for some. warn: how often they ask, instead of leaving a note. own: how often it is a
+// reason of their own. second: how often another one goes the same day. most: how many can be away at once, in a company of
+// `many` or more. stay: what it costs to keep them, and more for each point of skill. calm: how far their shots stray for
+// the first fights back when you let them go. sulk: for how many days, and what that does. back: what they come home with,
+// and how often. tip: what the job they heard of pays. solo: and the one for you alone while somebody is away. rusty: after
+// so many days without a fight, the next one teaches them more
+const LEAVE = {
+  every: [8, 20],
+  warn: 0.7,
+  own: 0.75,
+  second: 0.2,
+  most: 2,
+  many: 4,
+  stay: { cost: 15, point: 5 },
+  calm: { stray: 0.9, fights: 2 },
+  sulk: { days: 21, stray: 1.1, slow: 1, xp: 0.5 },
+  back: [
+    ['story', 0.5],
+    ['xp', 0.2],
+    ['part', 0.12],
+    ['tip', 0.1],
+    ['quirk', 0.05],
+    ['bruise', 0.03],
+  ],
+  xp: 30,
+  tip: 1.2,
+  solo: 1.25,
+  bruise: 3,
+  rusty: { days: 10, k: 1.5 },
+};
+
+// why somebody went down, on the page after a fight (cause.js). span: how many seconds back it looks. burst: hits this close
+// together are one. step: how often a mech's place is written down. most: so many of those who did it are listed. still:
+// hardly moved is less than so many metres, for so many seconds. cold: a shutdown this many steps back still counts. close:
+// nearer than this is right next to them. crowd: so many at once are worth a word. quick: over this soon after the first hit.
+// view: half the width of the map, in metres. names: what isn't a gun, alone and behind somebody's name
+const CAUSE = {
+  span: 25,
+  burst: 0.6,
+  step: 0.5,
+  most: 5,
+  still: { metres: 9, secs: 6 },
+  cold: 8,
+  close: 25,
+  crowd: 3,
+  quick: 6,
+  view: [60, 420],
+  count: ['None', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'],
+  names: {
+    thorns: ['your own claw', 'thorns'],
+    hook: ['a grapple claw', 'grapple claw'],
+    kick: ['a kick', 'kick'],
+    ram: ['a ram', 'ram'],
+    recoil: ['the ram', 'ram'],
+    sting: ['a tail sting', 'tail sting'],
+    bridge: ['a falling bridge'],
+    fuel: ['an explosion', 'explosion'],
+    shells: ['shellfire', 'shellfire'],
+    mine: ['a mine'],
+    train: ['a train'],
+    truck: ['a mine truck'],
+    blast: ['the blast in the pit'],
+    gas: ['a gas pocket'],
+    croc: ['a crocodile'],
+    wall: ['falling masonry'],
+    cliff: ['the fall off the cliff'],
+  },
+};
+
+// what a mech of the company's carries on its armour (scars.js). from: a section that comes home with less than this of its
+// armour is patched for good. each: so many of them on one section at most. letters: how long a name may be. tally: a stroke for each kill, up to `most`,
+// `per` in a row, `step` apart and `high` from row to row. grid: how closely the chest is searched for a flat place, and
+// wide, tall: where it would be best
+const SCARS = {
+  from: 0.35,
+  each: 3,
+  letters: 14,
+  tally: { most: 20, per: 5, step: 0.27, high: 0.5, size: [0.12, 0.38], grid: 0.38, wide: 1.5, tall: 2.3 },
+};
+
 export {
+  SCARS,
+  GALE,
+  CAUSE,
+  KICK,
+  RAM,
+  LEAVE,
+  SUMS,
+  MECH_QUIRK,
+  OWN_QUIRK,
+  PILOT_QUIRK,
+  EARNED,
+  QUIRKS,
   CLASSES,
   BURST,
   LITHO,
@@ -6503,6 +7531,7 @@ export {
   ATLAS,
   FACTION,
   HOME,
+  LAND,
   ADVICE,
   SHOW,
   BREACH,
@@ -6540,6 +7569,8 @@ export {
   SPY,
   CREW,
   RIVAL,
+  RANGE,
+  PRACTICE,
   SEARCH,
   CONVOY,
   TRAIL,
@@ -6606,6 +7637,9 @@ export {
   ROTOR,
   RUBBLE,
   SEC,
+  SUPPORT,
+  ONCE,
+  DUEL,
   SHOP,
   SIGHT,
   SMOKE,

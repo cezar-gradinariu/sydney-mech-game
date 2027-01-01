@@ -150,6 +150,22 @@ const dropOff = () => {
   A = { what: 'leave', t: 0, x, z, y: Math.max(terrain(x, z), p.y) + high(), yaw, v: 0, down: 1 };
   put(x, A.y, z, yaw);
 };
+// over a place from behind you and on, without stopping. Says how many seconds until it is overhead
+const pass = (x, z) => {
+  const { yaw } = game.me,
+    { off, v } = AIRSHIP.pass;
+  A = {
+    what: 'pass',
+    t: 0,
+    x: x + Math.sin(yaw) * off,
+    z: z + Math.cos(yaw) * off,
+    y: Math.max(terrain(x, z), 0) + high(),
+    yaw,
+    down: 0,
+  };
+  put(A.x, A.y, A.z, yaw);
+  return off / v;
+};
 // to the flag, from the side you are on, so that you see it come
 const fetch = ([x, z]) => {
   const { p } = game.me,
@@ -187,6 +203,13 @@ const airshipStep = dt => {
       if (out > AIRSHIP.away) return clearAirship();
     }
     put(A.x, A.y + sway, A.z, A.yaw);
+  } else if (A.what === 'pass') {
+    const { off, v } = AIRSHIP.pass;
+    A.x -= Math.sin(A.yaw) * v * dt;
+    A.z -= Math.cos(A.yaw) * v * dt;
+    if (A.t * v > off) A.y += AIRSHIP.rise * 2 * dt;
+    if (A.t * v > off * 3) return clearAirship();
+    put(A.x, A.y + sway, A.z, A.yaw);
   } else {
     const k = sm(0, 1, clamp(A.t / AIRSHIP.come, 0, 1));
     A.down = clamp((A.t - AIRSHIP.come) / 3, 0, 1);
@@ -205,4 +228,4 @@ const clearAirship = () => {
 };
 const airship = () => A && { ...A, at: body.position };
 
-export { airship, airshipStep, build, clearAirship, dropOff, fetch };
+export { airship, airshipStep, build, clearAirship, dropOff, fetch, pass };

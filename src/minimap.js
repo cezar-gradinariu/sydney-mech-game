@@ -10,6 +10,7 @@ import { S, aim, game, mechs } from './state.js';
 import { MAP, haul } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
+import { rangeMap } from './range.js';
 import { yardMap } from './yards.js';
 import { plainMap } from './plain.js';
 import { tasmanMap } from './tasman.js';
@@ -24,6 +25,7 @@ import { mission } from './missions.js';
 import { spans, tanks } from './works.js';
 import { mineMap } from './mines.js';
 import { shellMap } from './shells.js';
+import { supportMap } from './support.js';
 import { mates } from './squad.js';
 import { INKS, danger } from './danger.js';
 
@@ -166,6 +168,7 @@ const contours = c => {
   // halls, railway and concrete in the works
   for (const [x, z, w, d, colour] of [
     ...yardMap(),
+    ...rangeMap(),
     ...plainMap(),
     ...tasmanMap(),
     ...pitMap(),
@@ -192,6 +195,15 @@ const contours = c => {
     c.stroke();
   }
 }
+
+// a square of the land on another canvas. half: half its width in metres
+const chart = (c, [x, z], half) => {
+  const k = c.canvas.width / (half * 2),
+    w = HALF * 2 * k;
+  c.fillStyle = pale(TINT.deep, 0.45);
+  c.fillRect(0, 0, c.canvas.width, c.canvas.width);
+  c.drawImage(land, (MID[0] - HALF - x + half) * k, (MID[1] - HALF - z + half) * k, w, w);
+};
 
 /* ---------- what is on it now ---------- */
 const mc = $('map').getContext('2d'),
@@ -356,6 +368,7 @@ const paintMap = (seen, lost) => {
     mc.fillText(h, a + 10, b);
   }
   shellMap(mc, at, to, Z);
+  supportMap(mc, at, to);
   mineMap(mc, at, to);
   pitMarks(mc, at, to, Z);
   mission().map?.(mc, at, to, cx, cy);
@@ -424,4 +437,4 @@ const blankMap = () => {
   $('hdg').textContent = 'No signal';
 };
 
-export { blankMap, paintMap };
+export { blankMap, chart, paintMap };

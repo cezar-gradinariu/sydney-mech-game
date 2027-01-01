@@ -27,7 +27,9 @@ const hunt = ({ mission }) => {
     dice = g.dicer(window.__seed * 7919 + 13),
     any = l => l[(dice() * l.length) | 0],
     here = Object.keys(g.MISSIONS).filter(k => {
-      const { place, wild } = g.MISSIONS[k];
+      const { place, wild, practice } = g.MISSIONS[k];
+      // the targets at Holsworthy stand where its range and its village are
+      if (practice) return g.MAP.id === 'range';
       return place ? [place].flat().includes(g.MAP.id) : !(wild && g.MAP.city);
     }),
     game = {
@@ -151,7 +153,12 @@ let failed = 0;
 const one = async seed => {
   const errors = [],
     go = () =>
-      play(seed, hunt, { mission: opt.mission }, { at: places[seed % places.length], errors }).catch(e => ({
+      play(
+        seed,
+        hunt,
+        { mission: opt.mission },
+        { at: places[seed % places.length], errors, apart: true },
+      ).catch(e => ({
         said: '',
         bad: [e.message.split('\n')[0]],
         sum: '',

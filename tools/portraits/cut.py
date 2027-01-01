@@ -14,22 +14,23 @@ SHEETS = {
     'pilots.webp': (8, 5, '''
         bluey kez macca jaz tilly old-stan bronte davo
         lin marnie percy noor wes oskar ada you
-        - ash gus-petrakis dunmore - - - -
-        - - sparrow tyson - tink - boyd-marsh
-        - - fergus-baird - a-guard len-kelleher - joss-aldous'''),
+        col ash gus-petrakis dunmore trudy pip dazza -
+        ivan ines sparrow tyson gwen tink jo boyd-marsh
+        shaz felix fergus-baird - a-guard len-kelleher - joss-aldous'''),
     'crew.webp': (8, 5, '''
-        - - - - - - - nora
+        - - - hamish bea - merle nora
         - - - - - - - -
-        - - - - - - - nan-kelleher
+        - - ravi - kev - - nan-kelleher
         - - bess-tully - - - - -
-        - minh-tran - kaye mai-tran - - -'''),
+        tomasz minh-tran - kaye mai-tran - - -'''),
     'story.webp': (5, 3, '''
         dot-mazur dr-anh-pham wren sunny-marchetti dr-priya-raman
         adelaide-voss the-auditor halloran unit-nine number-eleven
         the-mayor-of-tallwood iris-blackwood celia-thorne kit-moran dr-maud-hallam'''),
 }
 # the sheet is blue, and so is what these wear: below this row their blue is left alone
-BLUE = {'noor': 0, 'dunmore': 0, 'ash': 96, 'ada': 96, 'sparrow': 96, 'fergus-baird': 96}
+BLUE = {'noor': 0, 'dunmore': 0, 'ash': 96, 'ada': 96, 'sparrow': 96, 'fergus-baird': 96,
+        'felix': 100, 'dazza': 100}
 INK = np.array([32.0, 27, 27])
 
 

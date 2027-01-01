@@ -1,4 +1,5 @@
 // Chosen mech and weapons, the weight limit, and saving them.
+import { quirkOf } from './traits.js';
 import { $, cap, clamp } from './core.js';
 import { S, aim, game, mechs } from './state.js';
 import {
@@ -278,7 +279,9 @@ const paintHangar = () => {
     $(i).querySelector('svg').innerHTML = `<use href="#i-${to}"/>`;
     $(i).querySelector('span').textContent = KIND[to].split ?? KIND[to].name;
   }
-  $('mdesc').textContent = K.desc;
+  const Q = quirkOf(k);
+  $('mdesc').innerHTML =
+    K.desc + (Q ? ` <em class="good">${Q.good}.</em> <em class="bad">${Q.bad}.</em>` : '');
   $('stats').innerHTML = [
     ['Top speed', `${Math.round(top * 3.6)} km/h`, top / 75],
     ['Acceleration', acc > 2.4 ? 'Brisk' : acc > 1.5 ? 'Fair' : 'Slow', acc / 7.1],

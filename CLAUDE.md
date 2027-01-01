@@ -1,6 +1,6 @@
 # Working on Sumi mech
 
-A three.js mech game set in Sydney Harbour and thirteen wilder ones. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
+A three.js mech game set in Sydney Harbour and fourteen wilder ones. Plain JavaScript modules. `npm run build` packs them into `sumi-mech.html`, the file to double-click and play; `npm start` serves the unpacked files while you work. README.md lists which file does what.
 
 ## Rules for the look
 
@@ -52,6 +52,6 @@ A three.js mech game set in Sydney Harbour and thirteen wilder ones. Plain JavaS
 
 Check features against `docs/design.md`, and note surprising choices in `docs/decisions.md`.
 
-While you work, `npm test -- --changed` runs only what your changes can have touched. After a change to missions, enemies, giants or the land, also run `npm run hunt`.
+While you work, `npm test -- --changed` runs only what your changes can have touched. After a change to missions, enemies, giants or the land, also run `npm run hunt`. After a change to the campaign's money or its pages, also run `npm run campaigns`.
 
 Run `npm run format` and `npm test`, look at the pictures in `tests/shots`, and add a line to `CHANGELOG.md`. Work on a branch, not on `main`.

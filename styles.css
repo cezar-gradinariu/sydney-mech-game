@@ -3629,6 +3629,15 @@ h2 {
   gap: 0 14px;
   letter-spacing: 0.5px;
 }
+.bench .acts input {
+  width: 150px;
+  padding: 7px 10px;
+  color: var(--ink);
+  font: inherit;
+  background: #e9e1cb;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+}
 .bench .acts button {
   min-height: 34px;
 }
@@ -4804,6 +4813,31 @@ h2 {
 #btabs .better {
   color: var(--green);
 }
+.asks {
+  margin: 4px 0 12px;
+  padding: 10px 16px 12px;
+  border-radius: 14px;
+}
+.asks .say {
+  margin: 0 0 6px;
+}
+.asks .acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.asks .acts .go {
+  padding: 8px 18px;
+  text-decoration: none;
+}
+.asks .meta {
+  margin: 6px 0 0;
+}
+.rarity .face {
+  width: 40px;
+  height: 45px;
+}
 .dots {
   color: var(--green);
   letter-spacing: 1px;
@@ -5092,6 +5126,13 @@ em.bad {
 .quirks em,
 .quirk em {
   font-style: normal;
+}
+body.sea #base .quirk button {
+  display: inline;
+  margin: 0 0 0 6px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
 }
 /* a mech that could be put together: its outline, and a button that builds it */
 .frames {
@@ -5448,6 +5489,60 @@ em.bad {
 }
 #aar h2 {
   font-size: clamp(26px, 3.4vw, 40px);
+}
+.cause {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 4px 20px;
+  align-items: start;
+  max-width: 980px;
+  margin: 0 auto 14px;
+  padding: 12px 16px;
+  text-align: left;
+  border-radius: 14px;
+}
+.cause canvas {
+  width: 240px;
+  height: 240px;
+  border-radius: 10px;
+}
+.cause h4 {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 400;
+}
+.cause p {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.cause table {
+  margin: 0 0 6px;
+  font-size: 15px;
+  border-collapse: collapse;
+}
+.cause :is(th, td) {
+  padding: 2px 16px 2px 0;
+  font-weight: 400;
+  text-align: left;
+}
+.cause i {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  color: #fff;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  background: #cf4d76;
+  border-radius: 50%;
+}
+#base .cause .meta,
+.cause .meta {
+  margin: 0;
+  font-size: 14px;
 }
 .line {
   display: grid;
@@ -6568,7 +6663,7 @@ body.sea #base .key {
   bottom: 10px;
 }
 /* what lies on the sea or on the map is a slip of paper */
-body.sea #base :is(.bench, .pin, .bot) {
+body.sea #base :is(.bench, .pin, .bot, .lands li) {
   --paper: #e0d7bf;
   --card: #e0d7bf;
   --ink: #26231d;
@@ -6788,6 +6883,35 @@ body.sea #base .fleet .pins {
 .isle .berth,
 .isle .fleet {
   z-index: 1;
+}
+.lands ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lands li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #e4dcc6;
+}
+.lands li.on {
+  background: #cfdcbb;
+}
+.lands li small {
+  font-size: 14px;
+}
+.lands li :is(em, button) {
+  margin-top: auto;
+}
+body.sea #base .lands button {
+  color: var(--green);
+  border: 1.5px solid var(--green);
 }
 .isle .leads {
   position: absolute;
@@ -7038,11 +7162,11 @@ body.sea #base .port > .bench {
 }
 /* Crew: everybody sits at one long table */
 body.sea #base .slip.crew {
-  grid-template-columns: 1fr 540px;
+  grid-template-columns: 1fr 620px;
   gap: 8px 22px;
 }
 .crew .bots {
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 0;
   row-gap: 10px;
 }
@@ -8234,7 +8358,8 @@ body.sea #leads path.on {
   #base .factions .ladder,
   #base:not(.boards, .wide) #bbody,
   .ready > .stock,
-  .ready .deals,
+  .asks,
+  .cause,
   #base .chairs,
   #pwhat,
   .after,
@@ -8519,9 +8644,21 @@ body:has(#start[data-at='home']:not([hidden])) #cred {
   border-width: 1.5px;
   border-radius: 7px;
 }
-/* before a job: the contract, and who goes */
-.ready .deals,
+/* before a job: who goes, and the contract under them */
+.ready .deals {
+  margin-top: 8px;
+  border-top: 1.5px dashed #8b826c99;
+}
+.ready .three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 2px 14px;
+}
+.cause {
+  background: var(--paper);
+}
 .ready > .stock,
+.asks,
 #base .chairs {
   padding: 10px 16px 12px;
   background: var(--paper);
@@ -8622,11 +8759,8 @@ body:has(#start[data-at='home']:not([hidden])) #cred {
   font-size: 18px;
 }
 #base .ledger .sheet select {
-  min-height: 34px;
-  padding: 0 8px;
+  min-height: 38px;
   font: inherit;
-  color: var(--ink);
-  background: #efe8d4;
 }
 #base .ledger .stalls:has(> :first-child[aria-pressed='true']) + .sheet {
   border-top-left-radius: 0;
@@ -8821,4 +8955,103 @@ img.face:focus-visible {
   #bbody {
     overflow-x: clip;
   }
+}
+/* what you choose from a list, tick or write in: a shade lighter than its sheet, never white */
+body.sea select:not(#none) {
+  appearance: none;
+  padding: 0 28px 0 10px;
+  text-overflow: ellipsis;
+  color: #26231d;
+  background: #e9e1cb
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.500 1.500 6 6.200 10.500 1.500' fill='none' stroke='%2326231d' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 10px center / 11px no-repeat;
+  border: 1.5px solid #8b826c;
+  border-radius: 8px;
+  cursor: pointer;
+}
+body.sea select:not(#none):is(:hover, [aria-expanded]) {
+  background-color: #efe8d4;
+  border-color: #2d6344;
+}
+body.sea :is(select, input):not(#none):focus-visible {
+  outline: 2px solid #2d6344;
+  outline-offset: 1px;
+}
+body.sea input:is([type='checkbox'], [type='radio']) {
+  flex: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  background: #e9e1cb center / 14px no-repeat;
+  border: 1.5px solid #8b826c;
+  border-radius: 5px;
+  cursor: pointer;
+}
+body.sea input[type='radio'] {
+  border-radius: 50%;
+}
+body.sea input:is([type='checkbox'], [type='radio']):hover:enabled {
+  border-color: #2d6344;
+}
+body.sea input[type='checkbox']:checked {
+  background-color: #2d6344;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.500 7.500 5.700 10.700 11.500 3.800' fill='none' stroke='%23efe8d4' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border-color: #2d6344;
+}
+body.sea input[type='radio']:checked {
+  background-image: radial-gradient(circle, #2d6344 4.6px, #2d634400 5.2px);
+  background-size: auto;
+  border-color: #2d6344;
+}
+body.sea input:is([type='checkbox'], [type='radio']):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* an open list, and the card beside it */
+body.sea :is(#pick, #jtip) {
+  --ink: #26231d;
+  --grey: #625c4e;
+  --green: #2d6344;
+  --paper: #e0d7bf;
+  color: #26231d;
+  background: #e9e1cb;
+  border: 1.5px solid #8b826c;
+  border-radius: 10px;
+}
+body.sea #pick li {
+  border-radius: 6px;
+}
+body.sea #pick li.at {
+  background: #c9dcbf;
+}
+body.sea #pick [aria-selected='true'] span {
+  color: #2d6344;
+  text-decoration: none;
+}
+/* several side by side leave little room, and their words should fit */
+body.sea :is(.hand, .mate) select:not(#none) {
+  padding: 0 20px 0 7px;
+  background-position: right 7px center;
+  background-size: 10px;
+  letter-spacing: -0.7px;
+}
+body.sea .mate select:not(#none) {
+  font-size: 15px;
+}
+body.sea #cmpp select:not(#none) {
+  padding: 0 22px 0 6px;
+  background-position: right 7px center;
+  background-size: 10px;
+}
+body.sea #pick .group {
+  min-height: 0;
+  padding: 8px 9px 2px;
+  font-size: 14px;
+  color: #625c4e;
+  cursor: default;
+}
+/* the ids that aren't there only make it count for more than the long list of sheets above */
+body.sea #pmap .dest[aria-pressed='true']:not(#none, #one):not(#none) {
+  color: #fff6e0;
 }

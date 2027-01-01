@@ -47,6 +47,10 @@ A group works together. One keeps you busy while another comes round the side, a
 
 No two waves should feel the same. Each has a plan you can work out and answer: go to those who hold the high ground, look for those who hide, let the one who wants to be chased go, and turn to face the second half of a wave that comes from two sides. A strong enemy is a few heavy mechs, never a crowd of light ones.
 
+Every mech has a quirk: one thing it does better than you would think, and one it does worse. Both are 10 to 25%, small enough that any mech can do any job and big enough that you drive it differently. Raiders' mechs have the same ones, so what you learn about yours helps against theirs.
+
+**Moves of their own.** The Kangaroo kicks whoever it comes down on, and the Great White rams whoever it runs into at 70% of its top speed or more. Neither has a key: you do it by how you move. Both hit the core or a side, throw the other back by weight and keep their guns waiting for most of a second. A ram costs the Great White 15% of it on its own core. The other pilots do it every 11 to 14 seconds if they have the room, at 75% for raiders, and you are warned of a ram. Numbers: `KICK` and `RAM`.
+
 ## The squad
 
 You can fight alone or bring up to four others, each in any of your mechs.
@@ -57,6 +61,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - What the squad is made of should matter: somebody close, somebody far, and nobody left behind.
 - Orders are few, one key each, and never needed: left alone, the squad stays with you. An attack ends with its target. A scout never starts a fight, and the order sends only one.
 - What one pilot does is settled before the fight, as a job. A pilot sent to scout or jam is worth bringing without firing a shot.
+
+**Why somebody went down.** For you and each pilot who didn't make it, the report begins with the last 25 seconds: a map with the path walked and a line from everybody who hit them, thicker for more damage, who finished them with what and from which side, and what made it worse. Only facts the fight recorded, no advice. Nothing when you climb out yourself. Numbers and words: `CAUSE`.
 
 ## Missions
 
@@ -74,6 +80,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
   - There is no safe distance. Each has its own answer to somebody who only shoots from afar.
   - The squad fights a giant together: out of its reach, all at one part, and back when hurt. It can win without you, but it pays for it.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
+
+**Practice.** Holsworthy is always on the map, and never the place of a job. Four things to do there: the range (targets at 150, 300, 450, 600 and 800 metres that stand up again), five down (one target after another, Nan’s time is 30 seconds), the empty village (eight targets among the walls, 120 seconds) and a mock fight against the spare mechs in your hangar, up to four, driven by Nan’s class. The targets are old mechs with the power off, so they count as harmless and shoot nobody. You can walk off at any time. Nothing is mended, paid or lost afterwards, and the Shearwater drops nothing. Only the mock fight takes a day, and it gives everybody who was there 20 experience for a win and 10 for a loss. Beating one of Nan’s times gives you 30, once for each. Numbers: `RANGE` and `PRACTICE`.
 
 ## Electronic warfare
 
@@ -108,6 +116,8 @@ The place reacts to the fight. Birds, traffic and people leave at the first shot
 
 The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides. The Harbour Bridge is the largest thing that can be brought down: the road in sections, and in the end the arch.
 
+**Storms.** A dust storm where a place is marked `dust`, a cyclone only in the Far north and on the Reef, which have the sea beside them. One you picked, or took a job in, comes 5 to 15 seconds into the fight, and one by chance after 30 to 80. You see its wall for 30 seconds. Dust lasts 50 seconds and leaves a fifth of your sight; thermal sight reaches a little over half as far. A cyclone blows for 40 seconds, holds its breath for 20 and blows from the other side for 30. Both bend missiles, more than half of them past somebody standing still at 130 metres across the wind. Both sides see equally badly. Single fights offer it where it can happen, changing weather brings one in three times, and a quarter of the odd jobs there with a clear sky. Story missions keep the weather they were written for. Numbers: `GALE`.
+
 ## The campaign
 
 Fifteen missions that have to be played, four only if you want them and one for whoever changes sides, told in `docs/story.md`, and as good to play a second time with other choices.
@@ -141,6 +151,20 @@ Fifteen missions that have to be played, four only if you want them and one for 
 - Everything in the story can be read. Voices are extra, and off until you ask for them.
 - The first mission teaches the controls by using them, and can be skipped at any moment.
 - The single missions stay, for anybody who only wants a fight.
+
+A pilot has one good thing and one bad about them from the start, and earns others by what happens to them. They should give you something to tell: who bears a grudge, who got cocky, who can't be sent out on a Thursday. They are told in one line each, with the number in it.
+
+**Leave.** Every 8 to 20 days somebody wants 2 to 7 days off, most often whoever has flown most. Seven in ten ask first, on the Crew page, and the Work page says so; the rest leave a note. You let them go (shots stray 10% less for two fights back), pay them to stay, or say no (21 days of sulking: shots stray 10% more, orders take a second longer, half the experience). No answer is a yes. Never more than two are away, somebody always stays, and nobody goes when one main job is left in the act. While somebody is away there is a job for you alone that pays a quarter more. Whoever hasn't fought for 10 days learns half as much again from the next fight, so a rested pilot is worth taking. Numbers: `LEAVE`.
+
+**Scars, tallies and names.** A section that comes home with less than 35% of its armour gets a mark when it is mended, up to three on each, and the card says where and on which day. Twenty kills fit on the plate on the chest, and the card counts all of them. They cost nothing and change nothing. Every mech gets a name of up to 14 letters. Selling one asks for it by name. Numbers: `SCARS`.
+
+**Fire support.** Two calls a fight, for shells or a crate, not underground. Six shells fall within 17 m of the spot, which has to be 45 to 700 m away. Each does 34 in the middle, so somebody standing still loses about half a medium mech and somebody running loses nothing. The crate gives every section that is left 30% of its armour back, takes all the heat out and cools twice as fast for 12 seconds. They are paid for when you come home, and you can't ask for what you can't pay. Numbers: `SUPPORT`.
+
+**One life.** A tick when the campaign begins, and it can't be changed later, though the difficulty can. Pilots who die stay dead either way. During a fight the state of every mech of yours is written down every 3 seconds, and after an interruption that is how they come home. Numbers: `ONCE`.
+
+**Duels.** Halloran, Mai, Minh and Sparrow, each only once you have met and only until you have won. From day 14 of the campaign, every 12 days or so, good for 7 days, and two days’ work. They start 330 m apart, they give up at 25% of their armour, and the mech comes home as the fight left it. No squad and no help from the Shearwater. Leaving counts as losing. It changes nothing in the story, and no bounty is paid. Numbers: `DUEL`.
+
+**The island.** The slip is rented for good. The cliff top costs 200, the workshop yard 350, the east shore 400, the tunnels 450 and the north shore 500. Every room works from the first day, and building it up takes your own ground. The airship stands on nobody’s ground. The 7 a day for the bank is rent now: it falls to 4 once all of it is yours. Owe more than you have for 7 days, and the bank takes the piece you bought last, and writes off 60% of its price. What is built there stays and works, and you can buy the ground again. With all five you can build the fishing jetty (calm for 2 fights more after leave), the sailing boats (20 experience after leave), the swimming spot (11 days less sulking) and the gym (2 days less in bed). Ground that isn’t yours is grey and overgrown. Numbers: `LAND` and `HOME.fun`.
 
 ## Difficulty
 

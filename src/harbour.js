@@ -1560,7 +1560,196 @@ const RECRUITS = [
     look: { hair: 'bob', glasses: 'round', mark: 'smudge' },
     skills: { guns: 2 },
   },
+  {
+    n: 'Dazza',
+    about: 'Drove a tow truck for ten years. Still can’t leave a wreck alone.',
+    look: { hair: 'short', beard: 'full', hat: 'cap' },
+    skills: { guns: 1 },
+  },
+  {
+    n: 'Merle',
+    about: 'Calls the bingo on Thursdays. Never forgets a number.',
+    look: { hair: 'curls', glasses: 'round' },
+    skills: { orders: 2 },
+  },
+  {
+    n: 'Pip',
+    about: 'Delivered pizzas across Sydney in eleven minutes flat.',
+    look: { hair: 'messy', brow: 'light' },
+    skills: { dodge: 1 },
+  },
+  {
+    n: 'Gwen',
+    about: 'Taught high school for thirty years. Nothing frightens her.',
+    look: { hair: 'bob', glasses: 'square' },
+    skills: { orders: 1, eyes: 1 },
+  },
+  {
+    n: 'Tomasz',
+    about: 'Repaired church organs. Hears a fault before it happens.',
+    look: { hair: 'slick', beard: 'moustache' },
+    skills: { guns: 2 },
+  },
+  {
+    n: 'Shaz',
+    about: 'Played roller derby. Was sent off in every final.',
+    look: { hair: 'spike', brow: 'heavy' },
+    skills: { dodge: 2 },
+  },
+  {
+    n: 'Ravi',
+    about: 'Was a wedding photographer. Patient, and good at waiting for the moment.',
+    look: { hair: 'wave', beard: 'thin' },
+    skills: { aim: 1, hide: 1 },
+  },
+  {
+    n: 'Col',
+    about: 'Flew rescue helicopters. Always goes back for people.',
+    look: { hair: 'short', beard: 'moustache' },
+    skills: { eyes: 1, dodge: 1 },
+  },
+  {
+    n: 'Bea',
+    about: 'Kept bees until the hives moved out. Very calm.',
+    look: { hair: 'bun', brow: 'light' },
+    skills: { hide: 2 },
+  },
+  {
+    n: 'Hamish',
+    about: 'Professional golfer, briefly. Blames the wind.',
+    look: { hair: 'slick', hat: 'cap' },
+    skills: { aim: 2 },
+  },
+  {
+    n: 'Trudy',
+    about: 'Ran the school tuckshop. Will not be rushed.',
+    look: { hair: 'curls', brow: 'heavy' },
+    skills: { guns: 1 },
+  },
+  {
+    n: 'Felix',
+    about: 'Magician on cruise ships. Says the sinking had nothing to do with him.',
+    look: { hair: 'slick', beard: 'thin', collar: 'high' },
+    skills: { hide: 1, dodge: 1 },
+  },
+  {
+    n: 'Jo',
+    about: 'Mined opal for nine years and found one.',
+    look: { hair: 'short', brow: 'heavy' },
+    skills: { dodge: 1 },
+  },
+  {
+    n: 'Ines',
+    about: 'Chess champion of Wagga Wagga. Has already planned this.',
+    look: { hair: 'bob', brow: 'light' },
+    skills: { orders: 2, eyes: 1 },
+  },
+  {
+    n: 'Kev',
+    about: 'Won his mech licence in a raffle, he says. Nobody has checked.',
+    look: { hair: 'bald', beard: 'moustache' },
+    skills: {},
+  },
+  {
+    n: 'Ivan',
+    about: 'Used to play soccer. His knees are the only two things that don’t do as he says.',
+    look: { hair: 'short', beard: 'thin' },
+    skills: { orders: 2 },
+  },
 ];
+// why somebody wants to go, for how many days, and what they say when they are home again. `any` will do for everybody
+const LEAVES = {
+  Bluey: [
+    'best man at a wedding, and then at the other wedding',
+    [3, 6],
+    'Gave two speeches. One was for the wrong couple.',
+  ],
+  Kez: [
+    'the family trawler has lost its engine',
+    [3, 6],
+    'Found the engine. It was further down than hoped.',
+  ],
+  Macca: [
+    'the new owner of the chip shop has set fire to it',
+    [3, 5],
+    'The chip shop is fine. The new owner is thinking about a salad bar.',
+  ],
+  Jaz: ['a clay shooting show that hasn’t heard about the other three', [3, 5], 'Won it. They’ve heard now.'],
+  Tilly: ['an exam, so perhaps not twenty-two, then', [2, 3], 'Passed. Won’t say what in.'],
+  'Old Stan': [
+    'his wife has put her foot down about the gutters',
+    [2, 4],
+    'The gutters are done. So are the shed, the fence and the other fence.',
+  ],
+  Bronte: [
+    'somebody has found a crop, and wants it dusted',
+    [3, 5],
+    'Dusted it. It was the right one, as it turned out.',
+  ],
+  Davo: ['a cricket final, as twelfth man', [2, 4], 'Carried the drinks. Dropped the drinks.'],
+  Lin: ['the goat, and no more questions', [2, 9], 'It went well with the goat. That’s all you’re getting.'],
+  Marnie: [
+    'it’s shearing season and they’re short of hands',
+    [5, 9],
+    'Two hundred and six on the last day. Mechs are a rest after that.',
+  ],
+  Percy: [
+    'to apologise to somebody in person',
+    [2, 4],
+    'The apology was accepted. They’re writing to each other now.',
+  ],
+  Noor: [
+    'one last load to Darwin',
+    [6, 9],
+    'On time. Nine hours early, in fact, and then a wait at the gate.',
+  ],
+  Wes: ['a school reunion, with a list of questions', [2, 4], 'Got answers to most of them.'],
+  Oskar: [
+    'the opera wants somebody who knows where the switch is',
+    [3, 6],
+    'It was behind the scenery. It was always behind the scenery.',
+  ],
+  Ada: ['the hay baler is walking again, and not where it should', [2, 5], 'Caught it at the third fence.'],
+  Dazza: [
+    'a pile-up on the Hume, and nobody else with a hook that size',
+    [2, 4],
+    'Towed eleven cars and a caravan. Kept the caravan.',
+  ],
+  Merle: ['the regional bingo finals', [2, 4], 'A full house every night. Two fat ladies complained.'],
+  Pip: [
+    'the old boss has a hundred pizzas and nobody quick',
+    [2, 3],
+    'All hundred out in one night. Two went to the wrong suburb.',
+  ],
+  Gwen: ['forty essays, as a favour', [3, 5], 'Marked them all. Nobody got full marks.'],
+  Tomasz: ['an organ in Bathurst that wheezes', [3, 6], 'It was a mouse. The mouse was in tune.'],
+  Shaz: ['a roller derby final that won’t win itself', [2, 4], 'Sent off in the second half. They won.'],
+  Ravi: ['one more wedding, for a cousin', [2, 5], 'Got the one picture that matters. It took nine hours.'],
+  Col: ['a flood up north and not enough pilots', [3, 7], 'Everybody out, and one very cross cow.'],
+  Bea: ['the bees have been seen', [3, 6], 'They were somebody else’s bees. Nice bees, though.'],
+  Hamish: ['a charity round, for old times’ sake', [2, 4], 'Came ninth. There was a wind.'],
+  Trudy: ['the school fete can’t manage without her', [2, 3], 'Three hundred lamingtons. None left.'],
+  Felix: [
+    'a ship that was lost when he was on it has turned up',
+    [3, 6],
+    'Gave a statement. Then gave them their watches back.',
+  ],
+  Jo: ['a feeling about a hole near Coober Pedy', [4, 8], 'Nothing in it. Going back next year.'],
+  Ines: ['a match by post has come to a head', [2, 4], 'Won it with a move written down in March.'],
+  Kev: ['a raffle', [2, 3], 'Won a boat. Doesn’t know where it is.'],
+  Ivan: [
+    'knee surgery, with him supervising',
+    [2, 4],
+    'The knee is fine. The surgeon has asked for a transfer.',
+  ],
+  any: [
+    ['a parent is ill', [2, 6], 'Everybody is on the mend at home.'],
+    ['a day in court, as a witness', [2, 4], 'Told them what happened. Twice.'],
+    ['a broken tooth', [2, 3], 'The tooth is mended. Soup for a while.'],
+    ['a cousin is moving house', [2, 4], 'Third floor. Of course there was a piano.'],
+    ['a rest, and nothing else', [3, 9], 'Slept. Ate. Slept.'],
+  ],
+};
 
 // What Sunny, Wren and Priya have to offer, in their own words. from: the flag that says you have met them. The rules
 // behind it are in deals.js
@@ -1946,9 +2135,96 @@ const ROOMS = {
     say: 'She’ll take more now. Ask me before you ask her, though.',
   },
 };
+// for pilots with time off, once the island is ours
+Object.assign(ROOMS, {
+  rods: {
+    n: 'Fishing jetty',
+    who: 'fergus',
+    d: 'Four rods, a bucket, and a rule about not talking.',
+    does: 'Whoever comes back from leave stays calm for #',
+    say: 'I caught nothing for three hours. Best morning I’ve had in years.',
+  },
+  boats: {
+    n: 'Sailing boats',
+    who: 'nan',
+    d: 'Three little ones. They tip over if you’re careless, and that’s why I like them.',
+    does: 'Whoever comes back from leave brings # experience',
+    say: 'They’ll get wet. Then they’ll learn.',
+  },
+  swim: {
+    n: 'Swimming spot',
+    who: 'pham',
+    d: 'A ladder, a rope with floats, and a net nobody has tested.',
+    does: 'Whoever you say no to sulks # less',
+    say: 'Cold water. It is very hard to sulk in cold water.',
+  },
+  gym: {
+    n: 'Gym',
+    who: 'pham',
+    d: 'In the dorms. Weights made of old road wheels.',
+    does: 'Everybody who is hurt is up # sooner',
+    say: 'Nobody lifts anything until I say so.',
+  },
+});
+// what there is to practise at Holsworthy, as it stands on the board, and what Nan says afterwards
+const PRACTICE = {
+  nan: {
+    shoot: 'Now you know what it does out there. Write it down, or come back and learn it again.',
+    looked: 'You didn’t hit one of them. Nice walk, was it?',
+    left: 'Gone already? I’d only just wound the watch.',
+    beat: 'That’s under mine. I was younger, and it was raining. But that’s under mine.',
+    done: 'You got them all. My gran got them all. Be quicker.',
+    slow: 'I stopped the watch. I’ve a dinner to get to. Again tomorrow.',
+    won: 'They’ll be sore about that one. Good. Sore is how they learn.',
+    lost: 'Beaten by my class, in your own mechs. They’ll be telling that one for a month.',
+  },
+  shoot: {
+    n: 'An hour on the range',
+    brief:
+      'Take any mech you like and see what its guns do at 150 metres, and at 800. No days, no bill, and nothing shoots back.',
+  },
+  drill: { n: 'Five down', brief: 'Five targets, one after another, near and far. Nan holds the watch.' },
+  village: {
+    n: 'The empty village',
+    brief: 'Eight targets between walls nobody ever lived in. Nan holds the watch.',
+  },
+  mock: {
+    n: 'Us against us',
+    brief:
+      'You and whoever you bring, against the mechs you leave behind, with Nan’s pupils in them. It takes a day and everybody learns a little. Nothing breaks.',
+  },
+};
+// Cockatoo Island, a piece at a time. has: what is there
+const LANDS = {
+  cliff: {
+    n: 'The cliff top',
+    has: 'Academy, ward, dorms and radio room',
+    say: 'The cliff’s ours. I’ve told the gulls. They don’t accept it.',
+  },
+  yard: {
+    n: 'The workshop yard',
+    has: 'Workshop',
+    say: 'Dot’s out there with a broom already. I’ve never seen Dot with a broom.',
+  },
+  east: {
+    n: 'The east shore',
+    has: 'Storehouse',
+    say: 'That’s the east side. Sunny says he can see a fortune in it. I can see a shed.',
+  },
+  tunnels: {
+    n: 'The tunnels',
+    has: 'Laboratory, once you have somebody for it',
+    say: 'Two holes through a rock. They’re our holes now, though.',
+  },
+  north: {
+    n: 'The north shore',
+    has: 'The Shearwater’s mast, and a beach of sorts',
+    say: 'She’s tied up to our own mast now. I may have touched it once or twice.',
+  },
+};
 const SHIP = {
   n: 'The Shearwater',
   d: 'An old survey airship. Your whole squad hangs under it, and nobody has ever counted the patches.',
 };
 
-export { CREW, FACTIONS, HELPERS, JOBS, LESSON, RECRUITS, ROOMS, SHIP };
+export { LEAVES, CREW, FACTIONS, HELPERS, JOBS, LANDS, LESSON, PRACTICE, RECRUITS, ROOMS, SHIP };

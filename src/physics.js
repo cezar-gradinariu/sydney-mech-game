@@ -474,6 +474,9 @@ import { hurt } from './damage.js';
               clamp(c.broad * sp * MASONRY.dmg, MASONRY.min, MASONRY.max) *
                 c.share *
                 (m === game.me ? MASONRY.mine : 1),
+              null,
+              false,
+              'wall',
             );
             chip(tmp.set(t.x, t.y, t.z));
             m.v *= 0.4;

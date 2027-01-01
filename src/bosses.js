@@ -327,7 +327,7 @@ const slam = (m, x, z, from, Q) => {
   for (const o of mechs) {
     const d = Math.hypot(o.p.x - from.x, o.p.z - from.z);
     if (!ours(o) || !o.alive || o.air || d > Q.far) continue;
-    for (const s of ['LL', 'RL']) hurt(o, s, Q.dmg * m.fierce * (1 - (d / Q.far) * 0.6));
+    for (const s of ['LL', 'RL']) hurt(o, s, Q.dmg * m.fierce * (1 - (d / Q.far) * 0.6), null, false, m.kind);
     o.v *= 0.2;
   }
   game.shake = Math.max(game.shake, clamp(1.3 - m.p.distanceTo(game.pos) / 120, 0, 1));
@@ -373,7 +373,7 @@ const grind = (m, dt) => {
         m.cd.bite = Q.bite[1];
       }
     }
-    hurt(o, ri(['LL', 'RL', 'CT', 'LT', 'RT', 'LA', 'RA']), Q.dmg * m.fierce * 0.25);
+    hurt(o, ri(['LL', 'RL', 'CT', 'LT', 'RT', 'LA', 'RA']), Q.dmg * m.fierce * 0.25, null, false, m.kind);
     o.v *= 0.6;
     for (let i = 0; i < 8; i++)
       emit(sparks, w.x + R1() * 4, w.y + R1() * 4, w.z + R1() * 4, 16, 9, 0.16, 0.4, 0, 12);
@@ -456,7 +456,8 @@ const slash = (m, l, Q) => {
     )
       continue;
     // across the chest, from the side the claw comes from
-    for (const s of l.s < 0 ? ['RA', 'RT', 'CT'] : ['LA', 'LT', 'CT']) hurt(o, s, (Q.dmg * m.fierce) / 3);
+    for (const s of l.s < 0 ? ['RA', 'RT', 'CT'] : ['LA', 'LT', 'CT'])
+      hurt(o, s, (Q.dmg * m.fierce) / 3, null, false, m.kind);
     o.v *= 0.3;
     const h = o.hs[0].w;
     for (let i = 0; i < 16; i++)
@@ -480,7 +481,7 @@ const pinch = m => {
     c.shut = 1;
     for (let i = 0; i < 10; i++)
       emit(sparks, tmp.x + R1() * 2, tmp.y + R1() * 2, tmp.z + R1() * 2, 16, 9, 0.16, 0.4, 0, 12);
-    for (const s of Q.at) hurt(o, s, Q.dmg * m.fierce);
+    for (const s of Q.at) hurt(o, s, Q.dmg * m.fierce, null, false, m.kind);
     o.v *= 0.2;
     snd.boom(m.p, 0.6);
     if (o !== game.me) continue;
@@ -674,7 +675,8 @@ const burrow = (m, dt) => {
       for (const o of mechs) {
         const far = Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z);
         if (!ours(o) || !o.alive || far > Q.far || o.p.y > top() + 14) continue;
-        for (const s of ['LL', 'RL', 'CT']) hurt(o, s, Q.dmg * m.fierce * (1 - (far / Q.far) * 0.6));
+        for (const s of ['LL', 'RL', 'CT'])
+          hurt(o, s, Q.dmg * m.fierce * (1 - (far / Q.far) * 0.6), null, false, m.kind);
         o.v *= 0.2;
       }
       game.shake = Math.max(game.shake, clamp(1.4 - d / 110, 0, 1));
@@ -844,6 +846,9 @@ const bombStep = dt => {
           o,
           ['LL', 'RL', 'CT', 'LT', 'RT'][(dice() * 5) | 0],
           B.dmg * b.m.fierce * (1 - (d / B.far) * 0.6),
+          null,
+          false,
+          b.m.kind,
         );
       // spores in the vents
       if (B.heat && ours(o) && o.alive && d < B.far) o.heat = Math.min(120, o.heat + B.heat);

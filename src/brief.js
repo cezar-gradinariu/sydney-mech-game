@@ -3,7 +3,7 @@
 import { $ } from './core.js';
 import { BOSS, LEVEL, PLACE, WEATHER } from './balance.js';
 import { S, game } from './state.js';
-import { WANT, settle, skyName, turn } from './weather.js';
+import { WANT, settle, skyName, stormy, turn } from './weather.js';
 import { MAP, goTo, here } from './maps.js';
 import { MISSIONS, fits, job } from './missions.js';
 import { TINTS } from './ink.js';
@@ -34,6 +34,7 @@ const SKY = {
     n: 'Weather',
     of: () => ({
       ...Object.fromEntries(Object.keys(WEATHER).map(k => [k, [skyName(k, pick.place), `q:${k}`]])),
+      ...(stormy(pick.place) && { storm: [`${skyName('storm', pick.place)} on its way`, 'q:storm'] }),
       random: ['Changing', 'q:any'],
     }),
     // fireworks need a clear sky

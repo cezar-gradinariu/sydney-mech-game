@@ -194,7 +194,7 @@ const land = (m, D) => {
   if (m === game.me) now.hit = 0.3;
   if (m === game.me || o === game.me) game.shake = Math.max(game.shake, 0.6);
   for (const c in o.cd) o.cd[c] = Math.max(o.cd[c], Q.reel);
-  hurt(o, h.sec, WP.sting.dmg * D.k, m);
+  hurt(o, h.sec, WP.sting.dmg * D.k, m, false, 'sting');
   // giants are too big to notice
   if (!o.alive || o.boss || o.still || o.K.fixed || o.ship) return;
   heatUp(o, Q.heat);

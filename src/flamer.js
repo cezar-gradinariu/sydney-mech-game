@@ -14,13 +14,24 @@ import { heatUp } from './weapons.js';
 const flames = [];
 // one lick leaves the nozzle at `p`
 // D: the gun, since a rare one reaches further
-const lick = (m, p, d, k, D = WP.furnace) => {
+const lick = (m, p, d, k, D = WP.furnace, gun = 'furnace') => {
   // under water there is only steam
   if (inWater(p) && p.y < 0) {
     emit(spray, p.x + d.x, p.y + d.y, p.z + d.z, 3, 5, 0.9, 0.8, 1.5);
     return;
   }
-  flames.push({ p, d, v: D.v, m, dmg: D.dmg * k, hot: D.hot * k, far: D.far ?? FLAME.far, r: 0, gap: 0 });
+  flames.push({
+    p,
+    d,
+    v: D.v,
+    m,
+    gun,
+    dmg: D.dmg * k,
+    hot: D.hot * k,
+    far: D.far ?? FLAME.far,
+    r: 0,
+    gap: 0,
+  });
 };
 const warm = (s, m) => {
   // giants, turrets and drones don't overheat, and nor does whoever has shut down already
@@ -50,7 +61,7 @@ const flameStep = dt => {
     s.r += t;
     if (q?.wet || (!q && h.hit?.water)) emit(spray, s.p.x, 0.5, s.p.z, 2, 5, 1, 0.9, 2);
     else if (q) {
-      hurt(q.m, q.h.sec, s.dmg, s.m, q.h.head);
+      hurt(q.m, q.h.sec, s.dmg, s.m, q.h.head, s.gun);
       warm(s, q.m);
       if (s.m === game.me) S.hit = 0.2;
     } else if (h.hit) {

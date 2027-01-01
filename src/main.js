@@ -58,7 +58,8 @@ import { hall as tallwood } from './hall.js';
 import { fortStep, startFort } from './fort.js';
 import { MISSIONS, mission } from './missions.js';
 import { bare, lost } from './bosses.js';
-import { WANT, mySight, nextSight, setSight, settle, theirSight, turn, weather } from './weather.js';
+import { gust } from './storm.js';
+import { WANT, mySight, nextSight, setSight, settle, stormy, theirSight, turn, weather } from './weather.js';
 import { contactStep, hint, known } from './contacts.js';
 import { burning, fell, leaves, light, trees, veil } from './trees.js';
 import { cast, deckAt, ground } from './collision.js';
@@ -116,15 +117,22 @@ import { choices, front } from './brief.js';
 import { closeBase, openBase, resume } from './base.js';
 import { STORY } from './paper.js';
 import { BIN } from './fitting.js';
+import { call, support } from './support.js';
 import { callEvac, evacGoal } from './evac.js';
 import { airship, airshipStep } from './airship.js';
 import * as films from './film.js';
 import * as home from './home.js';
+import * as land from './land.js';
+import * as holsworthy from './holsworthy.js';
+import * as practice from './practice.js';
 import * as factions from './factions.js';
 import { murk } from './silt.js';
 import * as company from './company.js';
 import * as career from './career.js';
 import * as crew from './crew.js';
+import * as quirks from './quirks.js';
+import * as leave from './leave.js';
+import * as traits from './traits.js';
 import * as assists from './assists.js';
 import { advice } from './tin.js';
 import { picture } from './pictures.js';
@@ -224,6 +232,11 @@ window.__g = {
   STORY,
   U,
   crew,
+  quirks,
+  gust,
+  stormy,
+  leave,
+  traits,
   deals,
   order,
   openBase,
@@ -393,9 +406,14 @@ window.__g = {
   flames,
   waterBlast,
   callEvac,
+  call,
+  support,
   airship,
   airshipStep,
   home,
+  land,
+  holsworthy,
+  practice,
   films,
   factions,
   evacGoal,

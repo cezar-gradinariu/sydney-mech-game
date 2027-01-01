@@ -11,6 +11,7 @@ import { model } from './model.js';
 import { snd } from './sound.js';
 import { hitTree, inWay } from './trees.js';
 import { hurl, prey } from './grapple.js';
+import { trait, traits } from './traits.js';
 
 const at = V(0, 0, 0),
   dir = V(0, 0, 0),
@@ -18,23 +19,23 @@ const at = V(0, 0, 0),
 // what of somebody is still there to be hit
 const left = o => o.hs.filter(h => o.hp[h.sec] > 0 && !o.arms?.[h.sec]?.off);
 // metres from the middle of one to the nearest part of another, and that part
-const gapTo = (m, o) =>
+const gapTo = (m, o, high = MELEE.high) =>
   left(o).reduce(
     (a, h) => {
       const d = Math.max(0, Math.hypot(h.w.x - m.p.x, h.w.z - m.p.z) - h.r);
-      return d < a[0] && Math.abs(h.w.y - m.p.y - 6 * m.K.sc) < MELEE.high * m.K.sc + h.r ? [d, h] : a;
+      return d < a[0] && Math.abs(h.w.y - m.p.y - 6 * m.K.sc) < high * m.K.sc + h.r ? [d, h] : a;
     },
     [Infinity, null],
   );
-// the nearest enemy in front, no further than `far`
-const before = (m, far) => {
+// the nearest enemy in front, no further than `far`. way: which way that is, if not the torso's. high: how far above or below
+const before = (m, far, way = m.ty, high) => {
   let best = null;
   for (const o of mechs) {
     if (!o.alive || ours(o) === ours(m)) continue;
-    const [d, h] = gapTo(m, o);
+    const [d, h] = gapTo(m, o, high);
     if (d > far || (best && d >= best.d)) continue;
     // somebody right against it is always in front
-    if (d > 3 && Math.abs(wrap(Math.atan2(m.p.x - h.w.x, m.p.z - h.w.z) - m.ty)) > MELEE.arc) continue;
+    if (d > 3 && Math.abs(wrap(Math.atan2(m.p.x - h.w.x, m.p.z - h.w.z) - way)) > MELEE.arc) continue;
     best = { o, d, h };
   }
   return best;
@@ -110,13 +111,16 @@ const land = m => {
     }
     if (b.push && !o.boss && !o.K.fixed && !o.still && !o.ship) {
       // it reels: pushed back, slower, and its guns wait
-      const far = (b.push * m.K.t) / o.K.t;
+      const far = ((b.push * m.K.t) / o.K.t) * trait(o, 'shove');
       // move() finds out where that leaves it, so nobody ends up in a wall
       o.shove = { x: dir.x * far, z: dir.z * far };
       o.v *= 0.4;
       for (const c in o.cd) o.cd[c] = Math.max(o.cd[c], MELEE.reel);
     }
-    hurt(o, h.sec, dmg, m);
+    hurt(o, h.sec, dmg, m, false, b.w);
+    // spines
+    const back = traits(o, 'thorns');
+    if (back) hurt(m, 'LA', dmg * back, o, false, 'thorns');
     return;
   }
   // nobody there. A wall, a house or a tree may be

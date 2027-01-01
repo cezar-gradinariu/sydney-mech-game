@@ -342,7 +342,7 @@ const drive = (t, i, dt) => {
     m.v *= 0.3;
     if (m.hitBy > game.time) continue;
     m.hitBy = game.time + 2;
-    for (const l of ['LL', 'RL']) hurt(m, l, Q.ram * (t.v / Q.v) ** 0.5);
+    for (const l of ['LL', 'RL']) hurt(m, l, Q.ram * (t.v / Q.v) ** 0.5, null, false, 'truck');
     snd.boom(m.p, 0.8);
     if (m !== game.me) continue;
     game.shake = 1;
@@ -403,7 +403,7 @@ const blastStep = dt => {
   for (const m of mechs) {
     const d = hypot(m.p.x - x, m.p.z - z);
     if (!m.alive || m.boss || d > Q.reach) continue;
-    for (const s of ['LL', 'RL', 'CT']) hurt(m, s, Q.dmg * (1 - (d / Q.reach) * 0.5));
+    for (const s of ['LL', 'RL', 'CT']) hurt(m, s, Q.dmg * (1 - (d / Q.reach) * 0.5), null, false, 'blast');
   }
   // what came down stays there, until there is too much of it
   for (let i = 0; i < 3; i++) {

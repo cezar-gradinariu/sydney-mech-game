@@ -123,7 +123,7 @@ const mineStep = dt => {
       // a leap goes over the top
       if (d > MINE.near * Math.max(0.8, me.K.sc) || me.air) continue;
       blow(m, null);
-      for (const s of ['LL', 'RL']) hurt(me, s, MINE.legs);
+      for (const s of ['LL', 'RL']) hurt(me, s, MINE.legs, null, false, 'mine');
       note('You stepped on a mine');
     }
   }

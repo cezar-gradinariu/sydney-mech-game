@@ -240,6 +240,21 @@ const untangle = el => {
   }
   for (const { e, x, y, x0, y0 } of l)
     if (x !== x0 || y !== y0) e.style.translate = `${x - x0}px ${y - y0}px`;
+  // the days it takes stand by the airship, or else along the way, wherever no pin covers them
+  const far = el.querySelector('.far'),
+    way = el.querySelector('.way');
+  if (!far || !way) return;
+  const at = (far.dataset.at ??= `${far.getAttribute('x')} ${far.getAttribute('y')}`).split(' '),
+    put = ([x, y]) => (far.setAttribute('x', x), far.setAttribute('y', y)),
+    along = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map(t => {
+      const { x, y } = way.getPointAtLength(way.getTotalLength() * t);
+      return [x, y - 9];
+    }),
+    clear = () => {
+      const q = far.getBoundingClientRect();
+      return !l.some(b => b.x < q.right && b.x + b.w > q.left && b.y < q.bottom && b.y + b.h > q.top);
+    };
+  if (![at, ...along].some(q => (put(q), clear()))) put(at);
 };
 const holder = place => ATLAS.holds[place],
   key = () =>

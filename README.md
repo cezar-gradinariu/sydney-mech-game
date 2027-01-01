@@ -70,6 +70,17 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The ten pumps, and who turns up                                                           | `PUMPS` in `src/balance.js`, `src/pumps.js`                                                                                                                                                                                                                                                                                                             |
 | What a story puts on the battlefield: a tank, wrecks, a crate, a gate                     | `PROPS` in `src/balance.js`, `src/props.js`                                                                                                                                                                                                                                                                                                             |
 | Enemy pilots with a name: talking, breaking off, being let go                             | `RIVAL` in `src/balance.js`, `src/rivals.js`; who they are is in `src/paper.js`                                                                                                                                                                                                                                                                         |
+| Quirks of mechs and pilots: what they are, what they change, and how they are earned | `MECH_QUIRK`, `PILOT_QUIRK`, `EARNED` and `OWN_QUIRK` in `src/balance.js`, `src/traits.js` in a fight, `src/quirks.js` in the campaign |
+| Pilots who want days off: who asks, what you can answer, what they bring home | `LEAVE` in `src/balance.js`, `src/leave.js`, the words in `LEAVES` in `src/harbour.js` |
+| Why somebody went down: who hit them, from where, and the map of it after the fight | `CAUSE` in `src/balance.js`, `src/cause.js` |
+| The Kangaroo's kick and the Great White's ram | `KICK` and `RAM` in `src/balance.js`, `src/strike.js` |
+| A dust storm or a cyclone that comes in during a fight | `GALE` in `src/balance.js`, `src/storm.js`, and `stormy` in `src/weather.js` |
+| Patches, kill marks and the names of mechs | `SCARS` in `src/balance.js`, `src/scars.js`, `names` in `src/paper.js` |
+| Shells and crates from the Shearwater | `SUPPORT` in `src/balance.js`, `src/support.js`, and `pass` in `src/airship.js` |
+| A campaign with one life | `ONCE` in `src/balance.js`, `src/once.js` |
+| A duel for a mech | `DUEL` in `src/balance.js`, `DARES` in `src/paper.js`, `src/dare.js` for the offer and `src/duel.js` for the fight |
+| Buying the island | `LAND` and `HOME.fun` in `src/balance.js`, `LANDS` in `src/harbour.js`, `src/land.js` for the rules, `waste` and `leisure` in `src/isle.js` for how it looks |
+| Practice at Holsworthy | `RANGE` and `PRACTICE` in `src/balance.js`, `src/practice.js` for what happens in a fight, `src/holsworthy.js` for the campaign’s side, `src/range.js` for the place |
 | You in the campaign: experience, ranks, paths and your quirk                              | `YOU` in `src/balance.js`, `src/career.js`                                                                                                                                                                                                                                                                                                              |
 | The campaign's pilots: skills, experience, wounds, the academy, recruits                  | `CREW` and `TRADE` in `src/balance.js`, `src/crew.js`                                                                                                                                                                                                                                                                                                   |
 | Who helped to destroy an enemy                                                            | `HELP` in `src/balance.js`, `src/assists.js`                                                                                                                                                                                                                                                                                                            |
@@ -201,6 +212,8 @@ Chance is the same every time, so a test that fails will usually fail again. `SE
 `npm run views` takes the pictures on the start page again, from the game itself. Run it after changing how a place, or the world, looks: `npm run views -- reef` for one of them.
 
 `npm run hunt` looks for bugs by playing games nobody would think of, in any place, from odd spots and with keys pressed at random. When something goes wrong it prints the line that plays the same game again.
+
+`npm run campaigns` plays whole campaigns from the first day to the last, about ten minutes each: it takes jobs, mends, hires, shops, builds, buys ground and fights, all through the buttons on the pages. It stops at a page that leads nowhere or a sum that can’t be, and ends with where the money came from and where it went. Use it after changing prices, pay or wages, and try a change with `--set` first.
 
 `npm run format` tidies the code.
 
