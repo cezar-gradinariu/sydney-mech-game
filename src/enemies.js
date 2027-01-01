@@ -35,6 +35,7 @@ import { lurking, tacticGoal } from './tactics.js';
 import { room, teamAim, teamGoal } from './teamwork.js';
 import { faint, jammed, misled, sport } from './ewar.js';
 import { trait, traits } from './traits.js';
+import { lunge } from './strike.js';
 
 /* ---------- enemy pilots ---------- */
 // under your sights or under fire, they reverse, swerve or leap to spoil your aim
@@ -222,9 +223,12 @@ const think = (m, dt) => {
     }
     // one with a claw runs right at them, and doesn't circle
     if (A.see && m.K.built?.LA) [A.gx, A.gz] = [A.kx, A.kz];
+    // straight through them, for those who can
+    const over = lunge(m, d);
     // what the others need it to do comes first
     const to = m.ally ? null : (tacticGoal(m) ?? teamGoal(m));
     if (to) [A.gx, A.gz] = to;
+    else if (over) [A.gx, A.gz] = over;
     if (m.ally && (told.near || hushed(m) || !(A.mem > 0) || apart > told.leash)) {
       // back to your side, or to where they were told to stay
       [A.gx, A.gz] = spot;

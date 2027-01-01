@@ -13,19 +13,17 @@ Rough thoughts, not planned yet and in no order. When one is picked up, it gets 
 
 The game has plenty of content. What it lacks is a clearer fight and better enemies, so no more mechs or places for a while. Everything here carries over to the next campaign, [Paper Water](campaign-v4.md).
 
-Next: a few special moves. The rest can come at any time.
+The rest can come at any time.
 
 7. **More kinds of enemy.** The raiders have seven kinds of their own and five stolen ones. More with a model of their own would help. Effort: medium for each, with a model.
 8. **Gamepad, and keys you can change.** There is neither. Effort: medium.
 9. **Training grounds at Holsworthy.** An army range in the bush south-west of Sydney, as a spot of its own on the map. On site: a control tower, a few tin sheds, a repair shed, a water tank, a spotter's hut and a small village of empty walls to fight through. First the shooting range: take any mech and its guns to targets at set distances, for no days and no repairs. Later, a mock fight with your squad against your own spare mechs, for a day and a little experience, and timed drills with Nan. The academy teaches for money. Here you practise yourself. Effort: medium for the range, because it is a new place, and medium for the rest.
-10. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
 
 ## From a talk on 1 January 2027
 
 Best first. None of these is in the game yet.
 
 11. **Fire support.** Once or twice a fight you mark a spot, and the Shearwater shells it, or drops coolant and a patch kit. It costs money in the campaign, so it is a choice. Effort: medium.
-12. **A fight report with a cause.** When you go down, a page shows who hit you, with what and from where, drawn on the map. A hard fight feels fair once you can see why you lost it. Effort: medium.
 13. **Fire that spreads.** Dry grass and trees burn with the wind and drive both sides out of cover. The Furnace could shape a fight then. It may slow the game down, and the squad has to know how to run from it. Effort: large.
 14. **Scars and tallies.** Patched plates, marks for each kill and a name on every mech, so that losing an old one hurts. Effort: small to medium.
 15. **Your own paint.** Two colours and an emblem for the company. Pink stays the enemy's. Effort: medium.

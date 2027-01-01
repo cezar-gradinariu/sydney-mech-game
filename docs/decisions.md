@@ -671,3 +671,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: a pilot who gets no answer goes anyway.** A question that waited for ever would be one more thing to click away. This way it costs nothing to ignore it, and saying no is a decision.
 
 **2027-01-02: saying no costs aim, not loyalty.** Nobody ever quits for good over leave. Losing a pilot you trained to a dice roll on a page would hurt more than it adds.
+
+**2027-01-02: the report counts the last 25 seconds, not the whole fight.** The damage over ten minutes says who was busy. The last half minute says what went wrong.
+
+**2027-01-02: the kick and the ram have no key.** There are enough keys. A jump that lands on somebody and a run that ends in somebody are things people try anyway, and now they work.

@@ -20,6 +20,7 @@ import { fell, treesNear } from './trees.js';
 import { snd } from './sound.js';
 import { say } from './radio.js';
 import { charge } from './melee.js';
+import { kickStep, ram, ramWall } from './strike.js';
 import { trait } from './traits.js';
 
 /* ---------- walking, wading, jumping ---------- */
@@ -128,6 +129,7 @@ const move = (m, th, turn, jump, dt) => {
       continue;
     }
     hit = true;
+    if (K.ram) ramWall(m, s);
     if (pu < pv) {
       const q = Math.sign(u) * pu;
       m.p.x += s.c * q;
@@ -148,6 +150,7 @@ const move = (m, th, turn, jump, dt) => {
       if (d < n && d > 0.01 && Math.abs(m.p.y - o.p.y) < 10) {
         m.p.x += (dx / d) * (n - d);
         m.p.z += (dz / d) * (n - d);
+        if (K.ram) ram(m, o);
         hit = true;
       }
     }
@@ -232,9 +235,11 @@ const move = (m, th, turn, jump, dt) => {
     m.fuel = Math.min(1, m.fuel + (dt * (K.re || USUAL.re)) / ((m.craft?.jets ?? 1) * trait(m, 'jets')));
   if (m.air) {
     m.p.y += m.vy * dt;
+    if (K.kick) kickStep(m);
     if (m.p.y <= g && m.vy <= 0) {
       m.p.y = g;
       m.air = false;
+      m.boots = 0;
       m.down = game.time;
       m.land = clamp(-m.vy / 22, 0, 1);
       if (m === game.me) game.shake = Math.max(game.shake, m.land * 0.8);
@@ -247,7 +252,7 @@ const move = (m, th, turn, jump, dt) => {
       // nobody walks away from that
       if (MAP.sheer && sd(m.p.x, m.p.z) < 0 && m.alive) {
         if (m === game.me) note('Off the cliff');
-        hurt(m, 'CT', 1e5);
+        hurt(m, 'CT', 1e5, null, false, 'cliff');
       }
     }
   } else if (g < m.p.y - 4) {

@@ -433,7 +433,7 @@ const crocStep = (c, dt) => {
       m.p.y = Math.max(terrain(m.p.x, m.p.z), m.p.y - 9 * dt);
       gape = 0.2 + 0.12 * sin(game.time * 17);
       up = 0.4 * c.k;
-      hurt(m, dice() < 0.5 ? 'LL' : 'RL', Q.chew * dt * (c.k / 1.3));
+      hurt(m, dice() < 0.5 ? 'LL' : 'RL', Q.chew * dt * (c.k / 1.3), null, false, 'croc');
       if (dice() < dt * 20) splash(m.p.x + R1() * 5, m.p.z + R1() * 5, 1.4);
       if (m === game.me) game.shake = Math.max(game.shake, 0.35);
     }
@@ -453,7 +453,7 @@ const crocStep = (c, dt) => {
         c.t = Q.hold;
         c.sore = 0;
         m.held = c;
-        for (const s of ['LL', 'RL']) hurt(m, s, Q.bite * (c.k / 1.3));
+        for (const s of ['LL', 'RL']) hurt(m, s, Q.bite * (c.k / 1.3), null, false, 'croc');
         snd.crunch({ x: c.x, y: 0, z: c.z });
         splash(c.x, c.z, 4);
         if (m === game.me) {

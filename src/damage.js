@@ -18,6 +18,7 @@ import { hitMender, menders } from './menders.js';
 import { thank } from './assists.js';
 import { frame, shape } from './shapes.js';
 import { shake, trait } from './traits.js';
+import { mark } from './cause.js';
 
 /* ---------- damage ---------- */
 // the outlines with the state of the armour: yours, and whoever is in your sights
@@ -132,11 +133,14 @@ const hurt = (m, sec, d, by, head, how) => {
     was = armour(m);
   if (by) d *= trait(by, 'dmg', { o: m, sec, w: how });
   // how hard the game is: their shots do more or less, and so do yours
+  const live = m.alive;
   wound(m, sec, ours(m) ? (by && !ours(by) ? d * L.dmg : d) : d / L.armour, by, head, how);
   // for the report: only what there was to lose
   const lost = was - armour(m);
-  if (ours(m)) m.took = (m.took || 0) + lost;
-  else if (by && ours(by)) by.did = (by.did || 0) + lost;
+  if (ours(m)) {
+    m.took = (m.took || 0) + lost;
+    if (live) mark(m, sec, lost, by, how);
+  } else if (by && ours(by)) by.did = (by.did || 0) + lost;
 };
 const armour = m => Object.values(m.hp).reduce((a, n) => a + Math.max(0, n), 0);
 // hit by somebody nobody had seen is a surprise, and some of them can't let a hit go

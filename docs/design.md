@@ -49,6 +49,8 @@ No two waves should feel the same. Each has a plan you can work out and answer: 
 
 Every mech has a quirk: one thing it does better than you would think, and one it does worse. Both are 10 to 25%, small enough that any mech can do any job and big enough that you drive it differently. Raiders' mechs have the same ones, so what you learn about yours helps against theirs.
 
+**Moves of their own.** The Kangaroo kicks whoever it comes down on, and the Great White rams whoever it runs into at 70% of its top speed or more. Neither has a key: you do it by how you move. Both hit the core or a side, throw the other back by weight and keep their guns waiting for most of a second. A ram costs the Great White 15% of it on its own core. The other pilots do it every 11 to 14 seconds if they have the room, at 75% for raiders, and you are warned of a ram. Numbers: `KICK` and `RAM`.
+
 ## The squad
 
 You can fight alone or bring up to four others, each in any of your mechs.
@@ -59,6 +61,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - What the squad is made of should matter: somebody close, somebody far, and nobody left behind.
 - Orders are few, one key each, and never needed: left alone, the squad stays with you. An attack ends with its target. A scout never starts a fight, and the order sends only one.
 - What one pilot does is settled before the fight, as a job. A pilot sent to scout or jam is worth bringing without firing a shot.
+
+**Why somebody went down.** For you and each pilot who didn't make it, the report begins with the last 25 seconds: a map with the path walked and a line from everybody who hit them, thicker for more damage, who finished them with what and from which side, and what made it worse. Only facts the fight recorded, no advice. Nothing when you climb out yourself. Numbers and words: `CAUSE`.
 
 ## Missions
 

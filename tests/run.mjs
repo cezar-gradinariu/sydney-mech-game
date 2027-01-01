@@ -7437,6 +7437,209 @@ const quirks = async () => {
 };
 
 /* ---------- pilots who want some days off ---------- */
+const strike = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      said = () => document.getElementById('note').textContent,
+      whole = m => Object.values(m.hp).reduce((a, n) => a + n, 0),
+      go = kind => {
+        g.toHangar();
+        g.SQ.n = 0;
+        g.HG.kind = kind;
+        g.setMech();
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+      },
+      // one that stands still, straight ahead
+      dummy = (kind, d) => {
+        const f = g.send(kind, g.me.p.x, g.me.p.z, 1);
+        f.still = true;
+        f.p.copy(g.me.p);
+        f.p.x -= Math.sin(g.me.yaw) * d;
+        f.p.z -= Math.cos(g.me.yaw) * d;
+        return f;
+      },
+      run = n => {
+        for (let i = 0; i < n; i++) g.step(1 / 60);
+      },
+      // walk, jump for so long, and come down
+      jump = (kind, d) => {
+        const f = dummy(kind, d),
+          had = whole(f);
+        g.me.fuel = 1;
+        g.keys.KeyW = true;
+        run(30);
+        g.keys.Space = true;
+        run(36);
+        g.keys.Space = false;
+        let far = 0;
+        for (let i = 0; i < 200 && g.me.air; i++) {
+          if (g.me.boots && f.still) Object.assign(f, { still: false, K: { ...f.K, spd: 0.01, jv: 0 } });
+          g.step(1 / 60);
+          if (f.shove) far = Math.max(far, Math.hypot(f.shove.x, f.shove.z));
+        }
+        g.keys.KeyW = false;
+        const l = [Math.round(had - whole(f)), Math.round(far)];
+        f.alive = false;
+        run(180);
+        return l;
+      },
+      walk = (kind, d, n = 400) => {
+        const f = dummy(kind, d),
+          had = [whole(f), whole(g.me)];
+        g.keys.KeyW = true;
+        run(n);
+        g.keys.KeyW = false;
+        const l = [Math.round(had[0] - whole(f)), Math.round(had[1] - whole(g.me))];
+        f.alive = false;
+        run(180);
+        return l;
+      };
+    go('kangaroo');
+    out.kick = jump('dingo', 40);
+    out.said = said();
+    out.past = jump('dingo', 120);
+    go('frilled');
+    out.other = jump('dingo', 36);
+    go('greatwhite');
+    out.ram = walk('dingo', 50);
+    out.big = walk('cassowary', 50);
+    out.slow = walk('dingo', 11, 40);
+    // theirs do it too, and say so
+    g.reset();
+    g.S.next = 1e9;
+    g.level?.();
+    const w = g.send('greatwhiteR', g.me.p.x, g.me.p.z - 60, 1);
+    w.p.copy(g.me.p);
+    w.p.z -= 50;
+    w.p.x -= 20;
+    for (const k in w.sl) if (w.sl[k] !== 'none') w.hp[k] = Math.min(w.hp[k], 1e9);
+    let warned = false,
+      hit = false;
+    for (let i = 0; i < 60 * 40 && !hit; i++) {
+      g.step(1 / 60);
+      for (const s in g.me.hp) g.me.hp[s] = g.me.max[s];
+      g.S.time = Math.max(g.S.time, 60);
+      warned ||= /charging at you/.test(said());
+      hit = /rammed you/.test(said());
+    }
+    out.theirs = [warned, hit];
+    return out;
+  });
+  check(
+    'the Kangaroo kicks whoever it comes down on, and throws them back',
+    r.kick[0] > 15 && r.kick[1] > 4 && /Kicked/.test(r.said) && !r.past[0] && !r.other[0],
+    JSON.stringify(r),
+  );
+  check(
+    'the Great White rams at full speed, a lighter one harder, and feels it itself',
+    r.ram[0] > 40 && r.ram[0] > r.big[0] && r.big[0] > 20 && r.ram[1] > 2 && r.ram[1] < 15 && !r.slow[0],
+  );
+  check(
+    'a raider in a Great White says when it is coming, and comes',
+    r.theirs.every(Boolean),
+    r.theirs.join(),
+  );
+  check('strike: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
+const cause = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      text = () => document.querySelector('#aarb .cause')?.innerText.replace(/\s+/g, ' ') ?? '',
+      begin = n => {
+        document.getElementById('aar').open && document.getElementById('aar').close();
+        g.toHangar();
+        g.SQ.n = n;
+        document.getElementById('go').click();
+        g.S.next = 1e9;
+      },
+      run = s => {
+        for (let i = 0; i < s * 30 && g.S.mode === 'play'; i++) g.step(1 / 30);
+      };
+    begin(0);
+    const at = (kind, dx, dz) => {
+      const m = g.send(kind, g.me.p.x + dx, g.me.p.z + dz, 1);
+      m.still = true;
+      return m;
+    };
+    g.me.yaw = 0;
+    const a = at('redback', 0, 210),
+      b = at('goanna', -120, 0),
+      c = at('dingo', 90, -60);
+    b.track = c.track = 1;
+    a.track = 0;
+    run(8);
+    b.track = c.track = 1;
+    a.track = 0;
+    g.hurt(g.me, 'LA', 6, b, false, 'laser');
+    g.hurt(g.me, 'LL', 4, c, false, 'mg');
+    run(2);
+    a.track = 0;
+    g.hurt(g.me, 'CT', 1e4, a, false, 'cannon');
+    run(6);
+    out.you = text();
+    out.ink = document.querySelector('#aarb .cause canvas').toDataURL().length;
+    // somebody of the squad, by a mine, and you who got out of a whole mech
+    begin(1);
+    const m = g.mates[0].m;
+    run(1);
+    g.hurt(m, 'LL', 1e4, null, false, 'mine');
+    g.hurt(m, 'RL', 1e4, null, false, 'mine');
+    g.hurt(g.me, 'CT', 1e9, null, false, 'eject');
+    run(6);
+    out.mate = text();
+    out.n = document.querySelectorAll('#aarb .cause').length;
+    begin(0);
+    run(1);
+    g.finish?.(true);
+    return out;
+  });
+  check(
+    'the report says who brought you down, with what and from where, and what made it worse',
+    /A Redback finished you with an autocannon, \d+ m away and behind/.test(r.you) &&
+      /Goanna Heavy laser \d+ m, on the left/.test(r.you) &&
+      /hardly moved for \d+ seconds/.test(r.you) &&
+      /Three of them were shooting at once/.test(r.you) &&
+      /Nobody had seen the Redback/.test(r.you) &&
+      r.ink > 5000,
+    JSON.stringify(r),
+  );
+  check(
+    'so it does for the squad, for what nobody shot, and not for somebody who got out',
+    r.n === 1 && /A mine finished/.test(r.mate) && /Both legs were gone/.test(r.mate),
+  );
+  await page.evaluate(() => {
+    const g = __g;
+    document.getElementById('aar').open && document.getElementById('aar').close();
+    g.toHangar();
+    g.SQ.n = 2;
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.setRadio?.(false);
+    const foe = (k, x, z) => g.send(k, g.me.p.x + x, g.me.p.z + z, 1);
+    const l = [foe('redback', 30, 160), foe('goanna', -120, 20), foe('dingo', 90, -60)];
+    for (let i = 0; i < 300; i++) {
+      g.keys.KeyW = true;
+      g.step(1 / 30);
+      if (i % 40 === 0)
+        g.hurt(g.me, 'LA', 3, l[(i / 40) % 3], false, ['laser', 'mg', 'missile'][(i / 40) % 3]);
+    }
+    g.keys.KeyW = false;
+    g.hurt(g.me, 'CT', 1e4, l[1], false, 'missile');
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(1 / 30);
+  });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: new URL('cause.png', shots).pathname });
+  check('cause: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
 const leave = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
@@ -15535,6 +15738,8 @@ const parts = {
   rivals,
   pilots,
   quirks,
+  strike,
+  cause,
   leave,
   deals,
   shop,

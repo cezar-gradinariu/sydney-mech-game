@@ -193,6 +193,15 @@ const contours = c => {
   }
 }
 
+// a square of the land on another canvas. half: half its width in metres
+const chart = (c, [x, z], half) => {
+  const k = c.canvas.width / (half * 2),
+    w = HALF * 2 * k;
+  c.fillStyle = pale(TINT.deep, 0.45);
+  c.fillRect(0, 0, c.canvas.width, c.canvas.width);
+  c.drawImage(land, (MID[0] - HALF - x + half) * k, (MID[1] - HALF - z + half) * k, w, w);
+};
+
 /* ---------- what is on it now ---------- */
 const mc = $('map').getContext('2d'),
   SIZE = $('map').width,
@@ -424,4 +433,4 @@ const blankMap = () => {
   $('hdg').textContent = 'No signal';
 };
 
-export { blankMap, paintMap };
+export { blankMap, chart, paintMap };

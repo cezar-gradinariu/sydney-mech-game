@@ -489,13 +489,14 @@ const KIND = {
     re: 0.3,
     cool: 1.35,
     base: 12.4,
+    kick: 1,
     need: 180,
     room: { HD: 4, CT: 12, LT: 6, RT: 6, LA: 7, RA: 7, HP: 4, LL: 6, RL: 6 },
     eng: 'brumby',
     mod: { CT: { sink: 4 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'mg', LT: 'laser', CM: 'flare' },
-    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. It folds them in the air and comes down on its toes.',
+    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. Jump at somebody and it kicks them as it comes down.',
   },
   greatwhite: {
     name: 'Great White',
@@ -516,6 +517,7 @@ const KIND = {
     re: 0.18,
     cool: 1.5,
     base: 13.2,
+    ram: 1,
     need: 180,
     room: { HD: 4, CT: 13, LT: 7, RT: 6, LA: 8, RA: 8, HP: 5, LL: 6, RL: 6 },
     eng: 'brumby',
@@ -523,7 +525,7 @@ const KIND = {
     slots: ['RA', 'LA', 'LT'],
     also: { LA: ['missile'] },
     def: { RA: 'cannon', LA: 'laser', LT: 'swarm', CM: 'flare' },
-    desc: 'Heavy. Quick for its weight, thickly armoured, and one mount short. Get in close and stay there.',
+    desc: 'Heavy. Quick for its weight, thickly armoured, and one mount short. Run into somebody at full speed and it rams them.',
   },
   saltie: {
     name: 'Saltie',
@@ -934,11 +936,31 @@ Object.assign(KIND, {
 // chance that a dodge is a jump, for one that likes jumping. mends: seconds between two launches of its repair drones
 // what only the scorpion has is copied with the rest
 const stolen = (as, more) => {
-  const { name, t, sc, spd, turn, w, leg, low, fore, stand, jv, built, spine, twist, girth, places } =
-    KIND[as];
+  const {
+    name,
+    t,
+    sc,
+    spd,
+    turn,
+    w,
+    leg,
+    low,
+    fore,
+    stand,
+    jv,
+    built,
+    kick,
+    ram,
+    spine,
+    twist,
+    girth,
+    places,
+  } = KIND[as];
   return {
     ...{ as, name, t, sc, spd, turn, w, leg, low, fore, stand, jv },
     ...(built && { built }),
+    ...(kick && { kick }),
+    ...(ram && { ram }),
     ...(spine && { spine, twist, girth, places }),
     ...more,
   };
@@ -1096,6 +1118,45 @@ const TAIL = { sway: 0.07, lag: 0.6 };
 // are folded, in seconds. free: how far off the ground its feet let go, and reach: how far off they feel for it again. sink,
 // lean: how much of the move it makes, so that the view from the cockpit stays steady. least: of a soft landing
 const LEAP = { fold: [0.3, 1.6], free: 1.2, reach: 6, sink: 0.8, lean: 0.6, least: 0.3, ease: 14 };
+// the Kangaroo's kick and the Great White's ram (strike.js). dmg: at its hardest. goes: the sections it may land on. push:
+// metres somebody as heavy is thrown back. reel: seconds their guns wait. every: seconds between two. foe: what a raider's
+// does of that. ai: when another pilot tries it: from near to far in metres, how often, for how many seconds, and how long
+// until the next try
+// kick, sees: from how far its feet go out for somebody, and over: from how high. low: metres above
+// them at which they land. reach: how close it has to get. least, full: metres a second down
+// for any kick and for the hardest. soft: what the softest does of it. out: how far ahead its feet go
+const KICK = {
+  dmg: 46,
+  goes: ['CT', 'LT', 'RT'],
+  push: 9,
+  reel: 0.8,
+  every: 2.5,
+  foe: 0.75,
+  sees: 24,
+  over: 40,
+  low: 5,
+  reach: 10,
+  least: 7,
+  full: 36,
+  soft: 0.45,
+  out: 4.2,
+  ai: { near: 24, far: 70, odds: 0.25, secs: 3.5, every: 11, jump: 46, up: 0.75 },
+};
+// from: the share of its top speed it needs. arc: how straight on. mass: the least and the most its weight counts for.
+// self: what it does to itself. walls: times that for a building. ai, past: metres it aims behind them
+const RAM = {
+  dmg: 52,
+  goes: ['CT', 'LT', 'RT'],
+  push: 11,
+  reel: 0.9,
+  every: 2.5,
+  from: 0.7,
+  arc: 0.75,
+  mass: [0.7, 1.6],
+  self: 0.15,
+  walls: 2.5,
+  ai: { near: 25, far: 80, odds: 0.25, secs: 4.5, every: 14, past: 40 },
+};
 // a hit on the cockpit: how much worse it is, and seconds before another one counts. low: how much of its armour is left
 // when you are warned. Without its head a mech of yours is out of the fight, so
 // it takes only a share of each hit, `thick`
@@ -7114,7 +7175,47 @@ const LEAVE = {
   rusty: { days: 10, k: 1.5 },
 };
 
+// why somebody went down, on the page after a fight (cause.js). span: how many seconds back it looks. burst: hits this close
+// together are one. step: how often a mech's place is written down. most: so many of those who did it are listed. still:
+// hardly moved is less than so many metres, for so many seconds. cold: a shutdown this many steps back still counts. close:
+// nearer than this is right next to them. crowd: so many at once are worth a word. quick: over this soon after the first hit.
+// view: half the width of the map, in metres. names: what isn't a gun, alone and behind somebody's name
+const CAUSE = {
+  span: 25,
+  burst: 0.6,
+  step: 0.5,
+  most: 5,
+  still: { metres: 9, secs: 6 },
+  cold: 8,
+  close: 25,
+  crowd: 3,
+  quick: 6,
+  view: [60, 420],
+  count: ['None', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'],
+  names: {
+    thorns: ['your own claw', 'thorns'],
+    hook: ['a grapple claw', 'grapple claw'],
+    kick: ['a kick', 'kick'],
+    ram: ['a ram', 'ram'],
+    recoil: ['the ram', 'ram'],
+    sting: ['a tail sting', 'tail sting'],
+    bridge: ['a falling bridge'],
+    fuel: ['an explosion', 'explosion'],
+    mine: ['a mine'],
+    train: ['a train'],
+    truck: ['a mine truck'],
+    blast: ['the blast in the pit'],
+    gas: ['a gas pocket'],
+    croc: ['a crocodile'],
+    wall: ['falling masonry'],
+    cliff: ['the fall off the cliff'],
+  },
+};
+
 export {
+  CAUSE,
+  KICK,
+  RAM,
   LEAVE,
   SUMS,
   MECH_QUIRK,

@@ -64,7 +64,7 @@ const unseen = m => {
 };
 const clearAssists = () => {
   tick = 0;
-  Object.assign(game.me, { assists: 0, finds: 0, astray: 0, did: 0, took: 0 });
+  Object.assign(game.me, { assists: 0, finds: 0, astray: 0, did: 0, took: 0, hits: [], way: [] });
 };
 
 export { assistStep, clearAssists, thank, unseen };

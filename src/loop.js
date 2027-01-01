@@ -67,6 +67,7 @@ import { assistStep } from './assists.js';
 import { job, mission } from './missions.js';
 import { report } from './base.js';
 import { showReport } from './report.js';
+import { causeStep } from './cause.js';
 import { filmCam, filmStep } from './film.js';
 import { rivalStep } from './rivals.js';
 import { ewarStep } from './ewar.js';
@@ -275,6 +276,7 @@ function step(dt) {
   if (playing && !S.dead) {
     ewarStep(dt);
     contactStep(dt);
+    causeStep(dt);
     assistStep(dt);
     orderStep(dt);
     tacticStep(dt);

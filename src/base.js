@@ -196,6 +196,7 @@ import { explain, untip } from './picker.js';
 import { hurt } from './damage.js';
 import { frame, shape } from './shapes.js';
 import { AREAS, hang, squadReport } from './report.js';
+import { sketch, verdicts } from './cause.js';
 import { asking, bribe, keep, leaves, letThem, read, refuse, relent, sulking } from './leave.js';
 import { next, openTin, tin } from './tin.js';
 import { fix, fixing, marksOf, quirksOf, temper, unwilling } from './quirks.js';
@@ -1709,7 +1710,7 @@ const FATE = {
 // first the squad, side by side, and then the money and the talking
 const squadPage = () => {
   const R = C.d.result;
-  return `<h3>${headline(R)}</h3>${squadReport(
+  return `<h3>${headline(R)}</h3>${verdicts(R.squad)}${squadReport(
     R.squad,
     q => {
       const c = R.crew[q.crew],
@@ -2084,7 +2085,10 @@ const paint = top => {
           factions: factionPage,
           books: bookPage,
         }[page]();
-  if (squad) hang(d.result.squad, $('bbody'));
+  if (squad) {
+    hang(d.result.squad, $('bbody'));
+    sketch(d.result.squad, $('bbody'));
+  }
   untangle(document.querySelector('#bbody .map'));
   drawAll();
   tracks(top);
@@ -2607,7 +2611,7 @@ $('tobase').onclick = () => {
 // out of the cockpit, and the mech goes up. Getting out in one piece is in evac.js
 const eject = () => {
   setPause(false);
-  hurt(game.me, 'CT', 1e9);
+  hurt(game.me, 'CT', 1e9, null, false, 'eject');
 };
 // after a journey, straight back to where you were
 const resume = () => {

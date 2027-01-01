@@ -1,4 +1,5 @@
 // Your squad: choosing it before the drop, putting it on the field, and how much stronger the enemy gets for it.
+import { cause } from './cause.js';
 import { $, cap, clamp, tmp, dice } from './core.js';
 import { CREW, EWAR, JOB, KIND, MELEE, ROLE, SEC, SQUAD, WP } from './balance.js';
 import { G1, S, game, mechs, note } from './state.js';
@@ -277,6 +278,7 @@ const roster = (state = share) =>
     finds: m.finds || 0,
     astray: m.astray || 0,
     unseen: unseen(m),
+    cause: cause(m),
   }));
 // for the end screen: who destroyed how many, adding up to the total, and who is missing
 const squadTally = () => {

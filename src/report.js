@@ -7,6 +7,7 @@ import { face } from './faces.js';
 import { picture } from './pictures.js';
 import { dawn } from './slip.js';
 import { roster } from './squad.js';
+import { sketch, verdicts } from './cause.js';
 
 const AREAS = {
   HD: 'head',
@@ -79,8 +80,9 @@ const showReport = () => {
   const l = roster();
   $('aarh').textContent = $('et').textContent;
   $('aarp').textContent = $('res').textContent;
-  $('aarb').innerHTML = squadReport(l);
+  $('aarb').innerHTML = verdicts(l) + squadReport(l);
   hang(l, $('aarb'));
+  sketch(l, $('aarb'));
   if (!$('aar').open) $('aar').showModal();
   // not on the button: whoever still holds a key down would press it
   $('aarh').focus({ preventScroll: true });
