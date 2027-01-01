@@ -118,7 +118,7 @@ const stormStep = dt => {
   const kind = stormy();
   if (!kind) return void (sky.front = null);
   const Q = GALE[kind];
-  F.at ??= S.time + between(GALE.at);
+  F.at ??= S.time + between(F.soon ? GALE.soon : GALE.at);
   F.way ??= dice() * PI * 2;
   F.felled ??= 0;
   if (F.i == null) {

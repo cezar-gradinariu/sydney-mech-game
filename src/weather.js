@@ -83,7 +83,7 @@ const turn = first => {
   const storm = stormy() && !sky.show && WANT.weather;
   if (first) {
     sky.over = null;
-    sky.front = storm === 'storm' || (storm === 'random' && dice() < GALE.odds.any) ? {} : null;
+    sky.front = storm === 'storm' ? { soon: true } : storm === 'random' && dice() < GALE.odds.any ? {} : null;
   }
   // nobody lets them off in the rain
   if (sky.show) sky.kind = 'clear';

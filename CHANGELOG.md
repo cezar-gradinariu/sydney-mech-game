@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A dust storm or a cyclone you picked comes into sight within 15 seconds and is on you within a minute, so a short fight isn't over before it. One that comes by chance is sooner too
 - Every list on the pages opens in the game’s own style, the difficulty and the squad’s too, and the boxes to tick and choose from are cream instead of white
 - Headquarters opens again while a jetty, a pool, the boats or the gym is being built
 - `npm run campaigns` plays whole campaigns by itself, through the buttons on the pages: jobs, repairs, crew, store, building, buying the island and every fight. It finds dead ends and says where the money came from and where it went

@@ -5953,7 +5953,8 @@ const WEATHER = {
   fog: { n: 'Fog', far: 230, see: 0.32, rain: 0, murk: 1, cool: 1 },
 };
 // a storm that comes in during a fight (storm.js). wet: the places that get a cyclone. Dust comes where the place is marked
-// `dust`. odds: how often changing weather, or an odd job there, brings one. at: seconds into the fight. from: metres off when
+// `dust`. odds: how often changing weather, or an odd job there, brings one. at: seconds into the fight, and
+// soon: when you picked the storm or took a job in one. from: metres off when
 // you first see it. comes, goes: seconds it takes from there and back. edge: how near it is when it has you. ease: how
 // fast your sight goes, and comes back. wall: how many lumps in how many rows, and how wide, high and big, in metres
 // n, says, here, over: what you are told. runs: its parts, each with how long it lasts, what the air is like (see
@@ -5963,7 +5964,8 @@ const WEATHER = {
 const GALE = {
   wet: ['jungle', 'reef'],
   odds: { any: 0.35, job: 0.25 },
-  at: [50, 120],
+  at: [30, 80],
+  soon: [5, 15],
   from: 1500,
   comes: 30,
   goes: 26,
