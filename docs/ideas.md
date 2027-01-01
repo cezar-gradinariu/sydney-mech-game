@@ -19,3 +19,18 @@ Next: a few special moves. The rest can come at any time.
 8. **Gamepad, and keys you can change.** There is neither. Effort: medium.
 9. **A shooting range.** Try any mech and its guns on targets before a fight. Effort: small to medium.
 10. **A few special moves.** The Echidna's claw shows how much one adds. Next, a kick when the Kangaroo lands, and a ram for the Great White. Effort: medium for each.
+
+## From a talk on 1 January 2027
+
+Best first. None of these is in the game yet.
+
+11. **Fire support.** Once or twice a fight you mark a spot, and the Shearwater shells it, or drops coolant and a patch kit. It costs money in the campaign, so it is a choice. Effort: medium.
+12. **A fight report with a cause.** When you go down, a page shows who hit you, with what and from where, drawn on the map. A hard fight feels fair once you can see why you lost it. Effort: medium.
+13. **Fire that spreads.** Dry grass and trees burn with the wind and drive both sides out of cover. The Furnace could shape a fight then. It may slow the game down, and the squad has to know how to run from it. Effort: large.
+14. **Scars and tallies.** Patched plates, marks for each kill and a name on every mech, so that losing an old one hurts. Effort: small to medium.
+15. **Your own paint.** Two colours and an emblem for the company. Pink stays the enemy's. Effort: medium.
+16. **Duel for a mech.** An enemy with a name offers to fight you alone. Whoever wins takes the other's mech. Effort: medium.
+17. **Giant hunt over several days.** You track it and choose where to meet it, and its damage stays between fights. Effort: medium to large.
+18. **Cyclone and dust storm.** Either one rolls in during a fight, cuts how far you see and bends missiles, and then it is suddenly clear. Effort: medium.
+19. **One-life campaign.** There is no going back to an earlier save, and a dead pilot stays dead. Effort: small.
+20. **Photo mode.** You pause, fly the camera round and save a print with a title and a red seal. Effort: small to medium.

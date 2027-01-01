@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Your squad stops walking into the Coconut Crab.** Mechs with a claw wait until its side guns are off, and shoot from further back till then. Nobody runs past its feet to get at a raider. Whoever it is after and has been hurt backs off out of range, so the others get time to shoot, and they all aim at its side guns first. The Blind Mole is fought the same way
+- **Building on the airship costs about three times as much.** A first step is now $180,000 to $350,000 and a second $400,000 to $750,000, so you have to choose between a better airship and another mech. What you have already built stays yours
 - **The Black Rock, a scorpion built around a rail gun.** It weighs 90 tonnes and the gun runs the whole length of it. Press Q and it gets down on its six legs and charges for three and a half seconds. Press Q again and it fires a shot worth 180 damage. It can't jump, and the rail only points where the hull does. Space braces it without charging, and braced it aims steadier with its claws as well
 - **It stings.** With some charge in the coils and somebody within 15 metres, Q takes hold of them with both claws and brings the tail down. That hurts, and it heats them up. Shoot the tail off a Black Rock and it can't sting, and its rail charges at half speed
 - **Raiders drive one now and then,** from the second act of the campaign on, and in the last wave. It shows pink, and you are warned when it charges. You can take a Black Rock into any instant fight. In the campaign nobody sells one: put it together from wrecks

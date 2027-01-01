@@ -621,3 +621,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-01: one press charges a rail, and the next one fires it.** Holding a key for three and a half seconds and shooting by letting go felt backwards, because the moment you choose is the moment you press. The Litho-Strike works the same way, so there is only one thing to learn. A press before it is full does nothing, and the panel and the ring round the crosshair say when it is ready. Walking off cancels the Black Rock's charge.
 
 **2027-01-01: both charged rails fire at 2,850 metres a second, the raiders' too.** At 300 metres that is a tenth of a second, so you aim at somebody and not ahead of them. It also means that you can't walk out of a raider's shot once it is fired. The charge is the warning: get out from in front of it, or behind something, before it is full. The Etch-Strike doesn't charge and stays at 950.
+
+**2027-01-01: a squadmate with a claw shoots first and claws later.** They used to go for the Coconut Crab right after each stamp, when its side guns still worked, and most of them died there within a minute. Now they wait for those guns to come off. Against a giant without quick guns they still go in after a stamp.
+
+**2027-01-01: only the one the giant is after gives ground, and only once it is hurt.** When everybody it looked at backed off, nobody died, but nobody shot either, and the fights never ended. A healthy mech holds its place and takes the fire, which is what its armour is for.
+
+**2027-01-01: the airship got dearer and headquarters didn't.** An airship step cost less than one odd job paid, so there was nothing to decide. Most of them help in every fight afterwards. Rooms at headquarters do less, and keep their prices.
