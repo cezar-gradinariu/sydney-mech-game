@@ -7,6 +7,7 @@ import {
   ATLAS,
   BOSS,
   COMPANY,
+  CLASSES,
   CREW,
   DEAL,
   FACTION,
@@ -42,6 +43,7 @@ import {
   begin,
   asked,
   assemble,
+  left,
   bill,
   kits,
   count,
@@ -91,6 +93,7 @@ import {
   take,
   worth,
 } from './company.js';
+import { classOf } from './kit.js';
 import { IDS as FACTIONS, buyGear, gear, level, mechPrice, notYet, score, sorry, swing } from './factions.js';
 import {
   at,
@@ -1158,6 +1161,18 @@ const repairs = () => {
     .sort((a, b) => turn(a[0]) - turn(b[0]) || a[1] - b[1])
     .filter(([, n]) => n <= left && ((left -= n), true));
 };
+// mechs under the name of their weight, lightest first. Of two that weigh the same, the one you got first
+const byWeight = l =>
+  `<div class="weights">${CLASSES.map(c => [
+    c,
+    l.filter(m => classOf(m.k) === c).sort((a, b) => KIND[a.k].t - KIND[b.k].t),
+  ])
+    .filter(([, its]) => its.length)
+    .map(
+      ([c, its]) =>
+        `<section aria-label="${c.n}"><h4>${c.n} <small>${c.d}</small></h4><div class="bots">${its.map(tile).join('')}</div></section>`,
+    )
+    .join('')}</div>`;
 const tile = m => {
   const k = health(m),
     n = mending(m),
@@ -1207,17 +1222,16 @@ const bench = () => {
 };
 // mechs that could be put together: the outline says what is here, and the button says the rest when you point at it
 const named = l => l.map(p => FRAME.parts[p.split(':')[2]].n);
-const making = q => (q.cost ? 'Make the rest and build it' : 'Build it');
 const kitList = () =>
   kits()
     .map(q => {
       const has = named(q.all.filter(p => !q.need.includes(p))).join(', '),
         gone = named(q.need).join(', '),
         { name: n, t } = KIND[q.k];
-      return `<article class="bot kit">${outline(q.k, null, `role="img" aria-label="Here: ${has}. ${gone ? `Missing: ${gone}` : 'Nothing is missing'}"`)}<b>${n}</b><small>${t} t</small>${btn(
+      return `<article class="bot kit">${outline(q.k, null, `role="img" aria-label="Here: ${has}. ${gone ? `Missing: ${gone}` : 'Nothing is missing'}"`)}<b>${n}</b><small>${t} t, ${q.all.length - q.need.length} of ${q.all.length}</small>${btn(
         `assemble:${q.k}`,
         drawing('b:make'),
-        `class="make${q.cost ? '' : ' whole'}" aria-label="${making(q)}: ${n}, ${q.cost ? cash(q.cost) : 'free'}"${q.cost && q.cost > C.d.money ? ' aria-disabled="true"' : ''}`,
+        `class="make${q.need.length ? '' : ' whole'}" aria-label="${q.need.length ? `Can’t build it yet: ${n}` : `Build it: ${n}, free`}"${q.need.length ? ' aria-disabled="true"' : ''}`,
       )}</article>`;
     })
     .join('');
@@ -1225,14 +1239,14 @@ explain('#base .make', {
   card: (v, b) => {
     const q = kits().find(o => `assemble:${o.k}` === b.dataset.act);
     if (!q) return '';
-    return `<b>${making(q)}</b><p>${
-      q.cost
-        ? `Dot makes the ${named(q.need)
-            .join(', ')
-            .replace(/, ([^,]*)$/, ' and $1')}.`
-        : 'All four pieces are here.'
-    } It comes with no engine and no guns.</p>
-      <p class="${q.cost > C.d.money && q.cost ? 'warn' : 'free'}">${q.cost ? cash(q.cost) : 'Free'}${q.cost > C.d.money && q.cost ? `, and we have ${cash(C.d.money)}` : ''}</p>`;
+    return q.need.length
+      ? `<b>Not yet</b><p class="warn">Still missing: ${named(q.need)
+          .join(', ')
+          .replace(
+            /, ([^,]*)$/,
+            ' and $1',
+          )}.</p><p>It takes all four pieces. Shoot another one and bring home what is left.</p>`
+      : '<b>Build it</b><p>All four pieces are here. It comes with no engine and no guns.</p><p class="free">Free</p>';
   },
 });
 // what you do at each shelf, in this order: buy what isn't yours, sell what is, or build a mech
@@ -1250,24 +1264,25 @@ const stalls = () => {
     port: [
       'Parts',
       C.d.shop.items.length,
-      () => `<p class="meta"><b>The port sells these.</b> What you buy goes to your spare parts. All different in ${days(Math.max(1, C.d.shop.until - C.d.day))}. For anything else, try the wrecks.</p>
+      () => `<p class="meta"><b>The port sells these.</b> What you buy goes to your spare parts. The better a thing is, the fewer there are. All different in ${days(Math.max(1, C.d.shop.until - C.d.day))}. For anything else, try the wrecks.</p>
       ${shelf(
-        C.d.shop.items.map(p => [p, 1]),
+        C.d.shop.items.map(p => [p, left(p)]),
         p =>
           btn(
             `order:${p}`,
             `Buy, ${cash(tag(p))}`,
             `${BUY} aria-label="Buy ${part(p).n}, ${cash(tag(p))}"${tag(p) > C.d.money ? ' disabled' : ''}`,
           ),
-        p => `${part(p).t} t, you have ${owned(p).all}`,
+        (p, c) => `${part(p).t} t, <b class="lot">${c} left</b>, you have ${owned(p).all}`,
         'shop',
+        true,
       )}`,
     ],
     yard: [
       'Mechs',
       C.d.yard.length,
       () =>
-        `<p class="meta"><b>The port sells these.</b> Press one to see it in full and buy it. New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p><div class="bots">${C.d.yard.map(tile).join('') || '<p class="meta">All sold.</p>'}</div>`,
+        `<p class="meta"><b>The port sells these.</b> Press one to see it in full and buy it. New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p>${C.d.yard.length ? byWeight(C.d.yard) : '<p class="meta">All sold.</p>'}`,
     ],
     ...(under.length && {
       counter: [
@@ -1287,7 +1302,7 @@ const stalls = () => {
         'Mechs from pieces',
         pieces.length,
         () =>
-          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. Dark pieces are here, white ones are missing. Those can be made, for more than they’re worth.</p><div class="bots frames">${kitList()}</div>`,
+          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. Dark pieces are here. White ones are missing, and have to come from another wreck.</p><div class="bots frames">${kitList()}</div>`,
       ],
     }),
   };
@@ -1310,7 +1325,7 @@ const mechPage = () => {
           ? `${cash(all)} for the lot, and we haven’t got it. I’d start with the ${names}.`
           : `${cash(all)} for the lot, and we can’t afford one of them.`)
   }</p></div>${broken.length > 1 ? btn('mendall', some === all ? `Repair everything, ${cash(all)}` : can.length ? `Repair what we can, ${cash(some)}` : `Repair everything, ${cash(all)}`, `class="go alt"${can.length ? '' : ' disabled'}`) : ''}</div>
-  <div class="slip"><div class="bots">${C.d.mechs.map(tile).join('')}</div>${bench()}
+  <div class="slip">${byWeight(C.d.mechs)}${bench()}
   <div class="stock"><div class="stalls trade">${COUNTERS.map(([does, l]) => [does, l.filter(k => S[k])])
     .filter(([, l]) => l.length)
     .map(
@@ -2099,13 +2114,15 @@ const fitDeal = () => {
       const n = d.store[p] || 0;
       if (n) return ['own', `You own ${n} spare`];
       if (rare(p)) return ['', 'On this mech. There isn’t another'];
-      const more = sells(p) ? `Another: ${cash(tag(p))}` : 'No more for sale now';
+      const to = sells(p) - (buying[p] || 0),
+        more = to > 0 ? `Another: ${cash(tag(p))}, ${to} left` : 'No more for sale now';
       if (on[p] > (buying[p] || 0)) return ['', `On this mech. ${more}`];
-      if (buying[p] && !sells(p)) return ['none', 'On this mech, but not for sale now'];
+      if (buying[p] && to < 0)
+        return ['none', `On this mech, but ${sells(p) ? `only ${sells(p)} for sale` : 'not for sale now'}`];
       if (buying[p]) return ['', `On this mech, to buy: ${cash(tag(p))}`];
       const other = C.d.mechs.find(m => m !== fitting && !m.loan && parts(m).includes(p));
       if (other) return ['', `On your ${KIND[other.k].name}. ${more}`];
-      return sells(p) ? ['', `Not yours. Costs ${cash(tag(p))}`] : ['none', 'Not for sale now'];
+      return to > 0 ? ['', `Not yours. Costs ${cash(tag(p))}, ${to} left`] : ['none', 'Not for sale now'];
     },
   };
 };
@@ -2126,7 +2143,7 @@ const paintBill = () => {
     : !d.cost
       ? 'Nothing to buy. You own all of it.'
       : none.length
-        ? `Not for sale now: ${none.length > 2 ? `${none.length} parts, crossed on the mech` : none.map(p => part(p).n).join(', ')}. Take ${none.length > 1 ? 'them' : 'it'} off, or come back in ${days(Math.max(1, C.d.shop.until - C.d.day))}.`
+        ? `Not for sale now, or not enough: ${none.length > 2 ? `${none.length} parts, crossed on the mech` : none.map(p => part(p).n).join(', ')}. Take ${none.length > 1 ? 'them' : 'it'} off, or come back in ${days(Math.max(1, C.d.shop.until - C.d.day))}.`
         : `To buy: ${Object.keys(d.buying).length > 2 ? `${d.buy.length} parts, priced on the mech` : listed(d.buying)}. ${
             d.left < 0
               ? `You have ${cash(C.d.money)}, which is ${cash(-d.left)} short.`

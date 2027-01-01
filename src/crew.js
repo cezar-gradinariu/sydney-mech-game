@@ -3,7 +3,7 @@
 import { dice } from './core.js';
 import { CREW, LEVEL, STIM, TRADE } from './balance.js';
 import { STORY } from './paper.js';
-import { C, pay, restock, save } from './company.js';
+import { C, lot, pay, restock, save } from './company.js';
 import { smuggle } from './deals.js';
 import { classes, mates, step, worth } from './home.js';
 
@@ -76,6 +76,8 @@ const catchUp = () => {
   }
   // or before the chandler ran out of things
   if (!C.d.shop) restock();
+  // or had as many as you liked of everything
+  C.d.shop.left ??= Object.fromEntries(C.d.shop.items.map(p => [p, lot(p)]));
   // and before anybody was introduced
   for (const id in C.d.done) C.d.flags[id + 'Met'] = 1;
 };

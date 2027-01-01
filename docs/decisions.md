@@ -627,3 +627,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-01: only the one the giant is after gives ground, and only once it is hurt.** When everybody it looked at backed off, nobody died, but nobody shot either, and the fights never ended. A healthy mech holds its place and takes the fire, which is what its armour is for.
 
 **2027-01-01: the airship got dearer and headquarters didn't.** An airship step cost less than one odd job paid, so there was nothing to decide. Most of them help in every fight afterwards. Rooms at headquarters do less, and keep their prices.
+
+**2027-01-01: a missing piece of a mech can't be bought any more.** This replaces the rule of 2026-12-27, where Dot made it for half as much again. With money, one leg was enough to own a Saltie, so what you shot and how you shot it hardly mattered. Somebody one piece short now waits for another wreck of that kind.
+
+**2027-01-01: how many the port has follows from the price.** A list with a number for every part would have to be kept up by hand. Price already says what a part is good for, so a new part gets its number by itself (`lots` in `COMPANY.shop`).
+
+**2027-01-01: 30 tonnes is Feather, 45 is Light and 80 is Heavy.** The limits touch, so somebody on the line has to go one way. The names come from `CLASSES`, and a test checks the bay and every description against it.

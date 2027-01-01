@@ -1,5 +1,5 @@
 // What the parts inside your mech do. Most enemies carry none, so for them nothing here changes anything.
-import { AIM, CREW, HEAT, LOCK, MOD, SIGHT, SPINE, WP } from './balance.js';
+import { AIM, CLASSES, CREW, HEAT, KIND, LOCK, MOD, SIGHT, SPINE, WP } from './balance.js';
 import { clamp } from './core.js';
 
 // where a mech has something to fight with: its mounts, and what is built in. In the order of the keys
@@ -44,4 +44,7 @@ const reach = m =>
   (m.K.zoom ?? 0) +
   (glass(m).zoom ?? 0);
 
-export { glass, heatFlow, kit, leafy, lockTime, mounts, reach, stray, trackTime };
+// what a mech is called for its weight
+const classOf = k => CLASSES.find(c => KIND[k].t <= c.to);
+
+export { classOf, glass, heatFlow, kit, leafy, lockTime, mounts, reach, stray, trackTime };

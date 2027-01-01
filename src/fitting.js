@@ -188,7 +188,7 @@ const rare = it => 'wm'.includes(it[0]) && !!what(it).of,
   toHand = it => {
     if (!'wecm'.includes(it[0])) return true;
     const deal = (rare(it) || C.on) && fitDeal();
-    return deal ? !!deal.store[it] || sells(it) : !rare(it);
+    return deal ? !!deal.store[it] || sells(it) > (deal.buying[it] || 0) : !rare(it);
   },
   // the mark on everything that isn’t standard
   stamp = it => (rare(it) ? '<mark>Rare</mark>' : '');
@@ -823,8 +823,8 @@ const toBuy = () => {
         if (i >= 0) return void had[s].splice(i, 1);
         if (!left[it]) return;
         left[it]--;
-        // crossed out if there is none to be had
-        return sells(it) ? tag(it) : -1;
+        // crossed out if there is none to be had, or not that many
+        return left[it] < sells(it) ? tag(it) : -1;
       }),
     ]),
   );

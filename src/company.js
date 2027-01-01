@@ -268,11 +268,26 @@ const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
         mending(m)) /
         5,
     ) * 5;
-// what can be ordered today, as many as you like. A rare gun is one of a kind, and has to be bought by itself
-const sells = p => !rare(p) && C.d.shop.items.includes(p);
+// how many of a part the port has left
+const left = p => (C.d.shop.items.includes(p) ? (C.d.shop.left[p] ?? 1) : 0),
+  // how many can be ordered from the bay. A rare gun is one of a kind, and has to be bought by itself
+  sells = p => (rare(p) ? 0 : left(p));
+// how many of a part the port gets in: fewer of what is worth more, and only ever one that is rare
+const lot = p => {
+  if (rare(p)) return 1;
+  const [, few, most] = COMPANY.shop.lots.find(([to]) => price(p) <= to);
+  return few + ((dice() * (most - few + 1)) | 0);
+};
+// so many of a part are gone from the port's shelves
+const unshelve = (p, n = 1) => {
+  C.d.shop.left[p] = left(p) - n;
+  if (C.d.shop.left[p] > 0) return;
+  delete C.d.shop.left[p];
+  C.d.shop.items = C.d.shop.items.filter(q => q !== p);
+};
 const count = l => l.reduce((o, p) => ((o[p] = (o[p] || 0) + 1), o), {});
 // what turning one fit into another costs, and what the store looks like after it. Parts come out of the store first.
-// none: what would have to be bought, but isn't for sale
+// none: what would have to be bought, but isn't for sale, or not so many of it
 const bill = (from, to) => {
   const a = count(parts(from)),
     b = count(parts(to)),
@@ -291,7 +306,8 @@ const bill = (from, to) => {
     }
     if (!store[p]) delete store[p];
   }
-  return { cost, store, buy, none: [...new Set(buy.filter(p => !sells(p)))] };
+  const want = count(buy);
+  return { cost, store, buy, none: Object.keys(want).filter(p => want[p] > sells(p)) };
 };
 // how many of a part the company has: spare, and on which mechs. What is on loan isn't ours
 const owned = p => {
@@ -374,35 +390,30 @@ const mend = m => {
 };
 // takes the fit made in the bay, if there is money for it. Says what went wrong, or nothing
 const refit = (m, fit) => {
-  const { cost, store, none } = bill(m, { ...m, fit });
+  const { cost, store, buy, none } = bill(m, { ...m, fit });
   if (none.length)
-    return `Nobody is selling this now: ${none.map(p => part(p).n).join(', ')}. The old fit is back.`;
+    return `Nobody is selling this now, or not enough of it: ${none.map(p => part(p).n).join(', ')}. The old fit is back.`;
   if (cost > C.d.money) return `That would cost $${cost}k, and there is $${C.d.money}k. The old fit is back.`;
   if (cost) pay(-cost, `Parts for the ${KIND[m.k].name}`);
   C.d.store = store;
+  for (const p of buy) unshelve(p);
   m.fit = fit;
   save();
   return '';
 };
 /* ---------- mechs put together from pieces ---------- */
-// every kind you have a piece of: what is there, what isn't, and what Dot wants for making the rest
+// every kind you have a piece of: what is there, and what isn't
 const kits = () =>
   BUILT.map(k => {
     const all = Object.keys(FRAME.parts).map(q => `f:${k}:${q}`),
       need = all.filter(p => !C.d.store[p]);
-    return {
-      k,
-      all,
-      need,
-      cost: need.reduce((a, p) => a + Math.round(price(p) * FRAME.made), 0),
-    };
+    return { k, all, need };
   }).filter(q => q.need.length < q.all.length);
-// one of each, bolted together, with nothing in it
+// one of each, bolted together, with nothing in it. All four have to be there
 const assemble = k => {
   const q = kits().find(o => o.k === k);
-  if (!q || (q.cost && q.cost > C.d.money)) return null;
-  if (q.cost) pay(-q.cost, `Pieces made for the ${KIND[k].name}`);
-  for (const p of q.all) if (C.d.store[p] && !--C.d.store[p]) delete C.d.store[p];
+  if (!q || q.need.length) return null;
+  for (const p of q.all) if (!--C.d.store[p]) delete C.d.store[p];
   const fit = fitted({ k, f: 'std' }, () => {
       bare(k);
       return copy(k);
@@ -452,22 +463,20 @@ const restock = () => {
     // a share that isn't a whole number is one more now and then
     cut = (k, ok = x => LISTS[k][x].t) =>
       some(k, Math.floor(Object.keys(LISTS[k]).filter(ok).length * share + dice()), ok);
-  C.d.shop = {
-    until: C.d.day + days,
-    items: [
-      ...some('w', guns + (C.d.home?.lv.store ?? 0), x => WP[x].t && !WP[x].of),
-      ...cut('e'),
-      ...cut('m', x => !MOD[x].of),
-      ...cut('c', x => x !== 'both' && CM[x].t),
-      ...(dice() < odds ? [oneOff()].filter(Boolean) : []),
-    ],
-  };
+  const items = [
+    ...some('w', guns + (C.d.home?.lv.store ?? 0), x => WP[x].t && !WP[x].of),
+    ...cut('e'),
+    ...cut('m', x => !MOD[x].of),
+    ...cut('c', x => x !== 'both' && CM[x].t),
+    ...(dice() < odds ? [oneOff()].filter(Boolean) : []),
+  ];
+  C.d.shop = { until: C.d.day + days, items, left: Object.fromEntries(items.map(p => [p, lot(p)])) };
 };
 const buyNew = p => {
-  if (!C.d.shop.items.includes(p) || tag(p) > C.d.money) return false;
+  if (!left(p) || tag(p) > C.d.money) return false;
   pay(-tag(p), `Bought: ${part(p).n}`);
   C.d.store[p] = (C.d.store[p] || 0) + 1;
-  if (rare(p)) C.d.shop.items = C.d.shop.items.filter(q => q !== p);
+  unshelve(p);
   save();
   return true;
 };
@@ -1089,6 +1098,8 @@ export {
   tag,
   workdays,
   assemble,
+  left,
+  lot,
   board,
   kits,
   pickings,
