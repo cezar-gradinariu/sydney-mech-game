@@ -144,7 +144,7 @@ function step(dt) {
       most = game.me.K.twist ?? USUAL.twist,
       up = keys.Space || btn.jump,
       // the Black Rock has to stand to fire, and its hull turns after your view
-      D = game.me.spine && drive(game.me, { th, tu, held: keys.KeyQ || btn.missile, brace: up });
+      D = game.me.spine && drive(game.me, { th, tu, key: keys.KeyQ || btn.missile, hold: up });
     if (D?.stays) th = 0;
     const r = move(game.me, off ? 0 : th, off ? 0 : (D?.turn ?? tu), !off && up, dt);
     if (D?.turn == null) aim.y += r.dy;
@@ -313,7 +313,10 @@ function step(dt) {
     } else S.lock = Math.max(0, S.lock - dt * LOCK.fade);
     const trig = { RA: btn.cannon || keys.KeyF, LA: btn.laser || keys.KeyE, LT: btn.missile || keys.KeyQ };
     trig.RT = trig.LT;
-    if (game.me.spine) trig.CT = pull(game.me, trig.LT);
+    if (game.me.spine) {
+      trig.CT = pull(game.me, trig.RA);
+      if (game.me.spine.took) trig.RA = false;
+    }
     // what has to charge or spin up does so wherever the torso points
     for (const sl of mounts(game.me.K)) {
       const w = game.me.sl[sl];

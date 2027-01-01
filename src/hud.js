@@ -183,12 +183,21 @@ const hud = dt => {
           (tubes?.left ? tubes.left / WP[w].cnt : 0) ||
           clamp(1 - game.me.cd[sl] / (WP[w].cd - (WP[w].charge ?? 0)), 0, 1),
         said = tubes && `${WP[w].n}: ${tubes.left || 'loading'}`,
-        told = k >= 1 ? 'Press to fire' : k ? 'Charging' : WP[w].n;
+        told =
+          k >= 1
+            ? sl !== 'CT'
+              ? 'Press to fire'
+              : game.me.spine.want
+                ? 'Click to fire'
+                : 'Q to brace'
+            : k
+              ? 'Charging'
+              : WP[w].n;
       if (tubes && ok && !(game.me.jam?.[sl] > 0) && e.firstChild.textContent !== said)
         e.firstChild.textContent = said;
       if (WP[w].charge && ok && !(game.me.jam?.[sl] > 0) && e.firstChild.textContent !== told)
         e.firstChild.textContent = told;
-      if (WP[w].tail && ok) e.firstChild.textContent = prey(game.me) ? 'Press to sting' : WP[w].n;
+      if (WP[w].tail && ok) e.firstChild.textContent = prey(game.me) ? 'Click to sting' : WP[w].n;
       const stuck = ok && game.me.jam?.[sl] > 0;
       e.classList.toggle('off', !ok);
       if (e.classList.contains('stuck') !== stuck) {

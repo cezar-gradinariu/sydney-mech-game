@@ -25,8 +25,8 @@ const short = to => {
 const barred = to => {
   const { me } = game;
   if (!me.alive || me.off > 0 || Math.abs(wrap(aim.y - me.ty)) > BARRED.turned) return false;
-  // standing still, it is the rail that counts, as it will be once the mech is down on its legs
-  if (me.spine && Math.abs(me.v) < 1) {
+  // down on its legs, or on the way there, it is the rail that counts
+  if (me.spine?.want) {
     route(me, mouth(me, from), to);
     return short(to);
   }

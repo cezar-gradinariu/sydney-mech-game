@@ -1,12 +1,11 @@
 // What the Black Rock does with its spinal rail and its sting. Both use one charge. It has to stand still and get down on
 // its legs to fire, and the rail only points where the hull does. The numbers are SPINE, WP.spine and WP.sting in
-// balance.js. Charging is the same as for a Litho-Strike, in litho.js.
+// balance.js. How the charge grows and fades is in litho.js.
 import { V, clamp, dice, wrap } from './core.js';
 import { S as now, aim, game, note, ours } from './state.js';
 import { MELEE, PILOT, SPINE, WP } from './balance.js';
 import { hurt } from './damage.js';
 import { STEEL, chip, fling } from './effects.js';
-import { press } from './litho.js';
 import { before } from './melee.js';
 import { model } from './model.js';
 import { snd } from './sound.js';
@@ -93,38 +92,52 @@ const fired = m => {
 };
 
 /* ---------- yours ---------- */
-// what you ask of it, before it moves. Says whether it has to stand still, and how fast the hull turns to where you look
-const drive = (m, { th, tu, held, brace }) => {
+// what you ask of it, before it moves. key: Q, which gets it down on its legs, and up again. hold: Space, down for as long
+// as you hold it. Says whether it has to stand still, and how fast the hull turns to where you look
+const drive = (m, { th, tu, key, hold }) => {
   const A = m.spine,
-    c = m.wind?.CT,
-    walks = Math.abs(th) > 0.1;
-  // after a shot it can walk again before the move is over
-  const busy = A.does && (A.does.sting || A.does.t < SPINE.free);
-  if (walks && !held && !busy) {
-    if (c?.on && game.noteTime <= 0) note('It only charges standing still');
-    letGo(m);
-    A.want = false;
-  } else A.want = !(m.off > 0) && (held || brace || !!c?.on || (!!A.does && !A.does.sting));
+    k = full(m),
+    walks = Math.abs(th) > 0.1,
+    // after a shot it can walk again before the move is over
+    busy = !!A.does && (A.does.sting || A.does.t < SPINE.free);
+  if (key && !A.key && !(m.off > 0)) A.down = !A.down;
+  // setting off gets it up. Still walking when you press Q doesn't
+  else if (walks && !A.walks) {
+    if (A.down && k > 0 && k < 1 && game.noteTime <= 0) note('It only charges standing still');
+    A.down = false;
+  }
+  A.key = !!key;
+  A.walks = walks;
+  A.want = !(m.off > 0) && (A.down || (hold && !walks) || (busy && !A.does.sting));
   const stays = busy || A.want,
     off = wrap(aim.y - m.yaw),
     follows = Math.abs(tu) < 0.1 && Math.abs(off) > SPINE.look[walks && !stays ? 1 : 0];
   return { stays, turn: follows ? clamp(-off * 3, -1, 1) : null };
 };
-// Q down, or not. One press charges, the next one fires, or stings whoever is close. True once the rail should fire
-const pull = (m, held) => {
-  if (m.spine.does) return false;
-  const go = press(m, 'spine', 'CT', held),
+// Down on its legs it charges by itself, and a full charge stays wherever it goes. The trigger of the right claw fires the
+// rail once that is full, or stings whoever is close, and `took` says that this press was for one of those and not for the
+// claw. True once the rail should fire
+const pull = (m, trigger) => {
+  const A = m.spine,
     c = m.wind.CT,
-    o = c.tap && prey(m);
+    fresh = trigger && !A.trigger;
+  A.trigger = !!trigger;
+  if (!trigger) A.took = false;
+  if (A.want || c.k >= 1) c.held = true;
+  if (!A.want || c.k < 1) c.go = false;
+  if (A.does) return false;
+  const o = fresh && prey(m);
   if (o) {
+    A.took = true;
     sting(m, o);
     return false;
   }
-  if (!go) return false;
+  if (fresh && A.want && c.k >= 1) A.took = c.go = true;
+  if (!c.go) return false;
   if (lined(m, aim.y, aim.p)) return true;
-  if (m.spine.brace >= 1 && Math.abs(wrap(aim.y - m.yaw)) < SPINE.arc && game.noteTime <= 0) {
+  if (A.brace >= 1 && Math.abs(wrap(aim.y - m.yaw)) < SPINE.arc) {
     c.go = false;
-    note('The rail can’t point that steeply');
+    if (game.noteTime <= 0) note('The rail can’t point that steeply');
   }
   return false;
 };
