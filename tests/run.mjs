@@ -8279,6 +8279,152 @@ const shop = async () => {
     errors[0] || JSON.stringify([odds, r, bought, bay, later]),
   );
 };
+// what you learn yourself in a campaign: points, ranks and what they open, three paths, and one quirk for good
+const yourself = async () => {
+  const { page, errors } = await open({
+      url: `${url}#sydney`,
+      context: { viewport: { width: 1280, height: 720 } },
+    }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const { YOU, career, company } = __g,
+      { C, board, tag } = company,
+      out = {},
+      y = career.you();
+    // wins with four kills to each rank
+    const pace = [];
+    let n = 0;
+    while (!career.done() && n < 99) {
+      const was = career.grade().n,
+        q = career.learnt({ kills: 4 }, 'won');
+      n++;
+      if (career.grade().n !== was) pace.push(n);
+      if (q.all !== 70) out.odd = q;
+    }
+    out.pace = pace.join();
+    out.full = [y.due, y.xp].join();
+    // it stops there, a loss teaches less, and going alone twice as much
+    out.top = career.learnt({ kills: 4 }, 'won').all;
+    C.d.you = null;
+    delete C.d.you;
+    out.lost = career.learnt({ kills: 1 }, 'lost').all;
+    out.alone = career.learnt({ kills: 1, giants: 1, alone: true }, 'won').all;
+    out.left = career.learnt({ kills: 0 }, 'left').all;
+    // what every step does adds up, and no path goes past its end
+    const Y = career.you();
+    Y.due = 99;
+    for (const p of career.PATHS) for (let i = 0; i < 9; i++) career.advance(p);
+    out.steps = JSON.stringify(Y.path);
+    out.craft = Object.fromEntries(Object.entries(career.craft()).map(([k, v]) => [k, +v.toFixed(3)]));
+    Y.due = 0;
+    Y.path = { gunner: 0, driver: 0, leader: 0 };
+    // a job for you alone, from the second rank, and only then
+    const boards = () => {
+      let solo = 0,
+        most = 0;
+      for (let i = 0; i < 20; i++) {
+        C.d.board = null;
+        solo += board().filter(b => b.solo).length;
+        most = Math.max(most, board().length);
+      }
+      return [solo, most];
+    };
+    const none = boards();
+    Y.due = 2;
+    const some = boards();
+    Y.due = 8;
+    const more = boards();
+    out.boards = [none[0], some[0], more[1] - none[1]].join();
+    // the quirk is for good, and prices follow it
+    Y.due = 0;
+    const gun = 'w:flak',
+      was = tag(gun);
+    out.picked = career.become('haggler') && !career.become('foot') && Y.quirk === 'haggler';
+    out.price = +(tag(gun) / was).toFixed(2);
+    Y.quirk = null;
+    return out;
+  });
+  // in a fight: the same hit, the same gun, with and without what you have learned
+  const fight = await page.evaluate(() => {
+    const g = __g,
+      { C, chores, launch, take } = g.company;
+    C.d.going = null;
+    C.d.board = null;
+    for (const p of C.d.pilots) p.in = false;
+    take(chores('sydney')[0]);
+    const Y = g.career.you();
+    Y.path = { gunner: 5, driver: 5, leader: 5 };
+    launch();
+    const me = g.me,
+      craft = me.craft;
+    const hit = s => {
+      const was = me.hp[s];
+      g.hurt(me, s, 4, null);
+      return was - me.hp[s];
+    };
+    me.v = 0;
+    const legs = hit('LL');
+    me.craft = null;
+    const plain = hit('LL');
+    me.craft = craft;
+    const fast = g.loads(me, 'cannon', 'RA');
+    me.craft = null;
+    const slow = g.loads(me, 'cannon', 'RA');
+    return { legs: +(legs / plain).toFixed(2), load: +(fast / slow).toFixed(3) };
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__g?.company);
+  await page.evaluate(() => {
+    const { company, career, openBase } = __g,
+      Y = ((company.C.d.you = null), delete company.C.d.you, career.you());
+    Object.assign(Y, { due: 2, xp: 40, fights: 6, kills: 14 });
+    company.C.d.going = null;
+    company.save();
+    openBase();
+  });
+  await act('page:crew');
+  await act('mate:you');
+  await act('path:driver');
+  await act('path:driver');
+  await act('back:driver');
+  await act('path:leader');
+  await page.screenshot({ path: new URL('campaign-you.png', shots).pathname });
+  const tall = await page.evaluate(() => document.getElementById('base').scrollHeight);
+  await act('become:foot');
+  const sure = await page.evaluate(() => __g.career.you().quirk);
+  await act('become:foot');
+  await page.screenshot({ path: new URL('campaign-you-quirk.png', shots).pathname });
+  const ui = await page.evaluate(() => {
+    const y = __g.career.you();
+    return [JSON.stringify(y.path), y.due, y.quirk, document.querySelectorAll('.paths .has').length].join();
+  });
+  check(
+    'you learn by fighting: ranks, three paths and one quirk, and a fight feels it',
+    r.pace === '3,6,12,19,28,39' &&
+      r.full === '12,0' &&
+      !r.odd &&
+      r.top === 0 &&
+      r.lost === 20 &&
+      r.alone === 140 &&
+      r.left === 0 &&
+      r.steps === '{"gunner":5,"driver":5,"leader":5}' &&
+      r.craft.load === 0.922 &&
+      r.craft.heat === 0.883 &&
+      r.craft.clear === -1.5 &&
+      r.craft.squad === 0.922 &&
+      r.boards === '0,20,1' &&
+      r.picked &&
+      r.price === 0.92 &&
+      fight.legs === 0.92 &&
+      fight.load === 0.922 &&
+      sure === null &&
+      ui === '{"gunner":0,"driver":1,"leader":1},0,foot,2' &&
+      tall <= 860 &&
+      !errors.length,
+    errors[0] || JSON.stringify([r, fight, sure, ui, tall]),
+  );
+};
 // the company's mechs, its crew and its work, each on about one screen
 const slip = async () => {
   const { page, errors } = await open({
@@ -14800,6 +14946,7 @@ const parts = {
   films,
   oldSaves,
   slip,
+  yourself,
   atlas,
   slipway,
   biscuits,

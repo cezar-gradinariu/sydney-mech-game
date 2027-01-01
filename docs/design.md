@@ -120,6 +120,7 @@ Fifteen missions that have to be played, four only if you want them and one for 
 - Getting out of a losing fight is a choice to make in time, not a button. You have to walk there.
 - Every risk is told before you take it, with its odds.
 - Pilots get better by fighting or by helping others to, and you decide at what. A good scout or jammer earns as much as a good gunner. The academy is the quick way, for money.
+- You get better too, at what you choose, but nothing you learn helps you aim. That is the player's own part.
 - How you fight decides what you can carry home. Whatever a mech has in it can be salvaged, and all four pieces make another mech of the same kind. A wreck never turns into something you didn't fight.
 - The board of odd jobs changes every day, and always has one that anybody can do.
 - A job's title and brief may be a joke, so the board also names the sort of mission and says plainly what to do.

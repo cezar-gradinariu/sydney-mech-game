@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Your own experience counts.** In the campaign you earn it as your pilots do: for a fight, a win, a kill and a giant, and twice over on a job you do alone. Points go into three paths of five steps: Gunner, Driver and Commander. There are twelve points for fifteen steps, so you always go without something. Nothing helps you aim. A campaign you have already started is paid for the fights you have had
+- **Seven ranks, and each opens something:** a better paid job for you alone, more people looking for work, more jobs on the board, one more thing to carry home, and better pay
+- **One quirk of your own,** good and bad together, and for the whole campaign: Lead foot, Cool head, Haggler, Tinkerer, Born leader or Lone wolf. All of it is under You, on the Crew page
 - **The port runs out of things.** Each part comes in a limited number, and the better it is, the fewer there are: three to five machine guns or heat sinks, two or three middling parts, and only one of the dearest. What you buy, in the shop or in the bay, is gone until the shelves change
 - **A mech from pieces needs all four of them.** Dot no longer makes the missing ones for money. Shoot another of the same kind and bring home what is left
 - **Mechs are sorted by weight,** in the bay and in the campaign: Feather up to 30 tonnes, Light up to 45, Medium under 80 and Heavy from 80. The Fairy Wren, Bilby and Magpie are now Feather, the Wallaby, Kookaburra and Redback Light, and the Pelican, Kangaroo, Red-bellied Black and Koala Medium

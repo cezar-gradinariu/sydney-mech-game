@@ -633,3 +633,9 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-01: how many the port has follows from the price.** A list with a number for every part would have to be kept up by hand. Price already says what a part is good for, so a new part gets its number by itself (`lots` in `COMPANY.shop`).
 
 **2027-01-01: 30 tonnes is Feather, 45 is Light and 80 is Heavy.** The limits touch, so somebody on the line has to go one way. The names come from `CLASSES`, and a test checks the bay and every description against it.
+
+**2027-01-01: your own points stop three short of everything.** There are fifteen steps and twelve points. With enough for all of them, every campaign would end with the same lead pilot.
+
+**2027-01-01: your quirk is picked on the Crew page, not before the campaign starts.** A new player doesn't know yet what heat or a slow squad costs. Somebody in the middle of a campaign gets to pick one too. It can't be changed afterwards, so the button asks twice.
+
+**2027-01-01: an Ace carries home one more thing, for now.** Duels were meant to open there, and they don't exist yet.

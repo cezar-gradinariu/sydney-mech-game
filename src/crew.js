@@ -4,6 +4,7 @@ import { dice } from './core.js';
 import { CREW, LEVEL, STIM, TRADE } from './balance.js';
 import { STORY } from './paper.js';
 import { C, lot, pay, restock, save } from './company.js';
+import { count, opens, share, sum } from './career.js';
 import { smuggle } from './deals.js';
 import { classes, mates, step, worth } from './home.js';
 
@@ -69,6 +70,8 @@ const catchUp = () => {
     p.due = due(p);
     settle(p);
   });
+  // or before you learned anything yourself
+  count();
   if (!C.d.recruits) freshFaces();
   if (!C.d.counter || !C.d.stims) {
     C.d.stims ??= {};
@@ -214,7 +217,7 @@ const gain = (p, { kills = 0, assists = 0, finds = 0, astray = 0, unseen = false
     was = rank(p),
     top = full(p),
     // `fog`: they remember none of it
-    all = fog || top ? 0 : Object.values(got).reduce((a, n) => a + n, 0);
+    all = fog || top ? 0 : Math.round(Object.values(got).reduce((a, n) => a + n, 0) * share('xp'));
   p.kills += kills;
   p.assists += assists;
   p.xp += all;
@@ -249,7 +252,10 @@ const scratch = p => {
   const [a, b] = CREW.hurt.days;
   p.ill = 'light';
   // counted from when they are home again
-  p.until = C.d.day + (C.d.going?.days ?? 0) + Math.max(1, a + ((dice() * (b - a + 1)) | 0) - step('ward'));
+  p.until =
+    C.d.day +
+    (C.d.going?.days ?? 0) +
+    Math.max(1, a + ((dice() * (b - a + 1)) | 0) - step('ward') + sum('heal'));
   return 'light';
 };
 
@@ -257,7 +263,7 @@ const scratch = p => {
 // rest is safe, slow, and costs them something. The operation is quick and dear, and may go wrong
 const rest = p => {
   p.ill = 'rest';
-  p.until = C.d.day + worth('ward');
+  p.until = C.d.day + worth('ward') + sum('heal');
   const best = SKILLS.reduce((a, s) => (p.skills[s] > p.skills[a] ? s : a));
   if (p.skills[best]) {
     p.skills[best]--;
@@ -274,7 +280,7 @@ const operate = p => {
   const well = dice() >= CREW.surgery.risk * (C.d.flags.ward ? CREW.surgery.ward : 1);
   if (well) {
     p.ill = 'surgery';
-    p.until = C.d.day + CREW.surgery.days;
+    p.until = C.d.day + CREW.surgery.days + sum('heal');
   } else lose(p, 'on the table');
   save();
   return well;
@@ -311,7 +317,7 @@ const freshFaces = () => {
     l = STORY.recruits.filter(p => !known.has(p.n));
   C.d.recruits = l
     .sort(() => dice() - 0.5)
-    .slice(0, CREW.hire.n)
+    .slice(0, CREW.hire.n + opens('asks'))
     .map(p => p.n);
 };
 const fee = p =>

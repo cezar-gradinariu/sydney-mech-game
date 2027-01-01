@@ -20,6 +20,7 @@ import {
   ROAD,
   ROLE,
   WAVES,
+  YOU,
   TACTICS,
   SQUAD,
   WP,
@@ -73,7 +74,7 @@ import { level } from './level.js';
 import { VO, loadTape, say, setRadio, tape } from './radio.js';
 import { hurt, waterBlast } from './damage.js';
 import { flames } from './flamer.js';
-import { fireW, msl, shotStep, shots } from './weapons.js';
+import { fireW, loads, msl, shotStep, shots } from './weapons.js';
 import './movement.js';
 import { place, reset, send, startWave } from './waves.js';
 import { dash } from './cockpit.js';
@@ -120,6 +121,7 @@ import * as home from './home.js';
 import * as factions from './factions.js';
 import { murk } from './silt.js';
 import * as company from './company.js';
+import * as career from './career.js';
 import * as crew from './crew.js';
 import * as assists from './assists.js';
 import { advice } from './tin.js';
@@ -208,6 +210,7 @@ window.__g = {
   mission,
   plan: () => game.plan,
   company,
+  career,
   claims,
   CLAIMS,
   // for the campaign’s own things on the battlefield
@@ -262,6 +265,8 @@ window.__g = {
   used,
   WP,
   WAVES,
+  YOU,
+  loads,
   CROWD,
   ENGINE,
   KIND,
