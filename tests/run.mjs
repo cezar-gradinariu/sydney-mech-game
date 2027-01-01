@@ -6401,6 +6401,11 @@ const jobs =
     // the outline says what is here, and the button what it does and costs
     const make = async () => {
       await page.mouse.move(5, 5);
+      // scrolling closes what is open, so that comes first, and has to be over
+      await page.evaluate(async () => {
+        document.querySelector('.kit').scrollIntoView({ block: 'center' });
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      });
       await page.hover('[data-act="assemble:frilled"]');
       return page.evaluate(() => {
         const t = document.getElementById('jtip');
@@ -6747,10 +6752,8 @@ const campaign = async () => {
     const { C } = __g.company;
     C.d.money = 900;
     // for once, everything there is
-    C.d.shop = {
-      until: 1e9,
-      items: __g.BIN.flatMap(b => b[2]).filter(p => /^[wecm]/.test(p) && !__g.WP[p.slice(2)]?.of),
-    };
+    const items = __g.BIN.flatMap(b => b[2]).filter(p => /^[wecm]/.test(p) && !__g.WP[p.slice(2)]?.of);
+    C.d.shop = { until: 1e9, items, left: Object.fromEntries(items.map(p => [p, 9])) };
     __g.company.save();
   });
   await act('page:mechs');
