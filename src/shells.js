@@ -3,7 +3,7 @@ import * as T from 'three';
 import { R1, V, clamp, dice } from './core.js';
 import { SHELL } from './balance.js';
 import { S, game, note } from './state.js';
-import { PINK, C, ink, scene } from './ink.js';
+import { GRN, PINK, C, ink, scene } from './ink.js';
 import { ground, terrain } from './collision.js';
 import { sd } from './geography.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot } from './effects.js';
@@ -15,6 +15,8 @@ import { shock } from './hazards.js';
 const falling = [];
 const idle = [];
 const mMark = ink({ c: PINK, id: 0.2, lo: 0.7, hi: 0.9, ink: 0.08, soft: 1, two: 1, glow: 1 }),
+  // ours are green
+  mOurs = ink({ c: GRN, id: 0.2, lo: 0.7, hi: 0.9, ink: 0.08, soft: 1, two: 1, glow: 1 }),
   mBody = ink({ c: C('#2b2b2b'), id: 0.9, lo: 0.6, hi: 0.95, ink: 0.4, hot: 1 });
 const ringG = new T.RingGeometry(0.86, 1, 40, 1).rotateX(-Math.PI / 2),
   dotG = new T.CircleGeometry(0.16, 16).rotateX(-Math.PI / 2),
@@ -42,6 +44,7 @@ const lob = (x, z, by, fly = SHELL.fly, Q = SHELL) => {
     ...pair(),
     told: false,
   };
+  for (const o of s.ring.children) o.material = Q.ours ? mOurs : mMark;
   // the ring lies along the slope
   n.set(terrain(x - 6, z) - terrain(x + 6, z), 12, terrain(x, z - 6) - terrain(x, z + 6)).normalize();
   s.ring.quaternion.setFromUnitVectors(up, sd(x, z) > 0 ? n : up);
@@ -72,7 +75,8 @@ const land = s => {
     game.quake = Math.max(game.quake, game.me.air ? k * 0.4 : k);
     snd.quake(Math.min(1, k));
   }
-  if (shock({ x: s.x, y: s.y, z: s.z }, s.Q, s.by) && game.noteTime <= 0) note('Shellfire. Keep moving');
+  if (shock({ x: s.x, y: s.y, z: s.z }, s.Q, s.by) && game.noteTime <= 0)
+    note(s.Q.ours ? 'Your own shells. Keep clear' : 'Shellfire. Keep moving');
 };
 // one of the guns, taking its turn. Nobody told it to stop when it can't see you: it has your place off a map
 const gunStep = (g, dt) => {
@@ -128,7 +132,11 @@ const shellStep = dt => {
       if (!s.told) {
         s.told = true;
         snd.shell(V(s.x, s.y, s.z));
-        if (S.mode === 'play' && Math.hypot(s.x - game.pos.x, s.z - game.pos.z) < s.Q.reach + 6) {
+        if (
+          S.mode === 'play' &&
+          !s.Q.ours &&
+          Math.hypot(s.x - game.pos.x, s.z - game.pos.z) < s.Q.reach + 6
+        ) {
           note('Incoming');
           say('ctl', 'Incoming! Keep moving!', 2, 'incoming', 25);
         }
@@ -146,9 +154,10 @@ const shellMap = (mc, X, Y, k) => {
     if (s.t > s.warn) continue;
     mc.beginPath();
     mc.arc(X(s.x), Y(s.z), s.Q.reach * k, 0, 7);
-    mc.fillStyle = '#cf4d7640';
+    const c = s.Q.ours ? '#4c7657' : '#cf4d76';
+    mc.fillStyle = c + '40';
     mc.fill();
-    mc.strokeStyle = '#cf4d76';
+    mc.strokeStyle = c;
     mc.lineWidth = 3;
     mc.stroke();
   }

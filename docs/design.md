@@ -156,6 +156,8 @@ A pilot has one good thing and one bad about them from the start, and earns othe
 
 **Scars, tallies and names.** A section that comes home with less than 35% of its armour gets a mark when it is mended, up to three on each, and the card says where and on which day. Twenty kills fit on the plate on the chest, and the card counts all of them. They cost nothing and change nothing. Every mech gets a name of up to 14 letters. Selling one asks for it by name. Numbers: `SCARS`.
 
+**Fire support.** Two calls a fight, for shells or a crate, not underground. Six shells fall within 17 m of the spot, which has to be 45 to 700 m away. Each does 34 in the middle, so somebody standing still loses about half a medium mech and somebody running loses nothing. The crate gives every section that is left 30% of its armour back, takes all the heat out and cools twice as fast for 12 seconds. They are paid for when you come home, and you can't ask for what you can't pay. Numbers: `SUPPORT`.
+
 ## Difficulty
 
 Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.

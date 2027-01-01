@@ -23,7 +23,6 @@ The rest can come at any time.
 
 Best first. None of these is in the game yet.
 
-11. **Fire support.** Once or twice a fight you mark a spot, and the Shearwater shells it, or drops coolant and a patch kit. It costs money in the campaign, so it is a choice. Effort: medium.
 13. **Fire that spreads.** Dry grass and trees burn with the wind and drive both sides out of cover. The Furnace could shape a fight then. It may slow the game down, and the squad has to know how to run from it. Effort: large.
 15. **Your own paint.** Two colours and an emblem for the company. Pink stays the enemy's. Effort: medium.
 16. **Duel for a mech.** An enemy with a name offers to fight you alone. Whoever wins takes the other's mech. Effort: medium.

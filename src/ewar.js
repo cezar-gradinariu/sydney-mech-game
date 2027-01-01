@@ -15,6 +15,7 @@ import { theirSight } from './weather.js';
 import { shown } from './streets.js';
 import { treesNear } from './trees.js';
 import { scouting, shy } from './orders.js';
+import { clearSupport, supportHud, supportRows } from './support.js';
 import { canisters, clearScreens } from './screens.js';
 import { clearMenders, hives, menderStep, menders, launches, letFly } from './menders.js';
 import { boom, emit, fire, smoke } from './effects.js';
@@ -383,6 +384,7 @@ const clearEwar = () => {
   drones.length = 0;
   clearMenders();
   clearScreens();
+  clearSupport();
   Object.assign(game.me, { drones: null, jamOn: false, shown: 0, hide: 0, lost: 0, told: 0 });
   $('eye').hidden = true;
 };
@@ -407,6 +409,7 @@ const rows = m =>
     strength(m) && ['jam', 'Jammer', 'J'],
     kit(m, 'drone') && ['drone', 'Drone', 'B'],
     kit(m, 'smoke') && ['smoke', 'Smoke', 'G'],
+    ...supportRows(),
   ].filter(Boolean);
 const ewarRows = () => {
   const l = rows(game.me);
@@ -450,6 +453,7 @@ const ewarHud = () => {
       ? d.l / (MOD.drone.life + skill(m) * EWAR.drone.skill + traits(m, 'drone'))
       : left(m) / MOD.drone.launches,
   );
+  supportHud(put);
   const n = canisters(m),
     wait = clamp(m.cd.sm / SMOKE.screen.cd || 0, 0, 1);
   put('smoke', `Smoke: ${n}`, n ? 1 - wait : 0);

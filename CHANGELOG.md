@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Help from the Shearwater.** Twice a fight you can ask the airship for something. L puts six shells on the enemy or the spot you look at, five seconds later, with green rings where they land, and they hurt you too. R brings a crate with plates and coolant, which hangs from a parachute and waits until you walk over it. In the campaign shells cost $30k and a crate $20k
 - **Your mechs show what they have been through.** A section that came home nearly shot off is patched for good: a plate welded over it, or a gouge nobody filled in. Each kill is a stroke on a pale plate on the chest, up to twenty. You see it in the fight, on the pages and in the report
 - **Every mech has a name,** painted on by Dot's people, and you can change it. Its card says how many fights and kills it has, and where it was patched
 - **A storm can come in while you fight.** In dry country it is a wall of red dust, and in the far north and on the reef a cyclone. You see it on the horizon and have half a minute. Then nobody sees further than a hundred metres or so, missiles are blown off their way, and whoever jumps is carried along. A cyclone has an eye, twenty seconds of dead calm, and takes trees down. And then it is suddenly clear. Pick it under Weather, where a place has one, or meet it in an odd job

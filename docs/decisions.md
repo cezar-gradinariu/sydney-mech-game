@@ -681,3 +681,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: no cyclone in Sydney or on the Tasman coast.** They don't reach that far south.
 
 **2027-01-02: the patches sit on the model itself.** `src/scars.js` looks for the armour with a ray, once for each kind of mech, so a new model needs nothing of its own. Paint on a texture would have needed a drawing for each of the eighteen.
+
+**2027-01-02: both kinds of help share two calls.** With a pair of each, everybody would use all four every time. Two in all means choosing between hurting them and mending yourself, and the price asks whether this fight is worth it at all.
+
+**2027-01-02: the shells take five seconds and hurt anybody.** They are for somebody who stands still: guards, guns, a giant on one spot, a raider behind a house. Against one that runs at you, aim where it will be.

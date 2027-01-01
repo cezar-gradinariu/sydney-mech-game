@@ -155,7 +155,7 @@ const shock = (t, D, by, skip) => {
     if (!m.alive || d > D.reach) continue;
     const k = 1 - Math.max(0, d) / D.reach;
     for (const q of m.still ? ['CT'] : ['LL', 'RL', 'LT', 'RT', 'CT'])
-      hurt(m, q, D.dmg * k * (q === 'CT' ? 0.7 : 1), by, false, 'fuel');
+      hurt(m, q, D.dmg * k * (q === 'CT' ? 0.7 : 1), by, false, D.how ?? 'fuel');
     m.v *= 0.4;
     if (m !== game.me) continue;
     m.heat = Math.min(99, m.heat + D.heat * k);

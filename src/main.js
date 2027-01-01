@@ -117,6 +117,7 @@ import { choices, front } from './brief.js';
 import { closeBase, openBase, resume } from './base.js';
 import { STORY } from './paper.js';
 import { BIN } from './fitting.js';
+import { call, support } from './support.js';
 import { callEvac, evacGoal } from './evac.js';
 import { airship, airshipStep } from './airship.js';
 import * as films from './film.js';
@@ -402,6 +403,8 @@ window.__g = {
   flames,
   waterBlast,
   callEvac,
+  call,
+  support,
   airship,
   airshipStep,
   home,

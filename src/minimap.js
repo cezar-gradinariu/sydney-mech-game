@@ -24,6 +24,7 @@ import { mission } from './missions.js';
 import { spans, tanks } from './works.js';
 import { mineMap } from './mines.js';
 import { shellMap } from './shells.js';
+import { supportMap } from './support.js';
 import { mates } from './squad.js';
 import { INKS, danger } from './danger.js';
 
@@ -365,6 +366,7 @@ const paintMap = (seen, lost) => {
     mc.fillText(h, a + 10, b);
   }
   shellMap(mc, at, to, Z);
+  supportMap(mc, at, to);
   mineMap(mc, at, to);
   pitMarks(mc, at, to, Z);
   mission().map?.(mc, at, to, cx, cy);

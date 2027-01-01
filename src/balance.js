@@ -3740,6 +3740,46 @@ const AIRSHIP = {
   come: 11,
   from: 520,
   sway: 1.1,
+  pass: { off: 380, v: 58 },
+};
+// what the airship can send in a fight (support.js). calls: how many of either. cost: in the campaign, in thousands. why:
+// what the books call it. Shells: cnt of them, one every `every` seconds, up to `stray` metres from the spot, which is
+// `near` to `far` metres from you, or on an enemy no more than
+// `wide` metres from the middle of your view; each falls for `fly` seconds, and the rest is as in SHELL. The crate comes down
+// `ahead` metres in front of you, `fall` metres a second, and is yours within `reach`: every section that is left gets
+// `mend` of its armour back, and you cool `cool` times as fast for `chill` seconds
+const SUPPORT = {
+  calls: 2,
+  shells: {
+    cost: 30,
+    why: 'Shells from the Shearwater',
+    cnt: 6,
+    every: 0.45,
+    stray: 17,
+    near: 45,
+    far: 700,
+    wide: 9,
+    fly: 5,
+    size: 2.6,
+    reach: 20,
+    dmg: 34,
+    walls: 120,
+    trees: 60,
+    heat: 8,
+    quake: 0.3,
+    how: 'shells',
+    ours: true,
+  },
+  crate: {
+    cost: 20,
+    why: 'A crate of plates and coolant',
+    ahead: 45,
+    fall: 15,
+    reach: 9,
+    mend: 0.3,
+    chill: 12,
+    cool: 2,
+  },
 };
 // the map of the country, 690 by 560, with the coast by longitude and latitude. at: each place. side: the way its jobs
 // go from it, across and down. holds: whose country it is
@@ -7263,6 +7303,7 @@ const CAUSE = {
     sting: ['a tail sting', 'tail sting'],
     bridge: ['a falling bridge'],
     fuel: ['an explosion', 'explosion'],
+    shells: ['shellfire', 'shellfire'],
     mine: ['a mine'],
     train: ['a train'],
     truck: ['a mine truck'],
@@ -7427,6 +7468,7 @@ export {
   ROTOR,
   RUBBLE,
   SEC,
+  SUPPORT,
   SHOP,
   SIGHT,
   SMOKE,

@@ -7755,6 +7755,150 @@ const strike = async () => {
   await page.close();
 };
 
+// the airship shells a spot, drops a crate, and both cost money in the campaign
+const support = async () => {
+  const { page, errors } = await open({ url: `${url}#outback` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      run = s => {
+        for (let i = 0; i < s * 30; i++) g.step(1 / 30);
+      };
+    g.SQ.n = 0;
+    g.toHangar();
+    document.getElementById('go').click();
+    g.S.next = 1e9;
+    g.S.cock = false;
+    run(0.5);
+    const at = far => {
+      const m = g.send('goanna', g.me.p.x, g.me.p.z, 1);
+      m.p.x = g.me.p.x - Math.sin(g.aim.y) * far;
+      m.p.z = g.me.p.z - Math.cos(g.aim.y) * far;
+      m.still = true;
+      return m;
+    };
+    const all = m => Object.values(m.hp).reduce((a, b) => a + b, 0),
+      m = at(170);
+    run(0.1);
+    const was = all(m);
+    out.shells = g.call('shells');
+    out.busy = g.call('crate');
+    run(3.5);
+    g.aim.p = -0.08;
+    g.draw();
+    out.ring = document.getElementById('note').textContent;
+    window.run = run;
+    window.m = m;
+    window.all = all;
+    window.was = was;
+    return out;
+  });
+  await page.screenshot({ path: new URL('support-rings.png', shots).pathname });
+  await page.evaluate(() => {
+    run(1.7);
+    __g.draw();
+  });
+  await page.screenshot({ path: new URL('support-shells.png', shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(() => {
+      const g = __g;
+      run(4);
+      const o = { hurt: was - all(m), alive: m.alive };
+      if (m.alive) g.hurt(m, 'CT', 1e9, g.me);
+      g.me.hp.LT = g.me.max.LT * 0.2;
+      g.me.hp.LA = 0;
+      o.crate = g.call('crate');
+      run(7.6);
+      g.draw();
+      return o;
+    }),
+  );
+  await page.screenshot({ path: new URL('support-crate.png', shots).pathname });
+  Object.assign(
+    r,
+    await page.evaluate(() => {
+      const g = __g;
+      run(5);
+      const b = g.support().box;
+      g.draw();
+      g.me.heat = 70;
+      const o = { down: b?.down };
+      g.me.p.x = b.x;
+      g.me.p.z = b.z;
+      run(0.1);
+      o.lt = g.me.hp.LT / g.me.max.LT;
+      o.la = g.me.hp.LA;
+      o.heat = g.me.heat;
+      o.gone = !g.support().box;
+      o.none = g.call('shells');
+      o.note = document.getElementById('note').textContent;
+      g.toHangar();
+      document.getElementById('go').click();
+      o.again = g.support().calls.length;
+      return o;
+    }),
+  );
+  check(
+    'the airship shells the enemy you look at, with green rings where the shells land',
+    r.shells && !r.busy && r.hurt > 30,
+    JSON.stringify(r),
+  );
+  check(
+    'its crate mends what is left, not what is gone, and takes the heat out',
+    r.crate && r.down && Math.abs(r.lt - 0.5) < 0.02 && r.la === 0 && r.heat < 2 && r.gone,
+    JSON.stringify(r),
+  );
+  check(
+    'two calls a fight, and two more in the next',
+    !r.none && /nothing left/.test(r.note) && r.again === 0,
+  );
+  // the campaign pays for them
+  await page.evaluate(() => {
+    __g.toHangar();
+    document.getElementById('camp').click();
+  });
+  await page.click('[data-act="new"]');
+  await page.click('#iskip');
+  const c = await page.evaluate(() => {
+    const g = __g,
+      { C, debrief, launch } = g.company;
+    C.d.money = 60;
+    C.d.going = {
+      id: 'x',
+      n: 'x',
+      kind: 'waves',
+      job: true,
+      days: 1,
+      pay: 10,
+      place: 'outback',
+      with: { waves: [] },
+    };
+    launch();
+    g.S.mode = 'play';
+    g.S.next = 1e9;
+    g.aim.p = -0.06;
+    const o = { calls: [g.call('shells')] };
+    for (let i = 0; i < 240; i++) g.step(1 / 30);
+    C.d.money = 40;
+    o.calls.push(g.call('crate'));
+    o.note = document.getElementById('note').textContent;
+    C.d.money = 60;
+    const R = debrief('won');
+    o.lines = R.lines.filter(q => /Shearwater|crate/.test(q[0]));
+    return o;
+  });
+  check(
+    'each call is in the books of the campaign, and none is sent that you can’t pay for',
+    c.calls.join() === 'true,false' &&
+      /\$20k/.test(c.note) &&
+      c.lines.join() === 'Shells from the Shearwater,-30',
+    JSON.stringify(c),
+  );
+  check('support: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
 const cause = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` });
   const r = await page.evaluate(() => {
@@ -15951,6 +16095,7 @@ const parts = {
   dustStorm: storm('outback'),
   cyclone: storm('reef'),
   strike,
+  support,
   cause,
   leave,
   deals,

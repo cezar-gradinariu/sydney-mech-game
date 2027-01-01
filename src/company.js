@@ -34,6 +34,7 @@ import { WANT, phaseOn, settle, stormy, turn } from './weather.js';
 import { reset, tape } from './waves.js';
 import { craft, learnt, opens, share, sum } from './career.js';
 import { dress } from './scars.js';
+import { supportBill } from './support.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { whole as tanksLeft } from './jungle.js';
@@ -1140,6 +1141,7 @@ const debrief = how => {
       R.salvage.length,
     );
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
+  for (const [why, n] of supportBill()) earn(-n, why);
   remember(R);
   R.standing = remembered(J, won);
   C.d.at = J.place;

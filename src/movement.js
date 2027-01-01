@@ -1,7 +1,7 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp, dice } from './core.js';
 import { game, mechs, note } from './state.js';
-import { GALE, HEAT, JET, MOD, PLAIN, ROAD, SILT, USUAL, WALK } from './balance.js';
+import { GALE, HEAT, JET, MOD, PLAIN, ROAD, SILT, SUPPORT, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
 import { glass, heatFlow, kit } from './kit.js';
 import { MAP } from './maps.js';
@@ -271,7 +271,13 @@ const move = (m, th, turn, jump, dt) => {
       k = (Math.abs(m.v) * dt * K.t) / 55;
     stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - g / SILT.deep), foam * k);
   }
-  const soak = (m.p.y < -2 ? HEAT.wet : HEAT.cool) * breeze(m) * seaWind(m) * oven(m) * trait(m, 'cool');
+  const soak =
+    (m.p.y < -2 ? HEAT.wet : HEAT.cool) *
+    breeze(m) *
+    seaWind(m) *
+    oven(m) *
+    trait(m, 'cool') *
+    (m.chill > 0 ? SUPPORT.crate.cool : 1);
   if (m.engine) {
     // the engine heats you as you run, and sinks carry it away. Shut down, it makes none
     const { make, shed } = heatFlow(
