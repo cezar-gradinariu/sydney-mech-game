@@ -3634,7 +3634,7 @@ h2 {
   padding: 7px 10px;
   color: var(--ink);
   font: inherit;
-  background: #fff8;
+  background: #e9e1cb;
   border: 1.5px solid var(--line);
   border-radius: 8px;
 }
@@ -8759,11 +8759,8 @@ body:has(#start[data-at='home']:not([hidden])) #cred {
   font-size: 18px;
 }
 #base .ledger .sheet select {
-  min-height: 34px;
-  padding: 0 8px;
+  min-height: 38px;
   font: inherit;
-  color: var(--ink);
-  background: #efe8d4;
 }
 #base .ledger .stalls:has(> :first-child[aria-pressed='true']) + .sheet {
   border-top-left-radius: 0;
@@ -8958,4 +8955,103 @@ img.face:focus-visible {
   #bbody {
     overflow-x: clip;
   }
+}
+/* what you choose from a list, tick or write in: a shade lighter than its sheet, never white */
+body.sea select:not(#none) {
+  appearance: none;
+  padding: 0 28px 0 10px;
+  text-overflow: ellipsis;
+  color: #26231d;
+  background: #e9e1cb
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.500 1.500 6 6.200 10.500 1.500' fill='none' stroke='%2326231d' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 10px center / 11px no-repeat;
+  border: 1.5px solid #8b826c;
+  border-radius: 8px;
+  cursor: pointer;
+}
+body.sea select:not(#none):is(:hover, [aria-expanded]) {
+  background-color: #efe8d4;
+  border-color: #2d6344;
+}
+body.sea :is(select, input):not(#none):focus-visible {
+  outline: 2px solid #2d6344;
+  outline-offset: 1px;
+}
+body.sea input:is([type='checkbox'], [type='radio']) {
+  flex: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  background: #e9e1cb center / 14px no-repeat;
+  border: 1.5px solid #8b826c;
+  border-radius: 5px;
+  cursor: pointer;
+}
+body.sea input[type='radio'] {
+  border-radius: 50%;
+}
+body.sea input:is([type='checkbox'], [type='radio']):hover:enabled {
+  border-color: #2d6344;
+}
+body.sea input[type='checkbox']:checked {
+  background-color: #2d6344;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.500 7.500 5.700 10.700 11.500 3.800' fill='none' stroke='%23efe8d4' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border-color: #2d6344;
+}
+body.sea input[type='radio']:checked {
+  background-image: radial-gradient(circle, #2d6344 4.6px, #2d634400 5.2px);
+  background-size: auto;
+  border-color: #2d6344;
+}
+body.sea input:is([type='checkbox'], [type='radio']):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* an open list, and the card beside it */
+body.sea :is(#pick, #jtip) {
+  --ink: #26231d;
+  --grey: #625c4e;
+  --green: #2d6344;
+  --paper: #e0d7bf;
+  color: #26231d;
+  background: #e9e1cb;
+  border: 1.5px solid #8b826c;
+  border-radius: 10px;
+}
+body.sea #pick li {
+  border-radius: 6px;
+}
+body.sea #pick li.at {
+  background: #c9dcbf;
+}
+body.sea #pick [aria-selected='true'] span {
+  color: #2d6344;
+  text-decoration: none;
+}
+/* several side by side leave little room, and their words should fit */
+body.sea :is(.hand, .mate) select:not(#none) {
+  padding: 0 20px 0 7px;
+  background-position: right 7px center;
+  background-size: 10px;
+  letter-spacing: -0.7px;
+}
+body.sea .mate select:not(#none) {
+  font-size: 15px;
+}
+body.sea #cmpp select:not(#none) {
+  padding: 0 22px 0 6px;
+  background-position: right 7px center;
+  background-size: 10px;
+}
+body.sea #pick .group {
+  min-height: 0;
+  padding: 8px 9px 2px;
+  font-size: 14px;
+  color: #625c4e;
+  cursor: default;
+}
+/* the ids that aren't there only make it count for more than the long list of sheets above */
+body.sea #pmap .dest[aria-pressed='true']:not(#none, #one):not(#none) {
+  color: #fff6e0;
 }

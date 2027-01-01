@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Every list on the pages opens in the game’s own style, the difficulty and the squad’s too, and the boxes to tick and choose from are cream instead of white
 - Headquarters opens again while a jetty, a pool, the boats or the gym is being built
 - `npm run campaigns` plays whole campaigns by itself, through the buttons on the pages: jobs, repairs, crew, store, building, buying the island and every fight. It finds dead ends and says where the money came from and where it went
 - On the map, the days of a journey are never under a pin

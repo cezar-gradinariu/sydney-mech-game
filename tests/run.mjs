@@ -5593,6 +5593,21 @@ const compared = async () => {
     }
     return bad;
   });
+  // its lists lie over the window they are in, and Escape closes only the list
+  await page.click('#cmpa');
+  await page.screenshot({ path: new URL('compare-pick.png', shots).pathname });
+  const over = await page.evaluate(() => {
+    const r = document.querySelector('#pick .at').getBoundingClientRect();
+    return !!document.elementFromPoint(r.x + 20, r.y + r.height / 2)?.closest('#pick');
+  });
+  await page.keyboard.press('Escape');
+  check(
+    'a list in the comparison opens over it',
+    over &&
+      (await page.evaluate(
+        () => document.getElementById('pick').hidden && document.getElementById('cmp').open,
+      )),
+  );
   await page.keyboard.press('Escape');
   const shut = !(await read()).open;
   await page.click('#fight .sign');
@@ -6926,6 +6941,18 @@ const campaign = async () => {
   // saved with the page, and in a file
   await act('page:books');
   await act('pick:books:safe');
+  // the browser's own list and its white boxes never show
+  await page.locator('#base select[data-level]').click();
+  const list = await page.evaluate(() => [
+    document.getElementById('pick').innerText.trim().split(/\s+/).join(),
+    getComputedStyle(document.querySelector('#base select[data-level]')).appearance,
+  ]);
+  await page.keyboard.press('Escape');
+  check(
+    'the difficulty opens in a list of the game’s own',
+    list.join() === 'Easy,Normal,Hard,none',
+    `${list}`,
+  );
   const [file] = await Promise.all([page.waitForEvent('download'), act('file')]);
   const kept = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
   // a new campaign asks first, says what would go, and only a yes deletes it
