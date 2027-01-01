@@ -3,7 +3,7 @@ import { cast } from './collision.js';
 import * as T from 'three';
 import { $, R1, V, clamp, dice } from './core.js';
 import { G1, S, foes, game, mechs, note, ours } from './state.js';
-import { CREW, HEAD, MOD, SEC, WATER, WP } from './balance.js';
+import { CREW, HEAD, MOD, SEC, WATER, WP, YOU } from './balance.js';
 import { scene } from './ink.js';
 import { STEEL, boom, fling, inWater } from './effects.js';
 import { snd } from './sound.js';
@@ -157,6 +157,11 @@ const wound = (m, sec, d, by, head) => {
   }
   d *= (m.proto?.cut ?? 1) * ambush(m, by);
   if (m.skills) d *= 1 - m.skills.dodge * CREW.skills.dodge.k;
+  // and what you have learned yourself
+  if (m.craft) {
+    if (sec[1] === 'L') d *= m.craft.legs ?? 1;
+    if (Math.abs(m.v) > m.K.spd * YOU.running) d *= m.craft.run ?? 1;
+  }
   // somebody running away remembers who shot at them
   if (m.ai?.flee && by && (by === game.me || (by.ally && S.order.tgt === m))) m.ai.shot = true;
   if (by === game.me) {

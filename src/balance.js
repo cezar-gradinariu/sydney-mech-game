@@ -29,7 +29,7 @@ const KIND = {
     mod: { CT: { sink: 1 } },
     slots: ['RA', 'LA'],
     def: { RA: 'llaser', LA: 'llaser', CM: 'flare' },
-    desc: 'Light. The smallest and quickest, with two guns and its tail in the air. Hit them and be gone.',
+    desc: 'Feather. The smallest and quickest, with two guns and its tail in the air. Hit them and be gone.',
   },
   bilby: {
     name: 'Bilby',
@@ -56,7 +56,7 @@ const KIND = {
     mod: { CT: { sink: 1 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'llaser', LA: 'laser', LT: 'llaser', CM: 'flare' },
-    desc: 'Light. All ears and quick feet. It hears you first. Circle, leap and never stand still.',
+    desc: 'Feather. All ears and quick feet. It hears you first. Circle, leap and never stand still.',
   },
   lorikeet: {
     name: 'Lorikeet',
@@ -221,7 +221,7 @@ const KIND = {
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'llaser', LT: 'llaser', CM: 'flare' },
-    desc: 'Medium. Short, hard hops, one after another, with a tail to land on and two fists for whatever is left.',
+    desc: 'Light. Short, hard hops, one after another, with a tail to land on and two fists for whatever is left.',
   },
   brolga: {
     name: 'Brolga',
@@ -468,7 +468,7 @@ const KIND = {
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
     def: { RA: 'cannon', LA: 'llaser', LT: 'swarm', RT: 'swarm', CM: 'flare' },
-    desc: 'Heavy. Two shoulders full of missiles. Keep a hill between you and trouble.',
+    desc: 'Medium. Two shoulders full of missiles. Keep a hill between you and trouble.',
   },
   kangaroo: {
     name: 'Kangaroo',
@@ -495,7 +495,7 @@ const KIND = {
     mod: { CT: { sink: 4 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'mg', LT: 'laser', CM: 'flare' },
-    desc: 'Heavy. A big gun, six small ones, and the strongest legs in its class. The tail stops it falling over when it fires.',
+    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. The tail stops it falling over when it fires.',
   },
   greatwhite: {
     name: 'Great White',
@@ -637,7 +637,7 @@ const KIND = {
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
     def: { RA: 'cannon', LA: 'laser', LT: 'missile', RT: 'missile', CM: 'flare' },
-    desc: 'Heavy. The Port Trust’s own. It strikes further in one jump than anything near its weight, and is thin for its size when it lands.',
+    desc: 'Medium. The Port Trust’s own. It strikes further in one jump than anything near its weight, and is thin for its size when it lands.',
   },
   python: {
     name: 'Diamond Python',
@@ -830,7 +830,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 1 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'mg', LA: 'laser', LT: 'llaser', CM: 'flare' },
-    desc: 'Light. The raiders’ cheapest. Slower than a Bilby and a little tougher, and every scrapheap has the parts.',
+    desc: 'Feather. The raiders’ cheapest. Slower than a Bilby and a little tougher, and every scrapheap has the parts.',
   }),
   dingo2: captured('dingo', {
     hp: 0.62,
@@ -861,7 +861,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'rail', LA: 'llaser', LT: 'llaser', CM: 'flare' },
-    desc: 'Medium. A sniper that sits on a ridge and laughs. Tougher than a Brolga, slower, and with no long optics of its own.',
+    desc: 'Light. A sniper that sits on a ridge and laughs. Tougher than a Brolga, slower, and with no long optics of its own.',
   }),
   redback2: captured('redback', {
     hp: 0.82,
@@ -877,7 +877,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'mg', LA: 'llaser', LT: 'missile', CM: 'flare' },
-    desc: 'Medium. Six legs and big shoulders, for a jammer or drones. Its old owners’ paint hid it better than ours does.',
+    desc: 'Light. Six legs and big shoulders, for a jammer or drones. Its old owners’ paint hid it better than ours does.',
   }),
   goanna2: captured('goanna', {
     hp: 1,
@@ -910,7 +910,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'flak', LA: 'laser', LT: 'missile', CM: 'ams' },
-    desc: 'Heavy. It looks cuddly from a long way off. Bring flak, get close, and don’t stop for anything.',
+    desc: 'Medium. It looks cuddly from a long way off. Bring flak, get close, and don’t stop for anything.',
   }),
   cassowary2: captured('cassowary', {
     hp: 1.85,
@@ -3321,7 +3321,6 @@ const LEVEL = {
 // to make it. parts: share of the price, and the sections
 const FRAME = {
   price: 5,
-  made: 1.5,
   parts: {
     core: { n: 'core and head', k: 0.4, in: ['CT'] },
     torsos: { n: 'side torsos', k: 0.2, in: ['LT', 'RT'] },
@@ -3329,6 +3328,13 @@ const FRAME = {
     legs: { n: 'legs', k: 0.22, in: ['LL', 'RL'] },
   },
 };
+// what mechs are called by weight, lightest first. to: the most tonnes, and the last one has no end
+const CLASSES = [
+  { n: 'Feather', to: 30, d: 'to 30 t' },
+  { n: 'Light', to: 45, d: '31–45 t' },
+  { n: 'Medium', to: 79, d: '46–79 t' },
+  { n: 'Heavy', to: Infinity, d: '80+ t' },
+];
 // all money is in thousands of dollars.
 const COMPANY = {
   // places the campaign never goes to: under the great guns whole squads were lost
@@ -3351,7 +3357,19 @@ const COMPANY = {
   haggle: 0.18,
   // what the chandler sells. days: until it is all different. guns: kinds of weapon. share: of the engines, of the
   // extras and of the countermeasures there are. rare: the chance that one rare gun is among it
-  shop: { days: 4, guns: 3, share: 0.2, rare: 0.02 },
+  // lots: how many of one thing, the fewest and the most, for what is worth up to so much. Better things are scarcer
+  shop: {
+    days: 4,
+    guns: 3,
+    share: 0.2,
+    rare: 0.02,
+    lots: [
+      [50, 3, 5],
+      [90, 2, 3],
+      [140, 1, 2],
+      [Infinity, 1, 1],
+    ],
+  },
   // mechs for sale at any time, and days until there are others
   yard: { n: 3, days: 6 },
   // after a win: how many things are worth taking from the wrecks, how many of those are pieces of mechs, how many you
@@ -3723,6 +3741,110 @@ const CREW = {
   train: { cost: 60, days: 4, places: 2 },
   // recruits: how many ask, what they cost to sign, and more for each point of skill
   hire: { n: 3, fee: 30, point: 55 },
+};
+// your own experience in the campaign. first, more: what the first point costs, and how much more each one after it. cap:
+// the most there can be, which is fewer than there are steps. past: experience for each fight from before there was any.
+// xp: for a fight, a win, a kill and a giant, and alone: how many times all that on a job you do by yourself
+// ranks: the points each takes, and what it opens. solo: a job for you alone every day, at this share of the pay. asks:
+// more people looking for work. pay: what odd jobs pay you, as a share. board: more jobs a day. picks: more things to
+// carry home
+// What the steps do is in `do`, as shares of the usual. load: time to load a gun. heat: from your guns. act: getting going
+// and turning. legs: what hits there do. jets: time to refill. run: what hits do while you run. squad: how far theirs stray. xp: what
+// your pilots learn. own: what you learn. cool: heat you shed. lone: damage with nobody near. buy, pay, mend: prices.
+// sums: those that are added up instead. clear: seconds until a jammed gun is free. slow: seconds until the squad does
+// what you say. heal: days a hurt pilot is away. wreck: days a wreck takes
+const YOU = {
+  first: 60,
+  more: 30,
+  cap: 12,
+  past: 40,
+  xp: { fought: 10, won: 20, kill: 10, giant: 30, alone: 2 },
+  // running: this share of the top speed. near: metres within which a squadmate counts as beside you
+  running: 0.6,
+  near: 200,
+  ranks: [
+    { at: 0, n: 'Rookie', d: 'Everybody starts here' },
+    { at: 2, n: 'Regular', solo: 1.25, d: 'A job for you alone on the board, at 25% more pay' },
+    { at: 4, n: 'Seasoned', asks: 1, d: 'One more pilot looking for work' },
+    { at: 6, n: 'Veteran', pay: 1.05, d: 'Odd jobs pay 5% more' },
+    { at: 8, n: 'Elite', board: 1, d: 'One more job on the board' },
+    { at: 10, n: 'Ace', picks: 1, d: 'One more thing carried home from the wrecks' },
+    { at: 12, n: 'Legend', pay: 1.1, d: 'Odd jobs pay 10% more' },
+  ],
+  sums: ['clear', 'slow', 'heal', 'wreck'],
+  paths: {
+    gunner: {
+      n: 'Gunner',
+      d: 'Your guns',
+      steps: [
+        { do: { load: 0.96 }, d: 'Guns load 4% faster' },
+        { do: { heat: 0.95 }, d: 'Guns make 5% less heat' },
+        { do: { clear: -1.5 }, d: 'A jammed gun is free 1.5 seconds sooner' },
+        { do: { load: 0.96 }, d: 'Guns load another 4% faster' },
+        { do: { heat: 0.93 }, d: 'Guns make another 7% less heat' },
+      ],
+    },
+    driver: {
+      n: 'Driver',
+      d: 'Your mech',
+      steps: [
+        { do: { act: 1.05 }, d: 'Gets going and turns 5% faster' },
+        { do: { legs: 0.92 }, d: 'Hits on the legs do 8% less' },
+        { do: { jets: 0.88 }, d: 'Jets refill 12% sooner' },
+        { do: { spd: 1.04 }, d: 'Runs 4% faster' },
+        { do: { run: 0.92 }, d: 'Hits do 8% less while you run' },
+      ],
+    },
+    leader: {
+      n: 'Commander',
+      d: 'Your squad',
+      steps: [
+        { do: { squad: 0.96 }, d: 'The squad’s shots stray 4% less' },
+        { do: { xp: 1.1 }, d: 'Pilots learn 10% more' },
+        { do: { slow: -1 }, d: 'The squad does what you say a second sooner' },
+        { do: { squad: 0.96 }, d: 'The squad’s shots stray another 4% less' },
+        { do: { heal: -1 }, d: 'Hurt pilots are back a day sooner' },
+      ],
+    },
+  },
+  quirks: {
+    foot: {
+      n: 'Lead foot',
+      do: { spd: 1.06, heat: 1.06 },
+      good: 'Runs 6% faster',
+      bad: 'Guns make 6% more heat',
+    },
+    cool: {
+      n: 'Cool head',
+      do: { cool: 1.1, load: 1.05 },
+      good: 'Cools 10% faster',
+      bad: 'Guns load 5% slower',
+    },
+    haggler: {
+      n: 'Haggler',
+      do: { buy: 0.92, pay: 0.95 },
+      good: 'The port and the yard ask 8% less',
+      bad: 'Odd jobs pay 5% less',
+    },
+    tinker: {
+      n: 'Tinkerer',
+      do: { mend: 0.85, wreck: 1 },
+      good: 'Repairs cost 15% less',
+      bad: 'A wreck takes a day longer',
+    },
+    leader: {
+      n: 'Born leader',
+      do: { squad: 0.92, own: 0.85 },
+      good: 'The squad’s shots stray 8% less',
+      bad: 'You learn 15% less',
+    },
+    lone: {
+      n: 'Lone wolf',
+      do: { lone: 1.1, slow: 1 },
+      good: 'You do 10% more damage with no squadmate within 200 metres',
+      bad: 'The squad does what you say a second later',
+    },
+  },
 };
 // what counts as helping. every: seconds between looks. alone: seconds a scout, a hidden mech or a drone must be the only
 // one to see an enemy, for it to have been their find. jam: seconds inside a jammer, out of the last so many, for it to
@@ -6152,6 +6274,7 @@ const AMBIENCE = {
 };
 
 export {
+  CLASSES,
   BURST,
   LITHO,
   PULSE,
@@ -6301,4 +6424,5 @@ export {
   DANGER,
   WEATHER,
   WP,
+  YOU,
 };

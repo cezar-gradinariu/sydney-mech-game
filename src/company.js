@@ -23,12 +23,13 @@ import {
   WP,
   STRANGERS,
 } from './balance.js';
-import { S, game } from './state.js';
+import { S, game, mechs } from './state.js';
 import { STORY } from './paper.js';
 import { BUILT, HG, MINE, SOLD, bare, crammed, fits2, plate, setMech, unfit } from './hangar.js';
 import { copy, fitRole, paste, trim } from './layouts.js';
 import { WANT, phaseOn, settle, turn } from './weather.js';
 import { reset, tape } from './waves.js';
+import { craft, learnt, opens, share, sum } from './career.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
 import { convoyThrough } from './convoy.js';
 import { whole as tanksLeft } from './jungle.js';
@@ -254,9 +255,9 @@ const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
           : (COMPANY.price[p[0]][0] + COMPANY.price[p[0]][1] * part(p).t) * (part(p).rare ?? 1),
     ),
   // what the port asks for a part. The factions' own things have one price
-  tag = p => Math.round(price(p) * cut('port')),
+  tag = p => Math.round(price(p) * cut('port') * share('buy')),
   // and what the Ironmongers ask for a mech
-  asked = m => Math.round((m.price * cut('rust')) / 5) * 5,
+  asked = m => Math.round((m.price * cut('rust') * share('buy')) / 5) * 5,
   // no more than its frame and what is in it, so an empty mech is worth less than a whole one
   worth = m =>
     Math.round(
@@ -268,11 +269,26 @@ const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
         mending(m)) /
         5,
     ) * 5;
-// what can be ordered today, as many as you like. A rare gun is one of a kind, and has to be bought by itself
-const sells = p => !rare(p) && C.d.shop.items.includes(p);
+// how many of a part the port has left
+const left = p => (C.d.shop.items.includes(p) ? (C.d.shop.left[p] ?? 1) : 0),
+  // how many can be ordered from the bay. A rare gun is one of a kind, and has to be bought by itself
+  sells = p => (rare(p) ? 0 : left(p));
+// how many of a part the port gets in: fewer of what is worth more, and only ever one that is rare
+const lot = p => {
+  if (rare(p)) return 1;
+  const [, few, most] = COMPANY.shop.lots.find(([to]) => price(p) <= to);
+  return few + ((dice() * (most - few + 1)) | 0);
+};
+// so many of a part are gone from the port's shelves
+const unshelve = (p, n = 1) => {
+  C.d.shop.left[p] = left(p) - n;
+  if (C.d.shop.left[p] > 0) return;
+  delete C.d.shop.left[p];
+  C.d.shop.items = C.d.shop.items.filter(q => q !== p);
+};
 const count = l => l.reduce((o, p) => ((o[p] = (o[p] || 0) + 1), o), {});
 // what turning one fit into another costs, and what the store looks like after it. Parts come out of the store first.
-// none: what would have to be bought, but isn't for sale
+// none: what would have to be bought, but isn't for sale, or not so many of it
 const bill = (from, to) => {
   const a = count(parts(from)),
     b = count(parts(to)),
@@ -291,7 +307,8 @@ const bill = (from, to) => {
     }
     if (!store[p]) delete store[p];
   }
-  return { cost, store, buy, none: [...new Set(buy.filter(p => !sells(p)))] };
+  const want = count(buy);
+  return { cost, store, buy, none: Object.keys(want).filter(p => want[p] > sells(p)) };
 };
 // how many of a part the company has: spare, and on which mechs. What is on loan isn't ours
 const owned = p => {
@@ -322,6 +339,7 @@ const mending = m => {
       heft(m.k) ** COMPANY.repair.heavy *
       (LEVEL[C.d.level] ?? LEVEL.normal).repair *
       built('shop') *
+      share('mend') *
       cut('mine') *
       (has('gateOpen') ? CLAIMS.guests : 1) *
       (sunk() ? CLAIMS.sunk : 1),
@@ -340,7 +358,7 @@ const workdays = m =>
     : Math.floor(
         ((1 - health(m) + (m.hp.CT > 0 ? 0 : COMPANY.repair.lost)) * KIND[m.k].t * built('shop')) /
           COMPANY.repair.tonnes,
-      );
+      ) + (m.hp.CT > 0 ? 0 : sum('wreck'));
 // days until it is out of the workshop. When there is no time to lose, they finish it on the way
 const inShop = m => (C.d.going?.now ? 0 : Math.max(0, (m.until ?? 0) - C.d.day));
 // why it can't go out, or nothing
@@ -374,35 +392,30 @@ const mend = m => {
 };
 // takes the fit made in the bay, if there is money for it. Says what went wrong, or nothing
 const refit = (m, fit) => {
-  const { cost, store, none } = bill(m, { ...m, fit });
+  const { cost, store, buy, none } = bill(m, { ...m, fit });
   if (none.length)
-    return `Nobody is selling this now: ${none.map(p => part(p).n).join(', ')}. The old fit is back.`;
+    return `Nobody is selling this now, or not enough of it: ${none.map(p => part(p).n).join(', ')}. The old fit is back.`;
   if (cost > C.d.money) return `That would cost $${cost}k, and there is $${C.d.money}k. The old fit is back.`;
   if (cost) pay(-cost, `Parts for the ${KIND[m.k].name}`);
   C.d.store = store;
+  for (const p of buy) unshelve(p);
   m.fit = fit;
   save();
   return '';
 };
 /* ---------- mechs put together from pieces ---------- */
-// every kind you have a piece of: what is there, what isn't, and what Dot wants for making the rest
+// every kind you have a piece of: what is there, and what isn't
 const kits = () =>
   BUILT.map(k => {
     const all = Object.keys(FRAME.parts).map(q => `f:${k}:${q}`),
       need = all.filter(p => !C.d.store[p]);
-    return {
-      k,
-      all,
-      need,
-      cost: need.reduce((a, p) => a + Math.round(price(p) * FRAME.made), 0),
-    };
+    return { k, all, need };
   }).filter(q => q.need.length < q.all.length);
-// one of each, bolted together, with nothing in it
+// one of each, bolted together, with nothing in it. All four have to be there
 const assemble = k => {
   const q = kits().find(o => o.k === k);
-  if (!q || (q.cost && q.cost > C.d.money)) return null;
-  if (q.cost) pay(-q.cost, `Pieces made for the ${KIND[k].name}`);
-  for (const p of q.all) if (C.d.store[p] && !--C.d.store[p]) delete C.d.store[p];
+  if (!q || q.need.length) return null;
+  for (const p of q.all) if (!--C.d.store[p]) delete C.d.store[p];
   const fit = fitted({ k, f: 'std' }, () => {
       bare(k);
       return copy(k);
@@ -452,22 +465,20 @@ const restock = () => {
     // a share that isn't a whole number is one more now and then
     cut = (k, ok = x => LISTS[k][x].t) =>
       some(k, Math.floor(Object.keys(LISTS[k]).filter(ok).length * share + dice()), ok);
-  C.d.shop = {
-    until: C.d.day + days,
-    items: [
-      ...some('w', guns + (C.d.home?.lv.store ?? 0), x => WP[x].t && !WP[x].of),
-      ...cut('e'),
-      ...cut('m', x => !MOD[x].of),
-      ...cut('c', x => x !== 'both' && CM[x].t),
-      ...(dice() < odds ? [oneOff()].filter(Boolean) : []),
-    ],
-  };
+  const items = [
+    ...some('w', guns + (C.d.home?.lv.store ?? 0), x => WP[x].t && !WP[x].of),
+    ...cut('e'),
+    ...cut('m', x => !MOD[x].of),
+    ...cut('c', x => x !== 'both' && CM[x].t),
+    ...(dice() < odds ? [oneOff()].filter(Boolean) : []),
+  ];
+  C.d.shop = { until: C.d.day + days, items, left: Object.fromEntries(items.map(p => [p, lot(p)])) };
 };
 const buyNew = p => {
-  if (!C.d.shop.items.includes(p) || tag(p) > C.d.money) return false;
+  if (!left(p) || tag(p) > C.d.money) return false;
   pay(-tag(p), `Bought: ${part(p).n}`);
   C.d.store[p] = (C.d.store[p] || 0) + 1;
-  if (rare(p)) C.d.shop.items = C.d.shop.items.filter(q => q !== p);
+  unshelve(p);
   save();
   return true;
 };
@@ -615,7 +626,7 @@ const board = () => {
     easy = turn(STORY.jobs.filter(j => j.here)),
     list = [easy.find(ok) ?? easy[0]],
     rest = turn(STORY.jobs.filter(j => !j.here && ok(j)));
-  for (let i = 0; i < COMPANY.board + built('radio') && rest.length; i++) {
+  for (let i = 0; i < COMPANY.board + built('radio') + opens('board') && rest.length; i++) {
     // after the easy one, no two of the same sort on one day
     const j =
       rest.find(j => !list.slice(1).some(q => (q.kind ?? 'waves') === (j.kind ?? 'waves'))) ?? rest[0];
@@ -628,6 +639,8 @@ const board = () => {
   for (const j of list) seen[j.id] = C.d.day;
   // spread over the map, as far as it goes
   const went = new Set([at()]),
+    // one of them for you alone, once people know your name. Never one that sets a limit of its own
+    solo = opens('solo') ? any(list.slice(1).filter(j => !j.peace && !j.alone && !j.tons)) : null,
     spread = l => {
       const p = any(l.filter(q => !went.has(q)).length ? l.filter(q => !went.has(q)) : l);
       went.add(p);
@@ -637,6 +650,7 @@ const board = () => {
     day: C.d.day,
     jobs: list.map(j => ({
       id: j.id,
+      ...(j === solo && { solo: 1 }),
       place: j.here
         ? at()
         : spread((j.in ?? (j.wild ? all.slice(1) : all)).filter(p => j.kind !== 'fox' || !PLACE[p].under)),
@@ -655,7 +669,13 @@ const chores = place => {
     .map(([b, j]) => {
       const J = {
         ...j,
-        pay: Math.round((j.pay * rate(j.by)) / 5) * 5,
+        pay:
+          Math.round(
+            (j.pay * rate(j.by) * (opens('pay') || 1) * share('pay') * (b.solo ? opens('solo') : 1)) / 5,
+          ) * 5,
+        ...(b.solo && {
+          alone: 'They want you, and nobody else. It pays 25% more, and you learn twice as much.',
+        }),
         job: true,
         place: j.here ? place : b.place,
         ...((j.here ? place : b.place) === 'menindee' && parched() && { dry: 1 }),
@@ -887,6 +907,8 @@ const launch = () => {
   paste(me.k, me.fit);
   setMech();
   getUsedTo(game.me, knows(C.d, me.k));
+  const handy = share('act');
+  game.me.act = { ...game.me.act, acc: game.me.act.acc * handy, turn: game.me.act.turn * handy };
   reset();
   turn(true);
   settle();
@@ -895,6 +917,8 @@ const launch = () => {
   cripple(game.me, me.hp);
   mates.forEach((q, i) => team[i] && cripple(q.m, team[i].m.hp));
   game.me.proto = LAB[me.proto];
+  game.me.craft = craft();
+  for (const { m } of mates) if (m.ai) m.ai.skill *= game.me.craft.squad ?? 1;
   mates.forEach((q, i) => (q.m.proto = LAB[team[i]?.m.proto]));
 };
 // the state of a mech after a fight, as shares of what each section had
@@ -980,6 +1004,14 @@ const debrief = how => {
     R.squad[i + 1].crew = R.crew.length;
     R.crew.push({ id: t.p.id, n: t.p.name, look: t.p.look, what, xp, stim, bad });
   });
+  R.you = learnt(
+    {
+      kills: R.squad[0]?.kills,
+      giants: mechs.filter(m => m.boss && !m.alive).length,
+      alone: !team.length && !!J.alone,
+    },
+    how,
+  );
   const abed = game.me.alive ? 0 : CREW.you;
   if (abed) R.abed = abed;
   const earn = (n, why) => {
@@ -1004,7 +1036,10 @@ const debrief = how => {
     const l = S.wrecks.map(w => KIND[w.kind]).filter(Boolean);
     earn(Math.round(l.reduce((a, K) => a + K.t, 0) * COMPANY.salvage.scrap), 'Scrap from the wrecks');
     R.salvage = pickings(S.wrecks);
-    R.picks = Math.min(COMPANY.salvage.picks + built('hold') + morePicks(J), R.salvage.length);
+    R.picks = Math.min(
+      COMPANY.salvage.picks + built('hold') + opens('picks') + morePicks(J),
+      R.salvage.length,
+    );
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
   remember(R);
   R.standing = remembered(J, won);
@@ -1041,7 +1076,7 @@ const salvage = p => {
 };
 // what the fight changed is put back, for the start screen
 const stand = () => {
-  game.plan = game.team = game.me.proto = null;
+  game.plan = game.team = game.me.proto = game.me.craft = null;
   if (was) Object.assign(WANT, was);
   was = null;
 };
@@ -1089,6 +1124,8 @@ export {
   tag,
   workdays,
   assemble,
+  left,
+  lot,
   board,
   kits,
   pickings,

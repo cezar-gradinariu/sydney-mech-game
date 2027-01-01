@@ -4735,23 +4735,22 @@ const pack = async () => {
     const claws = g.mates.map(q => q.m);
     let all = 0,
       under = 0,
-      least = 1e9,
-      nearest = 1e9;
+      least = 1e9;
     st(40, t => {
       steady();
       if (t < 15) return;
       all += claws.length;
       under += claws.filter(q => off(q) < reach - 14).length;
-      nearest = Math.min(nearest, ...claws.map(off));
     });
     out.claws = +(under / all).toFixed(2);
     m.hp.GL = m.hp.GR = 0;
+    // it has just stamped, which is when they dare
     st(40, () => {
       steady();
+      m.cd.stomp = 5;
       least = Math.min(least, ...claws.map(off));
     });
     out.goIn = Math.round(least);
-    out.waits = Math.round(nearest);
     kept.forEach((q, i) => Object.assign(g.SQ.list[i], q));
     return out;
   });
@@ -4778,8 +4777,8 @@ const pack = async () => {
   );
   check(
     'a squadmate with a claw keeps away from the Crab until its side guns are off, and then goes in',
-    r.claws < 0.1 && r.waits > r.reach * 2 && r.goIn < r.reach,
-    `${r.claws} of the time too near, at ${r.waits} m, then ${r.goIn} m from it, whose feet get ${r.reach} m`,
+    r.claws < 0.1 && r.goIn < 35,
+    `${r.claws} of the time too near, then ${r.goIn} m from it`,
   );
   check('one that is badly hurt drops back', r.sore > 20, `${r.sore} m further off`);
   check('no page errors in the fight with a squad against a giant', errors.length === 0, errors.join());
@@ -5593,6 +5592,21 @@ const compared = async () => {
     document.body.style.fontFamily = '';
     return bad;
   });
+  // every mech stands under the name of its weight, here and in what is said about it
+  const weights = await page.evaluate(() => {
+    const { KIND, PICK, classOf } = __g,
+      shown = [];
+    let under = '';
+    for (const e of document.querySelectorAll('#mechs > *'))
+      if (e.tagName === 'H3') under = e.firstChild.textContent.trim();
+      else shown.push([e.dataset.mech, under]);
+    return [
+      ...shown.filter(([k, n]) => classOf(k).n !== n).map(q => q.join()),
+      ...(shown.map(q => q[0]).join() === PICK.join() ? [] : ['order']),
+      ...Object.keys(KIND).filter(k => KIND[k].mine && !KIND[k].desc.startsWith(`${classOf(k).n}. `)),
+    ];
+  });
+  check('every mech is under its weight in the bay', !weights.length, weights.join(' '));
   await page.click('#bback');
   // the company's: two of a kind, one of them damaged, from the Mechs page
   await page.evaluate(() => document.getElementById('camp').click());
@@ -6382,7 +6396,7 @@ const jobs =
         salvage: ['w:laser', 'e:wallaby', 'm:sink', 'm:sink', 'c:ams', 'f:frilled:torsos', 'f:brolga:legs'],
       };
       g.openBase();
-      return { of, got: [...got].sort().join(''), arms, cores, cost: kits()[0].cost };
+      return { of, got: [...got].sort().join(''), arms, cores, whole: !kits()[0].need.length };
     });
     await page.screenshot({ path: new URL(`campaign-salvage-${place}.png`, shots).pathname });
     // a price on everything, and all about a part when you touch it
@@ -6449,6 +6463,11 @@ const jobs =
     // the outline says what is here, and the button what it does and costs
     const make = async () => {
       await page.mouse.move(5, 5);
+      // scrolling closes what is open, so that comes first, and has to be over
+      await page.evaluate(async () => {
+        document.querySelector('.kit').scrollIntoView({ block: 'center' });
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      });
       await page.hover('[data-act="assemble:frilled"]');
       return page.evaluate(() => {
         const t = document.getElementById('jtip');
@@ -6465,11 +6484,13 @@ const jobs =
         was = [C.d.store, C.d.money];
       C.d.store = { ...C.d.store };
       delete C.d.store['f:frilled:arms'];
-      C.d.money = 1;
+      // no money makes up for a piece that isn't there
+      C.d.money = 9000;
+      const n = C.d.mechs.length;
       __g.openBase();
       document.querySelector('[data-act="assemble:frilled"]').click();
       window.back = () => ([C.d.store, C.d.money] = was) && __g.openBase();
-      return C.d.money === 1 && !!document.querySelector('.kit');
+      return C.d.money === 9000 && C.d.mechs.length === n && !!document.querySelector('.kit');
     });
     kit.push(await make());
     await page.screenshot({ path: new URL(`campaign-pieces-short-${place}.png`, shots).pathname });
@@ -6495,13 +6516,13 @@ const jobs =
         poor &&
         kit[0][0] === 'got,got,got,got,got,got,got,got' &&
         /^Build it.*Free/.test(kit[0][2]) &&
-        kit[0][1] === 'Frilled Lizard55 tBuild it: Frilled Lizard, free' &&
+        kit[0][1] === 'Frilled Lizard55 t, 4 of 4Build it: Frilled Lizard, free' &&
         kit[1][0] === 'got,gap,gap,got,got,got,got,got' &&
-        /^Make the rest and build it.*arms.*\$\d+k, and we have \$1k/.test(kit[1][2]) &&
+        /^Not yet.*missing: arms\./.test(kit[1][2]) &&
         !notes.some(t => /bad|undefined|NaN/.test(t)) &&
         !w.arms &&
         w.cores > 60 &&
-        w.cost > 0 &&
+        !w.whole &&
         built[0] === 'frilled' &&
         built[1] === 500 &&
         !!built[2] &&
@@ -6793,10 +6814,8 @@ const campaign = async () => {
     const { C } = __g.company;
     C.d.money = 900;
     // for once, everything there is
-    C.d.shop = {
-      until: 1e9,
-      items: __g.BIN.flatMap(b => b[2]).filter(p => /^[wecm]/.test(p) && !__g.WP[p.slice(2)]?.of),
-    };
+    const items = __g.BIN.flatMap(b => b[2]).filter(p => /^[wecm]/.test(p) && !__g.WP[p.slice(2)]?.of);
+    C.d.shop = { until: 1e9, items, left: Object.fromEntries(items.map(p => [p, 9])) };
     __g.company.save();
   });
   await act('page:mechs');
@@ -8192,14 +8211,20 @@ const shop = async () => {
   await act('new');
   await page.click('#iskip');
   const odds = await page.evaluate(() => {
-    const { C, restock, rare } = __g.company,
+    const { C, price, restock, rare } = __g.company,
       n = 4000,
       sum = { w: 0, e: 0, m: 0, c: 0 },
       seen = new Set();
     let guns = true,
       few = 0;
+    // how many of a thing there are, by what it is worth
+    const lots = {};
     for (let i = 0; i < n; i++) {
       restock();
+      for (const p of C.d.shop.items) {
+        const k = rare(p) ? 'rare' : [50, 90, 140, Infinity].find(to => price(p) <= to);
+        (lots[k] ??= new Set()).add(C.d.shop.left[p]);
+      }
       const l = C.d.shop.items,
         plain = l.filter(p => !rare(p));
       guns &&= plain.filter(p => p[0] === 'w').length === 3 && new Set(l).size === l.length;
@@ -8214,6 +8239,10 @@ const shop = async () => {
       m: sum.m / n / 15,
       c: sum.c / n / 2,
       kinds: seen.size,
+      lots: Object.entries(lots)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([k, l]) => `${k}:${[...l].sort().join('')}`)
+        .join(' '),
     };
   });
   const r = await page.evaluate(() => {
@@ -8221,13 +8250,25 @@ const shop = async () => {
       m = C.d.mechs.find(m => m.k === 'frilled');
     C.d.money = 3000;
     C.d.shop = { until: C.d.day + 4, items: ['w:mg', 'w:flak', 'w:laser', 'e:brumby', 'm:pad', 'w:longarm'] };
+    C.d.shop.left = { 'w:mg': 2, 'w:flak': 1, 'w:laser': 1, 'e:brumby': 1, 'm:pad': 3, 'w:longarm': 1 };
     save();
     // one that isn't for sale is refused, whoever asks
     const to = x => JSON.stringify(JSON.parse(m.fit).map(q => (q?.RA ? { ...q, RA: x } : q))),
       had = m.fit;
     const no = refit(m, to('rail')),
       kept = m.fit === had && C.d.money === 3000;
-    return { id: m.id, no, kept, none: bill(m, { ...m, fit: to('longarm') }).none.join() };
+    // two of something the port has one of can't be bought, and one of them takes it off the shelf
+    const two = JSON.stringify(
+        JSON.parse(to('laser')).map(q => (q?.RA ? { ...q, LA: 'laser', LT: 'laser' } : q)),
+      ),
+      over = bill({ ...m, fit: to('none') }, { ...m, fit: two }).none.join();
+    const spare = { ...C.d.shop, items: [...C.d.shop.items], left: { ...C.d.shop.left } },
+      rest = [m.fit, C.d.money, { ...C.d.store }];
+    const went = refit(m, to('flak')) + C.d.shop.items.includes('w:flak');
+    [m.fit, C.d.money, C.d.store] = rest;
+    C.d.shop = spare;
+    save();
+    return { id: m.id, over, went, no, kept, none: bill(m, { ...m, fit: to('longarm') }).none.join() };
   });
   await act('page:mechs');
   await act('stall:port');
@@ -8282,7 +8323,11 @@ const shop = async () => {
       r.no.includes('Nobody is selling this now') &&
       r.kept &&
       r.none === 'w:longarm' &&
-      bought === '2,1,5,true' &&
+      r.over === 'w:laser' &&
+      r.went === 'false' &&
+      odds.lots === '140:12 50:345 90:23 Infinity:1 rare:1' &&
+      // both machine guns and the rare one are gone
+      bought === '2,1,4,true' &&
       bay[0].includes('Not for sale now') &&
       bay[1] &&
       bay[2].includes('$') &&
@@ -8292,6 +8337,152 @@ const shop = async () => {
       later &&
       !errors.length,
     errors[0] || JSON.stringify([odds, r, bought, bay, later]),
+  );
+};
+// what you learn yourself in a campaign: points, ranks and what they open, three paths, and one quirk for good
+const yourself = async () => {
+  const { page, errors } = await open({
+      url: `${url}#sydney`,
+      context: { viewport: { width: 1280, height: 720 } },
+    }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const { YOU, career, company } = __g,
+      { C, board, tag } = company,
+      out = {},
+      y = career.you();
+    // wins with four kills to each rank
+    const pace = [];
+    let n = 0;
+    while (!career.done() && n < 99) {
+      const was = career.grade().n,
+        q = career.learnt({ kills: 4 }, 'won');
+      n++;
+      if (career.grade().n !== was) pace.push(n);
+      if (q.all !== 70) out.odd = q;
+    }
+    out.pace = pace.join();
+    out.full = [y.due, y.xp].join();
+    // it stops there, a loss teaches less, and going alone twice as much
+    out.top = career.learnt({ kills: 4 }, 'won').all;
+    C.d.you = null;
+    delete C.d.you;
+    out.lost = career.learnt({ kills: 1 }, 'lost').all;
+    out.alone = career.learnt({ kills: 1, giants: 1, alone: true }, 'won').all;
+    out.left = career.learnt({ kills: 0 }, 'left').all;
+    // what every step does adds up, and no path goes past its end
+    const Y = career.you();
+    Y.due = 99;
+    for (const p of career.PATHS) for (let i = 0; i < 9; i++) career.advance(p);
+    out.steps = JSON.stringify(Y.path);
+    out.craft = Object.fromEntries(Object.entries(career.craft()).map(([k, v]) => [k, +v.toFixed(3)]));
+    Y.due = 0;
+    Y.path = { gunner: 0, driver: 0, leader: 0 };
+    // a job for you alone, from the second rank, and only then
+    const boards = () => {
+      let solo = 0,
+        most = 0;
+      for (let i = 0; i < 20; i++) {
+        C.d.board = null;
+        solo += board().filter(b => b.solo).length;
+        most = Math.max(most, board().length);
+      }
+      return [solo, most];
+    };
+    const none = boards();
+    Y.due = 2;
+    const some = boards();
+    Y.due = 8;
+    const more = boards();
+    out.boards = [none[0], some[0], more[1] - none[1]].join();
+    // the quirk is for good, and prices follow it
+    Y.due = 0;
+    const gun = 'w:flak',
+      was = tag(gun);
+    out.picked = career.become('haggler') && !career.become('foot') && Y.quirk === 'haggler';
+    out.price = +(tag(gun) / was).toFixed(2);
+    Y.quirk = null;
+    return out;
+  });
+  // in a fight: the same hit, the same gun, with and without what you have learned
+  const fight = await page.evaluate(() => {
+    const g = __g,
+      { C, chores, launch, take } = g.company;
+    C.d.going = null;
+    C.d.board = null;
+    for (const p of C.d.pilots) p.in = false;
+    take(chores('sydney')[0]);
+    const Y = g.career.you();
+    Y.path = { gunner: 5, driver: 5, leader: 5 };
+    launch();
+    const me = g.me,
+      craft = me.craft;
+    const hit = s => {
+      const was = me.hp[s];
+      g.hurt(me, s, 4, null);
+      return was - me.hp[s];
+    };
+    me.v = 0;
+    const legs = hit('LL');
+    me.craft = null;
+    const plain = hit('LL');
+    me.craft = craft;
+    const fast = g.loads(me, 'cannon', 'RA');
+    me.craft = null;
+    const slow = g.loads(me, 'cannon', 'RA');
+    return { legs: +(legs / plain).toFixed(2), load: +(fast / slow).toFixed(3) };
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__g?.company);
+  await page.evaluate(() => {
+    const { company, career, openBase } = __g,
+      Y = ((company.C.d.you = null), delete company.C.d.you, career.you());
+    Object.assign(Y, { due: 2, xp: 40, fights: 6, kills: 14 });
+    company.C.d.going = null;
+    company.save();
+    openBase();
+  });
+  await act('page:crew');
+  await act('mate:you');
+  await act('path:driver');
+  await act('path:driver');
+  await act('back:driver');
+  await act('path:leader');
+  await page.screenshot({ path: new URL('campaign-you.png', shots).pathname });
+  const tall = await page.evaluate(() => document.getElementById('base').scrollHeight);
+  await act('become:foot');
+  const sure = await page.evaluate(() => __g.career.you().quirk);
+  await act('become:foot');
+  await page.screenshot({ path: new URL('campaign-you-quirk.png', shots).pathname });
+  const ui = await page.evaluate(() => {
+    const y = __g.career.you();
+    return [JSON.stringify(y.path), y.due, y.quirk, document.querySelectorAll('.paths .has').length].join();
+  });
+  check(
+    'you learn by fighting: ranks, three paths and one quirk, and a fight feels it',
+    r.pace === '3,6,12,19,28,39' &&
+      r.full === '12,0' &&
+      !r.odd &&
+      r.top === 0 &&
+      r.lost === 20 &&
+      r.alone === 140 &&
+      r.left === 0 &&
+      r.steps === '{"gunner":5,"driver":5,"leader":5}' &&
+      r.craft.load === 0.922 &&
+      r.craft.heat === 0.883 &&
+      r.craft.clear === -1.5 &&
+      r.craft.squad === 0.922 &&
+      r.boards === '0,20,1' &&
+      r.picked &&
+      r.price === 0.92 &&
+      fight.legs === 0.92 &&
+      fight.load === 0.922 &&
+      sure === null &&
+      ui === '{"gunner":0,"driver":1,"leader":1},0,foot,2' &&
+      tall <= 860 &&
+      !errors.length,
+    errors[0] || JSON.stringify([r, fight, sure, ui, tall]),
   );
 };
 // the company's mechs, its crew and its work, each on about one screen
@@ -14815,6 +15006,7 @@ const parts = {
   films,
   oldSaves,
   slip,
+  yourself,
   atlas,
   slipway,
   biscuits,

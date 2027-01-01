@@ -67,6 +67,7 @@ const move = (m, th, turn, jump, dt) => {
     K.spd *
     (m.bonus || 1) *
     (m.proto?.spd ?? 1) *
+    (m.craft?.spd ?? 1) *
     act.spd *
     (wet ? WALK.wade : 1) *
     lerp(1, WALK.mud, boggy) *
@@ -221,7 +222,7 @@ const move = (m, th, turn, jump, dt) => {
       if (dice() < dt * 18) emit(smoke, x, m.p.y + 5 * sc, z, 3, -14, 1.1, 1, 2);
     }
   } else if (m.air) m.vy -= JET.fall * MAP.grav * dt;
-  if (!m.air) m.fuel = Math.min(1, m.fuel + dt * (K.re || USUAL.re));
+  if (!m.air) m.fuel = Math.min(1, m.fuel + (dt * (K.re || USUAL.re)) / (m.craft?.jets ?? 1));
   if (m.air) {
     m.p.y += m.vy * dt;
     if (m.p.y <= g && m.vy <= 0) {
@@ -261,7 +262,7 @@ const move = (m, th, turn, jump, dt) => {
         Math.abs(m.v) / (K.spd * act.spd || 1),
         glass(m).warm,
       ),
-      up = (m.off > 0 ? 0 : make) - (shed * soak * cooling()) / HEAT.cool;
+      up = (m.off > 0 ? 0 : make) - (shed * (m.craft?.cool ?? 1) * soak * cooling()) / HEAT.cool;
     m.heat = clamp(m.heat + dt * up, 0, up > 0 ? Math.max(m.heat, HEAT.run) : 1e3);
   } else m.heat = Math.max(0, m.heat - dt * soak * (K.cool || 1) * cooling());
   if (m === game.me && m.off > 0 && Math.ceil(m.off) !== Math.ceil(m.off - dt) && m.off > 1)

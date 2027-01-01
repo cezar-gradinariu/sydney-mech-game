@@ -216,6 +216,22 @@ h2 {
   line-height: 1.2;
   border-radius: 16px 12px 18px 10px;
 }
+/* the name of a weight, over the mechs that have it */
+#mechs h3,
+.weights h4 {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.2;
+  border-bottom: 1.5px solid var(--ink, #181818);
+}
+#mechs h3 small,
+.weights h4 small {
+  display: inline;
+  font-size: 13px;
+  color: var(--grey);
+}
 #mechs small {
   display: block;
   font-size: 14px;
@@ -420,7 +436,6 @@ h2 {
   font-size: 34px;
   margin: 0;
 }
-/* three rows: light, medium and heavy */
 #bay #mechs {
   gap: 4px;
   margin: 8px 0;
@@ -3487,6 +3502,23 @@ h2 {
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 8px;
 }
+/* side by side as long as there is room */
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.weights h4 {
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+.weights .bots {
+  display: flex;
+  flex-wrap: wrap;
+}
+.weights .bot {
+  width: 104px;
+}
 .bot {
   position: relative;
   display: flex;
@@ -5024,6 +5056,87 @@ em.good {
 }
 em.bad {
   color: var(--pink);
+}
+/* you, on the Crew page: three paths side by side, and a quirk */
+.self {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: var(--green);
+}
+.self svg {
+  width: 44px;
+  height: 50px;
+  fill: currentColor;
+}
+.paths {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.paths h4 {
+  position: relative;
+  margin: 4px 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+.paths h4 small {
+  display: block;
+  font-size: 13px;
+  color: var(--grey);
+}
+.paths .steps {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.paths ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.paths li {
+  margin: 0 0 4px;
+  padding: 3px 6px;
+  color: var(--grey);
+  border: 1.5px solid #a9a9a7;
+  border-radius: 9px 7px 10px 6px;
+}
+.paths li.has {
+  color: var(--ink);
+  background: #e6eee8;
+  border-color: var(--green);
+}
+.quirks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quirks li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.quirks small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.25;
+}
+@media (max-width: 700px) {
+  .paths,
+  .quirks {
+    grid-template-columns: 1fr;
+  }
+}
+.quirks em,
+.quirk em {
+  font-style: normal;
 }
 /* a mech that could be put together: its outline, and a button that builds it */
 .frames {

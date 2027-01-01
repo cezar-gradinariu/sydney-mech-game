@@ -7,6 +7,7 @@ import {
   ATLAS,
   BOSS,
   COMPANY,
+  CLASSES,
   CREW,
   DEAL,
   FACTION,
@@ -23,6 +24,7 @@ import {
   TRADE,
   WEATHER,
   WP,
+  YOU,
 } from './balance.js';
 import { S, game } from './state.js';
 import { phaseOn, shine, skyName } from './weather.js';
@@ -42,6 +44,7 @@ import {
   begin,
   asked,
   assemble,
+  left,
   bill,
   kits,
   count,
@@ -91,6 +94,18 @@ import {
   take,
   worth,
 } from './company.js';
+import { classOf } from './kit.js';
+import {
+  PATHS,
+  advance,
+  become,
+  done as learned,
+  earned as gained,
+  grade,
+  retreat,
+  wants,
+  you,
+} from './career.js';
 import { IDS as FACTIONS, buyGear, gear, level, mechPrice, notYet, score, sorry, swing } from './factions.js';
 import {
   at,
@@ -936,11 +951,51 @@ const file = p => {
         : btn(`hire:${p.n}`, `Sign up, ${cash(fee(p))}`, full || fee(p) > C.d.money ? 'disabled' : '')
     }</div></section>`;
 };
+/* ---------- you ---------- */
+// a bar with what you have towards the next point
+const towards = () => bar(learned() ? 1 : you().xp / wants(), 'good');
+const yourTile = on => {
+  const n = you().due,
+    pick = !you().quirk;
+  return `<button class="bot pilot${n ? ' ready' : ''}" data-act="mate:you" aria-pressed="${on}"><span class="self">${icon(myMech().k)}</span><b>You</b><small>${grade().n}</small>${towards()}<small>${pick ? 'Pick a quirk' : YOU.quirks[you().quirk].n}</small>${n ? `<i class="badge">${many(n, 'point', 'points')}</i>` : ''}</button>`;
+};
+// three paths with a step for each point, what your rank opens, and the one quirk you pick for good
+const yourFile = () => {
+  const y = you(),
+    next = YOU.ranks.find(q => q.at > gained()),
+    had = used.you ?? {},
+    back = PATHS.some(p => had[p] > 0);
+  return `<section class="bench file yours" aria-label="You">
+    <div class="who-is"><span class="self">${icon(myMech().k)}</span><div><h4>You</h4><p class="trade">${grade().n}</p><p class="meta">What you learn by fighting. How well you aim is up to you.</p></div></div>
+    <div class="xp"><b>${gained()} of ${YOU.cap} points</b><small>${learned() ? 'As good as anybody gets' : `${y.xp} of ${wants()} experience for the next`}. ${many(y.fights, 'fight', 'fights')}, ${many(y.kills, 'kill', 'kills')}</small>${towards()}${mastery(C.d)}</div>
+    ${next ? `<p class="tip"><em>${next.n} at ${next.at} points:</em> ${next.d[0].toLowerCase()}${next.d.slice(1)}.</p>` : ''}
+    ${y.due || back ? `<p class="earned">${y.due ? `${many(y.due, 'point', 'points')} to use. Choose with +.` : 'All used. You can take them back with − until you leave this page.'}</p>` : ''}
+    <div class="paths">${PATHS.map(p => {
+      const { n, d, steps } = YOU.paths[p],
+        at = y.path[p];
+      return `<section><h4>${n} <small>${d}</small><span class="steps">${had[p] > 0 ? btn(`back:${p}`, '−', `aria-label="Take a point back from ${n}"`) : ''}${y.due && at < steps.length ? btn(`path:${p}`, '+', `aria-label="Add a point to ${n}"`) : ''}</span></h4><ol>${steps
+        .map((q, i) => `<li class="${i < at ? 'has' : ''}">${q.d}</li>`)
+        .join('')}</ol></section>`;
+    }).join('')}</div>
+    ${
+      y.quirk
+        ? `<p class="quirk"><b>${YOU.quirks[y.quirk].n}.</b> <em class="good">${YOU.quirks[y.quirk].good}.</em> <em class="bad">${YOU.quirks[y.quirk].bad}.</em></p>`
+        : `<h4>Pick one quirk <small>It stays for the whole campaign</small></h4><ul class="quirks">${Object.entries(
+            YOU.quirks,
+          )
+            .map(
+              ([k, q]) =>
+                `<li><span><b>${q.n}</b><small><em class="good">${q.good}.</em> <em class="bad">${q.bad}.</em></small></span>${btn(`become:${k}`, sure === `become:${k}` ? 'Really?' : 'Pick', `aria-label="${sure === `become:${k}` ? 'Really pick' : 'Pick'} ${q.n}"`)}</li>`,
+            )
+            .join('')}</ul>`
+    }</section>`;
+};
 const crewPage = () => {
   const full = C.d.pilots.length >= mates(),
     green = C.d.pilots.find(p => Object.values(p.skills).every(n => !n)),
     gone = C.d.fallen.at(-1),
-    on = inTalks();
+    self = mate === 'you' || (!C.d.pilots.length && mate === null),
+    on = self ? null : inTalks();
   return `<div class="say">${face(STORY.people.nan)}<p><b>Nan Kelleher</b> <small>Runs the academy</small><br>${
     word ||
     (!C.d.pilots.length
@@ -951,7 +1006,7 @@ const crewPage = () => {
           ? `${green.name} can walk a machine in a straight line. Give me a few days and I’ll teach the rest.`
           : 'Send me one who’s fit and I’ll send you back a better one. Not a quicker one. A better one.')
   }</p></div>
-  <div class="slip crew"><div class="stock"><div class="bots">${C.d.pilots.map(p => pilotTile(p, on)).join('')}</div>
+  <div class="slip crew"><div class="stock"><div class="bots">${yourTile(self)}${C.d.pilots.map(p => pilotTile(p, on)).join('')}</div>
   <h3>Looking for work</h3>
   <p class="meta">${full ? 'There is no bunk left. Somebody would have to go first.' : `Every pilot costs ${cash(COMPANY.wage)} a day. Others will ask in ${days(Math.max(1, C.d.fresh - C.d.day))}.`}</p>
   ${
@@ -960,7 +1015,7 @@ const crewPage = () => {
           .map(p => pilotTile(p, on))
           .join('')}</div>`
       : '<p class="meta">Nobody just now.</p>'
-  }</div>${on ? file(on) : ''}</div>`;
+  }</div>${self ? yourFile() : on ? file(on) : ''}</div>`;
 };
 const sickPage = () => {
   // only those who can't fight: a pilot is on offer for a job or in a bed here, never both
@@ -1024,11 +1079,13 @@ const AFTER = {
   fog: 'they remember getting in and getting out, and nothing between',
 };
 // where it came from
-const earned = ({ fought, won, kills, n, found, finds, jammed, jams, astray, unseen }) =>
+const earned = ({ fought, won, kills, n, giants, alone, found, finds, jammed, jams, astray, unseen }) =>
   [
     fought && `${fought} for the fight`,
     won && `${won} for winning`,
     kills && `${kills} for ${many(n, 'kill', 'kills')}`,
+    giants && `${giants} for the giant`,
+    alone && 'twice over, for going alone',
     found && `${found} for ${finds} found`,
     jammed && `${jammed} for ${jams} jammed`,
     astray && `${astray} for missiles thrown off`,
@@ -1158,6 +1215,18 @@ const repairs = () => {
     .sort((a, b) => turn(a[0]) - turn(b[0]) || a[1] - b[1])
     .filter(([, n]) => n <= left && ((left -= n), true));
 };
+// mechs under the name of their weight, lightest first. Of two that weigh the same, the one you got first
+const byWeight = l =>
+  `<div class="weights">${CLASSES.map(c => [
+    c,
+    l.filter(m => classOf(m.k) === c).sort((a, b) => KIND[a.k].t - KIND[b.k].t),
+  ])
+    .filter(([, its]) => its.length)
+    .map(
+      ([c, its]) =>
+        `<section aria-label="${c.n}"><h4>${c.n} <small>${c.d}</small></h4><div class="bots">${its.map(tile).join('')}</div></section>`,
+    )
+    .join('')}</div>`;
 const tile = m => {
   const k = health(m),
     n = mending(m),
@@ -1207,17 +1276,16 @@ const bench = () => {
 };
 // mechs that could be put together: the outline says what is here, and the button says the rest when you point at it
 const named = l => l.map(p => FRAME.parts[p.split(':')[2]].n);
-const making = q => (q.cost ? 'Make the rest and build it' : 'Build it');
 const kitList = () =>
   kits()
     .map(q => {
       const has = named(q.all.filter(p => !q.need.includes(p))).join(', '),
         gone = named(q.need).join(', '),
         { name: n, t } = KIND[q.k];
-      return `<article class="bot kit">${outline(q.k, null, `role="img" aria-label="Here: ${has}. ${gone ? `Missing: ${gone}` : 'Nothing is missing'}"`)}<b>${n}</b><small>${t} t</small>${btn(
+      return `<article class="bot kit">${outline(q.k, null, `role="img" aria-label="Here: ${has}. ${gone ? `Missing: ${gone}` : 'Nothing is missing'}"`)}<b>${n}</b><small>${t} t, ${q.all.length - q.need.length} of ${q.all.length}</small>${btn(
         `assemble:${q.k}`,
         drawing('b:make'),
-        `class="make${q.cost ? '' : ' whole'}" aria-label="${making(q)}: ${n}, ${q.cost ? cash(q.cost) : 'free'}"${q.cost && q.cost > C.d.money ? ' aria-disabled="true"' : ''}`,
+        `class="make${q.need.length ? '' : ' whole'}" aria-label="${q.need.length ? `Can’t build it yet: ${n}` : `Build it: ${n}, free`}"${q.need.length ? ' aria-disabled="true"' : ''}`,
       )}</article>`;
     })
     .join('');
@@ -1225,14 +1293,14 @@ explain('#base .make', {
   card: (v, b) => {
     const q = kits().find(o => `assemble:${o.k}` === b.dataset.act);
     if (!q) return '';
-    return `<b>${making(q)}</b><p>${
-      q.cost
-        ? `Dot makes the ${named(q.need)
-            .join(', ')
-            .replace(/, ([^,]*)$/, ' and $1')}.`
-        : 'All four pieces are here.'
-    } It comes with no engine and no guns.</p>
-      <p class="${q.cost > C.d.money && q.cost ? 'warn' : 'free'}">${q.cost ? cash(q.cost) : 'Free'}${q.cost > C.d.money && q.cost ? `, and we have ${cash(C.d.money)}` : ''}</p>`;
+    return q.need.length
+      ? `<b>Not yet</b><p class="warn">Still missing: ${named(q.need)
+          .join(', ')
+          .replace(
+            /, ([^,]*)$/,
+            ' and $1',
+          )}.</p><p>It takes all four pieces. Shoot another one and bring home what is left.</p>`
+      : '<b>Build it</b><p>All four pieces are here. It comes with no engine and no guns.</p><p class="free">Free</p>';
   },
 });
 // what you do at each shelf, in this order: buy what isn't yours, sell what is, or build a mech
@@ -1250,24 +1318,25 @@ const stalls = () => {
     port: [
       'Parts',
       C.d.shop.items.length,
-      () => `<p class="meta"><b>The port sells these.</b> What you buy goes to your spare parts. All different in ${days(Math.max(1, C.d.shop.until - C.d.day))}. For anything else, try the wrecks.</p>
+      () => `<p class="meta"><b>The port sells these.</b> What you buy goes to your spare parts. The better a thing is, the fewer there are. All different in ${days(Math.max(1, C.d.shop.until - C.d.day))}. For anything else, try the wrecks.</p>
       ${shelf(
-        C.d.shop.items.map(p => [p, 1]),
+        C.d.shop.items.map(p => [p, left(p)]),
         p =>
           btn(
             `order:${p}`,
             `Buy, ${cash(tag(p))}`,
             `${BUY} aria-label="Buy ${part(p).n}, ${cash(tag(p))}"${tag(p) > C.d.money ? ' disabled' : ''}`,
           ),
-        p => `${part(p).t} t, you have ${owned(p).all}`,
+        (p, c) => `${part(p).t} t, <b class="lot">${c} left</b>, you have ${owned(p).all}`,
         'shop',
+        true,
       )}`,
     ],
     yard: [
       'Mechs',
       C.d.yard.length,
       () =>
-        `<p class="meta"><b>The port sells these.</b> Press one to see it in full and buy it. New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p><div class="bots">${C.d.yard.map(tile).join('') || '<p class="meta">All sold.</p>'}</div>`,
+        `<p class="meta"><b>The port sells these.</b> Press one to see it in full and buy it. New ones in ${days(Math.max(1, C.d.fresh - C.d.day))}.</p>${C.d.yard.length ? byWeight(C.d.yard) : '<p class="meta">All sold.</p>'}`,
     ],
     ...(under.length && {
       counter: [
@@ -1287,7 +1356,7 @@ const stalls = () => {
         'Mechs from pieces',
         pieces.length,
         () =>
-          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. Dark pieces are here, white ones are missing. Those can be made, for more than they’re worth.</p><div class="bots frames">${kitList()}</div>`,
+          `<p class="meta">Four pieces of a kind make a mech, with no engine and no guns: those go in at the bay. Dark pieces are here. White ones are missing, and have to come from another wreck.</p><div class="bots frames">${kitList()}</div>`,
       ],
     }),
   };
@@ -1310,7 +1379,7 @@ const mechPage = () => {
           ? `${cash(all)} for the lot, and we haven’t got it. I’d start with the ${names}.`
           : `${cash(all)} for the lot, and we can’t afford one of them.`)
   }</p></div>${broken.length > 1 ? btn('mendall', some === all ? `Repair everything, ${cash(all)}` : can.length ? `Repair what we can, ${cash(some)}` : `Repair everything, ${cash(all)}`, `class="go alt"${can.length ? '' : ' disabled'}`) : ''}</div>
-  <div class="slip"><div class="bots">${C.d.mechs.map(tile).join('')}</div>${bench()}
+  <div class="slip">${byWeight(C.d.mechs)}${bench()}
   <div class="stock"><div class="stalls trade">${COUNTERS.map(([does, l]) => [does, l.filter(k => S[k])])
     .filter(([, l]) => l.length)
     .map(
@@ -1525,7 +1594,10 @@ const squadPage = () => {
     q => {
       const c = R.crew[q.crew],
         p = c && C.d.pilots.find(o => o.id === c.id);
-      if (!c) return { title: q.name === 'You' ? 'In command' : 'A friend' };
+      if (!c)
+        return q.name === 'You'
+          ? { title: grade().n, xp: R.you ? got(R.you, towards()) : '' }
+          : { title: 'A friend' };
       const X = c.xp;
       return {
         look: c.look,
@@ -1533,16 +1605,15 @@ const squadPage = () => {
         news: c.what
           ? `<p class="news${c.what === 'dead' || c.what === 'grave' ? ' warn' : ''}">${SHORT[c.what]}</p>`
           : '',
-        xp: !X
-          ? ''
-          : `<div class="got"><b>${X.all ? `+${X.all} experience` : X.top ? 'Nothing left to learn' : 'No experience'}</b>${
-              p ? bar(topped(p) ? 1 : p.xp / need(p), 'good') : ''
-            }<small>${X.all ? `${cap(earned(X).join(', '))}.` : ''}${X.up ? ` <em>${many(X.up, 'new point', 'new points')} of skill.</em>` : ''}${X.rank ? ` <em>Now ${X.rank === 'Elite' ? 'one of the elite' : `${/^[AE]/.test(X.rank) ? 'an' : 'a'} ${X.rank.toLowerCase()}`}.</em>` : ''}</small></div>`,
+        xp: !X ? '' : got(X, p ? bar(topped(p) ? 1 : p.xp / need(p), 'good') : ''),
       };
     },
     btn('looked', 'What it earned', 'class="go"'),
   )}`;
 };
+// experience from a fight, with the bar it went into
+const got = (X, line) =>
+  `<div class="got"><b>${X.all ? `+${X.all} experience` : X.top ? 'Nothing left to learn' : 'No experience'}</b>${line}<small>${X.all ? `${cap(earned(X).join(', '))}.` : ''}${X.up ? ` <em>${many(X.up, 'new point', 'new points')}${X.giants == null ? ' of skill' : ' to use on the Crew page'}.</em>` : ''}${X.rank ? ` <em>Now ${X.rank === 'Elite' ? 'one of the elite' : `${/^[AE]/.test(X.rank) ? 'an' : 'a'} ${X.rank.toLowerCase()}`}.</em>` : ''}</small></div>`;
 const SHORT = {
   dead: 'Didn’t come home',
   grave: 'Badly hurt',
@@ -1675,7 +1746,7 @@ const paint = top => {
   const { d } = C,
     at = $('base').scrollTop,
     waiting = d?.pilots.filter(p => p.ill === 'grave').length,
-    better = d?.pilots.filter(p => due(p)).length;
+    better = d && d.pilots.filter(p => due(p)).length + (you().due ? 1 : 0);
   $('bname').textContent = d ? STORY.company : STORY.n;
   $('bday').textContent = d ? `Day ${d.day}, act ${act()} of ${STORY.acts}` : 'A campaign';
   $('bcash').textContent = d ? cash(d.money) : '';
@@ -1909,6 +1980,17 @@ const go = {
     else return;
     word = `Right. ${p.name}, with me. Bring a coat.`;
   },
+  path: p => {
+    if (advance(p)) (used.you ??= {})[p] = (used.you[p] ?? 0) + 1;
+  },
+  back: p => {
+    if (used.you?.[p] > 0 && retreat(p)) used.you[p]--;
+  },
+  become: k => {
+    if (sure !== `become:${k}`) return void (sure = `become:${k}`);
+    become(k);
+    sure = '';
+  },
   learn: (id, s) => {
     const p = C.d.pilots.find(q => q.id === +id);
     if (learn(p, s)) (used[id] ??= {})[s] = (used[id][s] ?? 0) + 1;
@@ -1994,8 +2076,9 @@ $('base').addEventListener('click', e => {
   const [act, ...rest] = b.dataset.act.split(':');
   word = '';
   if (act !== 'spec') shown = null;
-  if (!['learn', 'unlearn', 'train', 'hire', 'letgo', 'spec', 'mate'].includes(act)) used = {};
-  if (!['sell', 'letgo'].includes(act)) sure = '';
+  if (!['learn', 'unlearn', 'train', 'hire', 'letgo', 'spec', 'mate', 'path', 'back', 'become'].includes(act))
+    used = {};
+  if (!['sell', 'letgo', 'become'].includes(act)) sure = '';
   // parts have a colon in their names
   const top = go[act](
     ...(['part', 'order', 'save', 'counter', 'spec'].includes(act) ? [rest.join(':')] : rest),
@@ -2099,13 +2182,15 @@ const fitDeal = () => {
       const n = d.store[p] || 0;
       if (n) return ['own', `You own ${n} spare`];
       if (rare(p)) return ['', 'On this mech. There isn’t another'];
-      const more = sells(p) ? `Another: ${cash(tag(p))}` : 'No more for sale now';
+      const to = sells(p) - (buying[p] || 0),
+        more = to > 0 ? `Another: ${cash(tag(p))}, ${to} left` : 'No more for sale now';
       if (on[p] > (buying[p] || 0)) return ['', `On this mech. ${more}`];
-      if (buying[p] && !sells(p)) return ['none', 'On this mech, but not for sale now'];
+      if (buying[p] && to < 0)
+        return ['none', `On this mech, but ${sells(p) ? `only ${sells(p)} for sale` : 'not for sale now'}`];
       if (buying[p]) return ['', `On this mech, to buy: ${cash(tag(p))}`];
       const other = C.d.mechs.find(m => m !== fitting && !m.loan && parts(m).includes(p));
       if (other) return ['', `On your ${KIND[other.k].name}. ${more}`];
-      return sells(p) ? ['', `Not yours. Costs ${cash(tag(p))}`] : ['none', 'Not for sale now'];
+      return to > 0 ? ['', `Not yours. Costs ${cash(tag(p))}, ${to} left`] : ['none', 'Not for sale now'];
     },
   };
 };
@@ -2126,7 +2211,7 @@ const paintBill = () => {
     : !d.cost
       ? 'Nothing to buy. You own all of it.'
       : none.length
-        ? `Not for sale now: ${none.length > 2 ? `${none.length} parts, crossed on the mech` : none.map(p => part(p).n).join(', ')}. Take ${none.length > 1 ? 'them' : 'it'} off, or come back in ${days(Math.max(1, C.d.shop.until - C.d.day))}.`
+        ? `Not for sale now, or not enough: ${none.length > 2 ? `${none.length} parts, crossed on the mech` : none.map(p => part(p).n).join(', ')}. Take ${none.length > 1 ? 'them' : 'it'} off, or come back in ${days(Math.max(1, C.d.shop.until - C.d.day))}.`
         : `To buy: ${Object.keys(d.buying).length > 2 ? `${d.buy.length} parts, priced on the mech` : listed(d.buying)}. ${
             d.left < 0
               ? `You have ${cash(C.d.money)}, which is ${cash(-d.left)} short.`

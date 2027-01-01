@@ -1,6 +1,6 @@
 // Firing, heat, shells, beams and missiles.
 import { R1, V, clamp, lerp, sm, dice } from './core.js';
-import { S, game, note, ours, steepest } from './state.js';
+import { S, game, mechs, note, ours, steepest } from './state.js';
 import {
   CREW,
   BLAST,
@@ -16,6 +16,7 @@ import {
   WATER,
   WP,
   MOD,
+  YOU,
 } from './balance.js';
 import { dig } from './craters.js';
 import { setOff } from './mines.js';
@@ -106,6 +107,7 @@ const drill = (m, s, also) => {
   const K = CREW.skills[s];
   return Math.min(1, (m.skills?.[s] ?? 0) * (also ? K.also[also] : K.k));
 };
+const near = (o, m) => Math.hypot(o.p.x - m.p.x, o.p.z - m.p.z) < YOU.near;
 // pushed too hard, a gun with moving parts sticks for a while. `held`: seconds this shot took to load
 const jam = (m, sl, D, held) => {
   if (D.ty === 'laser' || D.ty === 'claw' || D.uses || m.boss || m.K.fixed || !(m.hp[sl] > 0)) return;
@@ -113,7 +115,7 @@ const jam = (m, sl, D, held) => {
     hurt = clamp(1 - m.hp[sl] / m.max[sl] / JAM.hp, 0, 1),
     risk = (hot * JAM.rate[0] + hurt * JAM.rate[1]) * held * (D.jam ?? 1) * (1 - drill(m, 'guns', 'jam'));
   if (!(dice() < risk)) return;
-  (m.jam ??= {})[sl] = JAM.clear;
+  (m.jam ??= {})[sl] = JAM.clear + (m.craft?.clear ?? 0);
   if (m !== game.me) return;
   note(`${D.n} jammed: ${hot > hurt ? 'too hot' : 'damaged'}`);
   snd.jam();
@@ -123,7 +125,8 @@ const loads = (m, w, sl) =>
   WP[w].cd *
   (m.mod?.[sl]?.loader ? MOD.loader.cd : 1) *
   (m === game.me ? 1 : PILOT.reload[w]) *
-  (1 - drill(m, 'guns'));
+  (1 - drill(m, 'guns')) *
+  (m.craft?.load ?? 1);
 // a beam, and everything it does on its way
 const beam = (m, D, o, d, k) => {
   let h = cast(o, d, 900),
@@ -221,6 +224,7 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
   if (D.spin || D.ty === 'fire' || D.rail || ['burst', 'cannon', 'mg', 'flak'].includes(like)) kicked(m, sl);
   if (w === 'spine') fired(m);
   k *= m.proto?.dmg ?? 1;
+  if (m.craft?.lone && !mechs.some(o => o.ally && o.alive && near(o, m))) k *= m.craft.lone;
   // whoever you point at, by an order or with your sights
   if (m.ally && tgt && (tgt === S.order.tgt || tgt === S.tgt)) k *= 1 + drill(m, 'orders', 'help');
   jam(m, sl, D, held * share);
@@ -234,7 +238,8 @@ const fireW = (m, w, aim, tgt, k = 1, spread = 0, sl = mount(m, w)) => {
       (D.charge ? (m.K.litho?.heat ?? 1) : 1) *
       (m === game.me ? 1 : PILOT.heat) *
       (1 - drill(m, 'guns', 'heat')) *
-      (m.proto?.heat ?? 1),
+      (m.proto?.heat ?? 1) *
+      (m.craft?.heat ?? 1),
   );
   if (D.ty === 'claw') {
     m.cd[sl] += swing(m, w, D.dmg * k);
