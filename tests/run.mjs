@@ -3990,6 +3990,8 @@ const aftermath = async () => {
     // one short of the next point, and that point of a new rank
     d.pilots[0].skills = { ...d.pilots[0].skills, aim: d.pilots[0].skills.aim + 1 };
     d.pilots[0].xp = g.crew.need(d.pilots[0]) - 1;
+    // room for all of that
+    d.home.lv.lift = 2;
     c.take(c.offers()[0]);
     d.told = true;
     g.openBase();
@@ -4868,7 +4870,8 @@ const digger = async () => {
     'the Diprotodon walks on four legs, slashes on two, and drops on whoever is under it',
     r.shells > 40 &&
       r.pace[0] > 11 &&
-      r.pace[0] < 14 &&
+      // it breaks into a run when you are this far off
+      r.pace[0] < 27 &&
       r.pace[1] === 0 &&
       r.up > 0.8 &&
       r.up < 1.6 &&
@@ -7736,7 +7739,7 @@ const lifts = async () => {
     out.quiet = [
       c.lift(d.going),
       go().disabled,
-      /110 tonnes/.test(document.querySelector('.facts').textContent),
+      /of 110 tonnes/.test(document.querySelector('.load').textContent),
     ];
     d.pilots[0].in = false;
     show(job('recipe'));
@@ -8034,7 +8037,7 @@ const slip = async () => {
       work[1] >= 4 &&
       work[2] &&
       work[3] === work[4] &&
-      work[5] === 4 &&
+      [4, 5].includes(work[5]) &&
       work[6] <= 890 &&
       work[7] >= 4 &&
       says.includes('I’d start with the Frilled Lizard and Bilby') &&

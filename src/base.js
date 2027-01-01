@@ -361,9 +361,12 @@ const client = m =>
           ? `<p class="warn">${faction(m.grudge).n} can’t stand you: ${Math.round(FACTION.ambush * 100)} in 100 that ${faction(m.grudge).ace.n} turns up.</p>`
           : ''
       }`;
-// a job in full. What sort of mission it is comes first, and then whatever the client has to say about it
+// once it is taken, the weight is beside everybody who goes
 const loadOf = m =>
-  m.tons && m.tons[0] < lift() ? `${drawing('r:lift')}Up to ${m.tons[0]} tonnes, all told. ${m.tons[1]}` : '';
+  m.tons && m !== C.d.going && m.tons[0] < lift()
+    ? `${drawing('r:lift')}Up to ${m.tons[0]} tonnes, all told. ${m.tons[1]}`
+    : '';
+// a job in full. What sort of mission it is comes first, and then whatever the client has to say about it
 const poster = (m, acts) => {
   const M = { ...MISSIONS[m.kind], ...m.with };
   return `<section class="bench job" aria-label="${esc(m.n)}">

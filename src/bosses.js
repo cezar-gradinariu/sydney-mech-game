@@ -750,6 +750,7 @@ const walk = (m, dt) => {
           : m.stamp != null || m.feat || m.weld || d < keep || d < (K.close ?? 20)
             ? 0
             : 1;
+    const from = [m.p.x, m.p.z];
     const r = move(
       m,
       Math.abs(rel) < 0.9 ? go : go * 0.3,
@@ -757,8 +758,8 @@ const walk = (m, dt) => {
       false,
       dt,
     );
-    // held up for a second by something that stays up
-    A.held = r.hit && Math.abs(m.v) < 3 && go ? (A.held || 0) + dt : 0;
+    // held up for a second by something that stays up. What counts is how far it gets: a quick one pushes on
+    A.held = r.hit && Math.hypot(m.p.x - from[0], m.p.z - from[1]) < 3 * dt && go ? (A.held || 0) + dt : 0;
     if (A.held > 1 && !A.skirt)
       A.skirt = { side: dice() < 0.5 ? 1 : -1, t: 0.5, open: 0, still: 0, x: m.p.x, z: m.p.z };
     if (r.hit)
