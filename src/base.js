@@ -17,7 +17,6 @@ import {
   KIND,
   LAB,
   LEVEL,
-  SLIP,
   SPY,
   PLACE,
   STIM,
@@ -29,9 +28,9 @@ import {
 import { S, game } from './state.js';
 import { phaseOn, shine, skyName } from './weather.js';
 import { STORY } from './paper.js';
-import { alone, picture as printed } from './pictures.js';
+import { alone } from './pictures.js';
 import { SIZE as CARD, parade } from './parade.js';
-import { dawn, slip } from './slip.js';
+import { dawn } from './slip.js';
 import { FRONT, PAGE, STRIP, TILT, isle } from './isle.js';
 import { goTo, here as standing } from './maps.js';
 import { MISSIONS } from './missions.js';
@@ -1140,7 +1139,9 @@ const groups = (which, l, act, ...more) => {
         `class="g-${k}" aria-pressed="${k === g}"`,
       ),
     )
-    .join('')}</div><div class="one">${slide(`${which}:${g}`, g === 'f' ? frames(its) : shelf(its, act, ...more), ['The lighter ones', 'The heavier ones'])}</div>`;
+    .join(
+      '',
+    )}</div><div class="one">${slide(`${which}:${g}`, g === 'f' ? frames(its) : shelf(its, act, ...more), ['The lighter ones', 'The heavier ones'])}</div>`;
 };
 // the pieces of one mech, always in this order
 const SET = ['core', 'torsos', 'arms', 'legs'];
@@ -1341,7 +1342,8 @@ const kitList = () =>
           ? btn(`assemble:${q.k}`, 'Build it', `class="make whole" aria-label="Build it: ${n}, free"`)
           : `<small>${q.all.length - q.need.length} of ${q.all.length}</small>`
       }</span><div>${SET.map(
-        p => `<i class="${q.need.includes(`f:${q.k}:${p}`) ? 'gap' : 'got'}">${cap(p)}<small>${q.need.includes(`f:${q.k}:${p}`) ? 'none' : 'here'}</small></i>`,
+        p =>
+          `<i class="${q.need.includes(`f:${q.k}:${p}`) ? 'gap' : 'got'}">${cap(p)}<small>${q.need.includes(`f:${q.k}:${p}`) ? 'none' : 'here'}</small></i>`,
       ).join('')}</div></li>`;
     })
     .join('')}</ul>`;
@@ -1553,49 +1555,34 @@ const homePage = () => {
     here2 = k => !HOME.rooms[k]?.from || here(HOME.rooms[k].from),
     rooms = Object.keys(HOME.rooms).filter(here2),
     ship = Object.keys(HOME.ship),
-    isleNow = !!document.body.dataset.paper,
-    within = isleNow && rooms.includes(inside) ? inside : null,
+    within = rooms.includes(inside) ? inside : null,
     on = within ?? ([...rooms, ...ship].includes(open.home) ? open.home : (H.job ?? rooms[0])),
     R = STORY.rooms[on],
     n = step(on),
     q = plan(on),
     who = STORY.people[R.who],
     left = Math.max(1, H.until - C.d.day),
-    pips = k => `<span class="dots">${'●'.repeat(step(k))}${'○'.repeat(2 - step(k))}</span>`,
-    tiles = l =>
-      `<div class="bots">${l
-        .map(k =>
-          thing(
-            'home',
-            k,
-            k === on,
-            drawing(`r:${k}`),
-            STORY.rooms[k].n,
-            k === H.job ? `Ready in ${days(left)}` : plan(k) ? cash(plan(k).cost) : 'Finished',
-            pips(k) + (k === H.job ? along(H.from, H.until) : ''),
-            step(k) ? 'made' : '',
-          ),
-        )
-        .join('')}</div>`;
+    pips = k => `<span class="dots">${'●'.repeat(step(k))}${'○'.repeat(2 - step(k))}</span>`;
   // where the airship's rooms are is all one place
   const tag = ship.includes(on) ? 'ship' : on;
-  // TRYING OUT: the island, to be turned by hand
-  const how = document.body.dataset.paper ? 'mix' : '';
-  if (how) {
-    const above = how[0] !== '2';
-    const mark = k =>
-        `<button class="pin${step(k) ? ' made' : ''}${k === H.job ? ' busy' : ''}" data-act="${rooms.includes(k) ? 'enter' : 'pick:home'}:${k}" aria-pressed="${k === on && (within || k === open.home)}" title="${STORY.rooms[k].n}" aria-label="${STORY.rooms[k].n}">${drawing(`r:${k}`)}${plan(k) || k === H.job ? pips(k) : ''}<span>${k === H.job ? days(left) : plan(k) ? cash(plan(k).cost) : 'Done'}</span></button>`,
-      fleet = `<div class="fleet"><small>${STORY.ship.n}</small><div class="pins">${ship.map(mark).join('')}</div></div>`,
-      said = `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
-        word ||
-        (H.job
-          ? `The builders are at it. ${STORY.rooms[H.job].n} in ${days(left)}.`
-          : 'It leaks, but it’s ours. Pick a building and go on in.')
-      }</p></div>`,
-      isleOf = `<figure class="isle" data-yard="${tag}" data-from="${how}">${rooms
-        .map(k => `<div class="berth${above ? ' up' : ''}" data-spot="${k}" hidden><small>${STORY.rooms[k].n}</small>${mark(k)}</div>`)
-        .join('')}${[...rooms, 'back', 'ship'].map(k => `<button class="hit" data-hit="${k}" data-act="${k === 'ship' ? `pick:home:${ship.includes(on) ? on : ship[0]}` : `enter:${k === 'back' ? 'bunks' : k}`}" tabindex="-1" aria-hidden="true" title="${k === 'ship' ? STORY.ship.n : STORY.rooms[k === 'back' ? 'bunks' : k].n}"></button>`).join('')}${above ? fleet : ''}</figure>`,
-      card = `<section class="bench room" aria-label="${R.n}"><div class="who-is">${drawing(`r:${on}`)}<div><h4>${R.n}</h4>${met(R.who) ? `<p class="trade">${who.n}’s</p>` : ''}</div></div>
+  const mark = k =>
+      `<button class="pin${step(k) ? ' made' : ''}${k === H.job ? ' busy' : ''}" data-act="${rooms.includes(k) ? 'enter' : 'pick:home'}:${k}" aria-pressed="${k === on && (within || k === open.home)}" title="${STORY.rooms[k].n}" aria-label="${STORY.rooms[k].n}">${drawing(`r:${k}`)}${plan(k) || k === H.job ? pips(k) : ''}<span>${k === H.job ? days(left) : plan(k) ? cash(plan(k).cost) : 'Done'}</span></button>`,
+    fleet = `<div class="fleet"><small>${STORY.ship.n}</small><div class="pins">${ship.map(mark).join('')}</div></div>`,
+    said = `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
+      word ||
+      (H.job
+        ? `The builders are at it. ${STORY.rooms[H.job].n} in ${days(left)}.`
+        : 'It leaks, but it’s ours. Pick a building and go on in.')
+    }</p></div>`,
+    isleOf = `<figure class="isle" data-yard="${tag}" data-from="page">${rooms
+      .map(
+        k =>
+          `<div class="berth up" data-spot="${k}" hidden><small>${STORY.rooms[k].n}</small>${mark(k)}</div>`,
+      )
+      .join(
+        '',
+      )}${[...rooms, 'back', 'ship'].map(k => `<button class="hit" data-hit="${k}" data-act="${k === 'ship' ? `pick:home:${ship.includes(on) ? on : ship[0]}` : `enter:${k === 'back' ? 'bunks' : k}`}" tabindex="-1" aria-hidden="true" title="${k === 'ship' ? STORY.ship.n : STORY.rooms[k === 'back' ? 'bunks' : k].n}"></button>`).join('')}${fleet}</figure>`,
+    card = `<section class="bench room" aria-label="${R.n}"><div class="who-is">${drawing(`r:${on}`)}<div><h4>${R.n}</h4>${met(R.who) ? `<p class="trade">${who.n}’s</p>` : ''}</div></div>
     <p>${R.d}</p>
     <ul class="ladder">${[1, 2].map(i => `<li class="${i <= n ? 'on' : ''}"><b>${i <= n ? 'Built' : i === n + 1 ? 'Next' : 'Then'}</b><span>${brings(on, i)}</span></li>`).join('')}</ul>
     ${
@@ -1605,51 +1592,20 @@ const homePage = () => {
           ? `<div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? '<p class="meta">The builders are busy.</p>' : ''}`
           : '<p class="meta">There is nothing more to do here.</p>'
     }</section>`;
-    if (within) {
-      const name = k => `<div class="berth up" data-spot="${k}" hidden><button class="name" data-act="enter:${k}" aria-pressed="${k === on}">${STORY.rooms[k].n.replace(/ (hall|wing|room)$/, '')}${k === H.job ? ` <small>${days(left)}</small>` : ''}</button></div>`,
-        next = on === H.job
+  if (within) {
+    const name = k =>
+        `<div class="berth up" data-spot="${k}" hidden><button class="name" data-act="enter:${k}" aria-pressed="${k === on}">${STORY.rooms[k].n.replace(/ (hall|wing|room)$/, '')}${k === H.job ? ` <small>${days(left)}</small>` : ''}</button></div>`,
+      next =
+        on === H.job
           ? `${along(H.from, H.until)}<p class="meta">The builders are in. Ready in ${days(left)}.</p>`
           : q
             ? `<p><b>Next:</b> ${brings(on, n + 1)}</p><div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? `<p class="meta">The builders are busy at ${STORY.rooms[H.job].n.toLowerCase()} for ${days(left)}.</p>` : ''}`
             : '<p class="meta">Built as far as it goes.</p>';
-      return `<div class="hq strip"><figure class="isle" data-yard="${tag}" data-from="strip" data-act="enter:">${rooms.map(name).join('')}${[...rooms, 'back'].map(k => `<button class="hit" data-hit="${k}" data-act="enter:${k === 'back' ? 'bunks' : k}" tabindex="-1" aria-hidden="true" title="${STORY.rooms[k === 'back' ? 'bunks' : k].n}"></button>`).join('')}</figure>${btn('enter:', 'Back to the island', 'class="ln"')}
+    return `<div class="hq strip"><figure class="isle" data-yard="${tag}" data-from="strip" data-act="enter:">${rooms.map(name).join('')}${[...rooms, 'back'].map(k => `<button class="hit" data-hit="${k}" data-act="enter:${k === 'back' ? 'bunks' : k}" tabindex="-1" aria-hidden="true" title="${STORY.rooms[k === 'back' ? 'bunks' : k].n}"></button>`).join('')}</figure>${btn('enter:', 'Back to the island', 'class="ln"')}
       <section class="raise" aria-label="${R.n}"><h4>${R.n} ${pips(on)}</h4>${builtSay ? `<p>${builtSay}</p>` : ''}${next}</section></div>
       <div class="within at-${on}">${INSIDE[on]()}</div>`;
-    }
-    return how === '3b' || how === 'mix'
-      ? `<div class="hq wide-isle">${said}${isleOf}${ship.includes(open.home) ? card : ''}</div>`
-      : above
-      ? `<div class="slip board hq">${said}<div class="stock">${isleOf}</div>${card}</div>`
-      : `${said}${isleOf}<div class="slip things hq"><div class="stock">${fleet}</div>${card}</div>`;
   }
-  return `<div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
-    word ||
-    (H.job
-      ? `The builders are at it. ${STORY.rooms[H.job].n} in ${days(left)}.`
-      : 'It leaks, but it’s ours. Tell me what to spend it on.')
-  }</p></div>
-  <figure class="yard" data-yard="${tag}" role="img" aria-label="The slip on Cockatoo Island, as far as it is built">${[
-    ...rooms,
-    'ship',
-  ]
-    .map(
-      k =>
-        `<button class="spot" data-spot="${k}" data-act="pick:home:${k === 'ship' ? (ship.includes(on) ? on : ship[0]) : k}" tabindex="-1" aria-pressed="${k === tag}" hidden><b>${k === 'ship' ? STORY.ship.n : STORY.rooms[k].n}</b></button>`,
-    )
-    .join('')}</figure>
-  <div class="slip things"><div class="stock"><h3>The slip <small>Cockatoo Island, Sydney</small></h3>${tiles(rooms)}
-  <h3>${STORY.ship.n} <small>${STORY.ship.d}</small></h3>${tiles(ship)}
-  <p class="meta">One thing is built at a time, while days go by.</p></div>
-  <section class="bench room" aria-label="${R.n}"><div class="who-is">${drawing(`r:${on}`)}<div><h4>${R.n}</h4>${met(R.who) ? `<p class="trade">${who.n}’s</p>` : ''}</div></div>
-    <p>${R.d}</p>
-    <ul class="ladder">${[1, 2].map(i => `<li class="${i <= n ? 'on' : ''}"><b>${i <= n ? 'Built' : i === n + 1 ? 'Next' : 'Then'}</b><span>${brings(on, i)}</span></li>`).join('')}</ul>
-    ${
-      on === H.job
-        ? `${along(H.from, H.until)}<p class="meta">Ready in ${days(left)}.</p>`
-        : q
-          ? `<div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? '<p class="meta">The builders are busy.</p>' : ''}`
-          : '<p class="meta">There is nothing more to do here.</p>'
-    }</section></div>`;
+  return `<div class="hq wide-isle">${said}${isleOf}${ship.includes(open.home) ? card : ''}</div>`;
 };
 
 /* ---------- the factions ---------- */
@@ -1815,10 +1771,7 @@ const portrait = e => {
   if (!m) return;
   // on the quay, with nothing behind it
   if (e.dataset.pose) return e.replaceChildren(copyOf(alone(asIs(m), 300, 300)));
-  const size = document.body.dataset.paper ? CARD : [720, 350];
-  sky ??= dawn(...size);
-  if (document.body.dataset.paper) return parade(e, asIs(m), sky);
-  e.replaceChildren(copyOf(printed(asIs(m), ...size, sky)));
+  parade(e, asIs(m), (sky ??= dawn(...CARD)));
 };
 // the island of Headquarters: how it is turned, and the hand that turns it
 const look = { ...FRONT };
@@ -1837,17 +1790,6 @@ const yardPrint = e => {
       job: H.job,
       first: m && asIs(m),
     };
-  if (!e.dataset.from) {
-    const { c, spots } = slip(what, SLIP.size[0], SLIP.size[1]);
-    e.prepend(copyOf(c));
-    for (const b of e.querySelectorAll('[data-spot]')) {
-      const [x, y] = spots[b.dataset.spot];
-      b.style.left = `${(x * 100).toFixed(1)}%`;
-      b.style.top = `${(y * 100).toFixed(1)}%`;
-      b.hidden = false;
-    }
-    return;
-  }
   const on = e.dataset.from === 'strip' ? STRIP : PAGE,
     view = on === STRIP ? { yaw: FRONT.yaw, tilt: STRIP.tilt } : look,
     [W, Hi] = on.size,
@@ -2001,7 +1943,11 @@ const pull = row => {
     row.classList.remove('held');
     // parts come to rest with a whole column at the edge, the next one the way they were pulled
     const wide = far && !row.matches('.weights') && row.querySelector('li')?.offsetWidth + 20;
-    if (wide) row.scrollTo({ left: Math.round(row.scrollLeft / wide + Math.sign(went) * 0.35) * wide, behavior: 'smooth' });
+    if (wide)
+      row.scrollTo({
+        left: Math.round(row.scrollLeft / wide + Math.sign(went) * 0.35) * wide,
+        behavior: 'smooth',
+      });
   };
   row.addEventListener(
     'click',

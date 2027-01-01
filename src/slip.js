@@ -1,14 +1,9 @@
-// The slip on Cockatoo Island, for the page of Headquarters: a small print of the yard with every room as far as it is
-// built, the first of your mechs on the rails, and the airship overhead. It is built when it is wanted, drawn once by
-// pictures.js, and taken apart again.
+// The rooms of Headquarters, each as far as it is built, for the island in isle.js. And the morning sky behind a mech on
+// the pages.
 import * as T from 'three';
-import { V } from './core.js';
-import { SLIP } from './balance.js';
 import { C, ink } from './ink.js';
 import { mesh } from './geometry.js';
 import { tg } from './mechs.js';
-import { build } from './airship.js';
-import { clear, room, shoot, stand } from './pictures.js';
 
 const flat = (c, id, lo = 0.3, hi = 0.8, i = 0.3) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1 });
 let inks = null;
@@ -196,67 +191,7 @@ const scaffold = (q, w) => {
   for (let x = -w / 2; x <= w / 2 + 0.1; x += w / 4) q.pole(M.wood, x, 0, -6.6, 11, 0.2);
   for (const y of [3.4, 6.8, 10.2]) q.box(M.wood, 0, y, -6.6, w + 1, 0.35, 1.3);
 };
-// the sky of the harbour, the hills across the water and the bridge, wiped and carved as they are in the game
-const sky = (w, h) => {
-  const c = document.createElement('canvas'),
-    x = c.getContext('2d'),
-    line = h * SLIP.shore,
-    X = k => k * w,
-    Y = k => line - k * h;
-  c.width = w;
-  c.height = h;
-  const g = x.createLinearGradient(0, 0, 0, line);
-  for (const [k, q] of [
-    [0, '#6f9fb8'],
-    [0.4, '#9dbdc4'],
-    [0.68, '#f2e2c0'],
-    [0.88, '#f3c98f'],
-    [1, '#e8a878'],
-  ])
-    g.addColorStop(k, q);
-  x.fillStyle = g;
-  x.fillRect(0, 0, w, h);
-  x.fillStyle = '#d8452f';
-  x.beginPath();
-  x.arc(X(0.11), Y(0.19), h * 0.1, 0, 7);
-  x.fill();
-  const hill = (col, top, k, o) => {
-    x.fillStyle = col;
-    x.beginPath();
-    x.moveTo(0, h);
-    for (let i = 0; i <= 60; i++)
-      x.lineTo(X(i / 60), Y(top * (0.55 + 0.3 * Math.sin(i * k + o) + 0.15 * Math.sin(i * k * 2.7 + o * 3))));
-    x.lineTo(w, h);
-    x.fill();
-  };
-  hill('#a3b8ba', 0.16, 0.19, 1);
-  // the arch, its deck and its pylons
-  x.strokeStyle = x.fillStyle = '#5d8596';
-  x.lineWidth = h * 0.011;
-  const [a, b, up] = [X(0.22), X(0.44), h * 0.26];
-  for (const k of [1, 0.74]) {
-    x.beginPath();
-    x.moveTo(a, Y(0.06));
-    x.quadraticCurveTo((a + b) / 2, Y(0.06) - up * 2 * k + h * 0.05, b, Y(0.06));
-    x.stroke();
-  }
-  x.lineWidth = h * 0.006;
-  for (let i = 1; i < 18; i++) {
-    const k = i / 18,
-      e = 4 * k * (1 - k) * (up - h * 0.025);
-    x.beginPath();
-    x.moveTo(a + (b - a) * k, Y(0.06) - e);
-    x.lineTo(a + (b - a) * k, Y(0.075));
-    x.stroke();
-  }
-  x.fillRect(X(0.17), Y(0.085), X(0.32), h * 0.014);
-  for (const k of [a, b]) x.fillRect(k - h * 0.022, Y(0.15), h * 0.044, h * 0.15);
-  hill('#5d8596', 0.09, 0.31, 4);
-  x.fillStyle = '#7fb0b4';
-  x.fillRect(0, line, w, h);
-  return c;
-};
-// a plain one behind a single mech: the same sky, the red sun low behind it, and bare ground
+// what is behind a single mech: a morning sky, the red sun low behind it, and bare ground
 const skies = {};
 const dawn = (w, h) => {
   const key = `${w}x${h}`;
@@ -291,96 +226,5 @@ const dawn = (w, h) => {
   x.fillRect(0, line, w, h);
   return one;
 };
-const eye = new T.PerspectiveCamera(13, 1, 0.6, 9000);
-let kept = [null, null];
-// rooms: how far each is built, in the order they stand in. job: the one being built. first: the mech on the rails, as
-// pictures.js wants it. Gives the picture, and where each room and the airship are on it, from 0 to 1
-const slip = ({ rooms, job, first }, w, h) => {
-  const key = JSON.stringify([rooms, job, first, w, h]);
-  if (kept[0] === key) return kept[1];
-  const g = new T.Group(),
-    q = at(g),
-    { M } = q,
-    spots = {};
-  room.add(g);
-  // the water, with a few crests, the island and its quay
-  q.put(new T.PlaneGeometry(1600, 900).rotateX(-Math.PI / 2), M.sea, 0, 0, 200);
-  for (let i = 0; i < 46; i++)
-    q.box(M.crest, ((i * 61) % 230) - 115, 0.02, -58 + ((i * 23) % 40), 4 + (i % 4) * 2, 0.12, 0.35);
-  q.put(tg(212, 5, 60, 0.98, 0.9), M.rock, 6, 0.6, 14);
-  q.box(M.quay, 0, 2, 2, 186, 1.2, 32);
-  for (let i = 0; i < 24; i++) q.pole(M.wood, -92 + i * 8, 0, -14.6, 3.8, 0.5);
-  // the hill behind, and gum trees on it
-  for (const [x, z, r, y] of [
-    [-62, 40, 34, 11],
-    [18, 44, 52, 15],
-    [74, 38, 30, 10],
-  ]) {
-    const o = q.put(new T.SphereGeometry(1, 20, 10), M.grass, x, 2, z);
-    o.scale.set(r, y, 16);
-  }
-  for (const [x, y, z, s] of SLIP.trees) {
-    q.pole(M.wood, x, y, z, 6 * s, 0.4);
-    for (const [a, b, r] of [
-      [0, 7, 3],
-      [-2.4, 5.6, 2.2],
-      [2.3, 6, 2.4],
-    ])
-      q.put(new T.IcosahedronGeometry(r * s, 1), M.leaf, x + a * s, y + b * s, z).scale.y = 0.7;
-  }
-  // the rails into the water, with a gantry over them
-  const { rail } = SLIP,
-    ramp = q.box(M.quay, rail, 0.7, -21, 15, 1.4, 20);
-  ramp.rotation.x = -0.2;
-  for (const s of [-1, 1]) {
-    q.box(M.dark, rail + s * 3.4, 2.1, -21, 0.5, 0.6, 20).rotation.x = -0.2;
-    q.box(M.green, rail + s * 10.5, 3.2, 3, 1.4, 21, 1.8);
-    q.box(M.green, rail + s * 10.5, 3.2, -4, 0.9, 21, 0.9).rotation.x = 0.13;
-  }
-  q.box(M.green, rail, 23.6, 2, 25, 1.8, 2.4);
-  q.box(M.dark, rail + 5, 21.6, 2, 3, 2, 3);
-  q.pole(M.dark, rail + 5, 13.6, 2, 8, 0.14);
-  const all = Object.keys(rooms);
-  let m = null;
-  try {
-    for (const k of all) {
-      const [x, z, wide] = SLIP.at[k],
-        o = new T.Group();
-      o.position.set(-x, z > 20 ? SLIP.hill : 3.2, z);
-      g.add(o);
-      ROOMS[k](at(o), rooms[k]);
-      if (k === job) scaffold(at(o), wide);
-      spots[k] = V(-x, (z > 20 ? SLIP.hill : 3.2) + 4, z);
-    }
-    const { g: ship } = build();
-    ship.position.set(-SLIP.ship[0], SLIP.ship[1], SLIP.ship[2]);
-    ship.rotation.y = SLIP.ship[3];
-    ship.scale.setScalar(SLIP.ship[4]);
-    g.add(ship);
-    spots.ship = ship.position.clone();
-    if (first) {
-      m = stand(first);
-      m.disc.visible = false;
-      m.root.position.set(-rail, 3.2, -4);
-      m.root.rotation.y = 0.35;
-    }
-    eye.aspect = w / h;
-    eye.fov = SLIP.fov;
-    eye.position.set(...SLIP.eye);
-    eye.lookAt(...SLIP.to);
-    eye.updateProjectionMatrix();
-    eye.updateMatrixWorld();
-    const c = shoot(w, h, sky(w, h), eye);
-    for (const k in spots) {
-      const v = spots[k].project(eye);
-      spots[k] = [(v.x + 1) / 2, (1 - v.y) / 2];
-    }
-    return (kept = [key, { c, spots }])[1];
-  } finally {
-    if (m) clear(m);
-    room.remove(g);
-    g.traverse(o => o.isMesh && o.geometry.dispose());
-  }
-};
 
-export { ROOMS, at, dawn, scaffold, slip };
+export { ROOMS, at, dawn, scaffold };

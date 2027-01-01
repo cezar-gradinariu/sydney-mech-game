@@ -36,6 +36,9 @@ Best first. None of these is in the game yet.
 20. **Photo mode.** You pause, fly the camera round and save a print with a title and a red seal. Effort: small to medium.
 21. **Buy Cockatoo Island.** You start poor, on a rented slip with tents around it, and buy the island a piece at a time until all of it is yours. The campaign is about debt, and near the end Voss comes for the slip, so by then you have something to lose. Effort: medium to large. The details are below.
 
+22. **Faces that show what people feel.** Everybody in the story gets several painted expressions, and perhaps a body too, for when they stand in a scene. An agent writes the prompt and hands it over with the portrait of that person, and whoever is running the drawing tool sends back a sheet. `tools/portraits/voss-moods.webp` shows what is wanted: nine expressions, and she is the same person in all of them. Nine for those who talk the most or matter the most (Voss, Fergus, Dot and Nan), and four for the rest: plain, glad, low and sharp. They should suit the person, so the Auditor's anger is one raised eyebrow. Ask for no titles or labels, the same size of head in every cell, and no hands on the face. Effort: small for the game, and a sheet for each of 25 people.
+23. **The painted faces in the comic.** The comic still has the older drawn heads, so Fergus looks one way on the pages and another when he talks. This waits for the expressions of 22, because the old heads have four moods and the portraits only one. A mood nobody has drawn yet falls back to the portrait. Effort: small.
+
 ### Buying the island, in more detail
 
 The prices are a first guess, in thousands of dollars. An odd job pays about 110 to 330.

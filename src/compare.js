@@ -202,8 +202,7 @@ const table = () => {
     `<tr><td>Weight in use</td>${l.map(f => `<td>${f.full ? `${f.full} of ${f.t} t` : '–'}</td>`).join('')}</tr>`,
   ];
   // in a sentence each: where it is ahead, by the most first
-  const names =
-      twins ? ['The first', 'The second'] : [`The ${l[0].name}`, `The ${l[1].name}`],
+  const names = twins ? ['The first', 'The second'] : [`The ${l[0].name}`, `The ${l[1].name}`],
     best = wins.map(w =>
       w
         .sort((a, b) => b[0] - a[0])

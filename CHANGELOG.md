@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A new look for every screen.** The page is the sea now, and what you read lies on it on sheets of cream paper: the title, a single fight, the squad, the reports, the comic and the whole campaign
+- **Headquarters is Cockatoo Island as it really is,** with its docks, cliff, tunnels and cranes. Turn it with the mouse, and click a building to go in
+- **Mechs and the Store are two pages.** Yours stand in a row by weight, and move on their card. Buying and selling is in the Store
+- **Everybody has a painted portrait:** you, the fifteen pilots and all the people in the story. Click one to see it larger. At the crew's table the first click picks the pilot, and another one on the same face looks closer
+- **The dorms sleep more.** The first step makes room for two more pilots and the second for five, instead of one and two
+- **The books are easier to read.** Where you have been is a list now, and the tab you opened is joined to its sheet
 - **A new Kangaroo.** It is a long, low wedge on heavy bent legs, with a gun as long as itself, a hand, six barrels on the other arm, and no tail. Its weight, guns and armour are the same. Raiders who stole one drive the new one too
 - **It leaps.** It pushes off with its toes, folds its legs under it in the air, reaches for the ground and sinks deep into its knees as it lands
 - **A new Harbour Bridge, and it comes down properly.** It is a model now, with sandstone pylons, girders, railings and train tracks. A section of the road that is shot away takes its hangers along and leaves torn ends. The arch holds while four of the ten are gone. With the fifth its middle falls into the harbour piece by piece, and what is left of it stays there. The arch stops shots, and enough of them bring it down too

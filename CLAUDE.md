@@ -17,7 +17,7 @@ A three.js mech game set in Sydney Harbour and thirteen wilder ones. Plain JavaS
   - in the mech bay and the Rust yards only: rust, hazard yellow, warning red, and the pale blue of a welder's arc. The Diprotodon is the one machine that may be rusty
   - on the bay's cards and on parts, there and in the campaign's store, only: one colour for each group of parts (`.g-…` in `styles.css`), and steel blue for armour, darker for more
   - on the campaign's map and Factions page only: one flat colour for each faction (`.of-…` in `styles.css`)
-- The page itself stays paper, ink, pink and green. What is chosen or pointed at, and the keys of your own weapons, are green. Pink on a page is a warning or the enemy. Only the heat bar has colours of its own: yellow, orange, red.
+- The page is the sea, in blue, and what has to be read lies on sheets of cream paper (`body.sea` in `styles.css`). On the sea words are cream, on a sheet they are ink. Otherwise a page has only pink and green. What is chosen or pointed at, and the keys of your own weapons, are green. Pink on a page is a warning or the enemy. Only the heat bar has colours of its own: yellow, orange, red.
 - A mech drawn by section, on a card or in a fight, has its own profile, the one on its tile, never a general figure. `src/shapes.js` cuts the drawings in `index.html` into sections, and a new mech needs a line in its `CUTS`, and a new giant one in `PARTS`.
 - What is destroyed stays until the fight is over. Debris that has come to rest goes into a `bed()` or through `bake()` in `src/litter.js`, so it costs next to nothing. Only smoke and fire may die down.
 - What gives light is marked with `burn`, `spark` or `glow` in `ink()`, or the night swallows it. What only comes on after dark is marked `bulb`, walls with lit windows `panes`, and what lamps are pointed at `flood`. City light is yellow, amber or a cool white, never pink or green.
@@ -28,6 +28,7 @@ A three.js mech game set in Sydney Harbour and thirteen wilder ones. Plain JavaS
 - No sun in rain or fog: a red sun washed out by mist turns pink, and pink is the enemy.
 - Mechs are original designs with Australian animal names. Don't copy BattleTech or any other game's machines or names.
 - Talk in the campaign is a comic, laid out by `src/comic.js`. Panels have one flat colour behind the face, never pink. A new page of talk needs a picture and a line in `CAPTIONS`, and a new person a face: see `docs/comic/README.md`.
+- Portraits on the pages are painted, cut from a sheet by `tools/portraits/cut.py`. Never draw one by hand: `docs/portraits.md` has the prompts to ask for more.
 - What people say follows `docs/voices.md`: plain talk, a voice for each, and only a little Australian.
 - Page text is in Australian English and at least 13px. No Japanese or other foreign script, although the look is Japanese.
 - Buildings never stand on a road, in water or in one another. In Sydney `lot()` in `src/city.js` finds them a place. Elsewhere `VILLAGE` in `src/balance.js` says where each house stands, laid out as such a place is in Australia: a street, a row along a railway, one lonely farm. Never a ring of huts.
@@ -45,7 +46,7 @@ A three.js mech game set in Sydney Harbour and thirteen wilder ones. Plain JavaS
 - Radio voices stay off until the player turns them on.
 - `src/radio-bank.js`, `assets/radio.mp3`, `src/cast-bank.js` and `assets/cast.mp3` are generated. See `tools/voice/README.md`.
 - Anything that opens the game in a browser by itself must load `tools/no-mouse.mjs` first, or it takes the mouse of whoever is at the computer.
-- Keep the voice credit in the game and in CREDITS.md.
+- Keep the voice credit and the OpenStreetMap credit in the game and in CREDITS.md.
 
 ## Before finishing a change
 

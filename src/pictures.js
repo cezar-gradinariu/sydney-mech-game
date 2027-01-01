@@ -194,9 +194,7 @@ const kept = new Map();
 const stand = ({ k, f, fit, foe, hp, alive }) => {
   const m =
     foe == null
-      ? fitted({ k, f, fit }, q =>
-          mk(q, { ...HG.lo[q] }, false, { ...HG.ar[q] }, structuredClone(inside(q))),
-        )
+      ? fitted({ k, f, fit }, q => mk(q, { ...HG.lo[q] }, false, { ...HG.ar[q] }, structuredClone(inside(q))))
       : mk(k, KIND[k].fits[foe]);
   scene.remove(m.root, m.disc);
   room.add(m.root, m.disc);
@@ -289,7 +287,7 @@ const alone = (q, w, h) => {
   return c;
 };
 
-// TRYING OUT: the same, straight from the graphics card, quick enough to turn a thing by
+// the same, straight from the graphics card, quick enough to turn a thing by
 // hand. It is drawn on black and on white, and what differs is what can be seen through. Gives the canvas it is on, and
 // how much of it: the picture is in the lower left corner, and gone at the next frame
 const plain = c => {

@@ -60,7 +60,11 @@ const build = () => {
   ]) {
     const z = at * long,
       [k0, k1] = [thick(z - w / 2) * 1.018, thick(z + w / 2) * 1.018];
-    add(new T.CylinderGeometry(k1, k0, w, 32, 1, true).rotateX(Math.PI / 2).scale(wide, deep, 1), green, [0, 0, z]);
+    add(new T.CylinderGeometry(k1, k0, w, 32, 1, true).rotateX(Math.PI / 2).scale(wide, deep, 1), green, [
+      0,
+      0,
+      z,
+    ]);
   }
   // patches
   for (const [a, at, s] of [
@@ -97,7 +101,8 @@ const build = () => {
   add(new T.BoxGeometry(5.4, 4.2, 4), wood, [0, y + 0.3, mid - cabin / 2 - 1.8]);
   add(new T.BoxGeometry(10, 0.7, cabin * 0.62), dark, [0, y - 3.5, mid + 2]);
   for (const s of [-1, 1]) {
-    for (const o of [-0.36, 0, 0.36]) add(new T.BoxGeometry(0.4, 4.4, 0.4), dark, [s * 3.4, y + 3, mid + o * cabin]);
+    for (const o of [-0.36, 0, 0.36])
+      add(new T.BoxGeometry(0.4, 4.4, 0.4), dark, [s * 3.4, y + 3, mid + o * cabin]);
     // two engines on arms at each side, one behind the other
     for (const z of [mid - cabin * 0.2, mid + cabin * 0.36]) {
       add(new T.BoxGeometry(8, 0.5, 1.2), dark, [s * 8, y + 2, z]);

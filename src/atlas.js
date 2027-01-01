@@ -33,7 +33,9 @@ const lands = (name, to) => {
   const parts = [];
   for (const [p, f] of Object.entries(ATLAS.holds)) {
     const c = [p, ...on(where(p))],
-      near = parts.filter(q => q.f === f && q.l.some(([o, x, y]) => Math.hypot(x - c[1], y - c[2]) < size(o) + size(p)));
+      near = parts.filter(
+        q => q.f === f && q.l.some(([o, x, y]) => Math.hypot(x - c[1], y - c[2]) < size(o) + size(p)),
+      );
     for (const q of near) parts.splice(parts.indexOf(q), 1);
     parts.push({ f, l: [c, ...near.flatMap(q => q.l)] });
   }
@@ -42,10 +44,13 @@ const lands = (name, to) => {
       l.map(([p, x, y]) => `<circle cx="${r(x)}" cy="${r(y)}" r="${size(p) - less}" class="${c}"/>`).join('');
   return `<g class="lands" filter="url(#${name}-cut)">${parts
     .sort((a, b) => sum(b) - sum(a))
-    .map(({ f, l }) => `<g class="of-${f}${f === ATLAS.holds[to] ? ' lit' : ''}">${ring(l, 'gap', -3)}${ring(l, 'rim', 0)}${ring(l, 'in', 11)}</g>`)
+    .map(
+      ({ f, l }) =>
+        `<g class="of-${f}${f === ATLAS.holds[to] ? ' lit' : ''}">${ring(l, 'gap', -3)}${ring(l, 'rim', 0)}${ring(l, 'in', 11)}</g>`,
+    )
     .join('')}</g>`;
 };
-// TRYING OUT: the country as it looks from above. [lon, lat, half width, half height, colour, turn]
+// the country as it looks from above. [lon, lat, half width, half height, colour, turn]
 const SOIL = [
   [133, 15.5, 11, 3.6, '#b3a35c'],
   [131, 25, 12.5, 6.6, '#cf7e48'],
@@ -65,7 +70,16 @@ const SOIL = [
   [146.6, 42, 3.4, 2.8, '#4a7d46'],
 ];
 // down the east coast: [lon, lat]
-const RANGE = [[145, 16], [146.4, 19.5], [149.5, 22.3], [152, 25.5], [152.6, 29], [151.2, 33], [149.4, 36.8], [146.5, 38.3]];
+const RANGE = [
+  [145, 16],
+  [146.4, 19.5],
+  [149.5, 22.3],
+  [152, 25.5],
+  [152.6, 29],
+  [151.2, 33],
+  [149.4, 36.8],
+  [146.5, 38.3],
+];
 // shallow seas, in the same way
 const SHOALS = [
   [136, 11, 9, 3.4, '#58b4bd'],
@@ -76,18 +90,30 @@ const SHOALS = [
   [145.6, 39.9, 3.6, 1.3, '#4ba3b4'],
   [150, 20, 2.6, 6, '#5cbcc2', -38],
 ];
-const REEF = [[143.9, 11.5], [145, 13.6], [146.4, 15.6], [147.2, 17.4], [149.2, 18.9], [151.4, 20.6], [153, 22.6]];
+const REEF = [
+  [143.9, 11.5],
+  [145, 13.6],
+  [146.4, 15.6],
+  [147.2, 17.4],
+  [149.2, 18.9],
+  [151.4, 20.6],
+  [153, 22.6],
+];
 const blobs = l =>
-    l.map(([lon, lat, w, h, c, turn = 0]) => {
-      const [x, y] = on([lon, lat]);
-      return `<ellipse cx="${r(x)}" cy="${r(y)}" rx="${r(w * ATLAS.x)}" ry="${r(h * ATLAS.y)}" fill="${c}" transform="rotate(${turn} ${r(x)} ${r(y)})"/>`;
-    }).join(''),
+    l
+      .map(([lon, lat, w, h, c, turn = 0]) => {
+        const [x, y] = on([lon, lat]);
+        return `<ellipse cx="${r(x)}" cy="${r(y)}" rx="${r(w * ATLAS.x)}" ry="${r(h * ATLAS.y)}" fill="${c}" transform="rotate(${turn} ${r(x)} ${r(y)})"/>`;
+      })
+      .join(''),
   line = l => 'M' + l.map(p => on(p).map(r).join(' ')).join('L');
 const view = (name, to) => {
   const parts = [];
   for (const [p, f] of Object.entries(ATLAS.holds)) {
     const c = [p, ...on(where(p))],
-      near = parts.filter(q => q.f === f && q.l.some(([o, x, y]) => Math.hypot(x - c[1], y - c[2]) < size(o) + size(p)));
+      near = parts.filter(
+        q => q.f === f && q.l.some(([o, x, y]) => Math.hypot(x - c[1], y - c[2]) < size(o) + size(p)),
+      );
     for (const q of near) parts.splice(parts.indexOf(q), 1);
     parts.push({ f, l: [c, ...near.flatMap(q => q.l)] });
   }
@@ -106,7 +132,15 @@ const view = (name, to) => {
     <filter id="${name}-rough" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceGraphic" stdDeviation="8" result="s"/><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="4" seed="6" result="n"/><feDisplacementMap in="s" in2="n" scale="62" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="${name}-hills" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".03 .024" numOctaves="4" seed="12"/><feDiffuseLighting surfaceScale="5" lighting-color="#fff"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting></filter>
     <filter id="${name}-edge" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="erode" radius="1.5" result="e"/><feComposite in="SourceGraphic" in2="e" operator="out"/></filter>
-    ${parts.map((q, i) => `<mask id="${name}-m${i}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="900" height="800"><rect x="-100" y="-100" width="900" height="800" fill="#fff"/><g fill="#000">${parts.slice(i + 1).map(o => rings(o.l)).join('')}</g></mask>`).join('')}
+    ${parts
+      .map(
+        (q, i) =>
+          `<mask id="${name}-m${i}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="900" height="800"><rect x="-100" y="-100" width="900" height="800" fill="#fff"/><g fill="#000">${parts
+            .slice(i + 1)
+            .map(o => rings(o.l))
+            .join('')}</g></mask>`,
+      )
+      .join('')}
   </defs>
   <g class="view">
     <rect x="-2500" y="-1200" width="6000" height="4000" fill="url(#${name}-deep)"/>

@@ -17,16 +17,112 @@
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
+  <body class="sea">
     <!-- plain colours, so that it is up before anything has been read. boot() in main.js takes it away -->
     <div id="load" role="status">
       <svg class="isle" viewBox="-420 -330 840 660" aria-hidden="true">
-        <g fill="none" stroke-linejoin="round"><path d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z" stroke="#2c88a8" stroke-width="150"/><path d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z" stroke="#4fa9b8" stroke-width="76"/><path d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z" stroke="#93d0cb" stroke-width="26"/></g>
-        <g stroke="#23313a" stroke-width="3" stroke-linejoin="round"><path d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z" fill="#cfc3a4"/><path d="M-262 -88L-235 -105L-140 -138L-40 -152L45 -192L85 -176L140 -158L196 -48L168 -12L112 0L60 -112L-110 -28L-205 32L-232 18L-212 -12L-255 -34z" fill="#7d9c55" stroke="none"/><path d="M-121 -26L-158 10L-206 36L-202 81L-211 84L-209 94L-39 74L23 80L31 70L28 59L103 32L115 18L68 -108L42 -116L-36 -73L-32 -65L-106 -27z" fill="#c98f4e"/><path d="M-115.53 -24.400000000000002L-149.94 8.0L-194.58 31.4L-190.86 71.9L-199.23000000000002 74.60000000000001L-197.37 83.60000000000001L-39.27 65.60000000000001L18.39 71.0L25.830000000000002 62.0L23.040000000000003 52.1L92.79 27.8L103.95 15.2L60.24 -98.2L36.06 -105.4L-36.480000000000004 -66.7L-32.760000000000005 -59.5L-101.58 -25.3z" fill="#8fae62" stroke="none"/><g transform="translate(106 56) rotate(-19)"><path d="M-37 -17h74v34h-74z" fill="#6d8ea1"/><path d="M-37 0h74v17h-74z" fill="#1c2a3433" stroke="none"/></g><g transform="translate(212 -2) rotate(-19)"><path d="M-22 -12h44v24h-44z" fill="#cfc3a4"/><path d="M-22 0h44v12h-44z" fill="#1c2a3433" stroke="none"/></g><g transform="translate(-76 25) rotate(-6)"><path d="M-26 -7h52v14h-52z" fill="#b5623c"/><path d="M-26 0h52v7h-52z" fill="#1c2a3433" stroke="none"/></g><g transform="translate(-100 -2) rotate(-6)"><path d="M-7 -20h14v40h-14z" fill="#b5623c"/><path d="M-7 0h14v20h-14z" fill="#1c2a3433" stroke="none"/></g><g transform="translate(-50 4) rotate(-6)"><path d="M-7 -20h14v40h-14z" fill="#b5623c"/><path d="M-7 0h14v20h-14z" fill="#1c2a3433" stroke="none"/></g><g transform="translate(-170 172) rotate(-22)"><path d="M-30 -10h60v20h-60z" fill="#6d8ea1"/><path d="M-30 0h60v10h-60z" fill="#1c2a3433" stroke="none"/></g><g transform="translate(100 190) rotate(-12)"><path d="M-28 -11h56v22h-56z" fill="#cfc3a4"/><path d="M-28 0h56v11h-56z" fill="#1c2a3433" stroke="none"/></g><g fill="#4f8442"><circle cx="-235" cy="-70" r="11"/><circle cx="-205" cy="-88" r="11"/><circle cx="-168" cy="-92" r="11"/><circle cx="-130" cy="-112" r="11"/><circle cx="-122" cy="-70" r="11"/><circle cx="-150" cy="-52" r="11"/><circle cx="-60" cy="-128" r="11"/><circle cx="-20" cy="-138" r="11"/><circle cx="20" cy="-160" r="11"/><circle cx="70" cy="-150" r="11"/><circle cx="112" cy="-128" r="11"/><circle cx="128" cy="-92" r="11"/><circle cx="152" cy="-62" r="11"/><circle cx="140" cy="-22" r="11"/><circle cx="-190" cy="22" r="11"/><circle cx="-160" cy="4" r="11"/><circle cx="-84" cy="-30" r="11"/><circle cx="-52" cy="-48" r="11"/><circle cx="-2" cy="-84" r="11"/><circle cx="44" cy="-100" r="11"/><circle cx="66" cy="-72" r="11"/><circle cx="92" cy="-20" r="11"/><circle cx="98" cy="18" r="11"/><circle cx="-4" cy="-24" r="11"/><circle cx="18" cy="-58" r="11"/><circle cx="70" cy="-24" r="11"/></g></g>
+        <g fill="none" stroke-linejoin="round">
+          <path
+            d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z"
+            stroke="#2c88a8"
+            stroke-width="150"
+          />
+          <path
+            d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z"
+            stroke="#4fa9b8"
+            stroke-width="76"
+          />
+          <path
+            d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z"
+            stroke="#93d0cb"
+            stroke-width="26"
+          />
+        </g>
+        <g stroke="#23313a" stroke-width="3" stroke-linejoin="round">
+          <path
+            d="M-284 107L-280 112L-256 109L-260 83L-254 82L-251 108L-86 83L-41 89L-40 99L-81 116L-257 135L-269 139L-269 145L-241 155L-244 162L-99 210L-95 198L-82 208L-80 203L-71 206L-57 183L-48 183L-49 191L-45 186L-39 186L-39 192L-14 193L-14 181L6 185L9 142L41 144L38 214L49 203L49 210L60 210L60 205L64 224L73 227L121 221L138 208L132 204L135 187L160 197L158 184L151 182L149 165L154 167L154 156L134 148L132 152L47 118L7 96L8 86L61 96L181 147L199 146L228 158L288 115L292 124L298 121L219 -42L210 -38L155 -161L157 -170L100 -196L74 -189L63 -193L52 -208L-29 -163L-41 -168L-125 -150L-188 -119L-246 -102L-262 -64L-266 -27L-260 -22L-244 -30L-235 -15L-263 1L-265 9L-261 15L-215 -12L-204 6L-250 34L-255 69L-273 74z"
+            fill="#cfc3a4"
+          />
+          <path
+            d="M-262 -88L-235 -105L-140 -138L-40 -152L45 -192L85 -176L140 -158L196 -48L168 -12L112 0L60 -112L-110 -28L-205 32L-232 18L-212 -12L-255 -34z"
+            fill="#7d9c55"
+            stroke="none"
+          />
+          <path
+            d="M-121 -26L-158 10L-206 36L-202 81L-211 84L-209 94L-39 74L23 80L31 70L28 59L103 32L115 18L68 -108L42 -116L-36 -73L-32 -65L-106 -27z"
+            fill="#c98f4e"
+          />
+          <path
+            d="M-115.53 -24.400000000000002L-149.94 8.0L-194.58 31.4L-190.86 71.9L-199.23000000000002 74.60000000000001L-197.37 83.60000000000001L-39.27 65.60000000000001L18.39 71.0L25.830000000000002 62.0L23.040000000000003 52.1L92.79 27.8L103.95 15.2L60.24 -98.2L36.06 -105.4L-36.480000000000004 -66.7L-32.760000000000005 -59.5L-101.58 -25.3z"
+            fill="#8fae62"
+            stroke="none"
+          />
+          <g transform="translate(106 56) rotate(-19)">
+            <path d="M-37 -17h74v34h-74z" fill="#6d8ea1" />
+            <path d="M-37 0h74v17h-74z" fill="#1c2a3433" stroke="none" />
+          </g>
+          <g transform="translate(212 -2) rotate(-19)">
+            <path d="M-22 -12h44v24h-44z" fill="#cfc3a4" />
+            <path d="M-22 0h44v12h-44z" fill="#1c2a3433" stroke="none" />
+          </g>
+          <g transform="translate(-76 25) rotate(-6)">
+            <path d="M-26 -7h52v14h-52z" fill="#b5623c" />
+            <path d="M-26 0h52v7h-52z" fill="#1c2a3433" stroke="none" />
+          </g>
+          <g transform="translate(-100 -2) rotate(-6)">
+            <path d="M-7 -20h14v40h-14z" fill="#b5623c" />
+            <path d="M-7 0h14v20h-14z" fill="#1c2a3433" stroke="none" />
+          </g>
+          <g transform="translate(-50 4) rotate(-6)">
+            <path d="M-7 -20h14v40h-14z" fill="#b5623c" />
+            <path d="M-7 0h14v20h-14z" fill="#1c2a3433" stroke="none" />
+          </g>
+          <g transform="translate(-170 172) rotate(-22)">
+            <path d="M-30 -10h60v20h-60z" fill="#6d8ea1" />
+            <path d="M-30 0h60v10h-60z" fill="#1c2a3433" stroke="none" />
+          </g>
+          <g transform="translate(100 190) rotate(-12)">
+            <path d="M-28 -11h56v22h-56z" fill="#cfc3a4" />
+            <path d="M-28 0h56v11h-56z" fill="#1c2a3433" stroke="none" />
+          </g>
+          <g fill="#4f8442">
+            <circle cx="-235" cy="-70" r="11" />
+            <circle cx="-205" cy="-88" r="11" />
+            <circle cx="-168" cy="-92" r="11" />
+            <circle cx="-130" cy="-112" r="11" />
+            <circle cx="-122" cy="-70" r="11" />
+            <circle cx="-150" cy="-52" r="11" />
+            <circle cx="-60" cy="-128" r="11" />
+            <circle cx="-20" cy="-138" r="11" />
+            <circle cx="20" cy="-160" r="11" />
+            <circle cx="70" cy="-150" r="11" />
+            <circle cx="112" cy="-128" r="11" />
+            <circle cx="128" cy="-92" r="11" />
+            <circle cx="152" cy="-62" r="11" />
+            <circle cx="140" cy="-22" r="11" />
+            <circle cx="-190" cy="22" r="11" />
+            <circle cx="-160" cy="4" r="11" />
+            <circle cx="-84" cy="-30" r="11" />
+            <circle cx="-52" cy="-48" r="11" />
+            <circle cx="-2" cy="-84" r="11" />
+            <circle cx="44" cy="-100" r="11" />
+            <circle cx="66" cy="-72" r="11" />
+            <circle cx="92" cy="-20" r="11" />
+            <circle cx="98" cy="18" r="11" />
+            <circle cx="-4" cy="-24" r="11" />
+            <circle cx="18" cy="-58" r="11" />
+            <circle cx="70" cy="-24" r="11" />
+          </g>
+        </g>
       </svg>
       <svg class="blimp" viewBox="-130 -60 290 190" aria-hidden="true">
-        <path d="M-90 78C-80 52 50 46 92 74 50 102-80 104-90 78z" fill="#0c2a3d" opacity=".35"/>
-        <g stroke="#23313a" stroke-width="3.5" stroke-linejoin="round"><path d="M-112-26h34v52h-34l10-26z" fill="#2f6b4c"/><path d="M-100 0C-88-38 62-44 106 0 62 44-88 38-100 0z" fill="#e0d7bf"/><path d="M-22-31Q-12 0-22 31L16 33Q26 0 16-33z" fill="#2f6b4c"/><path d="M-100 0C-60 6 60 6 106 0 62 44-88 38-100 0z" fill="#1c2a3430" stroke="none"/></g>
+        <path d="M-90 78C-80 52 50 46 92 74 50 102-80 104-90 78z" fill="#0c2a3d" opacity=".35" />
+        <g stroke="#23313a" stroke-width="3.5" stroke-linejoin="round">
+          <path d="M-112-26h34v52h-34l10-26z" fill="#2f6b4c" />
+          <path d="M-100 0C-88-38 62-44 106 0 62 44-88 38-100 0z" fill="#e0d7bf" />
+          <path d="M-22-31Q-12 0-22 31L16 33Q26 0 16-33z" fill="#2f6b4c" />
+          <path d="M-100 0C-60 6 60 6 106 0 62 44-88 38-100 0z" fill="#1c2a3430" stroke="none" />
+        </g>
       </svg>
       <p><b>Sumi mech</b>Loading<span></span></p>
     </div>
@@ -508,7 +604,10 @@
         <h2 id="cmph">Compare mechs</h2>
         <button class="ln" id="cmpx">Close</button>
       </div>
-      <div id="cmpf" aria-hidden="true"><div></div><div></div></div>
+      <div id="cmpf" aria-hidden="true">
+        <div></div>
+        <div></div>
+      </div>
       <div id="cmpp">
         <label>This one<select id="cmpa"></select></label>
         <button id="cmpswap" class="ln" aria-label="Swap the two">Swap</button>
@@ -564,7 +663,10 @@
       <dt>H</dt>
       <dd>Show or hide this list</dd>
     </dl>
-    <p id="cred" class="hud">Voices: VITS speech model, VCTK Corpus, University of Edinburgh (CC BY 4.0)</p>
+    <p id="cred" class="hud">
+      Voices: VITS speech model, VCTK Corpus, University of Edinburgh (CC BY 4.0). Map of Cockatoo Island: ©
+      OpenStreetMap contributors (ODbL)
+    </p>
     <div id="end" hidden>
       <h2 id="et"></h2>
       <p id="res"></p>
@@ -752,9 +854,5 @@
     <script type="module" src="./src/main.js"></script>
     <ul id="pick" role="listbox" tabindex="-1" hidden></ul>
     <div id="jtip" role="tooltip" hidden></div>
-  <script>
-  // TRYING OUT: the page as the sea
-  document.body.dataset.paper = 'A';
-</script>
-</body>
+  </body>
 </html>

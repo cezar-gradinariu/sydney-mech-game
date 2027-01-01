@@ -6772,7 +6772,8 @@ const campaign = async () => {
       const ink = c => {
         const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
         let n = 0;
-        for (let i = 0; i < data.length; i += 4) n += data[i] + data[i + 1] + data[i + 2] < 420;
+        // the mech itself: round it there is nothing
+        for (let i = 3; i < data.length; i += 4) n += data[i] > 128;
         return (n * 400) / data.length;
       };
       return (
@@ -6871,17 +6872,32 @@ const campaign = async () => {
   await press('bok');
   const fitted = await state();
   await page.screenshot({ path: new URL('campaign-store.png', shots).pathname });
+  await act('page:store');
   await act('stall:store');
   // every part there is, sorted into groups with none left out
   const shelf = await page.evaluate(() => {
     const { C } = __g.company,
       was = C.d.store,
-      kinds = [...document.querySelectorAll('.shelf:not(.shop) li')].length === Object.keys(was).length;
+      // one group at a time once there are many
+      count = () => {
+        const seen = new Set(),
+          look = () => {
+            for (const e of document.querySelectorAll('.one [data-act^="part:"]')) seen.add(e.dataset.act);
+          },
+          tabs = [...document.querySelectorAll('[data-act^="group:store:"]')].map(e => e.dataset.act);
+        look();
+        for (const t of tabs) {
+          document.querySelector(`[data-act="${t}"]`).click();
+          look();
+        }
+        return seen.size;
+      },
+      kinds = count() === Object.keys(was).length;
     C.d.store = {};
     for (const it of __g.BIN.flatMap(b => b[2]).filter(p => /^[wecm]/.test(p)))
       C.d.store[it] = 1 + (it.length % 3);
     __g.openBase();
-    const n = document.querySelectorAll('.shelf:not(.shop) li').length === Object.keys(C.d.store).length;
+    const n = count() === Object.keys(C.d.store).length;
     document.querySelector('.shelf').scrollIntoView();
     return [kinds, n, (__g.wasStore = was) && Object.keys(C.d.store).length];
   });
@@ -7842,7 +7858,11 @@ const atlas = async () => {
   check(
     'the map has a pin for every job, and pressing one says who for, how far and what it does to whom',
     spread.every(l => l.length >= 5 && l.every(Boolean)) &&
-      said.every(s => s[0] && /^For the? ?.+Win, and .+\+2.+−1/i.test(s[1]) && /day/.test(s[2] || s[1])) &&
+      said.every(s => s[0] && /^For the? ?.+Win, and .+\+2.+−1/i.test(s[1])) &&
+      // the easy one is where the airship is, so there is no way to it
+      said[0][2] === '' &&
+      said[0][3] === 0 &&
+      /day/.test(said[1][2]) &&
       said[1][3] === 1 &&
       said[1][4] === 'pin' &&
       ranks.filter(q => q === 'Story').length === 1 &&
@@ -7981,7 +8001,7 @@ const slipway = async () => {
     __g.openBase();
   });
   await act('page:home');
-  await act('pick:home:bunks');
+  await act('enter:bunks');
   await act('raise:bunks');
   const half = await page.evaluate(() => [
       __g.home.state().job,
@@ -7990,39 +8010,35 @@ const slipway = async () => {
       __g.home.raise('ward'),
     ]),
     page1 = await page.evaluate(() => document.querySelector('#bbody').innerText);
-  // the slip as a print, with the chosen room named on it, and a click on the picture chooses another
-  await page.waitForSelector('.yard canvas');
+  // the island, with a tag on every room that leads into it, and the airship beside it
+  await act('enter:');
+  await page.waitForSelector('.isle canvas');
   await page.screenshot({ path: new URL('campaign-home.png', shots).pathname });
   const print = await page.evaluate(() => {
-    const box = document.querySelector('.yard').getBoundingClientRect(),
-      l = [...document.querySelectorAll('.yard .spot')],
-      on = () =>
-        [...document.querySelectorAll('.yard .spot[aria-pressed=true]')].map(e => e.textContent).join(),
-      was = on();
-    const out = {
-      n: l.length,
-      inside: l.every(e => {
-        const r = e.querySelector('b').getBoundingClientRect();
-        return r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom;
+    const box = document.querySelector('.isle').getBoundingClientRect(),
+      l = [...document.querySelectorAll('.isle .berth')],
+      inside = l.every(e => {
+        const r = e.getBoundingClientRect(),
+          top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom && e.contains(top);
       }),
-      was,
-    };
-    document.querySelector('[data-spot=ship]').click();
-    out.ship = on();
-    document.querySelector('[data-spot=ward]').click();
-    out.ward = on();
-    out.page = document.querySelector('.bench.room h4').textContent;
-    document.querySelector('[data-spot=bunks]').click();
-    return out;
+      press = a => document.querySelector(`.isle [data-act="${a}"]`).click(),
+      says = q => document.querySelector(q)?.textContent ?? '';
+    press('pick:home:engine');
+    const ship = says('.bench.room h4');
+    press('enter:ward');
+    const ward = [says('.raise h4'), says('.within')];
+    document.querySelector('[data-act="enter:"]').click();
+    return { n: l.length, inside, ship, ward, back: document.querySelectorAll('.isle .berth').length };
   });
   check(
-    'headquarters is a picture of the slip, and each place on it can be chosen',
-    print.n === 7 &&
+    'headquarters is the island, and every room on it can be entered',
+    print.n === 6 &&
       print.inside &&
-      print.was === 'Bunkhouse' &&
-      print.ship === 'The Shearwater' &&
-      print.ward === 'Ward' &&
-      print.page === 'Ward',
+      print.ship.length > 3 &&
+      print.ward[0].startsWith('Ward') &&
+      print.ward[1].includes('Dr Anh Pham') &&
+      print.back === print.n,
     JSON.stringify(print),
   );
   const h = await page.evaluate(() => {
@@ -8114,7 +8130,7 @@ const slipway = async () => {
       half[2] === 8930 &&
       half[3] === false &&
       /Ready in 3 days/.test(page1) &&
-      h.mates === half[1] + 1 &&
+      h.mates === half[1] + 2 &&
       !h.odd?.length &&
       h.steps === '2'.repeat(13) &&
       h.jobs === 6 &&
@@ -8323,7 +8339,7 @@ const shop = async () => {
     save();
     return { id: m.id, over, went, no, kept, none: bill(m, { ...m, fit: to('longarm') }).none.join() };
   });
-  await act('page:mechs');
+  await act('page:store');
   await act('stall:port');
   await page.evaluate(() => document.querySelector('.shop').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: new URL('campaign-shop.png', shots).pathname });
@@ -8332,6 +8348,8 @@ const shop = async () => {
     const { C } = __g.company;
     return [C.d.store['w:mg'], C.d.store['w:longarm'], C.d.shop.items.length, C.d.money < 3000].join();
   });
+  await act('page:mechs');
+  await act(`mech:${r.id}`);
   await act(`fit:${r.id}`);
   const bay = await page.evaluate(() => {
     const $ = i => document.getElementById(i),
@@ -9856,7 +9874,7 @@ const claims = async () => {
       named = flags => {
         begin(flags);
         g.openBase();
-        return ['page:work', 'page:home', 'pick:home:store', 'pick:home:radio', 'pick:home:hold'].map(a => {
+        return ['page:work', 'page:home', 'page:store', 'page:factions', 'page:books'].map(a => {
           press(a);
           const words = document.querySelector('#base').textContent;
           return (
@@ -9915,7 +9933,7 @@ const claims = async () => {
     'a claim is kept, collected or sold, a payment always finds an answer, and quarrels empty chairs',
     r.held === 6 &&
       r.early === '0,0,0,0,0' &&
-      r.found === '1,2,2,1,2' &&
+      r.found === '1,1,1,1,1' &&
       r.money &&
       r.off &&
       r.states === 'kept,cashed,sold,held' &&

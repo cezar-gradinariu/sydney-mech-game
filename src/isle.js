@@ -1,54 +1,44 @@
-// TRYING OUT: Cockatoo Island as it is, lying in the sea of the page, to be turned by hand. Its outline, docks, cliff,
+// Cockatoo Island as it is, lying in the sea of the page, to be turned by hand. Its outline, docks, cliff,
 // tunnels and cranes are from OpenStreetMap (© OpenStreetMap contributors, ODbL), in metres from the middle of the island,
 // east and north. The island is drawn at about half its size. What stands on it is in proportion to the mechs: the airship
 // is as long as it is in a fight, and a mech can walk into the workshop.
 import * as T from 'three';
-import { AIRSHIP } from './balance.js';
+import { AIRSHIP, ISLE } from './balance.js';
 import { V, clamp } from './core.js';
 import { ink, C } from './ink.js';
 import { build } from './airship.js';
 import { bare, clear, quick, room, stand } from './pictures.js';
 import { ROOMS, at, scaffold } from './slip.js';
 
-const COAST = [[-284, -107], [-280, -112], [-256, -109], [-260, -83], [-254, -82], [-251, -108], [-86, -83], [-41, -89], [-40, -99], [-81, -116], [-257, -135], [-269, -139], [-269, -145], [-241, -155], [-244, -162], [-99, -210], [-95, -198], [-82, -208], [-80, -203], [-71, -206], [-57, -183], [-48, -183], [-49, -191], [-45, -186], [-39, -186], [-39, -192], [-14, -193], [-14, -181], [6, -185], [9, -142], [41, -144], [38, -214], [49, -203], [49, -210], [60, -210], [60, -205], [64, -224], [73, -227], [121, -221], [138, -208], [132, -204], [135, -187], [160, -197], [158, -184], [151, -182], [149, -165], [154, -167], [154, -156], [134, -148], [132, -152], [47, -118], [7, -96], [8, -86], [61, -96], [181, -147], [199, -146], [228, -158], [288, -115], [292, -124], [298, -121], [219, 42], [210, 38], [155, 161], [157, 170], [100, 196], [74, 189], [63, 193], [52, 208], [-29, 163], [-41, 168], [-125, 150], [-188, 119], [-246, 102], [-262, 64], [-266, 27], [-260, 22], [-244, 30], [-235, 15], [-263, -1], [-265, -9], [-261, -15], [-215, 12], [-204, -6], [-250, -34], [-255, -69], [-273, -74]];
-const CLIFF = [[-121, 26], [-158, -10], [-206, -36], [-202, -81], [-211, -84], [-209, -94], [-39, -74], [23, -80], [31, -70], [28, -59], [103, -32], [115, -18], [68, 108], [42, 116], [-36, 73], [-32, 65], [-106, 27]];
-const K = 0.55,
-  TOP = 3,
-  CLIFFTOP = 13,
-  GRASS = [[-262, 88], [-235, 105], [-140, 138], [-40, 152], [45, 192], [85, 176], [140, 158], [196, 48], [168, 12], [112, 0], [60, 112], [-110, 28], [-205, -32], [-232, -18], [-212, 12], [-255, 34]],
-  // each room where something like it stands: east, north, how much larger than on the old picture, its turn, its width
-  PLOT = {
-    shop: [106, -56, 2.25, 0.33, 24], // the Turbine Shop
-    store: [212, 2, 1.55, 0.33, 24], // the General Store
-    radio: [30, -14, 1.6, 0, 8], // the water towers
-  },
-  UP = ['radio'],
-  // at the quiet end of the cliff, as far from the workshop as it goes: the academy, the ward and the dormitories stand round a yard, as the Convict Barracks do. Its middle and its turn, how
-  // wide and deep it is, and how deep and high each side. In timber they are shorter and do not meet
-  QUAD = { at: [-76, -25], turn: 0.1, wide: 52, deep: 48, side: 11, wall: 6.4, roof: 3.6, timber: { side: 8.5, wall: 5, k: 0.62 } },
-  // the sides: whose, where they face, and who is round the corner
-  SIDES = { hall: ['hall', 0], ward: ['ward', -1], bunks: ['bunks', 1], back: ['bunks', 2] },
-  // the mouths of the Main Tunnel, which is the laboratory, and of the Dog-Leg Tunnel
-  MAIN = [[-48, -75], [-75, 43]],
-  DOGLEG = [[29, -64], [73, 94]],
-  CRANES = [[112, -148, 2.4], [150, -128, -0.6], [-98, -186, 1.2], [-162, -172, 0.5], [-184, -2, 2], [262, -82, -0.9], [-228, -143, 3], [127, 150, 2.2]],
-  RAIL = [-66, -158],
-  // where the airship is moored, and how high. It holds on while the mast is at the back, and hangs free when it is turned
-  // further than `hold`, in radians, and all the way at `free`
-  MAST = { at: [60, 168], high: 35, hold: 0.12, free: 0.6 },
-  TREES = [[-235, 70, 1.2], [-205, 88, 1.4], [-168, 92, 1.1], [-130, 112, 1.3], [-122, 70, 1.3], [-150, 52, 1], [-60, 128, 1.2], [-20, 138, 1.1], [20, 160, 1.3], [70, 150, 1], [112, 128, 1.3], [128, 92, 1.1], [152, 62, 1.2], [140, 22, 1], [-190, -22, 1.2], [-160, -4, 1.1], [-84, 30, 1.2], [-52, 48, 1], [-2, 84, 1.3], [44, 100, 1.1], [66, 72, 1.3], [92, 20, 1], [98, -18, 1.2], [-4, 24, 1.2], [18, 58, 1.1], [70, 24, 1]],
-  // the picture in the units of the page: how wide and high, where in it the island goes, where the airship hangs, and how
-  // near it may come. Then how far up and down it turns
-  PAGE = { size: [1180, 710], isle: [30, 250, 1150, 692], ship: [508, 113], near: 3.3 },
-  // the same in a strip along the top, over the page of one of the buildings. There is no room for the airship in it
-  STRIP = { size: [1180, 206], isle: [16, 42, 790, 198], ship: [300, 50], near: 3.3, tilt: 0.34 },
-  TILT = [0.24, 1.05],
-  FRONT = { yaw: 0.1, tilt: 0.52 };
+const {
+  COAST,
+  CLIFF,
+  K,
+  TOP,
+  CLIFFTOP,
+  GRASS,
+  PLOT,
+  UP,
+  QUAD,
+  SIDES,
+  MAIN,
+  DOGLEG,
+  CRANES,
+  RAIL,
+  MAST,
+  TREES,
+  PAGE,
+  STRIP,
+  TILT,
+  FRONT,
+} = ISLE;
 const slab = (pts, low, high) => {
   const f = new T.Shape();
   pts.forEach(([x, z], i) => f[i ? 'lineTo' : 'moveTo'](-x * K, z * K));
   // drawn upright, then laid on its back
-  return new T.ExtrudeGeometry(f, { depth: high - low, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, high, 0);
+  return new T.ExtrudeGeometry(f, { depth: high - low, bevelEnabled: false })
+    .rotateX(Math.PI / 2)
+    .translate(0, high, 0);
 };
 const inkOf = (c, id) => ink({ c: C(c), id, lo: 0.25, hi: 0.75, ink: 0.3, flat: 1 });
 let extra = null;
@@ -85,7 +75,12 @@ const mouth = (q, n, lab, back) => {
     q.put(arch(6.6, 6.8, 0.4), M.dark, 0, 0, -1.2);
     if (lab) {
       // boarded up, until somebody has a use for it
-      for (const [y, t] of [[1.4, 0.06], [3.2, -0.09], [4.9, 0.05]]) q.box(M.wood, 0, y, -1.6, 8, 0.8, 0.4).rotation.z = t;
+      for (const [y, t] of [
+        [1.4, 0.06],
+        [3.2, -0.09],
+        [4.9, 0.05],
+      ])
+        q.box(M.wood, 0, y, -1.6, 8, 0.8, 0.4).rotation.z = t;
       q.box(M.tin, 6.6, 0, -2.2, 2.6, 2.2, 2.2);
     }
     return;
@@ -108,12 +103,19 @@ const mouth = (q, n, lab, back) => {
     }
   if (back) return;
   // what shows of it up on the cliff: glass over the rooms below, and a flue
-  for (const [x, z] of n > 1 ? [[-9, 9], [0, 11], [9, 9]] : [[0, 9]]) {
+  for (const [x, z] of n > 1
+    ? [
+        [-9, 9],
+        [0, 11],
+        [9, 9],
+      ]
+    : [[0, 9]]) {
     // not over the way in, where the academy stands
     const X = x + 30;
     q.put(new T.CylinderGeometry(4.2, 4.2, 1, 16), M.quay, X, 10.4, z);
     q.put(new T.SphereGeometry(3.7, 14, 7, 0, 6.3, 0, 1.571), M.glass, X, 10.8, z);
-    for (const r of [0, 1.05, 2.1]) q.put(new T.TorusGeometry(3.75, 0.16, 4, 16, Math.PI), M.green, X, 10.8, z, r);
+    for (const r of [0, 1.05, 2.1])
+      q.put(new T.TorusGeometry(3.75, 0.16, 4, 16, Math.PI), M.green, X, 10.8, z, r);
   }
   q.pole(M.tin, n > 1 ? 45 : 36.5, 10, 7, 7, 0.7);
 };
@@ -160,7 +162,9 @@ const side = (q, k, n, joins) => {
   for (const s of [-1, 1]) for (const z of [-deep / 4, deep / 4]) pane((s * long) / 2, z, Math.PI / 2);
   if (many % 2 === 0 || k === 'hall') q.box(M.dark, 0, 0, -deep / 2, 2.4, wall * 0.68, 0.5);
   // a cross on both slopes of the roof, to be seen from the airship
-  if (k === 'ward') for (const s of [-1, 1]) cross(0, wall + Q.roof * 0.5 + 0.2, s * deep * 0.29, 4.6, 1.05, s > 0 ? Math.PI : 0);
+  if (k === 'ward')
+    for (const s of [-1, 1])
+      cross(0, wall + Q.roof * 0.5 + 0.2, s * deep * 0.29, 4.6, 1.05, s > 0 ? Math.PI : 0);
   if (k === 'hall' && fine) {
     // a clock tower over the way in
     const z = -deep / 2 + 2.4;
@@ -178,7 +182,13 @@ const side = (q, k, n, joins) => {
 // a crane on a pedestal, its arm up
 const crane = (q, turn) => {
   const { M } = q;
-  for (const [x, z] of [[-2, -2], [2, -2], [2, 2], [-2, 2]]) q.pole(M.green, x, 0, z, 8, 0.35);
+  for (const [x, z] of [
+    [-2, -2],
+    [2, -2],
+    [2, 2],
+    [-2, 2],
+  ])
+    q.pole(M.green, x, 0, z, 8, 0.35);
   q.box(M.green, 0, 8, 0, 5.4, 0.8, 5.4);
   const o = new T.Group(),
     u = at(o);
@@ -198,7 +208,12 @@ const mast = q => {
   const { M } = q,
     h = MAST.high;
   q.box(M.quay, 0, 0, 0, 11, 0.8, 11);
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+  for (const [x, z] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
     const a = V(-x * 4, 0.8, z * 4),
       b = V(-x * 1.1, h - 4, z * 1.1),
       leg = q.put(new T.CylinderGeometry(0.4, 0.5, a.distanceTo(b), 6), M.tin, 0, 0, 0);
@@ -258,7 +273,11 @@ const model = ({ rooms, job, first }) => {
   for (const [X, Z, s] of TREES) {
     const [x, z, y] = [X * K, Z * K, on(X, Z)];
     q.pole(M.wood, x, y, z, 6 * s, 0.4);
-    for (const [a, b, r] of [[0, 7, 3.2], [-2.6, 5.6, 2.4], [2.5, 6, 2.6]])
+    for (const [a, b, r] of [
+      [0, 7, 3.2],
+      [-2.6, 5.6, 2.4],
+      [2.5, 6, 2.6],
+    ])
       q.put(new T.IcosahedronGeometry(r * s, 1), M.leaf, x + a * s, y + b * s, z).scale.y = 0.7;
   }
   // the chimney of the powerhouse, and the two jetties
@@ -299,10 +318,19 @@ const model = ({ rooms, job, first }) => {
     y = at(yard),
     of = k => rooms[SIDES[k][0]],
     done = Object.keys(SIDES).every(k => of(k) > 1);
-  for (const [w, d] of [[2.6, Q.deep - 20], [Q.wide - 20, 2.6]]) y.box(M.quay, 0, 0, 0, w, 0.25, d);
+  for (const [w, d] of [
+    [2.6, Q.deep - 20],
+    [Q.wide - 20, 2.6],
+  ])
+    y.box(M.quay, 0, 0, 0, w, 0.25, d);
   if (done) {
     y.pole(M.wood, 0, 0, 0, 5, 0.4);
-    for (const [a, b, r] of [[0, 6, 3], [-2.2, 4.9, 2.2], [2.1, 5.2, 2.3]]) y.put(new T.IcosahedronGeometry(r, 1), M.leaf, a, b, 0).scale.y = 0.7;
+    for (const [a, b, r] of [
+      [0, 6, 3],
+      [-2.2, 4.9, 2.2],
+      [2.1, 5.2, 2.3],
+    ])
+      y.put(new T.IcosahedronGeometry(r, 1), M.leaf, a, b, 0).scale.y = 0.7;
   }
   for (const k in SIDES) {
     const [who, way] = SIDES[k],
@@ -313,7 +341,12 @@ const model = ({ rooms, job, first }) => {
     // the tents all open to the front
     o.rotation.y = of(k) ? (way * Math.PI) / 2 : 0;
     yard.add(o);
-    side(at(o), k, of(k), (way > 0 ? ['hall', 'back'] : ['back', 'hall']).map(n => of(n) > 1));
+    side(
+      at(o),
+      k,
+      of(k),
+      (way > 0 ? ['hall', 'back'] : ['back', 'hall']).map(n => of(n) > 1),
+    );
     if (who === job) scaffold(at(o), of(k) ? 30 : 16);
     g.updateMatrixWorld(true);
     box[k] = new T.Box3().setFromObject(o);
@@ -398,7 +431,10 @@ const aim = (o, { yaw, tilt }) => {
   o.ship.position.lerp(tied, 1 - free * free * (3 - 2 * free));
   return k;
 };
-const flat = v => ((v = v.project(eye)), [((v.x + 1) / 2) * sheet.size[0], ((1 - v.y) / 2) * sheet.size[1], v.z]);
+const flat = v => (
+  (v = v.project(eye)),
+  [((v.x + 1) / 2) * sheet.size[0], ((1 - v.y) / 2) * sheet.size[1], v.z]
+);
 let small = null;
 // what: the rooms, as far as they are built, the one being built, and the mech on the rails. c: the canvas to draw on.
 // fine: as sharp as the screen, for when it stands still. Gives where everything is, in the units of `on`, which is PAGE or STRIP
@@ -432,7 +468,11 @@ const isle = (c, what, look, fine, on = PAGE) => {
     line = COAST.map(([X, Z]) => flat(V(-X * K, 0, Z * K)));
   s.clearRect(0, 0, W, H);
   s.lineJoin = 'round';
-  for (const [col, wide, soft] of [['#2c88a8', 46, 12], ['#50aebb', 17, 5], ['#93d0cb', 6, 1.5]]) {
+  for (const [col, wide, soft] of [
+    ['#2c88a8', 46, 12],
+    ['#50aebb', 17, 5],
+    ['#93d0cb', 6, 1.5],
+  ]) {
     s.filter = `blur(${soft * u}px)`;
     s.strokeStyle = s.fillStyle = col;
     s.lineWidth = wide * u;
@@ -453,7 +493,13 @@ const isle = (c, what, look, fine, on = PAGE) => {
     for (const X of [b.min.x, b.max.x])
       for (const Y of [b.min.y, b.max.y]) for (const Z of [b.min.z, b.max.z]) l.push(flat(V(X, Y, Z)));
     const pick = i => l.map(p => p[i]);
-    return [Math.min(...pick(0)), Math.min(...pick(1)), Math.max(...pick(0)), Math.max(...pick(1)), Math.min(...pick(2))];
+    return [
+      Math.min(...pick(0)),
+      Math.min(...pick(1)),
+      Math.max(...pick(0)),
+      Math.max(...pick(1)),
+      Math.min(...pick(2)),
+    ];
   };
   for (const k in o.box) spots[k] = corners(o.box[k]);
   // what is written on the sides of the yard goes above all of it, so that you can see into it
