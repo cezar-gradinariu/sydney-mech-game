@@ -124,6 +124,19 @@ const build = (q, i) =>
     mates.push({ m, name: m.pilot, guest: q.guest, fit: copy(k) });
     return m;
   });
+// one of your own mechs against you, as it is fitted, in a mock fight: k, fit and name
+const opponent = (q, x, z) =>
+  fitted(q, k => {
+    const m = mk(k, { ...HG.lo[k] }, false, { ...HG.ar[k] }, structuredClone(inside(k)));
+    Object.assign(m, { pilot: q.name, bonus: quick(k), act: lively(k), kills: 0 });
+    m.fit = { n: '', ...jobbed(manner(m.sl, m.K), jobOf('own', k)) };
+    mechs.push(m);
+    place(m, x, z);
+    m.yaw = m.ty = Math.atan2(-(game.pos.x - m.p.x), -(game.pos.z - m.p.z));
+    wakeUp(m);
+    pose(m, 0);
+    return m;
+  });
 // beside you, for a fight
 const deploy = () => {
   dismiss();
@@ -456,6 +469,7 @@ export {
   mates,
   might,
   muster,
+  opponent,
   paintSquad,
   roster,
   rush,

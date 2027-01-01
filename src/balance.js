@@ -2161,6 +2161,24 @@ const PLACE = {
     ],
     fort: [260, -560],
   },
+  range: {
+    n: 'Holsworthy',
+    d: 'An army range in the bush south-west of Sydney. A cleared lane with a board at every distance, and a village of empty walls that nobody ever lived in.',
+    start: [0, 300],
+    edge: 1300,
+    // behind the married quarters, and by the road in
+    fuel: [
+      [250, 470],
+      [420, 505],
+    ],
+    cool: 0.95,
+    grav: 1,
+    trees: 3800,
+    scrub: 1100,
+    rocks: 60,
+    huts: [330, 420],
+    fort: [600, -460],
+  },
   jungle: {
     n: 'Far north',
     d: 'The wet season. Jungle too thick to see through, brown rivers, rain from nowhere, and a laboratory nobody shuts the door of any more. Something in the river is longer than a train carriage.',
@@ -3403,8 +3421,8 @@ const CLASSES = [
 ];
 // all money is in thousands of dollars.
 const COMPANY = {
-  // places the campaign never goes to: under the great guns whole squads were lost
-  never: ['front'],
+  // places no job is at: under the great guns whole squads were lost, and Holsworthy is for practice
+  never: ['front', 'range'],
   money: 220,
   // for each day that passes: the slip and the ship, and each pilot. The rest of the island is in LAND
   bank: 1,
@@ -3789,6 +3807,83 @@ const AIRSHIP = {
 const DUEL = { first: 14, every: 12, lasts: 7, days: 2, far: 330, knows: 20, yields: 0.25, watch: 6 };
 // a campaign in one go (once.js): a fight is written down every so many seconds
 const ONCE = { every: 3 };
+// Holsworthy, where things stand: x and z, and for the ruins how wide, deep and high, and on which sides the gaps are. lane: half
+// as wide as what is cleared, and from where to where. camp: where the grass is kept short, as x, z, width, depth
+const RANGE = {
+  lane: { wide: 62, from: 340, to: -640 },
+  boards: [150, 300, 450, 600, 800],
+  camp: [
+    [158, 350, 170, 110],
+    [-118, 345, 120, 90],
+    [84, -40, 30, 30],
+  ],
+  towers: [[84, 316]],
+  sheds: [
+    [124, 376],
+    [164, 376],
+    [204, 376],
+    [226, 326, 1],
+  ],
+  repair: [[-104, 356]],
+  tanks: [[-152, 318]],
+  huts: [[84, -40]],
+  ruins: [
+    [-72, -72, 40, 34, 13, 'se'],
+    [0, -74, 36, 30, 11, 's'],
+    [72, -70, 42, 34, 14, 'sw'],
+    [-76, 2, 34, 40, 12, 'e'],
+    [74, 4, 34, 42, 13, 'w'],
+    [-70, 74, 42, 34, 12, 'ne'],
+    [2, 76, 36, 32, 14, 'n'],
+    [72, 74, 40, 34, 11, 'nw'],
+  ],
+  // the hills round it, and the bank behind the last board
+  hills: 42,
+  bank: 15,
+};
+// practice there (practice.js). line: where you shoot from. old: what the targets are, old mechs with the engine out. watch:
+// seconds to look at it when it is over. shoot: metres to each target and how far to the side, and seconds until a new one
+// stands there. drill and village: how many, their armour as a share of the usual, seconds to get ready, Nan's time and how
+// long you have. at, wide: where the next one comes up. spots: where they stand between the walls. xp: for beating her the first time.
+// mock: days, how many of your own, metres between you, the share of armour at which somebody is out, how well they shoot,
+// and experience for a win and for the rest
+const PRACTICE = {
+  line: 300,
+  old: ['dingo', 'goanna', 'magpie', 'redback'],
+  watch: 3,
+  shoot: {
+    armour: 0.7,
+    back: 4,
+    at: [
+      [150, -26],
+      [300, 24],
+      [450, -14],
+      [600, 30],
+      [800, 4],
+    ],
+  },
+  drill: { n: 5, armour: 0.25, ready: 4, par: 30, most: 180, at: [150, 560], wide: 90, xp: 30 },
+  village: {
+    n: 8,
+    armour: 0.2,
+    ready: 4,
+    par: 120,
+    most: 360,
+    xp: 30,
+    mid: [-430, 120],
+    spots: [
+      [-72, -72],
+      [72, -68],
+      [-76, 4],
+      [74, 6],
+      [2, 78],
+      [0, -74],
+      [-34, 36],
+      [36, -34],
+    ],
+  },
+  mock: { days: 1, most: 4, far: 380, apart: 46, out: 0.34, skill: 1.1, xp: [20, 10] },
+};
 // what the airship can send in a fight (support.js). calls: how many of either. cost: in the campaign, in thousands. why:
 // what the books call it. Shells: cnt of them, one every `every` seconds, up to `stray` metres from the spot, which is
 // `near` to `far` metres from you, or on an enemy no more than
@@ -3850,6 +3945,8 @@ const ATLAS = {
     jungle: [143.1, 14.6],
     gondwana: [143.3, 18.6],
     tasman: [148, 43.2],
+    // really next door to Sydney, but then neither could be pressed
+    range: [149.3, 34.9],
   },
   side: {
     sydney: [1, 14, 1],
@@ -3865,6 +3962,7 @@ const ATLAS = {
     jungle: [1, 0],
     gondwana: [-1, 2],
     tasman: [1, 10],
+    range: [-1, 6],
   },
   // where you can fight, but the campaign never goes
   apart: { front: { at: [122.6, 27.6], side: [1, 0] } },
@@ -3882,6 +3980,7 @@ const ATLAS = {
     jungle: 'root',
     gondwana: 'root',
     tasman: 'raid',
+    range: 'port',
   },
   land: [
     [142.5, 10.7],
@@ -6059,6 +6158,7 @@ const ROAD = {
     jungle: 5,
     gondwana: 4,
     tasman: 6,
+    range: 5,
   },
   wide: {
     sydney: 5,
@@ -6075,6 +6175,7 @@ const ROAD = {
     jungle: 5,
     gondwana: 4.6,
     tasman: 4.4,
+    range: 5,
   },
   steep: 0.3,
   grid: [76, 92],
@@ -6110,6 +6211,7 @@ const LIFE = {
     jungle: 7,
     gondwana: 5,
     tasman: 6,
+    range: 5,
   },
   carFlee: 30,
   people: {
@@ -6127,6 +6229,7 @@ const LIFE = {
     jungle: 14,
     gondwana: 12,
     tasman: 13,
+    range: 14,
   },
   roos: {
     menindee: 9,
@@ -6142,6 +6245,7 @@ const LIFE = {
     jungle: 11,
     gondwana: 9,
     tasman: 8,
+    range: 12,
   },
   // people, kangaroos
   run: [6.5, 14],
@@ -6430,6 +6534,16 @@ const SUBURB = {
 // far from the middle stand alone on the map. Left out are the last colours of the cottages and the fifth of the
 // Queenslanders: they print as pink, and pink is the enemy's.
 const VILLAGE = {
+  // married quarters: one street of the same house, as the army builds them
+  range: [
+    ['cottage_01', -66, -22, 0, 1],
+    ['cottage_01', -22, -22, 0, 1],
+    ['cottage_01', 22, -22, 0, 2],
+    ['cottage_01', 66, -22, 0, 1],
+    ['cottage_06', -44, 26, 3.14, 0],
+    ['cottage_06', 0, 26, 3.14, 0],
+    ['cottage_06', 44, 26, 3.14, 3],
+  ],
   // miners' cottages on both sides of one street, and the last farm before the cliffs
   tasman: [
     ['cottage_01', -104, 16, 0, 2],
@@ -6686,6 +6800,7 @@ const AMBIENCE = {
     gondwana: [360, 0.9, 0.9, 11],
     // straight off the ice
     tasman: [290, 2.3, 2.3, 8],
+    range: [380, 0.6, 1.1, 16],
   },
 };
 
@@ -7452,6 +7567,8 @@ export {
   SPY,
   CREW,
   RIVAL,
+  RANGE,
+  PRACTICE,
   SEARCH,
   CONVOY,
   TRAIL,

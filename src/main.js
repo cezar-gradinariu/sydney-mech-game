@@ -123,6 +123,8 @@ import { airship, airshipStep } from './airship.js';
 import * as films from './film.js';
 import * as home from './home.js';
 import * as land from './land.js';
+import * as holsworthy from './holsworthy.js';
+import * as practice from './practice.js';
 import * as factions from './factions.js';
 import { murk } from './silt.js';
 import * as company from './company.js';
@@ -410,6 +412,8 @@ window.__g = {
   airshipStep,
   home,
   land,
+  holsworthy,
+  practice,
   films,
   factions,
   evacGoal,

@@ -21,7 +21,7 @@ const jot = () => {
 };
 // written down every few seconds of a fight, so that closing the game changes nothing
 const onceStep = dt => {
-  if (!C.on || !once() || !C.d.going || S.fin) return;
+  if (!C.on || !once() || !C.d.going || C.d.going.practice || S.fin) return;
   if ((t -= dt) <= 0) jot();
 };
 // the fight as it was left: everybody is as badly hurt as then, and it is lost

@@ -10,6 +10,7 @@ import { S, aim, game, mechs } from './state.js';
 import { MAP, haul } from './maps.js';
 import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
+import { rangeMap } from './range.js';
 import { yardMap } from './yards.js';
 import { plainMap } from './plain.js';
 import { tasmanMap } from './tasman.js';
@@ -167,6 +168,7 @@ const contours = c => {
   // halls, railway and concrete in the works
   for (const [x, z, w, d, colour] of [
     ...yardMap(),
+    ...rangeMap(),
     ...plainMap(),
     ...tasmanMap(),
     ...pitMap(),

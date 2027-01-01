@@ -90,6 +90,8 @@ export const TOOK = {
   slip: 10,
   slipway: 10,
   island: 12,
+  practice: 25,
+  rangeWild: 20,
   objectives: 9,
   outback: 9,
   pit: 9,

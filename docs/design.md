@@ -81,6 +81,8 @@ You can fight alone or bring up to four others, each in any of your mechs.
   - The squad fights a giant together: out of its reach, all at one part, and back when hurt. It can win without you, but it pays for it.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
 
+**Practice.** Holsworthy is always on the map, and never the place of a job. Four things to do there: the range (targets at 150, 300, 450, 600 and 800 metres that stand up again), five down (one target after another, Nan’s time is 30 seconds), the empty village (eight targets among the walls, 120 seconds) and a mock fight against the spare mechs in your hangar, up to four, driven by Nan’s class. The targets are old mechs with the power off, so they count as harmless and shoot nobody. You can walk off at any time. Nothing is mended, paid or lost afterwards, and the Shearwater drops nothing. Only the mock fight takes a day, and it gives everybody who was there 20 experience for a win and 10 for a loss. Beating one of Nan’s times gives you 30, once for each. Numbers: `RANGE` and `PRACTICE`.
+
 ## Electronic warfare
 
 - Hiding is never perfect. An enemy close enough always sees you, and whoever you shoot at knows where you are.

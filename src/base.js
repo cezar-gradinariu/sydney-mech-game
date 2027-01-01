@@ -19,6 +19,7 @@ import {
   LEVEL,
   SPY,
   PLACE,
+  PRACTICE,
   STIM,
   TRADE,
   WEATHER,
@@ -214,6 +215,7 @@ import {
   under,
   whole as allOurs,
 } from './land.js';
+import { best, practices, spares } from './holsworthy.js';
 import { asking, bribe, keep, leaves, letThem, pouts, read, refuse, relent, sulking } from './leave.js';
 import { next, openTin, tin } from './tin.js';
 import { theirs, unstakeable } from './dare.js';
@@ -377,11 +379,16 @@ const enemy = m => {
 };
 const sort = m => (BOSS[m.kind] ? 'j:giant' : `j:${m.kind}`);
 // a job that was taken already counts the way there
-const away = m => (m === C.d.going ? m.days : trip(m));
+const away = m => (m === C.d.going || m.practice ? m.days : trip(m));
 const facts = m =>
   `<ul class="facts">${[
     ['place', PLACE[m.place].n],
-    ['days', `${days(away(m))}${away(m) < m.days ? `, not ${m.days}` : ''}`],
+    [
+      'days',
+      m.practice && !m.days
+        ? 'No days at all'
+        : `${days(away(m))}${away(m) < m.days ? `, not ${m.days}` : ''}`,
+    ],
     [
       { day: m.weather || 'clear', dusk: 'dusk' }[hour(m)] ?? 'night',
       skyName(m.weather || 'clear', m.place) + night(m),
@@ -413,7 +420,7 @@ const loadOf = m =>
     : '';
 // a job in full. What sort of mission it is comes first, and then whatever the client has to say about it
 // what it is for
-const wage = m => (m.dare ? 'A mech' : cash(m.pay));
+const wage = m => (m.dare ? 'A mech' : m.practice ? 'Practice' : cash(m.pay));
 // what can be won and lost in a duel
 const stakes = m => {
   const q = theirs(m.dare),
@@ -436,9 +443,9 @@ const poster = (m, acts) => {
 let looked = null;
 const kindOf = m => ({ ...MISSIONS[m.kind], ...m.with }).type;
 // the story, or work for money
-const sortOfWork = m => (m.job ? 'Odd job' : 'Story');
+const sortOfWork = m => (m.practice ? 'Practice' : m.job ? 'Odd job' : 'Story');
 const pin = (m, on) =>
-  `<button class="pin${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}" title="${sortOfWork(m)}. ${kindOf(m)}: ${esc(m.n)}" aria-label="${sortOfWork(m)}, ${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${wage(m)}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<span>${wage(m)}</span></button>`;
+  `<button class="pin${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on || (!!m.practice && !!on?.practice)}" title="${sortOfWork(m)}. ${kindOf(m)}: ${esc(m.n)}" aria-label="${sortOfWork(m)}, ${kindOf(m)}, ${esc(m.n)}, ${PLACE[m.place].n}, ${wage(m)}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<span>${wage(m)}</span></button>`;
 const jobTile = (m, on) =>
   `<button class="bot work${m.job ? '' : ' main'}" data-act="job:${m.id}" aria-pressed="${m === on}">${m.job ? '' : '<em>Story</em>'}${drawing(sort(m))}<b>${kindOf(m)}</b><small>${esc(m.n)}</small><span>${wage(m)}</span><small>${PLACE[m.place].n}, ${days(trip(m))}</small></button>`;
 const chart = (all, on) =>
@@ -491,6 +498,17 @@ const ring = () => {
     last = land().mine.at(-1);
   return `${lost ? `<section class="asks">${speak('fergus', `The bank has taken ${low(STORY.lands[lost].n)}. What’s on it still works, and we can go on using it. But it’s theirs, and we pay rent for it. We can buy it back.`)}<div class="acts">${btn('rung', 'Right', 'class="go"')}</div></section>` : ''}${n == null ? '' : `<p class="warn">We owe the bank ${cash(-C.d.money)}. In ${days(n)} it takes ${low(STORY.lands[last].n)}, unless there is money in the till by then.</p>`}`;
 };
+// what there is to do at Holsworthy, the best time so far, and who is there to fight
+const drills = (on, all) => {
+  const { par } = PRACTICE[on.kind],
+    b = best(on.kind),
+    l = spares();
+  return `${par ? `<p class="meta">${b ? `Your best is ${b.t.toFixed(1)} seconds, in a ${KIND[b.k].name}.` : 'You haven’t a time yet.'} ${b?.beat ? 'Nan’s is beaten.' : `The first time under ${par} is worth ${PRACTICE[on.kind].xp} experience.`}</p>` : ''}${
+    on.kind === 'mock'
+      ? `<p class="${l.length ? 'meta' : 'warn'}">${l.length ? `On the other side: ${l.map(nameOf).join(', ')}.` : 'There is no spare mech to fight. Buy another, or leave somebody at home.'}</p>`
+      : ''
+  }<div class="foot">${btn(`practise:${on.kind}`, 'Take a mech down there', 'class="go"')}</div><div class="stalls" role="group" aria-label="Practice">${all.map(m => btn(`job:${m.id}`, kindOf(m) === 'Drill' ? m.n : kindOf(m), `aria-pressed="${m === on}"`)).join('')}</div>`;
+};
 const workPage = () => {
   if (C.d.over) return endPage();
   if (scene()) return scenePage(scene());
@@ -498,7 +516,8 @@ const workPage = () => {
   const l = offers(),
     side = chores(at()),
     all = [...l, ...side],
-    on = all.find(m => m.id === looked) ?? all[0],
+    train = practices(),
+    on = [...all, ...train].find(m => m.id === looked) ?? all[0],
     urgent = l.some(m => m.now);
   return `${ring()}${tipOff()}${request()}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
     urgent
@@ -509,8 +528,8 @@ const workPage = () => {
           ? 'There’s more than one thing wants doing. Your choice which comes first.'
           : 'This is what’s on the board.'
   }</p></div>
-  <div class="stock">${chart(all, on)}
-  <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}
+  <div class="stock">${chart([...all, train[0]], on)}
+  <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on?.practice ? poster(on, drills(on, train)) : on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}
   <p class="meta">${side.length ? `The ones marked Story carry the campaign on. The others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Fairy Wren on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
 };
 // somebody of the company, and what they say
@@ -717,7 +736,10 @@ const readyPage = () => {
   if (t)
     return `<h3>${esc(m.n)}</h3>${t.out}${t.open == null ? `<div class="foot">${btn('told', 'Get ready', 'class="go"')}</div>` : ''}`;
   const mine = myMech(),
-    stop = grounded(mine) || (m.dare ? unstakeable(mine) : ''),
+    stop =
+      grounded(mine) ||
+      (m.dare ? unstakeable(mine) : '') ||
+      (m.kind === 'mock' && !spares().length ? 'nobody is left to fight. Leave a spare mech at home' : ''),
     going = m.alone ? [] : C.d.pilots.filter(p => p.in && ready(p) && !unwilling(p)),
     full = going.length >= room(),
     heavy = tonnes(),
@@ -769,8 +791,8 @@ const readyPage = () => {
             `class="go"${stop || bad.length || twice.length || heavy > most ? ' disabled' : ''}`,
           )
     }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div></div></div>
-    <div class="stock">${foretold(m)}${m.dare ? '' : spying(m)}
-    <h3>Who goes <small>The more you bring, the more the enemy sends.</small></h3>
+    <div class="stock">${foretold(m)}${m.dare || m.practice ? '' : spying(m)}
+    <h3>Who goes <small>${m.practice ? (m.kind === 'mock' ? `Against ${spares().map(nameOf).join(', ') || 'nobody yet'}.` : 'Nothing that breaks here stays broken.') : 'The more you bring, the more the enemy sends.'}</small></h3>
     <p class="load${heavy > most ? ' warn' : ''}">${drawing('r:lift')}<b>${heavy} of ${most} tonnes</b> ${bar(Math.min(1, heavy / most), heavy > most ? 'low' : 'good')}<small>${m.tons && m.tons[0] === most ? m.tons[1] : 'What the Shearwater can carry. Gas cells lift more.'}</small></p>
     ${m.alone ? `<p class="meta">${esc(m.alone)}</p>` : ''}
     <div class="hands">${row(
@@ -805,7 +827,7 @@ const readyPage = () => {
     ${absent.length && !m.alone ? `<p class="meta absent">Can’t go: ${absent.map(p => `<b>${p.name}</b>. ${unwilling(p) ? `${unwilling(p)}.` : how(p)}`).join(' ')}</p>` : ''}
     ${tin()}
     ${m.teach ? `<label class="tick teach"><input type="checkbox" data-teach="1"${(C.d.teach ?? !wasTaught()) ? ' checked' : ''}> Nan teaches me the ropes on the radio. She can be skipped at any time.</label>` : ''}
-    ${m.dare ? '' : contract(m)}
+    ${m.dare || m.practice ? '' : contract(m)}
     </div></div>`;
 };
 const arms = m => {
@@ -1835,7 +1857,27 @@ const SHORT = {
   out: 'Out without a scratch',
 };
 const headline = R => `${esc(R.n)}: ${R.won ? 'done' : R.how === 'left' ? 'you walked away' : 'lost'}`;
+// after practice: Nan has a word, and there is nothing to mend
+const drilled = R => {
+  const par = PRACTICE[R.practice].par,
+    says = STORY.practice.nan,
+    shot = (R.marks ?? []).filter(q => q[1] != null),
+    line =
+      R.practice === 'shoot'
+        ? says[shot.length ? 'shoot' : 'looked']
+        : R.how === 'left'
+          ? says.left
+          : R.practice === 'mock'
+            ? says[R.won ? 'won' : 'lost']
+            : says[!R.won ? 'slow' : R.beat ? 'beat' : 'done'];
+  return `<h3>${esc(R.n)}</h3>${speak('nan', line)}
+    ${par && R.won ? `<p class="big">${R.t.toFixed(1)} seconds</p><p class="meta">Nan’s time is ${par}.${R.old ? ` Your best was ${R.old.toFixed(1)}${R.t < R.old ? ', and isn’t any more' : ''}.` : ''}</p>` : ''}
+    ${shot.length ? `<table class="books">${shot.map(([d, t]) => `<tr><td>A target at ${d} metres</td><td>${t.toFixed(1)} seconds after the first hit</td></tr>`).join('')}</table>` : ''}
+    ${R.xp ? `<p class="good">${R.practice === 'mock' ? `${R.xp} experience for everybody who was there` : `${R.xp} experience for you`}.${R.up ? ' You have a new point to use on the Crew page.' : ''}</p>` : ''}
+    <div class="foot">${btn('on', 'Back to the slip', 'class="go"')}${btn(`practise:${R.practice}`, 'Once more', 'class="go alt"')}</div>`;
+};
 const resultPage = () => {
+  if (C.d.result.practice) return drilled(C.d.result);
   const R = C.d.result,
     key = `${R.id}/${R.won ? 'won' : 'lost'}`,
     t = R.story ? talk(lines(key), key) : { out: '', open: null },
@@ -2377,6 +2419,10 @@ const go = {
   mech: id => {
     chosen = +id;
     naming = null;
+  },
+  practise: k => {
+    C.d.result = null;
+    take(practices().find(m => m.kind === k));
   },
   job: id => {
     looked = id;

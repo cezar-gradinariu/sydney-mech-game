@@ -697,3 +697,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: campaigns from before keep the ground they have built on.** Nobody should have to pay for a workshop twice. What they haven’t built on is for sale.
 
 **2027-01-02: the north shore has no room of its own.** It is the last piece most will buy, and it is what opens the places for days off. They need the whole island, because being done with the bank is the point of them.
+
+**2027-01-02: the targets at Holsworthy are old mechs, never round boards.** You learn where to hit a mech by hitting one. They are raiders with the power off, so aiming at legs or a cockpit does what it does in a fight.
+
+**2027-01-02: practice costs no money.** A price would make people skip it, and those who need it most have the least. It can’t be farmed either: Nan’s times pay once, and a mock fight takes a day, with its rent and wages.

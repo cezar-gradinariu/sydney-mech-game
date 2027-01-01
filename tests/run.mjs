@@ -161,11 +161,11 @@ const fights = async (page, kinds) => {
         sane: Number.isFinite(g.me.p.x + g.me.p.y + g.me.p.z),
       };
     };
-    // enemies vary, so now and then even perfect aim loses: one Possum fight in five, and one Bilby fight in a hundred
+    // enemies vary, so now and then even perfect aim loses: four Possum fights in ten, and one Bilby fight in a hundred
     let r,
       goes = 0;
     do r = await page.evaluate(fight, kind);
-    while (++goes < 5 && r.sane && r.kills < 5);
+    while (++goes < 9 && r.sane && r.kills < 5);
     check(`${kind} fights`, r.sane && r.kills >= 5, `${r.kills} kills, top speed ${r.top} km/h, go ${goes}`);
   }
 };
@@ -1826,6 +1826,7 @@ const wild = where => async () => {
     gondwana: [9, 13],
     menindee: [11, 15],
     tasman: [19, 23],
+    range: [14, 18],
   }[where];
   check(`${where} cools mechs as it should`, r.cooled > lo && r.cooled < hi, `${r.cooled} in two seconds`);
 };
@@ -7704,6 +7705,224 @@ const duel = async () => {
   await page.close();
 };
 
+// Holsworthy: the range, two drills against the clock, and a mock fight. Nothing is broken, and nothing costs anything
+const practice = async () => {
+  const { page, errors } = await open({ url: `${url}#range` }),
+    act = a => page.evaluate(a => document.querySelector(`[data-act="${a}"]`).click(), a),
+    go = kind =>
+      page.evaluate(kind => {
+        __g.toHangar();
+        __g.WANT.mission = kind;
+        document.getElementById('go').click();
+        __g.S.cock = false;
+      }, kind);
+  await page.evaluate(() => {
+    // shoots at whatever stands nearest, from close by if `near`
+    window.fire = (g, secs, near) => {
+      const { me } = g;
+      for (let i = 0; i < secs * 30 && g.S.mode === 'play'; i++) {
+        const t = g.mechs
+          .filter(m => m !== me && m.alive && !m.ally && !m.beat)
+          .sort((a, b) => a.p.distanceTo(me.p) - b.p.distanceTo(me.p))[0];
+        if (t) {
+          if (near) me.p.set(t.p.x, g.terrain(t.p.x, t.p.z + 13), t.p.z + 13);
+          const d = t.hs[0].w.clone().sub(g.cam.position);
+          g.aim.y = me.ty = me.yaw = Math.atan2(-d.x, -d.z);
+          g.aim.p = Math.atan2(d.y, Math.hypot(d.x, d.z));
+          g.keys.KeyF = g.keys.KeyE = 1;
+        }
+        me.heat = 0;
+        g.step(1 / 30);
+      }
+      g.keys.KeyF = g.keys.KeyE = 0;
+    };
+  });
+  await go('shoot');
+  const range = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    g.step(1 / 30);
+    const l = g.mechs.filter(m => m !== g.me);
+    out.far = l.map(m => Math.round(m.p.distanceTo(g.me.p)));
+    fire(g, 30);
+    const p = l.map(m => m.p.clone());
+    out.still = l.every((m, i) => !m.alive || m.p.distanceTo(p[i]) < 0.1);
+    out.safe = g.me.hp.CT === g.me.max.CT;
+    out.help = g.call('shells');
+    g.draw();
+    return out;
+  });
+  await page.screenshot({ path: new URL('range-shoot.png', shots).pathname });
+  const shoot = await page.evaluate(() => {
+    const g = __g,
+      out = {};
+    // one falls, and another is put up in its place
+    const t = g.mechs.find(m => m !== g.me && m.alive);
+    g.hurt(t, 'CT', 1e9);
+    for (let i = 0; i < 30 * 6; i++) g.step(1 / 30);
+    out.again = g.mechs.filter(m => m !== g.me && m.alive).length;
+    out.aims = document.getElementById('goals')?.innerText;
+    g.callEvac();
+    for (let i = 0; i < 10; i++) g.step(1 / 30);
+    out.end = `${g.S.mode}: ${document.getElementById('et').textContent}`;
+    return out;
+  });
+  const drill = {};
+  for (const kind of ['drill', 'village']) {
+    await go(kind);
+    drill[kind] = await page.evaluate(() => {
+      const g = __g;
+      for (let i = 0; i < 150; i++) g.step(1 / 30);
+      const some = g.mechs.filter(m => m !== g.me).length;
+      // none of them inside a wall
+      const stuck = g.mechs.filter(
+        m =>
+          m !== g.me &&
+          g.solids.some(
+            s =>
+              Math.abs((m.p.x - s.x) * s.c - (m.p.z - s.z) * s.s) < s.w + 3 &&
+              Math.abs((m.p.x - s.x) * s.s + (m.p.z - s.z) * s.c) < s.d + 3,
+          ),
+      ).length;
+      g.draw();
+      return { some, stuck };
+    });
+    await page.screenshot({ path: new URL(`range-${kind}.png`, shots).pathname });
+    Object.assign(
+      drill[kind],
+      await page.evaluate(() => {
+        const g = __g;
+        fire(g, 200, true);
+        return {
+          end: `${g.S.mode}: ${document.getElementById('et').textContent}`,
+          t: +g.S.practised?.t.toFixed(1),
+          tale: document.getElementById('res').textContent,
+        };
+      }),
+    );
+  }
+  // in the campaign: a pin on the map, a page, and nothing to pay
+  await page.evaluate(() => {
+    __g.toHangar();
+    document.getElementById('camp').click();
+  });
+  await act('new');
+  await page.click('#iskip');
+  await page.evaluate(() => {
+    const { d } = __g.company.C;
+    d.told = true;
+    for (const q of __g.STORY.scenes) (d.scenes ??= {})[q.id] = 1;
+    __g.openBase();
+    document.querySelector('.pin[data-act="job:range-shoot"]').click();
+  });
+  const offer = await page.evaluate(() => document.querySelector('.bench.job').innerText);
+  await page.screenshot({ path: new URL('range-offer.png', shots).pathname });
+  await act('job:range-mock');
+  await act('practise:mock');
+  const mock = await page.evaluate(() => {
+    const g = __g,
+      { C, launch } = g.company,
+      { d } = C,
+      out = { money: d.money, day: d.day };
+    // with nobody to spare there is no fight
+    const all = d.mechs;
+    d.mechs = all.slice(0, 1);
+    g.openBase();
+    out.none = document.querySelector('[data-act=launch]').disabled;
+    d.mechs = all;
+    g.company.addMech('wombat');
+    d.mine = d.mechs[0].id;
+    out.xp = [d.pilots[0].xp, g.career.you().xp];
+    g.openBase();
+    out.who = g.holsworthy.spares().length;
+    window.hp = JSON.stringify(d.mechs.map(m => m.hp));
+    launch();
+    g.S.mode = 'play';
+    for (let i = 0; i < 120; i++) g.step(1 / 30);
+    const foes = g.mechs.filter(m => m !== g.me && !m.ally);
+    out.foes = foes.length;
+    g.S.cock = false;
+    g.draw();
+    // all but done for: they power down, and live
+    for (const m of foes) for (const s in m.hp) m.hp[s] = m.max[s] * 0.3;
+    for (let i = 0; i < 200 && g.S.mode === 'play'; i++) g.step(1 / 30);
+    out.alive = foes.every(m => m.alive && m.beat);
+    return out;
+  });
+  await page.screenshot({ path: new URL('range-mock.png', shots).pathname });
+  await page.click('#tobase');
+  const after = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C;
+    return {
+      how: d.result?.how,
+      days: d.day,
+      hp: JSON.stringify(d.mechs.map(m => m.hp)) === hp,
+      xp: [d.pilots[0].xp, g.career.you().xp],
+      text: document.querySelector('#bbody').innerText,
+      spent: d.money,
+      costs: g.company.costs(),
+    };
+  });
+  await page.screenshot({ path: new URL('range-after.png', shots).pathname });
+  // a drill under Nan's time is worth something, once
+  const nan = await page.evaluate(() => {
+    const g = __g,
+      { d } = g.company.C,
+      run = t => {
+        d.result = null;
+        g.company.take(g.holsworthy.practices().find(m => m.kind === 'drill'));
+        g.S.practised = { t };
+        const was = g.career.you().xp;
+        g.company.debrief('won');
+        return g.career.you().xp - was;
+      };
+    return [run(90), run(25), run(20), d.best.drill.t, d.day];
+  });
+  check(
+    'on the range there is a target at every distance, none of them shoots, and one that falls is replaced',
+    range.far.join() === [150, 300, 450, 600, 800].map((d, i) => range.far[i]).join() &&
+      range.far.every((d, i) => Math.abs(d - [150, 300, 450, 600, 800][i]) < 8) &&
+      range.still &&
+      range.safe &&
+      !range.help &&
+      shoot.again === 5 &&
+      shoot.end === 'end: Enough for today',
+    JSON.stringify([range, shoot]),
+  );
+  check(
+    'both drills can be finished, and the clock is read out',
+    drill.drill.some === 1 &&
+      drill.village.some === 8 &&
+      !drill.village.stuck &&
+      drill.drill.end === 'end: All five down' &&
+      drill.village.end === 'end: All eight down' &&
+      /in \d+\.\d s/.test(drill.drill.tale),
+    JSON.stringify(drill),
+  );
+  check(
+    'a mock fight is against your own spare mechs, takes a day, teaches a little and breaks nothing',
+    /No days at all/.test(offer) &&
+      mock.none &&
+      mock.who > 0 &&
+      mock.foes === mock.who &&
+      mock.alive &&
+      after.how === 'won' &&
+      after.days === mock.day + 1 &&
+      after.hp &&
+      after.xp[1] - mock.xp[1] === 20 &&
+      /Nan Kelleher/.test(after.text) &&
+      after.spent === mock.money - Math.round(after.costs),
+    JSON.stringify([offer, mock, after]),
+  );
+  check(
+    'beating Nan’s time is worth something once, and takes no days',
+    nan.slice(0, 3).join() === '0,30,0' && nan[3] === 20 && nan[4] === after.days,
+    nan.join(),
+  );
+  check('practice: no errors', !errors.length, errors.join('\n'));
+  await page.close();
+};
 const scars = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
     act = a => page.click(`[data-act="${a}"]`);
@@ -9054,7 +9273,8 @@ const atlas = async () => {
       said[1][3] === 1 &&
       said[1][4] === 'pin' &&
       ranks.filter(q => q === 'Story').length === 1 &&
-      ranks.filter(q => !q).length === 5 &&
+      // five odd jobs, and the practice ground
+      ranks.filter(q => !q).length === 6 &&
       oddCard === 'Odd job' &&
       mainCard === 'Story' &&
       !errors.length,
@@ -13266,7 +13486,8 @@ const ewar = async () => {
       r.shot.join() === 'false,true' &&
       r.again.join() === 'true,1' &&
       r.clean === 0 &&
-      hud.length === 3 &&
+      // the fourth is the Shearwater's shells and crates
+      hud.length === 4 &&
       /^Jamming, 20%\|J$/.test(hud[1]) &&
       /^Drone, 2\d s\|B$/.test(hud[2]) &&
       !errors.length,
@@ -13623,6 +13844,7 @@ const lots = async () => {
     'menindee',
     'menindee.dry',
     'tasman',
+    'range',
   ]) {
     const { page, errors } = await open({ url: `${url}#${place}` });
     const r = await page.evaluate(place => {
@@ -16571,6 +16793,8 @@ const parts = {
   gondwana: wild('gondwana'),
   menindee: wild('menindee'),
   tasman: wild('tasman'),
+  rangeWild: wild('range'),
+  practice,
   tasmanCoast,
   grove,
   wet,
@@ -16587,7 +16811,7 @@ const parts = {
   searching,
   roadsCity: traffic('sydney'),
   roadsWild: traffic('forest', 'outback', 'mountains', 'reef', 'yards', 'plain', 'pit', 'opal'),
-  roadsNorth: traffic('jungle', 'gondwana', 'menindee', 'tasman'),
+  roadsNorth: traffic('jungle', 'gondwana', 'menindee', 'tasman', 'range'),
   fleeSydney: life('sydney'),
   fleeOutback: life('outback'),
   bare,

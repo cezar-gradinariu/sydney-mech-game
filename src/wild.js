@@ -15,6 +15,7 @@ import { buildOpal } from './opal.js';
 import { buildJungle } from './jungle.js';
 import { buildGrove } from './gondwana.js';
 import { buildTasman } from './tasman.js';
+import { buildRange } from './range.js';
 import { buildWeir } from './weir.js';
 import { buildHall } from './hall.js';
 import { mDark, mInk, mSand, mStone, mWhite } from './city.js';
@@ -32,6 +33,7 @@ const ROCK = {
   opal: ['#c99a70', '#d8b088', '#a87552'],
   jungle: ['#5f6a55', '#73745f', '#4f5d4c'],
   gondwana: ['#5a6450', '#4c5646', '#6d6c58'],
+  range: ['#a98a62', '#bd9c70', '#8d7352'],
   tasman: ['#666d70', '#565d61', '#787d7a'],
 }[MAP.id]?.map(C);
 let sails = null;
@@ -164,6 +166,7 @@ if (!MAP.city) {
   else if (MAP.id === 'gondwana') buildGrove();
   else if (MAP.id === 'menindee') buildWeir();
   else if (MAP.id === 'tasman') buildTasman();
+  else if (MAP.id === 'range') buildRange();
   else if (MAP.light) {
     // a lighthouse on the cape, and a jetty out over the lagoon
     const [lx, lz] = MAP.light,

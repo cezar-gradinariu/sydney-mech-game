@@ -2166,6 +2166,34 @@ Object.assign(ROOMS, {
     say: 'Nobody lifts anything until I say so.',
   },
 });
+// what there is to practise at Holsworthy, as it stands on the board, and what Nan says afterwards
+const PRACTICE = {
+  nan: {
+    shoot: 'Now you know what it does out there. Write it down, or come back and learn it again.',
+    looked: 'You didn’t hit one of them. Nice walk, was it?',
+    left: 'Gone already? I’d only just wound the watch.',
+    beat: 'That’s under mine. I was younger, and it was raining. But that’s under mine.',
+    done: 'You got them all. My gran got them all. Be quicker.',
+    slow: 'I stopped the watch. I’ve a dinner to get to. Again tomorrow.',
+    won: 'They’ll be sore about that one. Good. Sore is how they learn.',
+    lost: 'Beaten by my class, in your own mechs. They’ll be telling that one for a month.',
+  },
+  shoot: {
+    n: 'An hour on the range',
+    brief:
+      'Take any mech you like and see what its guns do at 150 metres, and at 800. No days, no bill, and nothing shoots back.',
+  },
+  drill: { n: 'Five down', brief: 'Five targets, one after another, near and far. Nan holds the watch.' },
+  village: {
+    n: 'The empty village',
+    brief: 'Eight targets between walls nobody ever lived in. Nan holds the watch.',
+  },
+  mock: {
+    n: 'Us against us',
+    brief:
+      'You and whoever you bring, against the mechs you leave behind, with Nan’s pupils in them. It takes a day and everybody learns a little. Nothing breaks.',
+  },
+};
 // Cockatoo Island, a piece at a time. has: what is there
 const LANDS = {
   cliff: {
@@ -2199,4 +2227,4 @@ const SHIP = {
   d: 'An old survey airship. Your whole squad hangs under it, and nobody has ever counted the patches.',
 };
 
-export { LEAVES, CREW, FACTIONS, HELPERS, JOBS, LANDS, LESSON, RECRUITS, ROOMS, SHIP };
+export { LEAVES, CREW, FACTIONS, HELPERS, JOBS, LANDS, LESSON, PRACTICE, RECRUITS, ROOMS, SHIP };

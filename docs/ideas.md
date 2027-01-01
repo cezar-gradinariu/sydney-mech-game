@@ -17,7 +17,6 @@ The rest can come at any time.
 
 7. **More kinds of enemy.** The raiders have seven kinds of their own and five stolen ones. More with a model of their own would help. Effort: medium for each, with a model.
 8. **Gamepad, and keys you can change.** There is neither. Effort: medium.
-9. **Training grounds at Holsworthy.** An army range in the bush south-west of Sydney, as a spot of its own on the map. On site: a control tower, a few tin sheds, a repair shed, a water tank, a spotter's hut and a small village of empty walls to fight through. First the shooting range: take any mech and its guns to targets at set distances, for no days and no repairs. Later, a mock fight with your squad against your own spare mechs, for a day and a little experience, and timed drills with Nan. The academy teaches for money. Here you practise yourself. Effort: medium for the range, because it is a new place, and medium for the rest.
 
 ## From a talk on 1 January 2027
 

@@ -35,6 +35,7 @@ import { reset, tape } from './waves.js';
 import { craft, learnt, opens, share, sum } from './career.js';
 import { dress } from './scars.js';
 import { beaten } from './duel.js';
+import { others, settlePractice } from './holsworthy.js';
 import { dare, dareStep, settleDuel } from './dare.js';
 import { supportBill } from './support.js';
 import { deploy, fitted, getUsedTo, mates, roster } from './squad.js';
@@ -765,7 +766,7 @@ const chores = place => {
     .concat(dare() ?? []);
 };
 const take = m => {
-  C.d.going = { ...m, days: trip(m), rivals: ambush(m) };
+  C.d.going = m.practice ? { ...m } : { ...m, days: trip(m), rivals: ambush(m) };
   C.d.told = false;
   save();
 };
@@ -972,6 +973,7 @@ const launch = () => {
       (J.armour ?? 1) * tougher(J),
     ),
     bare: J.bare,
+    ...(J.kind === 'mock' && { mock: others() }),
     foes: [...rivals(J), ...chairs.filter(r => !r.friend)],
     ...(J.kind === 'pumps' && {
       comers: chairs,
@@ -1058,6 +1060,13 @@ const pickings = wrecks => {
 };
 // how it went, and what it earned. `how` is won, lost, or left if you walked away
 const debrief = how => {
+  if (C.d.going.practice) {
+    const J = C.d.going;
+    C.d.going = null;
+    C.d.result = settlePractice(J, how);
+    save();
+    return C.d.result;
+  }
   const { going: J } = C.d,
     won = how !== 'lost' && how !== 'left',
     team = crew(),

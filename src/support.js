@@ -2,7 +2,7 @@
 // plates. So many calls a fight, whichever they are. In the campaign each costs money, taken off when you come home. The
 // numbers are SUPPORT in balance.js.
 import * as T from 'three';
-import { R1, V, dice } from './core.js';
+import { $, R1, V, dice } from './core.js';
 import { SEC, SUPPORT } from './balance.js';
 import { S, aim, foes, game, note } from './state.js';
 import { C as INK, GRN, ink, scene } from './ink.js';
@@ -12,7 +12,7 @@ import { MAP } from './maps.js';
 import { airship, pass } from './airship.js';
 import { C } from './company.js';
 import { tape } from './waves.js';
-import { job } from './missions.js';
+import { job, mission } from './missions.js';
 import { leaving } from './evac.js';
 import { openGround } from './search.js';
 import { lob } from './shells.js';
@@ -33,17 +33,19 @@ const price = k => (paying() ? `, for $${SUPPORT[k].cost}k` : '');
 const no = k =>
   MAP.under
     ? 'The Shearwater can’t reach you down here'
-    : job() === 'duel'
-      ? 'No help in a duel'
-      : left() <= 0
-        ? 'The Shearwater has nothing left to send'
-        : Q.due.length || (Q.box && !Q.box.down)
-          ? 'The Shearwater is still busy'
-          : k === 'crate' && (leaving() || airship())
-            ? 'The Shearwater is busy picking up or dropping off'
-            : paying() && bill() + SUPPORT[k].cost > C.d.money
-              ? `That costs $${SUPPORT[k].cost}k, and you haven’t got it`
-              : '';
+    : mission().practice
+      ? 'The Shearwater doesn’t come to practice'
+      : job() === 'duel'
+        ? 'No help in a duel'
+        : left() <= 0
+          ? 'The Shearwater has nothing left to send'
+          : Q.due.length || (Q.box && !Q.box.down)
+            ? 'The Shearwater is still busy'
+            : k === 'crate' && (leaving() || airship())
+              ? 'The Shearwater is busy picking up or dropping off'
+              : paying() && bill() + SUPPORT[k].cost > C.d.money
+                ? `That costs $${SUPPORT[k].cost}k, and you haven’t got it`
+                : '';
 // the spot in the middle of your view
 const spot = () => {
   way.set(-Math.sin(aim.y) * Math.cos(aim.p), Math.sin(aim.p), -Math.cos(aim.y) * Math.cos(aim.p));
@@ -195,8 +197,11 @@ const clearSupport = () => {
   game.me.chill = 0;
 };
 // the two lines beside the weapons: what it is, the key, and whether it can be had
-const supportRows = () => (MAP.under || job() === 'duel' ? [] : [['ship', 'Shells or crate', 'L, R']]),
+const supportRows = () =>
+    MAP.under || job() === 'duel' || mission().practice ? [] : [['ship', 'Shells or crate', 'L, R']],
   supportHud = put => {
+    // the rows are made before a mission is chosen
+    if ($('w-ship')) $('w-ship').hidden = !!mission().practice;
     put('ship', `Shells or crate: ${left()}`, left() / SUPPORT.calls);
   },
   supportMap = (mc, X, Y) => {
