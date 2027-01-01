@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The port runs out of things.** Each part comes in a limited number, and the better it is, the fewer there are: three to five machine guns or heat sinks, two or three middling parts, and only one of the dearest. What you buy, in the shop or in the bay, is gone until the shelves change
+- **A mech from pieces needs all four of them.** Dot no longer makes the missing ones for money. Shoot another of the same kind and bring home what is left
+- **Mechs are sorted by weight,** in the bay and in the campaign: Feather up to 30 tonnes, Light up to 45, Medium under 80 and Heavy from 80. The Fairy Wren, Bilby and Magpie are now Feather, the Wallaby, Kookaburra and Redback Light, and the Pelican, Kangaroo, Red-bellied Black and Koala Medium
 - **Your squad stops walking into the Coconut Crab.** Mechs with a claw wait until its side guns are off, and shoot from further back till then. Nobody runs past its feet to get at a raider. Whoever it is after and has been hurt backs off out of range, so the others get time to shoot, and they all aim at its side guns first. The Blind Mole is fought the same way
 - **Building on the airship costs about three times as much.** A first step is now $180,000 to $350,000 and a second $400,000 to $750,000, so you have to choose between a better airship and another mech. What you have already built stays yours
 - **The Black Rock, a scorpion built around a rail gun.** It weighs 90 tonnes and the gun runs the whole length of it. Press Q and it gets down on its six legs and charges for three and a half seconds. Press Q again and it fires a shot worth 180 damage. It can't jump, and the rail only points where the hull does. Space braces it without charging, and braced it aims steadier with its claws as well

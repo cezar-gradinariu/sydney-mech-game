@@ -25,7 +25,7 @@ import {
   WP,
   YARDS,
 } from './balance.js';
-import { heatFlow, leafy } from './kit.js';
+import { classOf, heatFlow, leafy } from './kit.js';
 import { hall } from './workshop.js';
 import { mud, sd, terrain } from './geography.js';
 import { darks, pooled, prints } from './underfoot.js';
@@ -82,6 +82,7 @@ import { counterStep, dropFlares, flares } from './counter.js';
 import {
   HG,
   MINE,
+  PICK,
   SOLD,
   cooling,
   fits2,
@@ -253,6 +254,8 @@ window.__g = {
   MINE,
   SOLD,
   hall,
+  PICK,
+  classOf,
   heatFlow,
   leafy,
   load,

@@ -216,6 +216,22 @@ h2 {
   line-height: 1.2;
   border-radius: 16px 12px 18px 10px;
 }
+/* the name of a weight, over the mechs that have it */
+#mechs h3,
+.weights h4 {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.2;
+  border-bottom: 1.5px solid var(--ink, #181818);
+}
+#mechs h3 small,
+.weights h4 small {
+  display: inline;
+  font-size: 13px;
+  color: var(--grey);
+}
 #mechs small {
   display: block;
   font-size: 14px;
@@ -420,7 +436,6 @@ h2 {
   font-size: 34px;
   margin: 0;
 }
-/* three rows: light, medium and heavy */
 #bay #mechs {
   gap: 4px;
   margin: 8px 0;
@@ -3486,6 +3501,23 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 8px;
+}
+/* side by side as long as there is room */
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.weights h4 {
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+.weights .bots {
+  display: flex;
+  flex-wrap: wrap;
+}
+.weights .bot {
+  width: 104px;
 }
 .bot {
   position: relative;

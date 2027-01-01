@@ -29,7 +29,7 @@ const KIND = {
     mod: { CT: { sink: 1 } },
     slots: ['RA', 'LA'],
     def: { RA: 'llaser', LA: 'llaser', CM: 'flare' },
-    desc: 'Light. The smallest and quickest, with two guns and its tail in the air. Hit them and be gone.',
+    desc: 'Feather. The smallest and quickest, with two guns and its tail in the air. Hit them and be gone.',
   },
   bilby: {
     name: 'Bilby',
@@ -56,7 +56,7 @@ const KIND = {
     mod: { CT: { sink: 1 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'llaser', LA: 'laser', LT: 'llaser', CM: 'flare' },
-    desc: 'Light. All ears and quick feet. It hears you first. Circle, leap and never stand still.',
+    desc: 'Feather. All ears and quick feet. It hears you first. Circle, leap and never stand still.',
   },
   lorikeet: {
     name: 'Lorikeet',
@@ -221,7 +221,7 @@ const KIND = {
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'llaser', LT: 'llaser', CM: 'flare' },
-    desc: 'Medium. Short, hard hops, one after another, with a tail to land on and two fists for whatever is left.',
+    desc: 'Light. Short, hard hops, one after another, with a tail to land on and two fists for whatever is left.',
   },
   brolga: {
     name: 'Brolga',
@@ -468,7 +468,7 @@ const KIND = {
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
     def: { RA: 'cannon', LA: 'llaser', LT: 'swarm', RT: 'swarm', CM: 'flare' },
-    desc: 'Heavy. Two shoulders full of missiles. Keep a hill between you and trouble.',
+    desc: 'Medium. Two shoulders full of missiles. Keep a hill between you and trouble.',
   },
   kangaroo: {
     name: 'Kangaroo',
@@ -495,7 +495,7 @@ const KIND = {
     mod: { CT: { sink: 4 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'cannon', LA: 'mg', LT: 'laser', CM: 'flare' },
-    desc: 'Heavy. A big gun, six small ones, and the strongest legs in its class. The tail stops it falling over when it fires.',
+    desc: 'Medium. A big gun, six small ones, and the strongest legs in its class. The tail stops it falling over when it fires.',
   },
   greatwhite: {
     name: 'Great White',
@@ -637,7 +637,7 @@ const KIND = {
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT', 'RT'],
     def: { RA: 'cannon', LA: 'laser', LT: 'missile', RT: 'missile', CM: 'flare' },
-    desc: 'Heavy. The Port Trust’s own. It strikes further in one jump than anything near its weight, and is thin for its size when it lands.',
+    desc: 'Medium. The Port Trust’s own. It strikes further in one jump than anything near its weight, and is thin for its size when it lands.',
   },
   python: {
     name: 'Diamond Python',
@@ -830,7 +830,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 1 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'mg', LA: 'laser', LT: 'llaser', CM: 'flare' },
-    desc: 'Light. The raiders’ cheapest. Slower than a Bilby and a little tougher, and every scrapheap has the parts.',
+    desc: 'Feather. The raiders’ cheapest. Slower than a Bilby and a little tougher, and every scrapheap has the parts.',
   }),
   dingo2: captured('dingo', {
     hp: 0.62,
@@ -861,7 +861,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'rail', LA: 'llaser', LT: 'llaser', CM: 'flare' },
-    desc: 'Medium. A sniper that sits on a ridge and laughs. Tougher than a Brolga, slower, and with no long optics of its own.',
+    desc: 'Light. A sniper that sits on a ridge and laughs. Tougher than a Brolga, slower, and with no long optics of its own.',
   }),
   redback2: captured('redback', {
     hp: 0.82,
@@ -877,7 +877,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 2 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'mg', LA: 'llaser', LT: 'missile', CM: 'flare' },
-    desc: 'Medium. Six legs and big shoulders, for a jammer or drones. Its old owners’ paint hid it better than ours does.',
+    desc: 'Light. Six legs and big shoulders, for a jammer or drones. Its old owners’ paint hid it better than ours does.',
   }),
   goanna2: captured('goanna', {
     hp: 1,
@@ -910,7 +910,7 @@ Object.assign(KIND, {
     mod: { CT: { sink: 3 } },
     slots: ['RA', 'LA', 'LT'],
     def: { RA: 'flak', LA: 'laser', LT: 'missile', CM: 'ams' },
-    desc: 'Heavy. It looks cuddly from a long way off. Bring flak, get close, and don’t stop for anything.',
+    desc: 'Medium. It looks cuddly from a long way off. Bring flak, get close, and don’t stop for anything.',
   }),
   cassowary2: captured('cassowary', {
     hp: 1.85,
@@ -3319,7 +3319,6 @@ const LEVEL = {
 // to make it. parts: share of the price, and the sections
 const FRAME = {
   price: 5,
-  made: 1.5,
   parts: {
     core: { n: 'core and head', k: 0.4, in: ['CT'] },
     torsos: { n: 'side torsos', k: 0.2, in: ['LT', 'RT'] },
@@ -3327,6 +3326,13 @@ const FRAME = {
     legs: { n: 'legs', k: 0.22, in: ['LL', 'RL'] },
   },
 };
+// what mechs are called by weight, lightest first. to: the most tonnes, and the last one has no end
+const CLASSES = [
+  { n: 'Feather', to: 30, d: 'to 30 t' },
+  { n: 'Light', to: 45, d: '31–45 t' },
+  { n: 'Medium', to: 79, d: '46–79 t' },
+  { n: 'Heavy', to: Infinity, d: '80+ t' },
+];
 // all money is in thousands of dollars.
 const COMPANY = {
   // places the campaign never goes to: under the great guns whole squads were lost
@@ -3349,7 +3355,19 @@ const COMPANY = {
   haggle: 0.18,
   // what the chandler sells. days: until it is all different. guns: kinds of weapon. share: of the engines, of the
   // extras and of the countermeasures there are. rare: the chance that one rare gun is among it
-  shop: { days: 4, guns: 3, share: 0.2, rare: 0.02 },
+  // lots: how many of one thing, the fewest and the most, for what is worth up to so much. Better things are scarcer
+  shop: {
+    days: 4,
+    guns: 3,
+    share: 0.2,
+    rare: 0.02,
+    lots: [
+      [50, 3, 5],
+      [90, 2, 3],
+      [140, 1, 2],
+      [Infinity, 1, 1],
+    ],
+  },
   // mechs for sale at any time, and days until there are others
   yard: { n: 3, days: 6 },
   // after a win: how many things are worth taking from the wrecks, how many of those are pieces of mechs, how many you
@@ -6150,6 +6168,7 @@ const AMBIENCE = {
 };
 
 export {
+  CLASSES,
   BURST,
   LITHO,
   PULSE,
