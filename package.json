@@ -10,6 +10,7 @@
     "test": "node tests/run.mjs",
     "balance": "node tools/balance.mjs",
     "hunt": "node tools/hunt.mjs",
+    "campaigns": "node tools/campaigns.mjs",
     "views": "node tools/views.mjs",
     "format": "prettier --write src tests tools index.html styles.css",
     "format:check": "prettier --check src tests tools index.html styles.css"

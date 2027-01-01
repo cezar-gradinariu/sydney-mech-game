@@ -4,8 +4,7 @@ export const player = () => {
   // aims late and not quite right, keeps the distance its weapons like, watches its heat and goes round things
   // `safe`: it cannot die. `flags`: what has happened in the campaign so far. `watch` is called before every step, and ends the game when it gives back anything
   window.playGame = ({ kind, squad, mission, hand, level, safe, watch, flags }) => {
-    const g = __g,
-      { S, me } = g;
+    const g = __g;
     // the start page has never heard of the campaign's missions
     g.WANT.mission = mission.startsWith('c:') ? 'waves' : mission;
     g.WANT.level = level;
@@ -55,7 +54,13 @@ export const player = () => {
       g.openBase();
       document.querySelector('[data-act=launch]').click();
     } else document.getElementById('go').click();
-    const m = g.me,
+    return window.playOn({ hand, safe, watch });
+  };
+  // plays a fight that has begun
+  window.playOn = ({ hand, safe, watch }) => {
+    const g = __g,
+      { S } = g,
+      m = g.me,
       // a hand of its own, so that it uses up none of the game's chances
       dice = g.dicer(window.__seed ?? Math.random() * 2 ** 32),
       likes = {

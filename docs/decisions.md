@@ -701,3 +701,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: the targets at Holsworthy are old mechs, never round boards.** You learn where to hit a mech by hitting one. They are raiders with the power off, so aiming at legs or a cockpit does what it does in a fight.
 
 **2027-01-02: practice costs no money.** A price would make people skip it, and those who need it most have the least. It can’t be farmed either: Nan’s times pay once, and a mock fight takes a day, with its rent and wages.
+
+**2027-01-02: `npm run campaigns` presses the buttons on the pages, and never calls the campaign’s functions behind them.** It is slower, but it finds a page that leads nowhere as well as a wrong sum. A scripted player isn’t a good one: it fails at creeping about, it shops on a whim, and it gets help in long fights. Compare one run with another, and don’t take its bank balance for a player’s.

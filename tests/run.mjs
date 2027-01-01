@@ -9253,6 +9253,24 @@ const atlas = async () => {
       await page.evaluate(() => document.activeElement?.className),
     ]);
   }
+  // how many days it takes is never under a pin, whatever job you look at
+  const shown = await page.evaluate(() => {
+    const out = [];
+    for (const a of [...document.querySelectorAll('#base .pin')].map(e => e.dataset.act)) {
+      document.querySelector(`#base .pin[data-act="${a}"]`).click();
+      const q = document.querySelector('.atlas .far')?.getBoundingClientRect();
+      if (q)
+        out.push(
+          [...document.querySelectorAll('#base .map .spot')].every(e => {
+            const b = e.getBoundingClientRect();
+            return b.left >= q.right || b.right <= q.left || b.top >= q.bottom || b.bottom <= q.top;
+          }),
+        );
+    }
+    return out;
+  });
+  check('the days of a journey are never under a pin', shown.length > 2 && shown.every(Boolean), `${shown}`);
+  await page.click('.pin[data-act="job:quiet"]');
   await page.screenshot({ path: new URL('campaign-map.png', shots).pathname });
   // the story can't be taken for an odd job: its pin says so
   const ranks = await page.evaluate(() =>

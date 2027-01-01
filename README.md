@@ -213,6 +213,8 @@ Chance is the same every time, so a test that fails will usually fail again. `SE
 
 `npm run hunt` looks for bugs by playing games nobody would think of, in any place, from odd spots and with keys pressed at random. When something goes wrong it prints the line that plays the same game again.
 
+`npm run campaigns` plays whole campaigns from the first day to the last, about ten minutes each: it takes jobs, mends, hires, shops, builds, buys ground and fights, all through the buttons on the pages. It stops at a page that leads nowhere or a sum that can’t be, and ends with where the money came from and where it went. Use it after changing prices, pay or wages, and try a change with `--set` first.
+
 `npm run format` tidies the code.
 
 ### Check the balance

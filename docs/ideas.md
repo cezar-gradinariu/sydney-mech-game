@@ -7,7 +7,6 @@ Rough thoughts, not planned yet and in no order. When one is picked up, it gets 
 3. **More for the Understorey.** The fifth faction holds the Far north and Gondwana, but is the only one without a mech of its own to sell. Something giant could live in its biolab too. Effort: medium for the mech, large for the giant.
 4. **Replay your own fights.** The game would keep the seed and every key you press, play the fight again, and let you watch it from any camera. Rubble would fall differently each time, because the physics can't be repeated exactly. Effort: medium to large.
 5. **Daily challenge.** The same place, mission, mech and line-up of enemies for everybody that day, and a best score to beat. Effort: small to medium.
-6. **Longer bug hunts.** `npm run hunt` plays single fights. It could play whole campaigns, with money, repairs, crew and the shop. Effort: medium.
 
 ## From a look at the whole game, 29 December 2026
 
