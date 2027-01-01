@@ -3006,7 +3006,8 @@ const GUARD = {
   share: 0.5,
   crowd: 0.6,
   dmg: 3,
-  // the bridge: where you begin, and its own waves
+  // the bridge: seconds to watch it come down when it is lost, where you begin, and its own waves
+  watch: 8,
   start: [-480, -216, -0.3],
   waves: [
     [
@@ -5750,6 +5751,11 @@ const RIM = { from: 4, full: 9, tall: 0.9 };
 // bridges out in the country are in sections `section` metres long, made of timber that takes `timber` damage. More
 // than `limit` tonnes on one section and it breaks after `hold` seconds. Harbour Bridge sections take `steel`. Falling
 // with one costs your legs `fall` a metre, between `least` and `worst`, and having one land on you costs `crush`
+// arch: the steel over the Harbour Bridge. hp: what each of its ten pieces takes. holds: how many sections of the road can
+// go before it does too, `wait` seconds after the next one. stays: pieces at each end that reach no further than they can
+// carry. each: seconds from one piece to the next, and road: until the road under it goes. spin: how much it turns as it
+// falls, and rest: the share of its height that its middle ends up above the bed of the harbour. boxes: in how many short
+// pieces each is for shots
 const SPAN = {
   section: 17,
   timber: 60,
@@ -5760,6 +5766,7 @@ const SPAN = {
   least: 8,
   worst: 26,
   crush: 30,
+  arch: { hp: 1500, holds: 4, wait: 0.9, stays: 3, each: 0.7, road: 0.25, spin: 0.14, rest: 0.3, boxes: 9 },
 };
 // a fuel tank: damage it takes, how far its blast reaches, what it does to each part of a mech, to buildings and to
 // trees, the heat it adds, and seconds until the next one goes up

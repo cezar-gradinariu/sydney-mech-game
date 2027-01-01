@@ -7,6 +7,7 @@ import { ROAD, STREET } from './balance.js';
 import { MAP } from './maps.js';
 import { S, game, note } from './state.js';
 import { BL, G, onB, sd, terrain } from './geography.js';
+import { archAt } from './harbourbridge.js';
 import { C, U, ink, lampT, powerT, scene } from './ink.js';
 import { boxG, inst, solids, weld } from './geometry.js';
 import { toRoad } from './roads.js';
@@ -262,26 +263,25 @@ const blackout = (s, falls) => {
 const deck = [],
   arch = [];
 if (MAP.city) {
-  for (let s = -400; s <= BL + 360; s += STREET.bridge) for (const o of [-20, 20]) deck.push([...onB(s, o)]);
+  for (let s = -400; s <= BL + 360; s += STREET.bridge)
+    for (const o of [-22.8, 22.8]) deck.push([...onB(s, o)]);
   const n = 28;
   for (let i = 0; i <= n; i++)
     for (const o of [-15, 15]) {
       const t = (i / n) * 2 - 1,
         [x, z] = onB((i / n) * BL, o);
-      arch.push([x, 64 + 70 * (1 - Math.abs(t) ** 2.1) + 3.4, z, 2.6, 2.6, 2.6]);
+      arch.push([x, 64 + 70 * (1 - Math.abs(t) ** 2.1) + 3.4, z, (i / n) * BL]);
     }
 }
-const deckI =
-  MAP.city &&
-  inst(
-    boxG,
-    mBulb,
-    deck.map(() => [0, 0, 0, 1, 1, 1]),
-  );
-if (MAP.city) {
-  deckI.small = true;
-  inst(boxG, mBulb, arch).small = true;
-}
+const row = l =>
+    inst(
+      boxG,
+      mBulb,
+      l.map(() => [0, 0, 0, 1, 1, 1]),
+    ),
+  deckI = MAP.city && row(deck),
+  archI = MAP.city && row(arch);
+if (MAP.city) deckI.small = archI.small = true;
 // those on a span that is gone went with it
 let look = 0;
 const deckStep = dt => {
@@ -291,14 +291,24 @@ const deckStep = dt => {
   for (const [x, z] of deck) {
     const y = deckAt(x, z);
     if (y == null) continue;
-    O.position.set(x, y + 5, z);
+    // on the railing
+    O.position.set(x, y + 2, z);
     O.rotation.set(0, 0, 0);
-    O.scale.set(2, 1.4, 2);
+    O.scale.set(1.5, 1.3, 1.5);
     O.updateMatrix();
     deckI.setMatrixAt(n++, O.matrix);
   }
   deckI.count = n;
-  deckI.instanceMatrix.needsUpdate = true;
+  n = 0;
+  for (const [x, y, z, s] of arch) {
+    if (!archAt(s)) continue;
+    O.position.set(x, y, z);
+    O.scale.setScalar(2.6);
+    O.updateMatrix();
+    archI.setMatrixAt(n++, O.matrix);
+  }
+  archI.count = n;
+  deckI.instanceMatrix.needsUpdate = archI.instanceMatrix.needsUpdate = true;
 };
 
 /* ---------- what it means in a fight ---------- */

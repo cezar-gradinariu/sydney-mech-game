@@ -8,6 +8,7 @@ import { C, U, cam, ink, scene } from './ink.js';
 import { boxG } from './geometry.js';
 import { BL, onB, sd } from './geography.js';
 import { onSpan } from './works.js';
+import { archAt } from './harbourbridge.js';
 import { weather } from './weather.js';
 import { distant } from './ambience.js';
 import { blast, tone } from './sound.js';
@@ -177,6 +178,7 @@ const fan = () => {
       [x, z] = onB(BL * (0.1 + 0.8 * k), 0),
       [x1, z1] = onB(BL * (0.1 + 0.8 * k) + 1, 0),
       lean = (k - 0.5) * 95 + side * 14;
+    if (!archAt(BL * (0.1 + 0.8 * k))) continue;
     for (let j = 0; j < 4; j++)
       star(
         x,

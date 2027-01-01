@@ -106,7 +106,7 @@ Cars keep to roads, on the left, and the roads suit the place: bitumen in Sydney
 
 The place reacts to the fight. Birds, traffic and people leave at the first shot, trees fall and burn, walls break.
 
-The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides.
+The ground is a weapon for both sides: craters to hide behind, fuel to shoot, bridges that won't carry a heavy mech. None of it takes sides. The Harbour Bridge is the largest thing that can be brought down: the road in sections, and in the end the arch.
 
 ## The campaign
 

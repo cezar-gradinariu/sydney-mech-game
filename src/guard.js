@@ -39,6 +39,8 @@ const KINDS = {
           return target(k, k.solids[0], x, y - 5, z);
         }),
     first: "They're after the bridge. Keep them off it.",
+    // long enough to see the arch come down
+    watch: GUARD.watch,
     down: 'There goes a piece of the bridge! Get them off it!',
     last: 'One more span and the bridge is finished!',
     note: left => (left ? `Span down. ${left} left` : 'The bridge is lost'),
@@ -56,6 +58,7 @@ const KINDS = {
           return Object.assign(target(s, s, s.x, s.y1 - s.h * 0.4, s.z), { wide: 14 });
         }),
     first: "They're after the town. Get between them!",
+    watch: 3,
     down: "That's a house gone! Get them oot of there!",
     last: 'One more house and the town is finished!',
     note: left => (left ? `House destroyed. ${left} left` : 'The town is lost'),
@@ -89,7 +92,7 @@ const guardStep = (dt, kind) => {
   if (S.fin) return;
   if (left < 0) {
     S.failed = true;
-    S.fin = 3;
+    S.fin = G.watch;
   } else say('ctl', left < 1 ? G.last : G.down, left < 1 ? 3 : 2, 'gone', 1);
 };
 const clearGuard = () => {

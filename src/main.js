@@ -6,6 +6,7 @@ import { showNow, showSites } from './fireworks.js';
 import { $, dicer, rig } from './core.js';
 import { G1, S, aim, btn, game, keys, mechs } from './state.js';
 import {
+  SPAN,
   CLAIMS,
   ATLAS,
   BOSS,
@@ -42,6 +43,7 @@ import * as ewar from './ewar.js';
 import * as screens from './screens.js';
 import * as contacts from './contacts.js';
 import * as menders from './menders.js';
+import { bridge } from './harbourbridge.js';
 import { onSpan, spans, tanks } from './works.js';
 import { blast, trucks } from './pit.js';
 import { bounce, columns, echoes } from './opal.js';
@@ -152,6 +154,7 @@ const boot = d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Handles for the tests in tests/run.mjs. Nothing in the game reads these.
 window.__g = {
+  SPAN,
   pooled,
   dicer,
   rig,
@@ -230,6 +233,7 @@ window.__g = {
   onSpan,
   cast,
   spans,
+  bridge,
   tanks,
   bare,
   lost,
