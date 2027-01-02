@@ -8666,6 +8666,241 @@ const leave = async () => {
   check('leave: no errors', !errors.length, errors[0]);
 };
 
+// mending away from Headquarters: plate and a locker on board, friends with a workshop, wrecks cut up, and the flight home
+const fieldRepairs = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`#base [data-act="${a}"]`),
+    shot = n => page.screenshot({ path: new URL(`${n}.png`, shots).pathname }),
+    words = s => page.textContent(s);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  const home = await page.evaluate(() => {
+    const g = __g,
+      { C, addMech } = g.company,
+      F = g.field;
+    C.d.money = 2000;
+    C.d.leave = { next: 999, ask: null, news: [] };
+    for (const k of ['frilled', 'saltie']) addMech(k);
+    const m = C.d.mechs.at(-1);
+    m.hp.LA = 0;
+    m.hp.CT = 0.5;
+    C.d.store = { 'w:laser': 2, 'w:cannon': 1, 'm:sink': 1, 'f:frilled:legs': 1 };
+    g.openBase();
+    return {
+      at: F.shopAt(),
+      fix: F.mendable(m),
+      bill: g.company.mending(m),
+      pack: ['w:laser', 'w:laser', 'w:laser', 'w:cannon', 'm:sink', 'f:frilled:legs'].map(F.pack),
+      aboard: { ...F.aboard() },
+      fly: F.flyHome(),
+    };
+  });
+  await act('page:mechs');
+  await act('locker');
+  const locker = await words('#bbody .wares');
+  await shot('campaign-locker');
+  // out west, where nobody knows us
+  const out = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c,
+      F = g.field,
+      r = {},
+      [frill, salt] = C.d.mechs.slice(-2);
+    C.d.at = 'pit';
+    r.at = F.shopAt();
+    salt.hp = c.whole();
+    Object.assign(salt.hp, { LA: 0, CT: 0.5, RT: 0.9 });
+    const q = F.mendable(salt),
+      money = C.d.money,
+      had = F.plates();
+    r.fix = [q.cost, q.days, q.hp.LA, q.hp.CT, q.hp.RT, q.short];
+    r.did = c.mend(salt);
+    r.paid = money - C.d.money;
+    r.used = Math.abs(had - F.plates() - q.plate) < 0.051 && q.plate > 0;
+    r.again = [F.mendable(salt), c.mend(salt), salt.hp.LA];
+    // a wreck stays one
+    frill.hp.CT = 0;
+    r.wreck = [F.mendable(frill), c.mend(frill), c.grounded(frill)];
+    // not plate enough: as far as it goes
+    C.d.plate = 1;
+    salt.hp.CT = salt.hp.LT = salt.hp.RT = 0.1;
+    r.short = F.mendable(salt).short && c.mend(salt) && salt.hp.CT > 0.1 && salt.hp.CT < 0.7;
+    r.none = [F.plates(), F.mendable(salt).plate, c.mend(salt), F.loadPlate()];
+    // pieces of wrecks are plate, when they are on board
+    r.home = F.carve('f:frilled:legs');
+    C.d.result = { salvage: ['f:saltie:core', 'w:flak'], picks: 2 };
+    c.salvage('f:saltie:core');
+    c.salvage('w:flak');
+    C.d.result = null;
+    r.stow = [F.aboard()['f:saltie:core'], F.aboard()['w:flak'] ?? 0, C.d.store['w:flak']];
+    r.carve = [F.carve('f:saltie:core'), F.plates(), C.d.store['f:saltie:core'] ?? 0];
+    C.d.store['f:saltie:legs'] = 1;
+    F.stow('f:saltie:legs');
+    // a refit has the locker, and nothing else
+    const lo = (m, w) => {
+        const f = JSON.parse(m.fit),
+          s = g.KIND[m.k].slots.find(s => f[0][s] && f[0][s] !== 'none');
+        f[0][s] = w;
+        return JSON.stringify(f);
+      },
+      b = w => c.bill(salt, { ...salt, fit: lo(salt, w) });
+    r.bill = [b('laser').none.length, b('flak').none.join(), b('none').full, b('laser').pool['w:laser'] ?? 0];
+    const store = C.d.store['w:laser'];
+    r.fit = [c.refit(salt, lo(salt, 'flak')), c.refit(salt, lo(salt, 'laser')), store - C.d.store['w:laser']];
+    r.sizes = [F.stowed(F.aboard()), F.lockers()];
+    r.build = c.assemble('frilled');
+    g.openBase();
+    return r;
+  });
+  await act('page:mechs');
+  const west = await words('.aloft');
+  await shot('campaign-field');
+  // friends up north
+  const friend = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c,
+      F = g.field,
+      salt = C.d.mechs.at(-1),
+      r = {};
+    C.d.at = 'reef';
+    C.d.standing.port = 0;
+    r.cold = F.shopAt();
+    C.d.standing.port = 5;
+    r.warm = [F.shopAt(), F.host()];
+    salt.hp = c.whole();
+    Object.assign(salt.hp, { LA: 0, CT: 0.5 });
+    const q = F.mendable(salt),
+      money = C.d.money;
+    r.fix = [q.hp.LA, q.hp.CT, q.days > 0, q.whole];
+    r.did = [c.mend(salt), money - C.d.money === q.cost, c.inShop(salt) === q.days];
+    r.wreck = F.mendable(C.d.mechs.at(-2));
+    r.load = [F.loadPlate(5), F.loadPlate(), F.plates() === F.rack()];
+    g.openBase();
+    return r;
+  });
+  const north = await words('.aloft');
+  await act('page:work');
+  const marks = await page.locator('.spot .fixes').count();
+  await shot('campaign-friendly-workshop');
+  // in a hurry, and then home, without a dollar
+  const back = await page.evaluate(() => {
+    const g = __g,
+      c = g.company,
+      { C } = c,
+      F = g.field,
+      r = {};
+    C.d.at = 'pit';
+    C.d.going = { now: 1 };
+    r.rush = F.shopAt();
+    C.d.going = { days: 2 };
+    r.busy = F.flyHome();
+    C.d.going = null;
+    r.far = F.flight();
+    C.d.home.lv.engine = 2;
+    r.fast = F.flight();
+    C.d.home.lv.engine = 0;
+    C.d.money = 0;
+    r.day = C.d.day;
+    g.openBase();
+    return r;
+  });
+  await act('fly');
+  const last = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      F = g.field,
+      old = structuredClone(C.d);
+    for (const k of ['plate', 'aboard']) delete old[k];
+    old.going = null;
+    return {
+      day: C.d.day,
+      at: C.d.at,
+      money: C.d.money,
+      shop: F.shopAt(),
+      wreck: F.mendable(C.d.mechs.at(-2))?.whole,
+      pieces: Object.keys(F.aboard()).filter(p => p[0] === 'f').length,
+      old: [g.company.restore(JSON.stringify(old)), F.plates() === F.rack(), F.stowed(F.aboard())],
+    };
+  });
+  check(
+    'at Headquarters everything is mended, and the locker is packed there',
+    home.at === 'home' &&
+      home.fix.whole &&
+      home.fix.cost === home.bill &&
+      home.pack.join() === 'true,true,false,true,false,false' &&
+      !home.fly &&
+      /2 on board/.test(locker),
+    JSON.stringify([home, locker]),
+  );
+  check(
+    'away from it there is plate to patch with, and no more than that',
+    out.at === 'field' &&
+      out.fix.join() === '0,0,0,0.7,0.9,false' &&
+      out.did &&
+      out.paid === 0 &&
+      out.used &&
+      out.again.join() === ',false,0' &&
+      out.wreck[0] === null &&
+      out.wreck[1] === false &&
+      /at Headquarters/.test(out.wreck[2]) &&
+      out.short &&
+      out.none.join() === '0,0,false,false' &&
+      /No workshop|no workshop/.test(west),
+    JSON.stringify([out, west]),
+  );
+  check(
+    'pieces of wrecks on board are cut up for plate',
+    out.home === false &&
+      out.stow.join() === '1,0,1' &&
+      out.carve[0] &&
+      out.carve[1] === 6.4 &&
+      out.carve[2] === 0 &&
+      /Cut up/.test(west),
+    JSON.stringify([out.home, out.stow, out.carve]),
+  );
+  check(
+    'a refit out there has the locker and nothing else',
+    out.bill.join() === '0,w:flak,true,1' &&
+      /^Not on board/.test(out.fit[0]) &&
+      out.fit[1] === '' &&
+      out.fit[2] === 1 &&
+      out.sizes[0] <= out.sizes[1] &&
+      out.build === null,
+    JSON.stringify([out.bill, out.fit, out.sizes, out.build]),
+  );
+  check(
+    'a faction that likes us has a workshop that does most things',
+    friend.cold === 'field' &&
+      friend.warm.join() === 'friend,port' &&
+      friend.fix.join() === '0.9,0.9,true,false' &&
+      friend.did.every(Boolean) &&
+      friend.wreck === null &&
+      friend.load.every(Boolean) &&
+      /friendly workshop/.test(north) &&
+      marks > 2,
+    JSON.stringify([friend, north, marks]),
+  );
+  check(
+    'there is always a way home, and a mission that won’t wait goes by way of it',
+    back.rush === 'home' &&
+      !back.busy &&
+      back.far === 3 &&
+      back.fast === 2 &&
+      last.day === back.day + 3 &&
+      last.at === 'sydney' &&
+      last.money < 0 &&
+      last.shop === 'home' &&
+      last.wreck &&
+      last.pieces === 0 &&
+      last.old.join() === ',true,0',
+    JSON.stringify([back, last]),
+  );
+  check('no errors with repairs away from home', !errors.length, errors[0]);
+};
+
 // a second crew on a job of its own, from picking them to their coming home
 const secondCrew = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -17653,6 +17888,7 @@ const parts = {
   cause,
   leave,
   secondCrew,
+  fieldRepairs,
   deals,
   shop,
   counter,

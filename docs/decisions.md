@@ -2,6 +2,12 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-02: where the airship is decides what can be mended, but not which mechs are there.** All of them are taken to be on board, also those you left at home. Packing mechs would be truer, but it reaches into the second crew, the pilots and the store, and first we want to know whether repairs away from home are fun.
+
+**2027-01-02: a patch costs plate and no money.** The plate was paid for when it was loaded. Two prices for one patch would be one too many.
+
+**2027-01-02: a mission that won’t wait goes by way of Headquarters.** Otherwise somebody far away with nothing but wrecks would have to fight it in the mech on loan.
+
 **2027-01-02: the second crew is sent first, and its job is settled when it comes home.** You can't send anybody once your own job is taken, because days only go by while you work. Waiting for them to come home keeps their mechs and pilots away from you for as long as it takes, and that is the price of it.
 
 **2027-01-02: what the second crew's job takes depends on the act and on its pay.** Jobs write down their enemies in a dozen ways, and some change from day to day. Pay already says how hard a job is, so the odds can be worked out the same way for all of them.

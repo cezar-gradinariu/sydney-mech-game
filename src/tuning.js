@@ -1,5 +1,6 @@
 // What Dot does to an ordinary gun in the campaign: one change for each, and always a trade. A tuned gun is a part of its
 // own, like `w:cannon-cool`, so it can be fitted, stored and sold like any other. The trades are TUNE in balance.js.
+import { shopAt } from './field.js';
 import { KIND, TUNE, WP } from './balance.js';
 import { C, pay, price, save } from './company.js';
 
@@ -27,7 +28,8 @@ const tune = (w, at, q) => {
     to = q === 'plain' ? from : `${from}-${q}`,
     gun = guns().find(g => g.w === w && g.at === at),
     cost = work(w);
-  if (!gun || to === w || !WP[to] || cost > C.d.money) return false;
+  // her bench is at Headquarters
+  if (shopAt() !== 'home' || !gun || to === w || !WP[to] || cost > C.d.money) return false;
   if (gun.m) {
     const fit = JSON.parse(gun.m.fit);
     fit[0][gun.s] = to;

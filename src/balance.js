@@ -7863,6 +7863,21 @@ const SECOND = {
   foe: 40,
   some: 0.5,
 };
+// mending away from Headquarters, see field.js. rack: tonnes of plate the airship carries, and locker: parts, both by the
+// steps of the cargo pod. cost: for a tonne of plate, some: tonnes, when it isn't filled up. patch: how much of its armour a mech can be patched up to, by the
+// steps of the repair bay. yield: the share of a piece of a wreck that makes plate. friend: a faction's workshop. from: how
+// much they have to like you, as a step in FACTION, to: how far they mend, price: beside what it costs at home. home: the
+// flight back. deg: degrees of the map in a day, most: days, engine: flights of so many days and more take one less
+const FIELD = {
+  rack: [12, 18, 24],
+  locker: [3, 5, 7],
+  cost: 8,
+  some: 5,
+  patch: [0.7, 0.8, 0.9],
+  yield: 0.4,
+  friend: { from: 3, to: 0.9, price: 1.15 },
+  home: { deg: 12, most: 3, engine: [99, 3, 2] },
+};
 
 // why somebody went down, on the page after a fight (cause.js). span: how many seconds back it looks. burst: hits this close
 // together are one. step: how often a mech's place is written down. most: so many of those who did it are listed. still:
@@ -8054,6 +8069,7 @@ export {
   GAZETTE,
   PHOTO,
   TIDE,
+  FIELD,
   HAUL,
   CLUB,
   MOD,

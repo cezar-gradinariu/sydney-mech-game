@@ -168,14 +168,33 @@ const turn = ({ level, hand, help, thrift, story, fresh }) => {
       first('page:mechs');
       const m = c.C.d.mechs
         .filter(q => !c.C.d.second?.team.some(t => t.m === q.id))
-        .filter(q => c.mending(q) > 0 && c.mending(q) <= c.C.d.money - 20)
-        .sort((a, b) => c.mending(a) - c.mending(b))[0];
+        .map(q => [q, g.field.mendable(q)])
+        .filter(([, f]) => f && (f.ws === 'field' ? f.plate > 0 : f.cost <= c.C.d.money - 20))
+        .sort((a, b) => a[1].cost - b[1].cost || a[1].plate - b[1].plate)[0]?.[0];
       if (!m) break;
       first(`mech:${m.id}`);
       const b = all(`mend:${m.id}`)[0];
       if (!b) break;
       press(b);
     }
+  };
+  // plate and parts for the way, wrecks cut up when there is no more, and home when too little is left to fight with
+  const aloft = () => {
+    const d = c.C.d,
+      F = g.field;
+    first('page:mechs');
+    if (F.shopAt() !== 'home' && F.plates() < F.rack() / 2 && first('carve:')) did.push('carve');
+    if (d.money > thrift + 60 && first('plate:')) did.push('plate');
+    if (F.moored() && dice() < 0.5 && first('locker')) {
+      if (first('pack:')) did.push('pack');
+    }
+    const able = d.mechs.filter(m => !m.loan && !c.grounded(m) && c.health(m) > 0.6).length;
+    first('page:mechs');
+    if (!F.moored() && able < Math.min(2, d.mechs.length - 1) && first('fly')) {
+      did.push('fly');
+      return true;
+    }
+    return false;
   };
   // whatever it likes the look of, and can pay for
   const shop = () => {
@@ -333,6 +352,7 @@ const turn = ({ level, hand, help, thrift, story, fresh }) => {
       };
     } else {
       upkeep();
+      if (aloft()) upkeep();
       shop();
       first('page:work');
       // a day at Holsworthy now and then, when there is somebody to fight

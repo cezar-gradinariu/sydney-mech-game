@@ -211,7 +211,7 @@ const rare = it => 'wm'.includes(it[0]) && !!what(it).of,
   toHand = it => {
     if (!'wecm'.includes(it[0])) return true;
     const deal = (rare(it) || C.on) && fitDeal();
-    return deal ? !!deal.store[it] || sells(it) > (deal.buying[it] || 0) : !rare(it);
+    return deal ? !!deal.pool[it] || sells(it) > (deal.buying[it] || 0) : !rare(it);
   },
   // the mark on everything that isn’t standard
   stamp = it => (rare(it) ? `<mark>${what(it).tune ? 'Tuned' : 'Rare'}</mark>` : '');
