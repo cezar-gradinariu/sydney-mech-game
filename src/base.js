@@ -30,7 +30,9 @@ import {
   CREW,
   DEAL,
   FACTION,
+  FIELD,
   FRAME,
+  SEC,
   HOME,
   JOB,
   KIND,
@@ -99,7 +101,6 @@ import {
   launch,
   lift,
   tonnes,
-  workdays,
   leave,
   load,
   mend,
@@ -130,6 +131,26 @@ import {
 import { classOf } from './kit.js';
 import { openPaper, paperCard } from './gazette.js';
 import { guns, tune, work } from './tuning.js';
+import {
+  aboard,
+  carve,
+  flight,
+  flyHome,
+  host,
+  loadPlate,
+  lockers,
+  mendable,
+  moored,
+  pack,
+  platePrice,
+  plates,
+  rack,
+  rush,
+  scraps,
+  shopAt,
+  stowed,
+  unpack,
+} from './field.js';
 import {
   PATHS,
   advance,
@@ -423,7 +444,9 @@ const facts = m =>
     ['foe', enemy(m)],
   ]
     .map(([k, t]) => `<li>${drawing(`q:${k}`)}${t}</li>`)
-    .join('')}${loadOf(m) && `<li>${loadOf(m)}</li>`}</ul>`;
+    .join(
+      '',
+    )}${m.practice || m.place === 'sydney' ? '' : `<li>${drawing('r:shop')}${host(m.place) ? `${cap(called(host(m.place)))} have a workshop there` : 'No workshop there that would have us'}</li>`}${loadOf(m) && `<li>${loadOf(m)}</li>`}</ul>`;
 const signed = n => `${n < 0 ? '−' : '+'}${Math.abs(n)}`,
   faction = f => STORY.factions[f],
   // in the middle of a sentence
@@ -482,7 +505,7 @@ const chart = (all, on) =>
     .map(p => {
       const { left, top, way, up } = spot(p),
         here = all.filter(m => m.place === p);
-      return `<div class="spot${way < 0 ? ' west' : ''}${up ? ' up' : ''}" style="left:${left}%;top:${top}%"><small>${PLACE[p].n}</small>${here.length ? `<div class="pins">${here.map(m => pin(m, on)).join('')}</div>` : ''}</div>`;
+      return `<div class="spot${way < 0 ? ' west' : ''}${up ? ' up' : ''}" style="left:${left}%;top:${top}%"><small>${PLACE[p].n}${p === 'sydney' || (host(p) && !COMPANY.never.includes(p)) ? `<i class="fixes" title="${p === 'sydney' ? 'Our own workshop' : `A friendly workshop: ${called(host(p))}`}">${drawing('r:shop')}</i>` : ''}</small>${here.length ? `<div class="pins">${here.map(m => pin(m, on)).join('')}</div>` : ''}</div>`;
     })
     .join('')}${key()}</div>`;
 // what happens between two missions, before there is any more work
@@ -638,7 +661,7 @@ const workPage = () => {
   }</p></div>
   <div class="stock">${chart([...all, train[0]], on)}
   <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on?.practice ? poster(on, drills(on, train)) : on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}${alright(on) ? btn(`second:${on.id}`, 'Send a second crew', none ? `class="ln" disabled title="${none}"` : 'class="ln"') : ''}</div>${none ? `<p class="meta">${none}.</p>` : ''}`) : ''}
-  <p class="meta">${side.length ? `The ones marked Story carry the campaign on. The others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Fairy Wren on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
+  <p class="meta">${side.length ? `The ones marked Story carry the campaign on. The others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Fairy Wren on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p>${moored() || urgent ? '' : `<div class="foot">${goHome()}</div>`}</div>`;
 };
 // somebody of the company, and what they say
 const speak = (who, text) => {
@@ -1500,13 +1523,17 @@ let naming = null;
 let chosen = null,
   stall = 'port';
 const inFull = () => [...C.d.mechs, ...C.d.yard].find(m => m.id === chosen) ?? myMech();
-// what Dot would mend with the money there is: yours first, then those with a pilot, and the cheapest of the rest
+// what Dot would mend with the money or the plate there is: yours first, then those with a pilot, and the cheapest of the
+// rest. Each: the mech, and what it takes of either
 const repairs = () => {
   const turn = m => (C.d.mine === m.id ? 0 : driver(m) ? 1 : 2);
-  let left = C.d.money;
+  const field = shopAt() === 'field';
+  let left = field ? plates() : C.d.money;
   return C.d.mechs
     .filter(m => !abroad(m))
-    .map(m => [m, mending(m)])
+    .map(m => [m, mendable(m)])
+    .filter(([, q]) => q && !(field && !q.plate))
+    .map(([m, q]) => [m, field ? q.plate : q.cost])
     .filter(([, n]) => n > 0)
     .sort((a, b) => turn(a[0]) - turn(b[0]) || a[1] - b[1])
     .filter(([, n]) => n <= left && ((left -= n), true));
@@ -1525,6 +1552,7 @@ const byWeight = l =>
     .join('')}</div>`;
 const tile = m => {
   const k = health(m),
+    q = m.price ? null : mendable(m),
     n = mending(m),
     who = driver(m),
     down = m.hp.CT <= 0,
@@ -1536,19 +1564,49 @@ const tile = m => {
         ? 'Knocked out'
         : !m.price && abroad(m)
           ? `Out, ${days(backIn())}`
-          : n
-            ? `Repair ${cash(n)}`
+          : q
+            ? q.ws === 'field'
+              ? `Patch, ${q.plate} t`
+              : `Repair ${cash(q.cost)}`
             : busy
               ? `Ready in ${days(busy)}`
-              : m.loan
-                ? 'On loan'
-                : ''
+              : n && !m.loan
+                ? 'Patched up'
+                : m.loan
+                  ? 'On loan'
+                  : ''
   }</small></span>${who ? `<i>${who}</i>` : ''}</button>`;
+};
+// what can be done here about the state it is in, and what can't
+const mendIt = m => {
+  const q = mendable(m),
+    gone = SEC.filter(s => m.hp[s] <= 0).length;
+  if (!q && !mending(m)) return '';
+  const rest =
+    m.hp.CT <= 0
+      ? 'A wreck. Only the workshop at Headquarters can do anything with it.'
+      : q?.whole
+        ? ''
+        : shopAt() === 'field'
+          ? q && !q.plate
+            ? 'No plate left. Cut up a wreck, or go where there is a workshop.'
+            : `${q?.short ? 'That is all the plate there is. ' : ''}${gone ? 'What is gone needs a workshop.' : 'The rest needs a workshop.'}`
+          : 'The rest needs Headquarters.';
+  return `${
+    q
+      ? btn(
+          `mend:${m.id}`,
+          q.ws === 'field'
+            ? `Patch, ${q.plate} t of plate`
+            : `Repair${q.whole ? '' : ` to ${Math.round(fixTo() * 100)}%`}, ${cash(q.cost)}${q.days ? `, ${days(q.days)}` : ''}`,
+          q.cost > C.d.money || (q.ws === 'field' && !q.plate) ? 'disabled' : '',
+        )
+      : ''
+  }${rest ? `<span class="meta">${rest}</span>` : ''}`;
 };
 // the one in full, and everything that can be done with it
 const bench = () => {
   const m = inFull(),
-    n = mending(m),
     who = driver(m),
     price = Math.max(5, worth(m));
   return `<section class="bench" aria-label="${KIND[m.k].name}"><div class="print" data-print="${m.id}"></div>${glance(m, who)}<div class="acts">${
@@ -1558,13 +1616,7 @@ const bench = () => {
       : abroad(m)
         ? '<span class="meta">Out with the second crew. Nothing can be done to it until it is home.</span>'
         : (m.proto ? `<span class="who">${STORY.helpers.priya.things[m.proto].n}</span>` : '') +
-          (n
-            ? btn(
-                `mend:${m.id}`,
-                `Repair, ${cash(n)}${workdays(m) ? `, ${days(workdays(m))}` : ''}`,
-                n > C.d.money ? 'disabled' : '',
-              )
-            : '') +
+          mendIt(m) +
           (m.loan
             ? '<span class="meta">Belongs to the port. Mended for nothing, and not ours to change or sell.</span>'
             : btn(`fit:${m.id}`, 'Refit') +
@@ -1590,7 +1642,11 @@ const kitList = () =>
         full = !q.need.length;
       return `<li class="${full ? 'whole' : ''}">${outline(q.k)}<span><b>${n}</b>${
         full
-          ? btn(`assemble:${q.k}`, 'Build it', `class="make whole" aria-label="Build it: ${n}, free"`)
+          ? btn(
+              `assemble:${q.k}`,
+              'Build it',
+              `class="make whole" aria-label="Build it: ${n}, free"${shopAt() === 'home' ? '' : ' disabled title="Only at Headquarters"'}`,
+            )
           : `<small>${q.all.length - q.need.length} of ${q.all.length}</small>`
       }</span><div>${SET.map(
         p =>
@@ -1610,7 +1666,7 @@ explain('#base .make', {
 const COUNTERS = [
   ['Buy', ['port', 'yard', 'counter']],
   ['Sell', ['store']],
-  ['Workshop', ['tune']],
+  ['Workshop', ['locker', 'tune']],
 ];
 // everything that isn't a whole mech of ours. Each: its name, how many, and what is on it
 const stalls = () => {
@@ -1654,8 +1710,29 @@ const stalls = () => {
       own.reduce((a, [, n]) => a + n, 0),
       () => (own.length ? store(own) : '<p class="meta">Nothing to sell. Even the spiders have gone.</p>'),
     ],
-    ...(guns().length && { tune: ['Gun tuning', guns().length, tuner] }),
+    locker: ['On board', `${stowed(aboard())} of ${lockers()}`, lockerPage],
+    ...(guns().length && shopAt() === 'home' && { tune: ['Gun tuning', guns().length, tuner] }),
   };
+};
+// what goes along on the Shearwater: packed at Headquarters, and all there is to refit with where there is no workshop
+const lockerPage = () => {
+  const on = aboard(),
+    full = stowed(on) >= lockers(),
+    l = [...new Set([...Object.keys(on), ...(moored() ? Object.keys(C.d.store) : [])])]
+      .filter(p => p[0] !== 'f')
+      .sort((a, b) => (on[b] ?? 0) - (on[a] ?? 0) || part(a).n.localeCompare(part(b).n));
+  return `<p class="meta"><b>The Shearwater has room for ${lockers()} parts.</b> ${moored() ? 'Away from here, they are all you can refit with. What you take out of the wrecks goes in as well, while there is room.' : 'They are all you can refit with until you are home. What you send home makes room.'}</p>
+  ${
+    l.length
+      ? `<ul class="counter wares">${l
+          .map(p => {
+            const n = on[p] ?? 0,
+              spare = (C.d.store[p] ?? 0) - n;
+            return `<li>${drawing(p)}<span>${part(p).n}<small>${part(p).t} t. ${n ? `${n} on board` : 'Not on board'}${moored() && spare ? `, ${spare} more in the store` : ''}.</small></span>${n ? btn(`unpack:${p}`, moored() ? 'Take out' : 'Send home', `${SELL} aria-label="${moored() ? 'Take out' : 'Send home'}: ${part(p).n}"`) : ''}${moored() && spare > 0 ? btn(`pack:${p}`, 'Pack', `${BUY} aria-label="Pack: ${part(p).n}"${full ? ' disabled' : ''}`) : ''}</li>`;
+          })
+          .join('')}</ul>`
+      : `<p class="meta">${moored() ? 'There are no spare parts to pack.' : 'The locker is empty.'}</p>`
+  }`;
 };
 // every gun Dot can work on, and what she can do to it
 const tuner = () => {
@@ -1683,24 +1760,93 @@ const tuner = () => {
     })
     .join('')}</ul>`;
 };
+// the flight back to the workshop
+const goHome = () =>
+  btn(
+    'fly',
+    `Fly home, ${days(flight())}, ${cash(Math.round(costs() * flight()))}`,
+    `class="ln"${C.d.going || C.d.result || C.d.over ? ' disabled title="Finish what you have begun first"' : ''}`,
+  );
+// where the airship is, what can be mended there, and what there is on board to do it with
+const aloft = () => {
+  const ws = shopAt(),
+    f = host(),
+    [have, most] = [plates(), rack()],
+    more = Math.round((most - have) * 10) / 10,
+    l = scraps(),
+    on = Object.entries(aboard()).filter(([p]) => p[0] !== 'f'),
+    where = {
+      home: moored()
+        ? ['At Headquarters', 'The workshop can mend everything here.']
+        : ['No time to lose', 'This one goes by way of Headquarters, so everything can be mended.'],
+      friend: [
+        `${PLACE[at()].n}: a friendly workshop`,
+        `${cap(called(f ?? 'port'))} put back what was shot off and mend to ${Math.round((fixTo() ?? 0) * 100)}%. Wrecks have to go home.`,
+      ],
+      field: [
+        `${PLACE[at()].n}: no workshop`,
+        `Dot’s people patch armour to ${Math.round(FIELD.patch[step('bay')] * 100)}%, while there is plate. What is gone needs a workshop.`,
+      ],
+    }[ws];
+  return `<section class="asks aloft"><div><h4>${where[0]}</h4><p>${where[1]}</p>${moored() || rush() ? '' : `<div class="acts">${goHome()}</div>`}</div>
+  <div><h4>Plate on board <small>${have} of ${most} t</small></h4>${bar(have / most, have < most * 0.25 ? 'low' : 'good')}<div class="acts">${
+    ws === 'field'
+      ? ''
+      : more > 0
+        ? [...(more > FIELD.some ? [FIELD.some] : []), more]
+            .map(t =>
+              btn(
+                `plate:${t}`,
+                `${t === more ? 'Fill up' : `${t} t`}, ${cash(platePrice(t))}`,
+                `class="ln"${platePrice(t) > C.d.money ? ' disabled' : ''}`,
+              ),
+            )
+            .join('')
+        : '<span class="meta">Full.</span>'
+  }${l
+    .map(({ p, n, t }) =>
+      btn(
+        `carve:${p}`,
+        `Cut up: ${part(p).n}${n > 1 ? ` ×\u00a0${n}` : ''}, +${t} t`,
+        `class="ln"${more > 0 ? '' : ' disabled'} title="A piece of a wreck makes plate, and then it can’t be built into a mech"`,
+      ),
+    )
+    .join(
+      '',
+    )}${ws === 'field' && !l.length ? '<span class="meta">Pieces of wrecks can be cut up for more.</span>' : ''}</div></div>
+  <div><h4>Locker <small>${stowed(aboard())} of ${lockers()}</small></h4><p>${on.length ? on.map(([p, n]) => `${part(p).n}${n > 1 ? ` ×\u00a0${n}` : ''}`).join(', ') : 'Empty.'}</p><div class="acts">${btn('locker', moored() ? 'Pack it' : 'See what is there', 'class="ln"')}</div></div></section>`;
+};
+const fixTo = () => Math.max(FIELD.friend.to, FIELD.patch[step('bay')]);
 const mechPage = () => {
-  const broken = C.d.mechs.filter(m => mending(m) > 0),
-    all = broken.reduce((a, m) => a + mending(m), 0),
+  const field = shopAt() === 'field',
+    broken = C.d.mechs.filter(m => mending(m) > 0 && !abroad(m)),
+    able = broken.map(m => [m, mendable(m)]).filter(([, q]) => q),
+    all = able.reduce((a, [, q]) => a + q.cost, 0),
     can = repairs(),
     some = can.reduce((a, [, n]) => a + n, 0),
     names = can.map(([m]) => KIND[m.k].name).join(' and ');
   // what is for sale is shown at the store
   if (C.d.yard.includes(inFull())) chosen = null;
-  return `<div class="dot"><div class="say">${face(STORY.people.dot)}<p><b>Dot Mazur</b> <small>Chief engineer</small><br>${
+  return `${aloft()}<div class="dot"><div class="say">${face(STORY.people.dot)}<p><b>Dot Mazur</b> <small>Chief engineer</small><br>${
     word ||
     (!broken.length
       ? 'All in one piece. It won’t last, but isn’t it nice?'
-      : some === all
-        ? `${broken.length > 1 ? 'They’ve' : `The ${KIND[broken[0].k].name} has`} had a day of it. ${cash(all)} mends the lot.`
-        : can.length
-          ? `${cash(all)} for the lot, and we haven’t got it. I’d start with the ${names}.`
-          : `${cash(all)} for the lot, and we can’t afford one of them.`)
-  }</p></div>${broken.length > 1 ? btn('mendall', some === all ? `Repair all, ${cash(all)}` : can.length ? `Repair what we can, ${cash(some)}` : `Repair all, ${cash(all)}`, `class="go alt"${can.length ? '' : ' disabled'}`) : ''}</div>
+      : field
+        ? can.length
+          ? 'I can patch them. I can’t make them pretty, and I can’t grow an arm.'
+          : able.length
+            ? 'I’m out of plate. Bring me a wreck and a saw, or take us home.'
+            : 'That’s as good as they get out here. The rest wants a workshop.'
+        : !able.length
+          ? 'They’ve done what they can for us. The rest wants our own workshop.'
+          : able.length < broken.length || able.some(([, q]) => !q.whole)
+            ? `${cash(all)} for what they can do here. The rest wants our own workshop.`
+            : some === all
+              ? `${broken.length > 1 ? 'They’ve' : `The ${KIND[broken[0].k].name} has`} had a day of it. ${cash(all)} mends the lot.`
+              : can.length
+                ? `${cash(all)} for the lot, and we haven’t got it. I’d start with the ${names}.`
+                : `${cash(all)} for the lot, and we can’t afford one of them.`)
+  }</p></div>${able.length > 1 ? btn('mendall', field ? (can.length ? `Patch what we can, ${Math.round(some * 10) / 10} t` : 'Patch them all') : some === all ? `Repair all, ${cash(all)}` : can.length ? `Repair what we can, ${cash(some)}` : `Repair all, ${cash(all)}`, `class="go alt"${can.length ? '' : ' disabled'}`) : ''}</div>
   <div class="slip port">${slide('mechs', byWeight(C.d.mechs), ['Lighter mechs', 'Heavier mechs'])}${bench()}
   <div class="stock"><h3>Mechs from pieces <small>Four of a kind make a mech.</small></h3>${
     kits().length
@@ -2595,6 +2741,19 @@ const go = {
   mend: id => {
     marked([[byId(+id), mend(byId(+id))]]);
   },
+  fly: () => {
+    if (flyHome()) word = 'Home. Kettle first, then the hoist.';
+  },
+  plate: t => void loadPlate(+t),
+  carve: p => {
+    if (carve(p)) word = 'Mind the sparks. That’s somebody’s afternoon saved.';
+  },
+  pack: p => void pack(p),
+  unpack: p => void unpack(p),
+  locker: () => {
+    page = 'store';
+    stall = 'locker';
+  },
   cure: (id, k) => {
     if (sure !== `cure:${id}:${k}`) return void (sure = `cure:${id}:${k}`);
     sure = '';
@@ -2806,7 +2965,9 @@ $('base').addEventListener('click', e => {
   if (!['sell', 'letgo', 'become', 'part', 'cure'].includes(act)) sure = '';
   // parts have a colon in their names
   const top = go[act](
-    ...(['part', 'order', 'save', 'counter', 'spec'].includes(act) ? [rest.join(':')] : rest),
+    ...(['part', 'order', 'save', 'counter', 'spec', 'carve', 'pack', 'unpack'].includes(act)
+      ? [rest.join(':')]
+      : rest),
   );
   if (top === null) return;
   paint(top);
@@ -2936,8 +3097,10 @@ const fitDeal = () => {
     // how a part stands with you: a class, and a few words
     owned: p => {
       if (!'wecm'.includes(p[0])) return ['own', 'Costs nothing'];
-      const n = d.store[p] || 0;
-      if (n) return ['own', `You own ${n} spare`];
+      const n = d.pool[p] || 0,
+        field = shopAt() === 'field';
+      if (n) return ['own', shopAt() === 'home' ? `You own ${n} spare` : `${n} in the locker`];
+      if (field) return on[p] > (buying[p] || 0) ? ['', 'On this mech'] : ['none', 'Not on board'];
       if (rare(p)) return ['', 'On this mech. There isn’t another'];
       const to = sells(p) - (buying[p] || 0),
         more = to > 0 ? `Another: ${cash(tag(p))}, ${to} left` : 'No more for sale now';
@@ -2961,21 +3124,26 @@ const paintBill = () => {
   const d = fitDeal();
   $('wbill').hidden = $('bok').hidden = $('bno').hidden = !d;
   if (!d) return;
-  const { none } = d;
-  $('wbill').classList.toggle('short', none.length > 0 || (d.left < 0 && d.cost > 0));
+  const { none } = d,
+    field = shopAt() === 'field';
+  $('wbill').classList.toggle('short', none.length > 0 || d.full || (d.left < 0 && d.cost > 0));
   $('wbill').textContent = !d.changed
     ? 'No changes yet.'
-    : !d.cost
-      ? 'Nothing to buy. You own all of it.'
-      : none.length
-        ? `Not for sale now, or not enough: ${none.length > 2 ? `${none.length} parts, crossed on the mech` : none.map(p => part(p).n).join(', ')}. Take ${none.length > 1 ? 'them' : 'it'} off, or come back in ${days(Math.max(1, C.d.shop.until - C.d.day))}.`
-        : `To buy: ${Object.keys(d.buying).length > 2 ? `${d.buy.length} parts, priced on the mech` : listed(d.buying)}. ${
-            d.left < 0
-              ? `You have ${cash(C.d.money)}, which is ${cash(-d.left)} short.`
-              : `You have ${cash(C.d.money)}, and would keep ${cash(d.left)}.`
-          }`;
+    : field && none.length
+      ? `Not on board: ${none.map(p => part(p).n).join(', ')}. Out here there is only what’s in the locker.`
+      : d.full
+        ? `The locker holds ${lockers()} parts, and what came off doesn’t fit. Send something home first.`
+        : !d.cost
+          ? `Nothing to buy. ${shopAt() === 'home' ? 'You own all of it' : 'It’s all on board'}.`
+          : none.length
+            ? `Not for sale now, or not enough: ${none.length > 2 ? `${none.length} parts, crossed on the mech` : none.map(p => part(p).n).join(', ')}. Take ${none.length > 1 ? 'them' : 'it'} off, or come back in ${days(Math.max(1, C.d.shop.until - C.d.day))}.`
+            : `To buy: ${Object.keys(d.buying).length > 2 ? `${d.buy.length} parts, priced on the mech` : listed(d.buying)}. ${
+                d.left < 0
+                  ? `You have ${cash(C.d.money)}, which is ${cash(-d.left)} short.`
+                  : `You have ${cash(C.d.money)}, and would keep ${cash(d.left)}.`
+              }`;
   $('bok').textContent = d.cost && !none.length ? `Buy and fit, ${cash(d.cost)}` : 'Fit it';
-  $('bok').disabled = none.length > 0 || (d.cost > 0 && d.left < 0);
+  $('bok').disabled = none.length > 0 || d.full || (d.cost > 0 && d.left < 0);
 };
 // back from the bay, with whatever was changed or as it went in
 const fromBay = keep => {

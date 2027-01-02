@@ -2170,14 +2170,14 @@ const ROOMS = {
     n: 'Repair cradle',
     who: 'dot',
     d: 'Dot’s people start on the armour before you are home.',
-    does: 'Mends # of the damage on the way home, for nothing',
+    does: 'Mends # of the damage on the way home, for nothing, and patches armour up to # where there is no workshop',
     say: 'We can weld on the way home. Nobody look down.',
   },
   hold: {
     n: 'Hold',
     who: 'sunny',
     d: 'Room for more of what they left lying about.',
-    does: 'Carry # home from the wrecks',
+    does: 'Carry # home from the wrecks, # tonnes of plate and # parts in the locker',
     say: 'A bigger hold. I’ve never been so moved by an empty room.',
   },
   berth: {

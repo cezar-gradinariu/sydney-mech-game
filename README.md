@@ -184,6 +184,7 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | The tide | `TIDE` in `src/balance.js`, `src/tide.js` |
 | Your own paint and emblem | `COAT` in `src/balance.js`, `src/paint.js` |
 | Photo mode | `PHOTO` in `src/balance.js`, `src/photo.js` |
+| Repairs away from home: plate, the locker, friendly workshops and the flight back | `FIELD` in `src/balance.js`, `src/field.js`, its panel is `aloft` in `src/base.js` |
 | Two jobs at once: the second crew, its odds, and how it went | `SECOND` in `src/balance.js`, `src/second.js`, what they say in `SECOND` in `src/harbour.js` |
 | The morning paper | `GAZETTE` in `src/balance.js`, `src/gazette.js` |
 | Packing it all into one file                                                              | `tools/build.mjs`                                                                                                                                                                                                                                                                                                                                       |

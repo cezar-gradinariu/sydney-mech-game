@@ -120,7 +120,7 @@ const move = (m, th, turn, jump, dt) => {
     m.p.z += m.tow.z * dt;
   }
   let hit = false;
-  const r = (K.girth ?? 3.4) * sc,
+  const r = (K.girth ?? USUAL.girth) * sc,
     ht = 13 * sc;
   for (const s of near(m.p.x, m.p.z)) {
     if (s.roof && bump(m, s, ht)) continue;
@@ -142,6 +142,7 @@ const move = (m, th, turn, jump, dt) => {
       continue;
     }
     hit = true;
+    m.walled = game.time;
     if (K.ram) ramWall(m, s);
     if (pu < pv) {
       const q = Math.sign(u) * pu;

@@ -782,6 +782,8 @@ const KIND = {
     leg: 0.803,
     low: 3.4,
     fore: 0.5,
+    // its arms and guns reach far out. Any wider, and it would get stuck in narrow streets
+    girth: 5.5,
     cm: 'ams',
     fits: [
       { n: 'twin flak', RA: 'flak', LA: 'flak', range: 40, role: 'brawl' },
@@ -814,8 +816,24 @@ const KIND = {
 // the raiders' mechs once they are yours, put together from what is left of theirs. as: whose looks, size and pace each
 // has. The rest is what a mech of yours needs, as at the top
 const captured = (as, more) => {
-  const { name, t, sc, spd, turn, w, leg, low, fore, stand } = KIND[as];
-  return { as, by: 'raiders', mine: 1, name, t, sc, spd, turn, w, leg, low, fore, stand, ...more };
+  const { name, t, sc, spd, turn, w, leg, low, fore, stand, girth } = KIND[as];
+  return {
+    as,
+    by: 'raiders',
+    mine: 1,
+    name,
+    t,
+    sc,
+    spd,
+    turn,
+    w,
+    leg,
+    low,
+    fore,
+    stand,
+    ...(girth && { girth }),
+    ...more,
+  };
 };
 Object.assign(KIND, {
   magpie2: captured('magpie', {
@@ -5939,7 +5957,7 @@ const ROLE = [
 const ACTUATOR = { max: 2, t: 0.015, spd: 0.18, acc: 0.6, turn: 0.3 };
 // used when a mech doesn't set its own
 // twist: how far the torso turns from the legs, in radians
-const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24, twist: 2.2 };
+const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24, twist: 2.2, girth: 3.4 };
 // a mech going through its paces in the bay. ready: seconds before a shot. rest: after a move. burst: seconds of a quick
 // gun. cool: until a charged gun has cooled. beam: metres of a laser. missile: metres a second. twist, up: how far it aims, in
 // radians. jump: seconds in all, and of thrust. hook: metres it flies, and seconds out and back
@@ -6141,6 +6159,10 @@ const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
   track: 10,
   search: 18,
+  // with a wall in the way, how much further round you they look for a spot they can walk to, in radians, and how much
+  // closer to you. skin: how much of their width has to fit past. felt: seconds after
+  // touching a wall in which being stuck is put down to it
+  walls: { round: [0, 0.5, 1, 1.5, 2.2], closer: [0.6, 0.3], skin: 0.9, felt: 8 },
   // metres at which they hear you shoot
   hears: 700,
   // seconds before they shoot in wave one
@@ -7863,6 +7885,21 @@ const SECOND = {
   foe: 40,
   some: 0.5,
 };
+// mending away from Headquarters, see field.js. rack: tonnes of plate the airship carries, and locker: parts, both by the
+// steps of the cargo pod. cost: for a tonne of plate, some: tonnes, when it isn't filled up. patch: how much of its armour a mech can be patched up to, by the
+// steps of the repair bay. yield: the share of a piece of a wreck that makes plate. friend: a faction's workshop. from: how
+// much they have to like you, as a step in FACTION, to: how far they mend, price: beside what it costs at home. home: the
+// flight back. deg: degrees of the map in a day, most: days, engine: flights of so many days and more take one less
+const FIELD = {
+  rack: [12, 18, 24],
+  locker: [3, 5, 7],
+  cost: 8,
+  some: 5,
+  patch: [0.7, 0.8, 0.9],
+  yield: 0.4,
+  friend: { from: 3, to: 0.9, price: 1.15 },
+  home: { deg: 12, most: 3, engine: [99, 3, 2] },
+};
 
 // why somebody went down, on the page after a fight (cause.js). span: how many seconds back it looks. burst: hits this close
 // together are one. step: how often a mech's place is written down. most: so many of those who did it are listed. still:
@@ -8054,6 +8091,7 @@ export {
   GAZETTE,
   PHOTO,
   TIDE,
+  FIELD,
   HAUL,
   CLUB,
   MOD,

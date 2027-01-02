@@ -67,6 +67,7 @@ import { report } from './gazette.js';
 import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
 import { dues, landStep } from './land.js';
+import { aboard, lockers, mendable, moor, moored, shopAt, spend, squeeze, stow, stowed } from './field.js';
 import { away, fought, keen, leaveStep } from './leave.js';
 import { abroad, backIn, out, secondStep } from './second.js';
 import { renewed, stored } from './saves.js';
@@ -348,8 +349,9 @@ const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
     ) * 5;
 // how many of a part the port has left
 const left = p => (C.d.shop.items.includes(p) ? (C.d.shop.left[p] ?? 1) : 0),
-  // how many can be ordered from the bay. A rare gun is one of a kind, and has to be bought by itself
-  sells = p => (rare(p) || tuned(p) ? 0 : left(p));
+  // how many can be ordered from the bay. A rare gun is one of a kind, and has to be bought by itself. Nobody delivers
+  // where there is no workshop
+  sells = p => (rare(p) || tuned(p) || shopAt() === 'field' ? 0 : left(p));
 // how many of a part the port gets in: fewer of what is worth more, and only ever one that is rare
 const lot = p => {
   if (rare(p)) return 1;
@@ -365,27 +367,43 @@ const unshelve = (p, n = 1) => {
 };
 const count = l => l.reduce((o, p) => ((o[p] = (o[p] || 0) + 1), o), {});
 // what turning one fit into another costs, and what the store looks like after it. Parts come out of the store first.
-// none: what would have to be bought, but isn't for sale, or not so many of it
+// none: what would have to be bought, but isn't for sale, or not so many of it. Away from Headquarters there is only what
+// is in the airship's locker. pool: what there is to hand afterwards, and full: what came off doesn't go into the locker
 const bill = (from, to) => {
   const a = count(parts(from)),
     b = count(parts(to)),
-    store = { ...C.d.store },
+    home = shopAt() === 'home',
+    had = home ? C.d.store : aboard(),
+    pool = { ...had },
     buy = [];
   let cost = 0;
   for (const p of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const more = (b[p] || 0) - (a[p] || 0);
     for (let i = 0; i < Math.abs(more); i++) {
-      if (more < 0) store[p] = (store[p] || 0) + 1;
-      else if (store[p] > 0) store[p]--;
+      if (more < 0) pool[p] = (pool[p] || 0) + 1;
+      else if (pool[p] > 0) pool[p]--;
       else {
         cost += tag(p);
         buy.push(p);
       }
     }
+    if (!pool[p]) delete pool[p];
+  }
+  const want = count(buy),
+    store = { ...C.d.store };
+  // what changed in the locker changed in the store too
+  for (const p of new Set([...Object.keys(had), ...Object.keys(pool)])) {
+    store[p] = (C.d.store[p] || 0) + (pool[p] || 0) - (had[p] || 0);
     if (!store[p]) delete store[p];
   }
-  const want = count(buy);
-  return { cost, store, buy, none: Object.keys(want).filter(p => want[p] > sells(p)) };
+  return {
+    cost,
+    store,
+    pool,
+    buy,
+    none: Object.keys(want).filter(p => want[p] > sells(p)),
+    full: shopAt() === 'field' && stowed(pool) > Math.max(lockers(), stowed(had)),
+  };
 };
 // how many of a part the company has: spare, and on which mechs. What is on loan isn't ours
 const owned = p => {
@@ -429,7 +447,7 @@ const health = m => {
     all = SEC.reduce((a, s) => a + full[s], 0);
   return SEC.reduce((a, s) => a + full[s] * m.hp[s], 0) / all;
 };
-// days the workshop needs for it. Light work on a light mech is done while you wait
+// days the workshop at Headquarters needs for it. Light work on a light mech is done while you wait
 const workdays = m =>
   m.loan
     ? 0
@@ -444,7 +462,7 @@ const grounded = m =>
   abroad(m)
     ? `Out with the second crew, back in ${backIn()} ${backIn() === 1 ? 'day' : 'days'}`
     : m.hp.CT <= 0
-      ? 'A wreck until it is repaired'
+      ? `A wreck until it is repaired${shopAt() === 'home' ? '' : ' at Headquarters'}`
       : inShop(m)
         ? `In the workshop, ready in ${inShop(m)} ${inShop(m) === 1 ? 'day' : 'days'}`
         : m.hp.HD <= 0
@@ -461,10 +479,21 @@ const pay = (n, why) => {
   if (C.d.log.length > 60) C.d.log.shift();
 };
 const mend = m => {
-  const n = mending(m);
+  const q = mendable(m),
+    n = q ? q.cost : 0;
+  // there is nothing to be done for it here
+  if (!q && mending(m)) return false;
   if (n > C.d.money && n > 0) return false;
+  // a patch is done on the way, and the marks are still there
+  if (q?.ws === 'field') {
+    if (!q.plate) return false;
+    spend(q.plate);
+    m.hp = q.hp;
+    save();
+    return true;
+  }
   if (n) pay(-n, `Repairs: ${KIND[m.k].name}`);
-  const days = workdays(m);
+  const days = q?.days ?? 0;
   if (days) m.until = C.d.day + days;
   // some never run quite the same again
   const mark = m.hp.CT > 0 || m.loan ? null : rebuilt(m);
@@ -474,18 +503,23 @@ const mend = m => {
     if (l.filter(q => q.s === s).length < SCARS.each) l.push({ s, ...m.torn[s] });
   }
   delete m.torn;
-  m.hp = whole();
+  m.hp = q?.hp ?? whole();
   save();
   return mark ?? true;
 };
 // takes the fit made in the bay, if there is money for it. Says what went wrong, or nothing
 const refit = (m, fit) => {
-  const { cost, store, buy, none } = bill(m, { ...m, fit });
+  const { cost, store, pool, buy, none, full } = bill(m, { ...m, fit }),
+    away = shopAt() !== 'home';
+  if (none.length && shopAt() === 'field')
+    return `Not on board: ${none.map(p => part(p).n).join(', ')}. The old fit is back.`;
+  if (full) return 'There is no room in the locker for what came off. The old fit is back.';
   if (none.length)
     return `Nobody is selling this now, or not enough of it: ${none.map(p => part(p).n).join(', ')}. The old fit is back.`;
   if (cost > C.d.money) return `That would cost $${cost}k, and there is $${C.d.money}k. The old fit is back.`;
   if (cost) pay(-cost, `Parts for the ${KIND[m.k].name}`);
   C.d.store = store;
+  if (away) C.d.aboard = squeeze(pool);
   for (const p of buy) unshelve(p);
   m.fit = fit;
   save();
@@ -502,7 +536,7 @@ const kits = () =>
 // one of each, bolted together, with nothing in it. All four have to be there
 const assemble = k => {
   const q = kits().find(o => o.k === k);
-  if (!q || q.need.length) return null;
+  if (!q || q.need.length || shopAt() !== 'home') return null;
   for (const p of q.all) if (!--C.d.store[p]) delete C.d.store[p];
   const fit = fitted({ k, f: 'std' }, () => {
       bare(k);
@@ -1284,6 +1318,7 @@ const debrief = how => {
   R.standing = remembered(J, won);
   heardOf(R, won);
   C.d.at = J.place;
+  if (moored()) moor();
   const day = C.d.day;
   R.paper = report(J, R, day + J.days);
   const spent = Math.round(costs() * (J.days + abed));
@@ -1316,6 +1351,7 @@ const salvage = p => {
   // no room for a whole mech any more
   R.took = null;
   C.d.store[p] = (C.d.store[p] || 0) + 1;
+  stow(p);
   save();
 };
 // what the fight changed is put back, for the start screen
@@ -1364,6 +1400,7 @@ export {
   room,
   shaped,
   addMech,
+  armourOf,
   remains,
   whole,
   called,
