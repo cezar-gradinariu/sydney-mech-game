@@ -834,10 +834,13 @@ const DAYS = [...U.uInks.value, U.cZ.value, U.cH.value, U.cU.value].map(c => c.c
     ];
   })();
 let sunk = 0;
+// gives back how far down it was
 const sundown = k => {
-  if (k === sunk) return;
+  const was = sunk;
+  if (k === was) return was;
   sunk = k;
   [...U.uInks.value, U.cZ.value, U.cH.value, U.cU.value].forEach((c, i) => c.lerpColors(DAYS[i], EVES[i], k));
+  return was;
 };
 const NOISE = `
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}

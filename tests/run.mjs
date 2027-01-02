@@ -15175,6 +15175,49 @@ const island = async () => {
   await act('page:home');
   await picture('rented');
   const out = { rent: await day() };
+  // its mean colour stays the same after a fight in fog at sunset
+  const mean = () =>
+      page.evaluate(() => {
+        const c = Object.assign(document.createElement('canvas'), { width: 40, height: 30 }),
+          x = c.getContext('2d');
+        x.drawImage(document.querySelector('.isle canvas'), 0, 0, 40, 30);
+        const { data } = x.getImageData(0, 0, 40, 30),
+          sum = [0, 0, 0, 0];
+        data.forEach((v, i) => (sum[i % 4] += i % 4 < 3 ? v * data[i - (i % 4) + 3] : v));
+        return sum.slice(0, 3).map(v => Math.round(v / sum[3]));
+      }),
+    after = async (weather, dusk) => {
+      await page.evaluate(
+        ([kind, dusk]) => {
+          const g = __g;
+          g.S.mode = 'end';
+          g.WANT.weather = kind;
+          Object.assign(g.weather, { kind, low: !!dusk, dusk });
+          for (let i = 0; i < 300; i++) g.step(1 / 30);
+          g.openBase();
+        },
+        [weather, dusk],
+      );
+      await act('page:work');
+      await act('page:home');
+      await page.waitForSelector('.isle canvas');
+      // the page keeps its last drawing until somebody turns the island: there and back again
+      const { x, y } = await page.locator('.isle canvas').boundingBox();
+      await page.mouse.move(x + 60, y + 600);
+      await page.mouse.down();
+      await page.mouse.move(x + 120, y + 600);
+      await page.waitForTimeout(400);
+      await page.mouse.move(x + 60, y + 600);
+      await page.mouse.up();
+      await page.waitForTimeout(500);
+      return [await mean(), await page.evaluate(() => Math.round(__g.U.uFar.value))];
+    };
+  const light = [await after('clear', 0), await after('fog', 1), await after('clear', 0)];
+  check(
+    'pictures are taken on a clear day, whatever the last fight was like',
+    light[1][1] < 400 && light[1][0].every((v, i) => Math.abs(v - light[0][0][i]) < 4),
+    JSON.stringify(light),
+  );
   // on ground that isn't ours nothing can be built, but it works
   out.no = await page.evaluate(() => [__g.home.raise('ward'), __g.land.buy('yard', 'x')]);
   await act('enter:ward');

@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { V } from './core.js';
 import { KIND, SEC } from './balance.js';
-import { R, U, own, pC, pS, post, scene } from './ink.js';
+import { R, U, own, pC, pS, post, scene, sundown } from './ink.js';
 import { FL, free, mats, mk, pose, tg } from './mechs.js';
 import { boxG, mesh } from './geometry.js';
 import { HG, inside } from './hangar.js';
@@ -46,7 +46,20 @@ const sheets = (w, h) => {
   return film;
 };
 // whatever the weather and the hour, pictures are taken on a clear day, and always as prints
-const DAY = { uNight: 0, uDusk: 0, uView: 0, uRain: 0, uWet: 0, uMurk: 0, uHold: 0, uBlind: 0, uWood: 1 };
+const DAY = {
+  uNight: 0,
+  uDusk: 0,
+  uView: 0,
+  uRain: 0,
+  uWet: 0,
+  uMurk: 0,
+  uHold: 0,
+  uBlind: 0,
+  uWood: 1,
+  // fog brings it down, and then there would be haze all over them
+  uFar: U.uFar.value,
+  uSun: U.uSun.value.clone(),
+};
 // `sky`: a canvas to print behind it, instead of bare paper
 const shoot = (w, h, sky, at = eye, line = h / 384) => {
   const { raw, out } = sheets(w, h),
@@ -58,6 +71,7 @@ const shoot = (w, h, sky, at = eye, line = h / 384) => {
     back = R.getRenderTarget(),
     px = new Uint8Array(w * h * 4);
   for (const k in DAY) U[k].value = DAY[k];
+  const low = sundown(0);
   const behind = paper.material.uniforms;
   if (sky) behind.sky.value = new T.CanvasTexture(sky);
   behind.uSky.value = +!!sky;
@@ -74,6 +88,7 @@ const shoot = (w, h, sky, at = eye, line = h / 384) => {
     R.readRenderTargetPixels(out, 0, 0, w, h, px);
   } finally {
     for (const k in was) U[k].value = was[k];
+    sundown(low);
     q.uWarm.value = warm;
     U.uBlast.value.w = blast;
     U.uShow.value.w = show;
@@ -340,6 +355,7 @@ const quick = (w, h, at, line, sky) => {
     port = R.getViewport(new T.Vector4()),
     ratio = R.getPixelRatio();
   for (const k in DAY) U[k].value = DAY[k];
+  const low = sundown(0);
   U.uBlast.value.w = U.uShow.value.w = q.uWarm.value = 0;
   behind.uSky.value = 1;
   if (sky && cut.of !== sky) {
@@ -371,6 +387,7 @@ const quick = (w, h, at, line, sky) => {
     R.render(cut.scene, pC);
   } finally {
     for (const k in was) U[k].value = was[k];
+    sundown(low);
     q.uWarm.value = warm;
     U.uBlast.value.w = blast;
     U.uShow.value.w = show;

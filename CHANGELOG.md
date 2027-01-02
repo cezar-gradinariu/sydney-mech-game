@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Headquarters and the mechs on the pages no longer turn pink or pale after a fight in fog or at sunset
 - Enemies beside a building no longer push into its wall with their back to you. They pick a spot they can walk to, or come at you, and the Koala’s arms stay out of the walls
 - **Repairs depend on where you are.** Only Headquarters mends everything. Away from it Dot’s people patch armour with the plate on board, and refit with what is in a small locker. Factions that like you have workshops that do more, pieces of wrecks can be cut up for plate, and you can fly home whenever you want
 - **Two jobs at once.** In the campaign, send up to three pilots to an odd job while you take another. You see the odds before they go, and they come home with money, damage and experience
