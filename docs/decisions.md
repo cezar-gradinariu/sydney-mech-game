@@ -711,3 +711,5 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 **2027-01-02: a mech without jump jets weighs less, and one with the standard pair weighs what it always did.** The Hoppers were taken out of the weight of the chassis, and the legs got as many more slots as they need. So no old fit became too heavy. A campaign or a hangar saved before this gets its pair when it is opened.
 
 **2027-01-02: jets cut out when they are too hot, and don't shut the mech down.** Falling unarmed and blind because of one second too many on a key felt like a trap. You still land hot, which is price enough.
+
+**2027-01-02: where the comic and a portrait disagree, the portrait is right.** Kaye, Nora, Mai, Gus and a few others look like somebody else in the comic, because those heads were built in 3D first. The prompts in `docs/people` ask for new pictures of whoever is on the portrait, so that the comic can follow.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `docs/people` has a folder for each of the 64 people with a portrait: the face, and a prompt to have them drawn in more moods and poses for the comic
 - **Jump jets are parts now.** A set goes in each leg, in three weights for light, medium and heavy mechs. Hoppers are the ones you know, Gliders burn longer and cooler, and Kickers are strong, short and hot. Take them out and use the weight for armour or heat sinks. Your old fits keep the jets they had
 - **Jumping makes heat,** a lot of it, and the jets cut out before you would shut down. It goes for everybody
 - **Every place has a temperature.** Nights are cooler, and much cooler in the desert. The degrees and what they do to your cooling are on the map, in the briefing and on the screen in a fight
