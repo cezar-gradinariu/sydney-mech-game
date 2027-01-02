@@ -2,6 +2,10 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-02: the airship's patches come off with the second step of each improvement.** The first step already shows, because a new part appears on the ship. The second adds nothing you could see, so that is when the bag gets mended, and every one of the twelve steps changes how the ship looks. Mending is not a job of its own, since it would cost money and do nothing in a fight. The green patch stays for good, as it was an old ship after all.
+
+**2027-01-02: the patches have brighter cloths than in the model.** There they are nearly the colour of the bag, and most of them are on its shaded side, where the print left only their stitches. Nobody would have noticed one less.
+
 **2027-01-02: a changed key is turned into the usual one.** `src/keys.js` listens first and hands on the key the game has always had, so no other file needs to know that keys can change. Only words on the page ask for `keyName()`. The gamepad presses the same keys.
 
 **2027-01-02: the tide throws no dice.** It goes out by day and comes in at sunset and at night, in a campaign it goes by the day and the moon. A fight that a test plays again has to have the same sea, and a player who waits for low water should be able to find it. It always begins where the land was drawn, so houses, ships and starting places need no second position.

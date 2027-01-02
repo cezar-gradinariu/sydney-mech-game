@@ -4050,12 +4050,21 @@ const ISLE = {
 };
 // the airship over a fight. high: metres over the ground. stay: seconds it hangs there before it leaves, climbing `rise`
 // metres a second and going up to `v`, for `away` seconds. come: seconds it takes to get to the flag. sway: metres
-// long, wide: half of the bag, in metres. cabin: how long the one under it is
+// size: how much larger than its model, which is 85 metres long. nose: from its middle to the tip of its nose, in the model.
+// mend: the patches that come off the bag each time it is seen to, by their numbers in the model, from the nose to the tail.
+// The sixth is missing: it is the green one, and stays
 const AIRSHIP = {
-  long: 84,
-  wide: 15,
-  cabin: 50,
-  high: 62,
+  size: 1.8,
+  nose: 43.5,
+  mend: [
+    [7, 10, 1],
+    [11, 5, 3],
+    [9, 14, 16],
+    [2, 15, 17],
+    [4, 12, 18],
+    [8, 13],
+  ],
+  high: 72,
   over: 24,
   stay: 7,
   rise: 2.2,

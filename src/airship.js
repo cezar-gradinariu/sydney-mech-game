@@ -1,5 +1,6 @@
 // The Shearwater, the company's airship: it hangs over you as a job begins and then leaves, and comes to fetch you when
-// you call a fight off. It is only there to be looked at: nothing can hit it, and it stops no shots.
+// you call a fight off. It is only there to be looked at: nothing can hit it, and it stops no shots. The model is
+// tools/models/ships/shearwater.glb, and tools/ship.mjs makes the data.
 import * as T from 'three';
 import { V, clamp, lerp, sm } from './core.js';
 import { AIRSHIP } from './balance.js';
@@ -8,133 +9,138 @@ import { C, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { terrain } from './geography.js';
 import { MAP } from './maps.js';
+import { outfit } from './home.js';
+import DATA from './models/ships/shearwater.js';
 
 let A = null,
   body = null,
   props = [],
-  line = null;
-const FL = (c, id, lo = 0.35, hi = 0.85, i = 0.3) => ink({ c: C(c), id, lo, hi, ink: i, flat: 1 });
-// the whole of it, with its two propellers and the lines you are hoisted up by. Also for the picture of the slip
-const build = () => {
-  const cloth = ink({ c: C('#d8cfb8'), id: 0.21, lo: 0.2, hi: 0.8, ink: 0.3 }),
-    patch = FL('#b9a884', 0.31),
-    green = FL('#4c7657', 0.5),
-    dark = FL('#2b2b2b', 0.95, 0.6, 0.95),
-    wood = FL('#8a7358', 0.6),
+  line = null,
+  // what the one over the fight was made with
+  made = '';
+/* ---------- the model ---------- */
+const FL = (c, id, lo = 0.35, hi = 0.85, more = {}) =>
+  ink({ c: C(c), id, lo, hi, ink: 0.3, flat: 1, local: 1, ...more });
+// an ink for each paint in the model. bag: the same cloth where it is round and not folded
+let paints = null;
+const inks = () =>
+  (paints ??= {
+    bag: ink({ c: C('#d8cfb8'), id: 0.21, lo: 0.2, hi: 0.8, ink: 0.3, local: 1 }),
+    cloth: FL('#d8cfb8', 0.24, 0.2, 0.8),
+    clothdark: FL('#b9a884', 0.31),
+    // whatever was at hand went on the holes: canvas, sacking and somebody's overalls
+    patch0: FL('#c07a35', 0.29, 0.05, 0.6),
+    patch1: FL('#6d5138', 0.33, 0.05, 0.6),
+    patch2: FL('#5f86a0', 0.27, 0.05, 0.6),
+    green: FL('#4c7657', 0.5),
+    wood: FL('#8a7358', 0.6),
+    wooddark: FL('#5f4e3c', 0.68),
+    steel: FL('#7d8580', 0.77),
+    brass: FL('#a88a4a', 0.84),
+    glass: FL('#9fb8a6', 0.42, 0.1, 0.5),
+    lamp: FL('#f2d58a', 0.36, 0.3, 0.7, { bulb: 1 }),
+    dark: FL('#2b2b2b', 0.95, 0.6, 0.95),
+  });
+let spots, tris;
+// some parts as one shape for each paint. about: what they turn round, if they turn
+const shapes = (names, about) => {
+  if (!spots) {
+    const bytes = Uint8Array.from(atob(DATA.data), c => c.charCodeAt(0));
+    spots = new Int16Array(bytes.buffer, 0, DATA.spots);
+    tris = new Uint16Array(bytes.buffer, DATA.spots * 2);
+  }
+  const k = AIRSHIP.size,
+    l = {};
+  for (const name of names) {
+    const { at, first, runs } = DATA.parts[name],
+      off = at.map((v, a) => v - (about?.[a] ?? 0));
+    for (const [paint, from, n] of runs) {
+      // the bag is round: its corners are shared, so its light goes smoothly from one panel to the next
+      const round = name === 'bag' && paint === 'cloth',
+        sewn = name.startsWith('patch_') && paint === 'clothdark',
+        p = (l[round ? 'bag' : sewn ? `patch${name.slice(6) % 3}` : paint] ??= []);
+      if (round) l.corners = Array.from(tris.subarray(from, from + n));
+      const many = round ? Math.max(...l.corners) + 1 : n;
+      for (let i = 0; i < many; i++) {
+        const q = (first + (round ? i : tris[from + i])) * 3;
+        for (let a = 0; a < 3; a++) p.push((spots[q + a] / 100 + off[a]) * k);
+      }
+    }
+  }
+  const { corners, ...rest } = l;
+  return Object.entries(rest).map(([paint, p]) => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    g.setAttribute('uv', new T.BufferAttribute(new Float32Array((p.length / 3) * 2), 2));
+    if (paint === 'bag') g.setIndex(corners);
+    g.computeVertexNormals();
+    return [paint, g];
+  });
+};
+const LATER = /^(up_|prop_|line_|patch_)/,
+  // one rudder is a leftover from another ship. The last mending puts the right one on, which is its neighbour's mirrored
+  ODD = 'rudder_4',
+  RIGHT = 'rudder_3';
+// the whole of it, with its propellers and the lines you are hoisted up by. Also for the island at Headquarters.
+// ups: what has been built on it. mended: how many times the bag was seen to
+const build = ({ ups, mended } = outfit()) => {
+  const M = inks(),
+    k = AIRSHIP.size,
     g = new T.Group(),
     props = [],
     line = new T.Group(),
-    add = (geo, m, at, turn) => {
-      const o = mesh(geo, m, at, 0, null, g);
-      if (turn) o.rotation.set(...turn);
-      return o;
+    gone = AIRSHIP.mend.slice(0, mended).flat(),
+    whole = mended >= AIRSHIP.mend.length,
+    put = (names, to, about) => {
+      for (const [paint, geo] of shapes(names, about)) mesh(geo, M[paint], [0, 0, 0], 0, null, to);
     };
-  const { long, wide, cabin } = AIRSHIP,
-    deep = wide * 0.91,
-    // how thick it is at z, of the thickest: fuller in front
-    thick = z => Math.sqrt(Math.max(0, 1 - (z / long) ** 2)) * (1 - 0.28 * Math.max(0, z / long)),
-    bag = new T.SphereGeometry(1, 32, 26),
-    p = bag.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const z = p.getZ(i),
-      k = 1 - 0.28 * Math.max(0, z);
-    p.setXYZ(i, p.getX(i) * wide * k, p.getY(i) * deep * k, z * long);
-  }
-  bag.computeVertexNormals();
-  add(bag, cloth, [0, 0, 0]);
-  // ridges from nose to tail, where the cloth lies over the frame
-  for (let i = 0; i < 14; i++) {
-    const a = ((i + 0.5) * Math.PI * 2) / 14,
-      l = [];
-    for (let n = 0; n <= 22; n++) {
-      const z = -Math.cos((n / 22) * Math.PI) * long * 0.992,
-        k = thick(z) * 1.004;
-      l.push(V(Math.cos(a) * wide * k, Math.sin(a) * deep * k, z));
+  put(
+    Object.keys(DATA.parts).filter(n =>
+      n.startsWith('patch_')
+        ? !gone.includes(+n.slice(6))
+        : n.startsWith('up_')
+          ? ups.includes(n.slice(3))
+          : !LATER.test(n) && !(whole && n === ODD),
+    ),
+    g,
+  );
+  if (whole)
+    for (const [paint, geo] of shapes([RIGHT])) {
+      // a mirror turns every triangle inside out, so two of its corners change places
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(j => [-p.getX(i + j), p.getY(i + j), p.getZ(i + j)]);
+        [a, c, b].forEach((q, j) => p.setXYZ(i + j, ...q));
+      }
+      geo.computeVertexNormals();
+      mesh(geo, M[paint], [0, 0, 0], 0, null, g);
     }
-    add(new T.TubeGeometry(new T.CatmullRomCurve3(l), 44, 0.2, 4), dark, [0, 0, 0]);
+  for (const n of ['prop_L', 'prop_R', ...(ups.includes('engine') ? ['prop_L2', 'prop_R2'] : [])]) {
+    const { at } = DATA.parts[n],
+      prop = new T.Group();
+    prop.position.set(...at.map(v => v * k));
+    put([n], prop, at);
+    g.add(prop);
+    props.push(prop);
   }
-  // one green band round the middle, and a cap on the nose
-  for (const [at, w] of [
-    [-0.2, 5.5],
-    [-0.955, 3],
-  ]) {
-    const z = at * long,
-      [k0, k1] = [thick(z - w / 2) * 1.018, thick(z + w / 2) * 1.018];
-    add(new T.CylinderGeometry(k1, k0, w, 32, 1, true).rotateX(Math.PI / 2).scale(wide, deep, 1), green, [
-      0,
-      0,
-      z,
-    ]);
-  }
-  // patches
-  for (const [a, at, s] of [
-    [0.5, -0.38, 4],
-    [2.5, 0.02, 3.4],
-    [0.2, 0.28, 3],
-    [2.9, -0.64, 3.2],
-    [0.35, 0.5, 2.6],
-  ]) {
-    const z = at * long,
-      k = thick(z);
-    add(
-      new T.BoxGeometry(0.4, s, s * 1.3),
-      patch,
-      [Math.cos(a) * wide * 0.99 * k, Math.sin(a) * deep * 0.99 * k, z],
-      [0, 0, a],
-    );
-  }
-  // the tail
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    add(
-      new T.BoxGeometry(0.6, 15, 18),
-      i % 2 ? green : wood,
-      [Math.cos(a) * wide * 0.72, Math.sin(a) * wide * 0.72, long * 0.83],
-      [0, 0, a + Math.PI / 2],
-    );
-  }
-  // the cabin, its windows, its nose and the cradle under it
-  const y = -deep - 2.3,
-    mid = -6;
-  add(new T.BoxGeometry(7, 5.8, cabin), wood, [0, y, mid]);
-  add(new T.BoxGeometry(7.3, 1.6, cabin - 4), dark, [0, y + 0.3, mid]);
-  add(new T.BoxGeometry(5.4, 4.2, 4), wood, [0, y + 0.3, mid - cabin / 2 - 1.8]);
-  add(new T.BoxGeometry(10, 0.7, cabin * 0.62), dark, [0, y - 3.5, mid + 2]);
-  for (const s of [-1, 1]) {
-    for (const o of [-0.36, 0, 0.36])
-      add(new T.BoxGeometry(0.4, 4.4, 0.4), dark, [s * 3.4, y + 3, mid + o * cabin]);
-    // two engines on arms at each side, one behind the other
-    for (const z of [mid - cabin * 0.2, mid + cabin * 0.36]) {
-      add(new T.BoxGeometry(8, 0.5, 1.2), dark, [s * 8, y + 2, z]);
-      add(new T.CylinderGeometry(1.7, 1.1, 8, 10).rotateX(Math.PI / 2), green, [s * 12.6, y + 2, z]);
-      const prop = new T.Group();
-      for (let i = 0; i < 2; i++)
-        mesh(new T.BoxGeometry(0.5, 8.4, 0.2), dark, [0, 0, 0], 0, null, prop).rotation.z = (i * Math.PI) / 2;
-      prop.position.set(s * 12.6, y + 2, z + 4.6);
-      g.add(prop);
-      props.push(prop);
-    }
-  }
-  for (const [x, z] of [
-    [-3, -9],
-    [3, -9],
-    [-3, 1],
-    [3, 1],
-  ])
-    mesh(new T.BoxGeometry(0.22, 1, 0.22).translate(0, -0.5, 0), dark, [x, 0, z], 0, null, line);
-  line.position.y = y - 3.5;
+  // the lines are a metre long in the model, and pulled out to what is needed
+  const top = DATA.parts.line_1.at[1];
+  put(['line_1', 'line_2', 'line_3', 'line_4'], line, [0, top, 0]);
+  line.position.y = top * k;
   g.add(line);
   return { g, props, line };
 };
-// made the first time it is wanted
-const make = () => {
-  const a = build();
-  ({ props, line } = a);
-  return a.g;
-};
 const put = (x, y, z, yaw) => {
-  body ??= make();
-  if (!body.parent) scene.add(body);
+  // made the first time it is wanted, and again when something was built on it
+  if (!body?.parent) {
+    const now = JSON.stringify(outfit());
+    if (now !== made) {
+      body?.traverse(o => o.isMesh && o.geometry.dispose());
+      ({ g: body, props, line } = build());
+      made = now;
+    }
+    scene.add(body);
+  }
   body.position.set(x, y, z);
   body.rotation.set(0, yaw, 0);
 };
@@ -219,7 +225,8 @@ const airshipStep = dt => {
   line.visible = A.down > 0.02;
   line.scale.y = Math.max(
     0.01,
-    A.down * (body.position.y + line.position.y - terrain(body.position.x, body.position.z) - 6),
+    (A.down * (body.position.y + line.position.y - terrain(body.position.x, body.position.z) - 6)) /
+      AIRSHIP.size,
   );
 };
 const clearAirship = () => {

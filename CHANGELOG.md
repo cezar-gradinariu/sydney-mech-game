@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A new Shearwater.** The airship is a proper old working ship now, with a planked cabin, a cradle with winches, and a bag full of patches. Whatever you build on it can be seen, over a fight and at its mast at Headquarters: two more engines, a cargo pod, a sick berth, extra gas cells. With every second step Dot's people mend some of the patches as well, in six goes, and the last one puts the right rudder on. One green patch stays
 - **Raiders give up.** The last one standing, badly hurt, may kneel under a pale flag. Take the mech, let them walk or shoot anyway. Word gets round
 - **Carry it home,** a new mission: hook three loads and drag them to the flag while somebody tries to stop you. In the campaign it comes as two new jobs, and wrecks you bring back make room for more salvage
 - **Trees and lamp posts are clubs.** With an empty arm or a claw, pull one up and swing it once

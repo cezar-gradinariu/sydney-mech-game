@@ -138,7 +138,7 @@ import * as remap from './keys.js';
 import * as tuning from './tuning.js';
 import './fits.js';
 import { callEvac, evacGoal } from './evac.js';
-import { airship, airshipStep } from './airship.js';
+import { airship, airshipStep, build as shearwater } from './airship.js';
 import * as films from './film.js';
 import * as home from './home.js';
 import * as land from './land.js';
@@ -438,6 +438,7 @@ window.__g = {
   support,
   airship,
   airshipStep,
+  shearwater,
   home,
   land,
   holsworthy,

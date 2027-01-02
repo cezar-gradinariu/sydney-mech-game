@@ -9557,6 +9557,24 @@ const slipway = async () => {
         if (/#|undefined|NaN/.test(H.does(k, n))) out.odd.push(`${k} ${n}: ${H.does(k, n)}`);
     }
     out.steps = rooms.map(k => H.step(k)).join('');
+    // what is built on the airship shows from the first step, and with every second one some patches come off its bag
+    const lv = d.home.lv,
+      faces = o => {
+        let n = 0;
+        g.shearwater(o).g.traverse(q => {
+          if (q.isMesh) n += (q.geometry.index ?? q.geometry.attributes.position).count / 3;
+        });
+        return n;
+      },
+      ship = ['engine', 'hoist', 'bay', 'hold', 'berth', 'lift'];
+    out.fleet = [];
+    d.home.lv = {};
+    for (let n = 0; n <= 12; n++) {
+      if (n) d.home.lv[ship[(n - 1) % 6]] = Math.ceil(n / 6);
+      out.fleet.push(faces(H.outfit()));
+    }
+    out.looks = H.outfit();
+    d.home.lv = lv;
     d.standing = {};
     d.board = null;
     out.jobs = board().length;
@@ -9636,6 +9654,14 @@ const slipway = async () => {
       !Object.values(pages).some(Boolean) &&
       !errors.length,
     errors[0] || JSON.stringify([half, h, pages]),
+  );
+  check(
+    'the airship shows what is built on it, and loses its patches in six goes',
+    h.fleet.length === 13 &&
+      h.fleet.every((n, i) => !i || (i <= 6 ? n > h.fleet[i - 1] : n < h.fleet[i - 1])) &&
+      h.looks.mended === 6 &&
+      h.looks.ups.length === 6,
+    JSON.stringify([h.fleet, h.looks]),
   );
   check(
     'the airship drops you, leaves, and comes back for you',

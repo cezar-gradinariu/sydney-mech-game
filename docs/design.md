@@ -156,6 +156,7 @@ Fifteen missions that have to be played, four only if you want them and one for 
 - What a faction sells is different, not stronger. Its own mech is a reward for the look of it and for a new way to fight. The Understorey has none yet.
 - What standing you have never blocks the story.
 - Whatever you build at headquarters or on the airship does one thing you will notice, and says it in numbers before you pay.
+- Every step built on the airship also changes how it looks: a new part with the first, and fewer patches with the second.
 - No one mech should be the answer to every job. Weight is shared between you and your squad, some jobs want little of it, and a heavy mech that was badly hurt is away for a while. Every limit is shown with its reason before you take the job.
 - A side mission makes the next big one easier, and is never needed.
 - What you are owed can be collected, sold or left alone, and being decent earns nothing at the time. The game says what each of the three pays, and not what it will mean.

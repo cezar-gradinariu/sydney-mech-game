@@ -4,6 +4,7 @@ import { showIntro } from './intro.js';
 import { film } from './film.js';
 import { $, cap, clamp } from './core.js';
 import {
+  AIRSHIP,
   ATLAS,
   BOSS,
   COMPANY,
@@ -126,6 +127,7 @@ import {
   at,
   does as brings,
   mates,
+  outfit,
   plan,
   protoCost,
   protoDays,
@@ -1718,6 +1720,13 @@ const INSIDE = {
 };
 // Sunny, Wren and Priya aren't here until you have found them
 const met = who => !STORY.helpers[who] || here(who);
+// how far the airship's bag is mended
+const bag = () => {
+  const n = 1 + AIRSHIP.mend.slice(outfit().mended).flat().length;
+  return n > 1
+    ? `<b>Patches on the bag:</b> ${n}. Dot mends a few with every second step.`
+    : 'The bag is as good as new, but for one green patch. Dot won’t let anybody touch that one.';
+};
 const homePage = () => {
   const H = building(),
     here2 = k => !HOME.rooms[k]?.from || here(HOME.rooms[k].from),
@@ -1763,7 +1772,7 @@ const homePage = () => {
         : q
           ? `<div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? '<p class="meta">The builders are busy.</p>' : ''}`
           : '<p class="meta">There is nothing more to do here.</p>'
-    }</section>`;
+    }${ship.includes(on) ? `<p class="meta">${bag()}</p>` : ''}</section>`;
   if (within) {
     const name = k =>
         `<div class="berth up" data-spot="${k}" hidden><button class="name" data-act="enter:${k}" aria-pressed="${k === on}">${STORY.rooms[k].n.replace(/ (hall|wing|room)$/, '')}${k === H.job ? ` <small>${days(left)}</small>` : ''}</button></div>`,
@@ -2032,6 +2041,7 @@ const yardPrint = e => {
       job: H.job,
       own: PIECES.filter(ours),
       fun: LAND.fun.filter(step),
+      fleet: outfit(),
       first: m && asIs(m),
     };
   const on = e.dataset.from === 'strip' ? STRIP : PAGE,
@@ -2047,7 +2057,8 @@ const yardPrint = e => {
     for (const b of hits) {
       const [l, t, r, d, z] = spots[b.dataset.hit];
       Object.assign(b.style, { left: pc(l, W), top: pc(t, Hi), width: pc(r - l, W), height: pc(d - t, Hi) });
-      b.style.zIndex = Math.round((1 - z) * 1e4);
+      // the airship is behind all of it, and never covers a tag
+      b.style.zIndex = b.dataset.hit === 'ship' ? 0 : Math.round((1 - z) * 1e4);
     }
     const k = W / (e.clientWidth || W),
       pins = berths.map((b, i) => {

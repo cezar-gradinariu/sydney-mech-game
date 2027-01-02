@@ -47,6 +47,13 @@ const trip = J =>
   // with the bridge down, everything goes the long way round until it is mended
   (C.d.flags.cutOff && act() < STORY.acts && J.place !== 'sydney' ? CLAIMS.detour : 0);
 
+// how the airship looks. ups: what has been built on it, which shows from the first step. mended: how often the bag was
+// seen to, which is done along with every second step. Outside the campaign it is as old as on the first day
+const outfit = () => {
+  const l = C.on && C.d ? Object.keys(HOME.ship) : [];
+  return { ups: l.filter(step), mended: l.filter(k => step(k) > 1).length };
+};
+
 /* ---------- in words ---------- */
 const pct = n => `${Math.round(Math.abs(n) * 100)}%`,
   some = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -75,4 +82,19 @@ const does = (k, n) => {
   return STORY.rooms[k].does.replace(/#/g, () => l.shift());
 };
 
-export { at, builders, classes, does, mates, plan, protoCost, protoDays, raise, state, step, trip, worth };
+export {
+  at,
+  builders,
+  classes,
+  does,
+  mates,
+  outfit,
+  plan,
+  protoCost,
+  protoDays,
+  raise,
+  state,
+  step,
+  trip,
+  worth,
+};
