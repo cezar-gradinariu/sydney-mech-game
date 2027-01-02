@@ -782,6 +782,8 @@ const KIND = {
     leg: 0.803,
     low: 3.4,
     fore: 0.5,
+    // its arms and guns reach far out. Any wider, and it would get stuck in narrow streets
+    girth: 5.5,
     cm: 'ams',
     fits: [
       { n: 'twin flak', RA: 'flak', LA: 'flak', range: 40, role: 'brawl' },
@@ -814,8 +816,24 @@ const KIND = {
 // the raiders' mechs once they are yours, put together from what is left of theirs. as: whose looks, size and pace each
 // has. The rest is what a mech of yours needs, as at the top
 const captured = (as, more) => {
-  const { name, t, sc, spd, turn, w, leg, low, fore, stand } = KIND[as];
-  return { as, by: 'raiders', mine: 1, name, t, sc, spd, turn, w, leg, low, fore, stand, ...more };
+  const { name, t, sc, spd, turn, w, leg, low, fore, stand, girth } = KIND[as];
+  return {
+    as,
+    by: 'raiders',
+    mine: 1,
+    name,
+    t,
+    sc,
+    spd,
+    turn,
+    w,
+    leg,
+    low,
+    fore,
+    stand,
+    ...(girth && { girth }),
+    ...more,
+  };
 };
 Object.assign(KIND, {
   magpie2: captured('magpie', {
@@ -5939,7 +5957,7 @@ const ROLE = [
 const ACTUATOR = { max: 2, t: 0.015, spd: 0.18, acc: 0.6, turn: 0.3 };
 // used when a mech doesn't set its own
 // twist: how far the torso turns from the legs, in radians
-const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24, twist: 2.2 };
+const USUAL = { acc: 1.7, tors: 4.5, burn: 1.9, re: 0.24, twist: 2.2, girth: 3.4 };
 // a mech going through its paces in the bay. ready: seconds before a shot. rest: after a move. burst: seconds of a quick
 // gun. cool: until a charged gun has cooled. beam: metres of a laser. missile: metres a second. twist, up: how far it aims, in
 // radians. jump: seconds in all, and of thrust. hook: metres it flies, and seconds out and back
@@ -6141,6 +6159,10 @@ const PILOT = {
   // seconds they remember you, and seconds between rough guesses when they have lost you
   track: 10,
   search: 18,
+  // with a wall in the way, how much further round you they look for a spot they can walk to, in radians, and how much
+  // closer to you. skin: how much of their width has to fit past. felt: seconds after
+  // touching a wall in which being stuck is put down to it
+  walls: { round: [0, 0.5, 1, 1.5, 2.2], closer: [0.6, 0.3], skin: 0.9, felt: 8 },
   // metres at which they hear you shoot
   hears: 700,
   // seconds before they shoot in wave one

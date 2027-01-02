@@ -2702,6 +2702,8 @@ const redback = async () => {
       on = 0,
       tracked = 0;
     st(60, () => {
+      // its guns would make it too hot to jam
+      j.heat = 0;
       j.ai.mem = 5;
       j.ai.foe = g.me;
       j.p.set(g.me.p.x + 110, g.ground(g.me.p.x + 110, g.me.p.z, 99), g.me.p.z);
@@ -12770,6 +12772,50 @@ const works = async () => {
       !r.trees &&
       !errors.length,
     errors[0] || JSON.stringify(r),
+  );
+  // beside a hall with you in the open in front of it, they don't push into the wall with their back to you
+  const pinned = await page.evaluate(() => {
+    const g = __g,
+      { me } = g,
+      halls = [g.YARDS.halls[0], g.YARDS.halls[2]],
+      put = (m, x, z, yaw) => {
+        m.p.set(x, g.ground(x, z, 9), z);
+        Object.assign(m, { yaw, ty: yaw, v: 0, vy: 0, air: false });
+      },
+      out = {};
+    g.S.next = 1e9;
+    g.S.time = 100;
+    for (const kind of ['koala', 'cassowary']) {
+      let sum = 0,
+        gap = 1e9;
+      for (let n = 0; n < 8; n++) {
+        for (const m of g.mechs) if (m !== me) m.alive = false;
+        const [hx, hz, , wide] = halls[n % 2],
+          wall = hz + wide / 2,
+          m = g.send(kind, hx + 50, wall + 7);
+        put(m, hx + 38 + n * 3, wall + 7, n < 4 ? 0 : Math.PI / 2);
+        for (let i = 0; i < 30 * 30; i++) {
+          Object.assign(me.hp, me.max);
+          Object.assign(m.hp, m.max);
+          me.heat = 0;
+          put(me, hx + 50, wall + 66, 0);
+          g.step(1 / 30);
+          const off = m.p.z - wall,
+            to = Math.atan2(m.p.x - me.p.x, m.p.z - me.p.z) - m.yaw;
+          if (Math.abs(m.p.x - hx) > 75 || off < 0 || m.p.y > 12) continue;
+          gap = Math.min(gap, off);
+          // a heavy one needs a few seconds to turn round at first
+          if (i > 150 && off < 8 && Math.cos(to) < 0) sum += 1 / 30;
+        }
+      }
+      out[kind] = [+(sum / 8).toFixed(1), +gap.toFixed(1)];
+    }
+    return out;
+  });
+  check(
+    'an enemy beside a wall turns to you, and its arms stay out of the wall',
+    pinned.koala[0] < 1.5 && pinned.cassowary[0] < 1.5 && pinned.koala[1] > 6.2 && !errors.length,
+    errors[0] || JSON.stringify(pinned),
   );
   const d = await page.evaluate(() => {
     const g = __g,
