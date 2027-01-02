@@ -12,19 +12,18 @@ Ranked on 2 January 2027 by three things: how often a player would notice it, wh
 
 ## Then
 
-4. **Two jobs at once.** You drive one and send a second crew to the other. How it went comes from who and what you sent, and the odds are shown first. It gives a big crew and a full hangar something to do. Effort: medium.
-5. **Factions in the story.** Standing changes odd jobs, prices and ambushes today. It could open main jobs, change endings, or move the borders on the map. It would matter a lot, but touches missions, endings and the map. Effort: large.
-6. **A rival company.** It takes jobs off the same board, grows, buys the mech you wanted, and sometimes turns up on the other side. Better after number 5, which settles who works for whom. Effort: large.
-7. **Giant hunt over several days.** You track it and choose where to meet it, and its damage stays between fights. Effort: medium to large.
+4. **Factions in the story.** Standing changes odd jobs, prices and ambushes today. It could open main jobs, change endings, or move the borders on the map. It would matter a lot, but touches missions, endings and the map. Effort: large.
+5. **A rival company.** It takes jobs off the same board, grows, buys the mech you wanted, and sometimes turns up on the other side. Better after number 4, which settles who works for whom. Effort: large.
+6. **Giant hunt over several days.** You track it and choose where to meet it, and its damage stays between fights. Effort: medium to large.
 
 ## Nice to have
 
-8. **A mech for the Understorey.** The fifth faction holds the Far north and Gondwana, but is the only one without a mech of its own to sell. Effort: medium.
-9. **Daily challenge.** The same place, mission, mech and line-up of enemies for everybody that day, and a best score to beat. It needs other players to compare with. Effort: small to medium.
+7. **A mech for the Understorey.** The fifth faction holds the Far north and Gondwana, but is the only one without a mech of its own to sell. Effort: medium.
+8. **Daily challenge.** The same place, mission, mech and line-up of enemies for everybody that day, and a best score to beat. It needs other players to compare with. Effort: small to medium.
 
 ## Big and uncertain
 
-10. **A giant in the Understorey's biolab.** Effort: large.
-11. **Heavy armoured infantry.** A platoon of its own, with its own sergeant and an electronic warfare heavy. Their armour is lighter equipment of 2 to 5 tonnes, with a superlight variant of 0.5 tonnes. They do special missions: infiltration, preparing the terrain, scouting, removing electronic warfare, and sabotage. Effort: large, because it is a new sort of unit.
-12. **Fire that spreads.** Dry grass and trees burn with the wind and drive both sides out of cover. The Furnace could shape a fight then. It may slow the game down, and the squad has to know how to run from it. Effort: large.
-13. **Replay your own fights.** The game would keep the seed and every key you press, play the fight again, and let you watch it from any camera. Rubble would fall differently each time, because the physics can't be repeated exactly. Effort: medium to large.
+9. **A giant in the Understorey's biolab.** Effort: large.
+10. **Heavy armoured infantry.** A platoon of its own, with its own sergeant and an electronic warfare heavy. Their armour is lighter equipment of 2 to 5 tonnes, with a superlight variant of 0.5 tonnes. They do special missions: infiltration, preparing the terrain, scouting, removing electronic warfare, and sabotage. Effort: large, because it is a new sort of unit.
+11. **Fire that spreads.** Dry grass and trees burn with the wind and drive both sides out of cover. The Furnace could shape a fight then. It may slow the game down, and the squad has to know how to run from it. Effort: large.
+12. **Replay your own fights.** The game would keep the seed and every key you press, play the fight again, and let you watch it from any camera. Rubble would fall differently each time, because the physics can't be repeated exactly. Effort: medium to large.

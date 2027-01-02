@@ -2,6 +2,12 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-02: the second crew is sent first, and its job is settled when it comes home.** You can't send anybody once your own job is taken, because days only go by while you work. Waiting for them to come home keeps their mechs and pilots away from you for as long as it takes, and that is the price of it.
+
+**2027-01-02: what the second crew's job takes depends on the act and on its pay.** Jobs write down their enemies in a dozen ways, and some change from day to day. Pay already says how hard a job is, so the odds can be worked out the same way for all of them.
+
+**2027-01-02: the mech on loan never goes with the second crew.** Without it somebody could send everything away, lose their own mech in a duel and have nothing to drive.
+
 **2027-01-02: the airship's patches come off with the second step of each improvement.** The first step already shows, because a new part appears on the ship. The second adds nothing you could see, so that is when the bag gets mended, and every one of the twelve steps changes how the ship looks. Mending is not a job of its own, since it would cost money and do nothing in a fight. The green patch stays for good, as it was an old ship after all.
 
 **2027-01-02: the patches have brighter cloths than in the model.** There they are nearly the colour of the bag, and most of them are on its shaded side, where the print left only their stitches. Nobody would have noticed one less.

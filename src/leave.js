@@ -7,6 +7,7 @@ import { C, act, has, part, pay, rare, save } from './company.js';
 import { earned as points, wellness } from './crew.js';
 import { earn } from './quirks.js';
 import { worth } from './home.js';
+import { gone } from './second.js';
 
 const between = ([a, b]) => a + ((dice() * (b - a + 1)) | 0);
 // next: the day somebody asks. ask: who is asking now, for how many days and why. news: what has happened since you last
@@ -16,7 +17,8 @@ const away = () => C.d.pilots.filter(p => p.away && C.d.day < p.until),
   asking = () => {
     const { ask } = state(),
       p = ask && C.d.pilots.find(p => p.id === ask.id);
-    return p ? { ...ask, p } : null;
+    // somebody who has been sent out asks again another time
+    return p && !gone(p) ? { ...ask, p } : null;
   },
   sulking = p => (p.sulk ?? 0) > C.d.day,
   // the last mission of an act needs everybody

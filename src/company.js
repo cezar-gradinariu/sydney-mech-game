@@ -68,6 +68,7 @@ import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
 import { dues, landStep } from './land.js';
 import { away, fought, keen, leaveStep } from './leave.js';
+import { abroad, backIn, out, secondStep } from './second.js';
 import { renewed, stored } from './saves.js';
 import { afterwards, rebuilt, risk, settleIn, shareOf, sumOf, temper, unwilling, wentOut } from './quirks.js';
 import {
@@ -440,17 +441,19 @@ const workdays = m =>
 const inShop = m => (C.d.going?.now ? 0 : Math.max(0, (m.until ?? 0) - C.d.day));
 // why it can't go out, or nothing
 const grounded = m =>
-  m.hp.CT <= 0
-    ? 'A wreck until it is repaired'
-    : inShop(m)
-      ? `In the workshop, ready in ${inShop(m)} ${inShop(m) === 1 ? 'day' : 'days'}`
-      : m.hp.HD <= 0
-        ? 'Its head is gone'
-        : m.hp.LL <= 0 && m.hp.RL <= 0
-          ? 'Both its legs are gone'
-          : KIND[m.k].slots.every(s => m.hp[s] <= 0)
-            ? 'Both its gun arms are gone'
-            : fitted(m, k => unfit(k));
+  abroad(m)
+    ? `Out with the second crew, back in ${backIn()} ${backIn() === 1 ? 'day' : 'days'}`
+    : m.hp.CT <= 0
+      ? 'A wreck until it is repaired'
+      : inShop(m)
+        ? `In the workshop, ready in ${inShop(m)} ${inShop(m) === 1 ? 'day' : 'days'}`
+        : m.hp.HD <= 0
+          ? 'Its head is gone'
+          : m.hp.LL <= 0 && m.hp.RL <= 0
+            ? 'Both its legs are gone'
+            : KIND[m.k].slots.every(s => m.hp[s] <= 0)
+              ? 'Both its gun arms are gone'
+              : fitted(m, k => unfit(k));
 
 const pay = (n, why) => {
   C.d.money += n;
@@ -517,7 +520,7 @@ const sellPart = p => {
   save();
 };
 const sellMech = m => {
-  if (m.loan) return;
+  if (m.loan || abroad(m)) return;
   pay(Math.max(5, worth(m)), `Sold: ${KIND[m.k].name}`);
   C.d.mechs = C.d.mechs.filter(q => q !== m);
   for (const p of C.d.pilots) if (p.mech === m.id) p.mech = null;
@@ -608,6 +611,7 @@ const pass = days => {
   heal();
   tinker();
   builders();
+  secondStep();
   if (C.d.day >= C.d.shop.until) restock();
   if (C.d.day >= C.d.fresh) {
     stock();
@@ -716,7 +720,8 @@ const board = () => {
         .sort((a, b) => a[1] - b[1])
         .map(q => q[0]),
     // nobody who despises you has work for you, but for the easy one, if there is no other
-    ok = j => !j.peace && level(j.by) > 0,
+    // and what the second crew is at can't be had again
+    ok = j => !j.peace && level(j.by) > 0 && out()?.J.id !== j.id,
     easy = turn(STORY.jobs.filter(j => j.here)),
     list = [easy.find(ok) ?? easy[0]],
     rest = turn(STORY.jobs.filter(j => !j.here && ok(j)));
@@ -775,6 +780,7 @@ const board = () => {
 const chores = place => {
   if (offers().some(m => m.now)) return [];
   return board()
+    .filter(b => !b.sent)
     .map(b => [b, STORY.jobs.find(j => j.id === b.id)])
     .filter(([, j]) => j)
     .map(([b, j]) => {

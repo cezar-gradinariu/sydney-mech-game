@@ -192,6 +192,8 @@ A pilot has one good thing and one bad about them from the start, and earns othe
 **The morning paper.** After a mission of the story, a giant or a big fight, there is a page of the Courier: a headline, who did what, what was knocked down and who is cross. It only tells what happened, and changes nothing.
 
 
+**Two jobs at once.** From the map you can send up to three pilots to an odd job and take another one yourself. They go by road, which costs money by weight, and no more than 180 tonnes. They are gone for as long as the job takes, and so are their mechs. Weight, armour, guns and skill make the odds, and one skill helps most on each sort of job. The odds are on the page before anybody leaves: that it gets done, that a mech is shot down, and that somebody doesn't come home. It pays a fifth less than if you came yourself, and there are no parts from the wrecks, so going yourself stays the better deal. Not for the story, giants, duels, or a job that is for you alone. Your own mech and the one on loan always stay, so you can always go out yourself.
+
 ## Difficulty
 
 Easy, Normal or Hard. It changes how tough and how accurate the enemy is, and in the campaign what repairs cost and how often pilots are hurt. It never changes the rules, the story or how many enemies come. How many tonnes come depends on what you bring. Numbers are set for Normal first.

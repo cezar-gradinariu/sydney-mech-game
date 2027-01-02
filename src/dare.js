@@ -6,6 +6,7 @@ import { dice } from './core.js';
 import { COMPANY, DUEL, PLACE } from './balance.js';
 import { C, act, addMech, myMech, remains, whole } from './company.js';
 import { STORY } from './paper.js';
+import { abroad } from './second.js';
 
 // those who have met you, still have a mech of their own to lose, and want to
 const willing = () =>
@@ -80,7 +81,7 @@ const settle = (J, won, m, state) => {
   }
   C.d.mechs.splice(C.d.mechs.indexOf(mine), 1);
   for (const p of C.d.pilots) if (p.mech === mine.id) p.mech = null;
-  C.d.mine = C.d.mechs[0].id;
+  C.d.mine = (C.d.mechs.find(m => !abroad(m)) ?? C.d.mechs[0]).id;
   // one taken earlier is sold on
   r.took = { ...mine, hp: whole() };
   return { id, won: 0, k: mine.k, n: mine.n };

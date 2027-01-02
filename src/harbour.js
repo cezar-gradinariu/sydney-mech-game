@@ -2287,4 +2287,21 @@ const SHIP = {
   d: 'An old survey airship. Your whole squad hangs under it, and nobody has ever counted the patches.',
 };
 
-export { LEAVES, CREW, FACTIONS, HELPERS, JOBS, LANDS, LESSON, PRACTICE, RECRUITS, ROOMS, SHIP };
+// what the second crew has to say for itself when it is home again
+const SECOND = {
+  won: [
+    'All done. Nobody even asked where you were.',
+    'Job’s finished, and the client shook my hand. Twice. I think they wanted to see if it came off.',
+    'Went about how we said it would. I know. I’m as surprised as you are.',
+    'They ran out of raiders before we ran out of shells. Only just, mind.',
+    'Done, and paid. Somebody owes me a pie.',
+  ],
+  lost: [
+    'We couldn’t hold it. We got out, and that’s the good news.',
+    'There were more of them than it said on the paper. There always are.',
+    'It went wrong early and it stayed wrong. I’d like to sit down now.',
+    'We had it, and then we didn’t. Sorry, boss.',
+  ],
+};
+
+export { SECOND, LEAVES, CREW, FACTIONS, HELPERS, JOBS, LANDS, LESSON, PRACTICE, RECRUITS, ROOMS, SHIP };

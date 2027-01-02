@@ -8,6 +8,7 @@ import { STORY } from './paper.js';
 import { count, you } from './career.js';
 import { opponent } from './squad.js';
 import { full as topped } from './crew.js';
+import { abroad } from './second.js';
 
 const KINDS = ['shoot', 'drill', 'village', 'mock'];
 // all four, as work that pays nothing and leaves the board alone
@@ -30,7 +31,9 @@ const practices = () =>
 // the mechs nobody of yours is in, and that can walk. They are driven by whoever Nan has in class
 const spares = () => {
   const used = [myMech().id, ...crew().map(q => q.m.id)];
-  return C.d.mechs.filter(m => !used.includes(m.id) && !m.loan && m.hp.CT > 0).slice(0, PRACTICE.mock.most);
+  return C.d.mechs
+    .filter(m => !used.includes(m.id) && !m.loan && !abroad(m) && m.hp.CT > 0)
+    .slice(0, PRACTICE.mock.most);
 };
 const others = () =>
   spares().map(m => ({

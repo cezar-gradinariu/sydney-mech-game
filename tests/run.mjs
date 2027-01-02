@@ -8666,6 +8666,217 @@ const leave = async () => {
   check('leave: no errors', !errors.length, errors[0]);
 };
 
+// a second crew on a job of its own, from picking them to their coming home
+const secondCrew = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` }),
+    act = a => page.click(`[data-act="${a}"]`);
+  await page.evaluate(() => document.getElementById('camp').click());
+  await act('new');
+  await page.click('#iskip');
+  await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company;
+    C.d.money = 900;
+    C.d.leave = { next: 999, ask: null, news: [] };
+    for (const k of ['goanna', 'frilled', 'koala']) g.company.addMech(g.SOLD.includes(k) ? k : g.SOLD[3]);
+    const own = C.d.mechs.filter(m => !m.loan);
+    C.d.mine = own[0].id;
+    C.d.pilots.forEach((p, i) => Object.assign(p, { mech: own[i + 1]?.id ?? null, in: i < 2 }));
+    C.d.board = {
+      day: C.d.day,
+      jobs: [
+        { id: 'watch', place: 'sydney', weather: 'clear', time: 'day' },
+        { id: 'bounty', place: 'outback', weather: 'clear', time: 'day' },
+        { id: 'pianos', place: 'forest', weather: 'clear', time: 'day', solo: 1 },
+      ],
+    };
+    g.openBase();
+  });
+  await act('job:pianos');
+  const alone = await page.locator('[data-act^="second:"]').count();
+  await act('job:bounty');
+  await act('second:bounty');
+  const card = await page.textContent('#bbody');
+  await page.screenshot({ path: new URL('campaign-second-crew.png', shots).pathname });
+  const before = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      X = g.second,
+      J = g.company.chores('sydney').find(j => j.id === 'bounty'),
+      all = C.d.pilots
+        .filter(p => p.mech)
+        .slice(0, 2)
+        .map(p => ({ p, m: g.company.byId(p.mech) })),
+      hurt = structuredClone(all[1].m);
+    for (const s in hurt.hp) hurt.hp[s] = 0.3;
+    return {
+      // two are better than one, and a battered mech is worse than a whole one
+      odds: [all.slice(0, 1), [all[0], { p: all[1].p, m: hurt }], all].map(t => X.odds(t, J).win),
+      none: X.odds([], J).win,
+      twice: X.stuck([all[0], { p: all[1].p, m: all[0].m }], J),
+      loan: X.mechsFor().some(m => m.loan || m.id === C.d.mine),
+      money: C.d.money,
+      cost: X.haulage(all),
+    };
+  });
+  await act('send:bounty');
+  const out = await page.evaluate(money => {
+    const g = __g,
+      { C } = g.company,
+      o = g.second.out(),
+      m = g.company.byId(o.team[0].m),
+      p = C.d.pilots.find(q => q.id === o.team[0].p),
+      n = C.d.mechs.length;
+    g.company.sellMech(m);
+    return {
+      n: o.team.length,
+      paid: money - C.d.money,
+      board: g.company.chores('sydney').map(j => j.id),
+      pilot: [g.crew.wellness(p), g.crew.ready(p)],
+      mech: g.company.grounded(m),
+      kept: C.d.mechs.length === n,
+      crew: g.company.crew().length,
+      second: g.second.noSecond({}),
+      saved: JSON.parse(localStorage.getItem('sumi-mech-campaign')).second.J.id,
+    };
+  }, before.money);
+  await act('page:crew');
+  const crew = await page.textContent('#bbody');
+  await act('page:mechs');
+  await page.evaluate(() => {
+    const { C } = __g.company;
+    document.querySelector(`[data-act="mech:${C.d.second.team[0].m}"]`).click();
+  });
+  const bench = await page.textContent('.bench');
+  await act('page:work');
+  const away = await page.textContent('.second');
+  await page.screenshot({ path: new URL('campaign-second-out.png', shots).pathname });
+  const back = await page.evaluate(() => {
+    const g = __g,
+      { C, pass } = g.company,
+      { days } = C.d.second.J,
+      out = {};
+    g.rig(() => 0.4);
+    // a day short of it, nobody is back
+    if (days > 1) pass(days - 1);
+    out.early = !!C.d.second && !C.d.home2;
+    // what you are on yourself doesn't make it longer for them
+    C.d.going = { days: 50 };
+    pass(1);
+    C.d.going = null;
+    g.rig();
+    const R = C.d.home2;
+    Object.assign(out, {
+      late: !C.d.second,
+      won: R.won,
+      money: R.lines.every(([, n]) => n > 0),
+      crew: R.crew.map(q => [q.what, q.xp?.all > 0]),
+      mechs: R.mechs.every(q => q.after < q.before),
+      standing: R.standing.length,
+      bed: C.d.pilots.every(p => !(p.until > C.d.day + 20)),
+    });
+    g.openBase();
+    return out;
+  });
+  const told = await page.textContent('.second');
+  await page.screenshot({ path: new URL('campaign-second-home.png', shots).pathname });
+  await act('home2');
+  const read = await page.locator('.second').count();
+  check(
+    'a second crew can be sent to a job of its own, and takes its mechs with it',
+    alone === 0 &&
+      /in 100/.test(card) &&
+      before.odds[0] < before.odds[1] &&
+      before.odds[1] < before.odds[2] &&
+      before.none === 0 &&
+      /same mech/.test(before.twice) &&
+      !before.loan &&
+      out.n === 2 &&
+      out.paid === before.cost &&
+      !out.board.includes('bounty') &&
+      out.pilot.join() === 'out,false' &&
+      /^Out with/.test(out.mech) &&
+      out.kept &&
+      out.crew === 0 &&
+      /out already/.test(out.second) &&
+      out.saved === 'bounty',
+    JSON.stringify({ alone, before, out }),
+  );
+  check(
+    'every page says that they are out, and when they will be back',
+    /Out with the second crew/.test(crew + bench) &&
+      !/Refit|Sell,/.test(bench) &&
+      /will be back in \d days?/.test(away),
+    JSON.stringify([bench.slice(-120), away]),
+  );
+  check(
+    'they come home when the job is done, with money, damage and something learned',
+    back.early &&
+      back.late &&
+      back.money &&
+      back.mechs &&
+      back.standing > 0 &&
+      back.bed &&
+      /second crew is home/.test(told) &&
+      read === 0,
+    JSON.stringify({ back, told, read }),
+  );
+  // over and over: it goes as often well, and as many are lost, as it said it would
+  const many = await page.evaluate(() => {
+    const g = __g,
+      { C } = g.company,
+      X = g.second,
+      text = JSON.stringify(C.d),
+      n = 1500,
+      got = { won: 0, win: 0, down: 0, downs: 0, dead: 0, deads: 0, bad: [] };
+    g.rig(g.dicer(7));
+    for (let i = 0; i < n; i++) {
+      C.d = JSON.parse(text);
+      const own = C.d.mechs.filter(m => !m.loan && m.id !== C.d.mine);
+      for (const m of own) for (const s in m.hp) m.hp[s] = 1;
+      for (const p of C.d.pilots) for (const k of ['ill', 'until']) delete p[k];
+      const team = C.d.pilots.slice(0, 2).map((p, j) => ({ p, m: own[j] })),
+        J = {
+          id: 'bounty',
+          n: 'x',
+          by: 'port',
+          kind: 'waves',
+          place: 'outback',
+          days: 2,
+          pay: 200,
+          job: true,
+        },
+        O = X.odds(team, J);
+      C.d.money = 900;
+      if (!X.send(J, team)) got.bad.push('not sent');
+      C.d.day += 2;
+      X.secondStep();
+      const R = C.d.home2;
+      got.won += R.won / n;
+      got.win += O.win / n;
+      got.downs += R.mechs.filter(q => q.wreck).length / n / 2;
+      got.down += O.down / n;
+      got.deads += R.crew.filter(q => q.what === 'dead').length / n / 2;
+      got.dead += (O.dead[0] + O.dead[1]) / n / 2;
+      if (team.some(({ m }) => Object.values(m.hp).some(k => !(k >= 0 && k <= 1)))) got.bad.push('hp');
+      if (!Number.isInteger(C.d.money)) got.bad.push('money');
+    }
+    g.rig();
+    C.d = JSON.parse(text);
+    return got;
+  });
+  check(
+    'the odds on the page are the odds',
+    Math.abs(many.won - many.win) < 0.04 &&
+      Math.abs(many.downs - many.down) < 0.03 &&
+      Math.abs(many.deads - many.dead) < 0.015 &&
+      !many.bad.length,
+    JSON.stringify(many),
+  );
+  check('no errors with a second crew', !errors.length, errors.join('\n'));
+  await page.close();
+};
+
 // any face can be looked at larger: the first press on a tile picks the pilot, and one more looks
 const portraits = async () => {
   const { page, errors } = await open({ url: `${url}#sydney` }),
@@ -17441,6 +17652,7 @@ const parts = {
   duel,
   cause,
   leave,
+  secondCrew,
   deals,
   shop,
   counter,
