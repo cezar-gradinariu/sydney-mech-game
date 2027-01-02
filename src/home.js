@@ -1,7 +1,7 @@
 // Headquarters and the airship: what is built, what is being built, what it does, and how long a job takes from where
 // the airship is. Nothing here draws anything (see base.js). The numbers are HOME in balance.js, the words ROOMS in
 // paper.js.
-import { CLAIMS, CREW, HOME, LAB, PLACE } from './balance.js';
+import { CLAIMS, CREW, FIELD, HOME, LAB, PLACE } from './balance.js';
 import { STORY } from './paper.js';
 import { MAP } from './maps.js';
 import { C, act, pay, save } from './company.js';
@@ -67,8 +67,8 @@ const SAID = {
   store: (v, n) => [pct(v), some(n, 'more kind of gun', 'more kinds of gun')],
   engine: v => [some(v, 'day')],
   hoist: v => [`${v[1]} metres`, some(v[0], 'second')],
-  bay: v => [pct(v)],
-  hold: v => [some(v, 'more thing')],
+  bay: (v, n) => [pct(v), pct(FIELD.patch[n])],
+  hold: (v, n) => [some(v, 'more thing'), FIELD.rack[n], FIELD.locker[n]],
   berth: v => [pct(1 - v)],
   lift: v => [`${v} tonnes`],
   rods: v => [some(v, 'more fight')],

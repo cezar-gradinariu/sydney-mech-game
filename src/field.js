@@ -38,7 +38,7 @@ const load = (t = rack()) => {
   const n = tidy(Math.min(t, rack() - stock())),
     cost = platePrice(n);
   if (n <= 0 || shopAt() === 'field' || cost > C.d.money) return false;
-  pay(-cost, `Plate for the Shearwater, ${n} t`);
+  pay(-cost, `Plate: ${n} t`);
   C.d.plate = tidy(stock() + n);
   save();
   return true;

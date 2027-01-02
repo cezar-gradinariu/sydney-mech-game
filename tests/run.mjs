@@ -6516,6 +6516,16 @@ const jobs =
     await act('save:f:frilled:torsos');
     await act('save:e:wallaby');
     await act('on');
+    // only Headquarters has the hoists to put a mech together
+    const far = await page.evaluate(() => {
+      const { C, assemble } = __g.company,
+        was = C.d.at;
+      C.d.at = 'pit';
+      const no = assemble('frilled') === null;
+      C.d.at = 'sydney';
+      __g.openBase();
+      return no && !!was;
+    });
     await act('page:mechs');
     await page.evaluate(() => document.querySelector('.frames-of li').scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: new URL(`campaign-pieces-${place}.png`, shots).pathname });
@@ -6577,6 +6587,7 @@ const jobs =
         gaps[0] === 'got,got,got,got,got,new,new,got,got,new,got,got' &&
         gaps[1] === 'gap,gap,gap,new,new,gap,gap,gap,gap,gap,gap,new' &&
         away &&
+        far &&
         poor &&
         kit[0][0] === 'got,got,got,got,got,got,got,got' &&
         /^Build it.*Free/.test(kit[0][2]) &&
@@ -6595,7 +6606,7 @@ const jobs =
         !built[3].includes('core') &&
         built[4] < built[5] &&
         !errors.length,
-      errors[0] || JSON.stringify([r, w, built, priced, away, gaps, notes, poor, kit]),
+      errors[0] || JSON.stringify([r, w, built, priced, away, far, gaps, notes, poor, kit]),
     );
   };
 // a fresh campaign, with no questions asked

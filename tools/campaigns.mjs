@@ -363,8 +363,8 @@ const turn = ({ level, hand, help, thrift, story, fresh }) => {
       }
       const off = c.offers().filter(m => m.id !== kept),
         odd = c.chores(d.at ?? 'sydney').filter(m => m.id !== kept),
-        // broke or broken: something easy first
-        poor = d.money < 60 || d.mechs.filter(m => !c.grounded(m) && c.health(m) > 0.7).length < 2,
+        // broke or broken: something easy first. Away from a workshop nothing is patched up to more than 70%
+        poor = d.money < 60 || d.mechs.filter(m => !c.grounded(m) && c.health(m) > 0.6).length < 2,
         J =
           off.some(m => m.now) || (off.length && ((!poor && dice() < story) || !odd.length))
             ? any(off)
@@ -489,6 +489,7 @@ const sums = {},
     if (
       [
         'Repairs',
+        'Plate',
         'Academy',
         'Laboratory',
         'Building',
