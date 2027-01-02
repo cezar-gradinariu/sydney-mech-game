@@ -1,8 +1,12 @@
-# Ideas for later
+# Fixes and ideas for later
 
 Rough thoughts, best first. None is planned yet. When one is picked up, it gets worked out properly, and leaves this list once it is in the game.
 
 Ranked on 2 January 2027 by three things: how often a player would notice it, what it costs to build, and what has to come before it. The game has plenty of mechs and places, so what adds a choice to a fight or a reason to go on comes before more of the same. Effort is a guess until somebody has worked it out.
+
+## To fix
+
+- **Enemies out of sight get stuck behind big buildings.** An enemy that knows where you are but can't see you walks straight towards you. With a large hall in between it pushes against the far wall, turns away for a moment and comes back to the same spot. In a test in the Rust yards, with the player behind a hall, a Koala and a Cassowary spent about 30 of 40 seconds against the wall, and in half the tries they never found the player. Light mechs do better. One that sees you already checks for walls (`wayTo()` in `src/enemies.js`). One that doesn't has to find its way round the corners of the building first. Effort: medium.
 
 ## First
 
