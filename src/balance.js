@@ -1984,7 +1984,7 @@ const CLUB = {
 };
 // the last raider left, badly hurt, may give up. under: the share of its armour at which it thinks about it, once, and
 // chance that it does. word: that chance after the last one was shot or let go. time: seconds they wait for an answer,
-// grace: in which nothing hurts them, near: metres at which you can take the mech. kneel: how low it sits. run, gone,
+// hold: seconds you keep the trigger down on them before anything can hurt them, near: metres at which you can take the mech. kneel: how low it sits. run, gone,
 // walk: how much faster they walk home, and the metres or seconds after which they are away. jobs: where it happens.
 // raid: what the Free Raiders make of it. bold: armour at which a pilot with a name breaks off, as a share of the usual
 const MERCY = {
@@ -1992,7 +1992,7 @@ const MERCY = {
   chance: 0.5,
   word: { shot: 0.3, freed: 1.5 },
   time: 30,
-  grace: 1.5,
+  hold: 1,
   near: 40,
   kneel: 2.6,
   run: 1.25,

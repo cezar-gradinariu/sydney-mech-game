@@ -22,7 +22,7 @@ import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
 import { WORDS, danger } from './danger.js';
 import { nameDials } from './cockpit.js';
-import { mercyGoal } from './mercy.js';
+import { meant, mercyGoal, safe } from './mercy.js';
 
 // how fast you walk, and which way your legs point beside where you look. deg: clockwise from there
 const paintGait = deg => {
@@ -45,6 +45,9 @@ const hud = dt => {
     dark = sightless();
   $('hurt').style.opacity = S.hurt;
   $('hit').setAttribute('opacity', S.hit > 0 ? 1 : 0);
+  // a flag while your guns are safe, and a ring that fills while you hold the trigger on somebody under one
+  $('truce').style.display = safe() ? '' : 'none';
+  $('meant').setAttribute('stroke-dasharray', `${Math.min(1, meant()) * 100} 200`);
   // the brackets open as far as your shots stray
   $('brk').setAttribute('transform', `scale(${(0.7 + game.stray * 60).toFixed(2)})`);
   $('lock').setAttribute('stroke-dasharray', `${S.lock * 100} 200`);

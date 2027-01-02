@@ -2,6 +2,8 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-02: shooting somebody who has given up takes a second of holding the trigger.** A second and a half of grace wasn't enough: a trigger still held down, or a missile on its way, killed them and the campaign remembered it as your choice. Now it only ever is one. The guns stay free when more enemies turn up, because nobody should stand there unarmed, and the one under the flag is spared anyway.
+
 **2027-01-02: the second crew is sent first, and its job is settled when it comes home.** You can't send anybody once your own job is taken, because days only go by while you work. Waiting for them to come home keeps their mechs and pilots away from you for as long as it takes, and that is the price of it.
 
 **2027-01-02: what the second crew's job takes depends on the act and on its pay.** Jobs write down their enemies in a dozen ways, and some change from day to day. Pay already says how hard a job is, so the odds can be worked out the same way for all of them.
