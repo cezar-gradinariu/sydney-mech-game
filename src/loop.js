@@ -77,7 +77,7 @@ import { supportStep } from './support.js';
 import { G } from './geography.js';
 import { tideStep } from './tide.js';
 import { clubHint, clubStep } from './club.js';
-import { mercyStep, mercyTale, waiting } from './mercy.js';
+import { mercyStep, mercyTale, trigger, waiting } from './mercy.js';
 import { clearAir, screenStep, smoked } from './screens.js';
 import { lessonStep } from './lesson.js';
 import { dieGiant } from './bosses.js';
@@ -328,6 +328,8 @@ function step(dt) {
       if (o < 1 && S.lock >= 1) snd.lock();
     } else S.lock = Math.max(0, S.lock - dt * LOCK.fade);
     const trig = { RA: btn.cannon || keys.KeyF, LA: btn.laser || keys.KeyE, LT: btn.missile || keys.KeyQ };
+    // nothing fires at somebody who has given up, unless you mean it
+    if (!trigger(dt, !!(trig.RA || trig.LA || trig.LT), q?.m)) trig.RA = trig.LA = trig.LT = 0;
     trig.RT = trig.LT;
     if (game.me.spine) {
       trig.CT = pull(game.me, trig.RA);

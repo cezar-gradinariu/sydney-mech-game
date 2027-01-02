@@ -1,6 +1,7 @@
 // The last raider standing, badly hurt, may give up. It shuts down and kneels under a pale flag, and the fight waits for
-// your answer: take the mech as it stands, or let them walk. Shooting is an answer as well, and word gets round. What a
-// campaign makes of it is in company.js. The numbers are MERCY in balance.js.
+// your answer: take the mech as it stands, or let them walk. Shooting is an answer as well, and word gets round. So that
+// nobody does it by accident, your guns are safe until you let go of the trigger, aim at them and hold it down, and until
+// then nothing else hurts them either. What a campaign makes of it is in company.js. The numbers are MERCY in balance.js.
 import * as T from 'three';
 import { V, dice, ri } from './core.js';
 import { MERCY } from './balance.js';
@@ -23,8 +24,10 @@ const SAYS = [
   'I’m on my own out here, aren’t I? All right. I give up.',
 ];
 // whoever is waiting to hear, `t`: seconds left. gone: who was let go and is on the way out. took, freed, shot: how it
-// went with each so far
-let Q = { m: null, t: 0, gone: [], took: [], freed: 0, shot: 0 };
+// went with each so far. down: the trigger was, a moment ago. on: who you were aiming at when you pulled it. held: for
+// how many seconds since
+const fresh = () => ({ m: null, t: 0, gone: [], took: [], freed: 0, shot: 0, down: true, on: null, held: 0 });
+let Q = fresh();
 const deeds = () => ({ took: Q.took, freed: Q.freed, shot: Q.shot });
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0),
   left = m => Math.min(sum(m.hp) / sum(m.max), m.hp.CT / m.max.CT),
@@ -61,21 +64,24 @@ const yields = m => {
   Object.assign(m, {
     mercy: 'asks',
     still: true,
+    spared: true,
     kneel: drowned(m.p.x, m.p.z) ? 0 : MERCY.kneel,
     v: 0,
     turning: 0,
   });
   Object.assign(m.ai, { calm: 1e9, see: false, prey: null });
-  m.safe = game.time + MERCY.grace;
   m.flag = flag(m);
   Q.m = m;
   Q.t = MERCY.time;
+  // a trigger that is down already has to come up first
+  Object.assign(Q, { down: true, on: null, held: 0 });
   if (S.order.tgt === m) S.order.tgt = null;
   hail(
     { id: 'raider', n: `${m.K.name} pilot`, p: { n: 'A guard', foe: 1 }, lines: { yields: ri(SAYS) } },
     'yields',
   );
-  note(`The ${m.K.name} has given up`);
+  note(`The ${m.K.name} has given up. Your guns are safe`);
+  snd.truce();
   say('ctl', "Hold yer fire, lad. That one's had enough.", 2, 'mercy', 20, 6);
 };
 const down = m => {
@@ -128,6 +134,39 @@ const shot = m => {
   Q.shot++;
   note('You shot somebody who had given up. Word will get round');
 };
+
+/* ---------- the safety on your guns ---------- */
+// while somebody kneels and nobody else is left to fight, your guns don't fire
+const safe = () => !!Q.m?.spared && !foes().length;
+// `pulled`: one of your triggers is down. at: who is in your sights. True when your guns may fire
+const trigger = (dt, pulled, at) => {
+  const press = pulled && !Q.down,
+    aimed = at?.spared ? at : null;
+  Q.down = pulled;
+  if (!pulled) {
+    // what it said about holding on goes with it
+    if (Q.held > 0) game.noteTime = Math.min(game.noteTime, 0.01);
+    Q.on = null;
+    Q.held = 0;
+    return !safe();
+  }
+  if (press) {
+    Q.on = aimed;
+    if (aimed) note('Keep holding to shoot somebody who has given up');
+    else if (safe()) note('Your guns are safe: somebody has given up');
+  }
+  if (!Q.on) return !safe();
+  // it runs back when your aim slips
+  Q.held = aimed === Q.on ? Q.held + dt : Math.max(0, Q.held - dt * 2);
+  if (Q.held >= MERCY.hold) {
+    Q.on.spared = false;
+    Q.on = null;
+    Q.held = 0;
+  }
+  return !safe();
+};
+// for the crosshair: how much of the hold is done
+const meant = () => Q.held / MERCY.hold;
 const mercyStep = dt => {
   for (const m of [...Q.gone]) {
     if (m.alive) {
@@ -166,7 +205,7 @@ const mercyStep = dt => {
   if (dice() < odds()) yields(l[0]);
 };
 const clearMercy = () => {
-  Q = { m: null, t: 0, gone: [], took: [], freed: 0, shot: 0 };
+  Q = fresh();
 };
 const mercyGoal = () => (Q.m && far(Q.m) > MERCY.near ? [Q.m.p.x, Q.m.p.z] : null),
   mercyAims = () => [
@@ -204,12 +243,15 @@ export {
   clearMercy,
   deeds,
   letGo,
+  meant,
   mercyAims,
   mercyGoal,
   mercyMap,
   mercyStep,
   mercyTale,
+  safe,
   take,
+  trigger,
   waiting,
   yields,
 };

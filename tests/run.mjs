@@ -1580,7 +1580,9 @@ const fullGame = async () => {
     document.getElementById('go').click();
     g.setRadio(true);
     for (let i = 0; i < 50000 && g.S.mode === 'play'; i++) step(i);
-    const won = `${g.S.mode} at wave ${g.S.wave}, ${g.G1.kills} kills: ${end()}`;
+    const won = `${g.S.mode} at wave ${g.S.wave}, ${g.G1.kills + g.mercy.deeds().freed} beaten: ${end()}`;
+    // the autopilot never lets go of the trigger, and that is no reason for anybody under a flag to die
+    const shot = g.mercy.deeds().shot;
 
     // endless waves, once around the harbour
     document.getElementById('more').click();
@@ -1609,6 +1611,7 @@ const fullGame = async () => {
     return {
       waves,
       won,
+      shot,
       endless,
       warnings: warnings(),
       lost: `${g.S.mode}: ${end()}`,
@@ -1618,8 +1621,8 @@ const fullGame = async () => {
   });
   check(
     'all five waves can be fought and won',
-    game.won === 'end at wave 5, 14 kills: The harbour holds',
-    game.won,
+    game.won === 'end at wave 5, 14 beaten: The harbour holds' && !game.shot,
+    `${game.won} ${game.shot}`,
   );
   const line = [
     ['Magpie Magpie', 'Dingo Dingo'],
@@ -6547,7 +6550,8 @@ const jobs =
           [...document.querySelectorAll('.frames-of li:first-child > svg path')]
             .map(e => e.className.baseVal)
             .join(),
-          document.querySelector('.frames-of li').textContent +
+          // without the button that cuts one up
+          document.querySelector('.frames-of li').textContent.replace(/Cut up, \+[\d.]+ t/g, '') +
             (document.querySelector('.frames-of li .make')?.ariaLabel ?? ''),
           t.hidden ? '' : t.textContent.replace(/\s+/g, ' '),
         ];
@@ -8770,6 +8774,124 @@ const fieldRepairs = async () => {
   await act('page:mechs');
   const west = await words('.aloft');
   await shot('campaign-field');
+  // a piece is cut up where it is listed, and only when you have said so twice
+  const saw = '[data-act="carve:f:saltie:legs"]',
+    has = () => page.evaluate(() => [__g.company.C.d.store['f:saltie:legs'] ?? 0, __g.field.plates()].join()),
+    set = o =>
+      page.evaluate(o => {
+        const { d } = __g.company.C;
+        d.plate = o.plate;
+        for (const q of ['core', 'torsos', 'arms'])
+          if (o.full) d.store[`f:saltie:${q}`] = 1;
+          else delete d.store[`f:saltie:${q}`];
+        d.store['f:saltie:legs'] = d.aboard['f:saltie:legs'] = o.n ?? 1;
+        __g.openBase();
+      }, o),
+    asks = async o => {
+      await set(o);
+      await act('page:mechs');
+      await page.click(saw);
+      return words('.frames-of .warn');
+    },
+    cut = {
+      where: await page.locator(`.aloft ${saw}`).count(),
+      lone: await asks({ plate: 2 }),
+      had: await has(),
+    };
+  await shot('campaign-cut-up');
+  await act('uncut');
+  cut.off = [await page.locator('.frames-of .warn').count(), await has()];
+  cut.two = await asks({ plate: 2, n: 2 });
+  cut.set = await asks({ plate: 2, full: true });
+  cut.lost = await asks({ plate: 11 });
+  await set({ plate: 12 });
+  await act('page:mechs');
+  cut.full = await page.locator(saw).isDisabled();
+  await asks({ plate: 2 });
+  await page.click(saw);
+  cut.done = await has();
+  await set({ plate: 6.4 });
+  // one button for all of them: yours, then those with a pilot, then the worst hit, until the plate is gone
+  await page.evaluate(() => (window.was = structuredClone(__g.company.C.d.mechs.map(m => m.hp))));
+  const line = plate =>
+    page.evaluate(plate => {
+      const c = __g.company,
+        { C } = c,
+        mine = C.d.mechs.find(m => m.id === C.d.mine),
+        crew = C.d.mechs.find(m => m !== mine && C.d.pilots.some(p => p.mech === m.id)),
+        [bad, worse] = C.d.mechs.slice(-2);
+      for (const m of C.d.mechs) m.hp = c.whole();
+      mine.hp.CT = crew.hp.CT = 0.6;
+      bad.hp.CT = 0.5;
+      worse.hp.CT = 0.1;
+      worse.hp.LT = worse.hp.RT = 0.1;
+      C.d.plate = plate;
+      const need = [mine, crew, worse, bad].map(m => __g.field.mendable(m, 99).plate);
+      __g.openBase();
+      return { ids: [mine, crew, worse, bad].map(m => m.id), need, loan: !!crew?.loan };
+    }, plate);
+  const after = () =>
+      page.evaluate(() => [__g.field.plates(), ...__g.company.C.d.mechs.map(m => [m.id, m.hp.CT])]),
+    fixAll = async plate => {
+      const q = await line(plate);
+      await act('page:mechs');
+      const said = [await words('[data-act="mendall"]'), await words('#bbody .dot p')];
+      if (plate < 12) await shot('campaign-fix-all');
+      await act('mendall');
+      const [left, ...l] = await after();
+      return { ...q, said, left, hp: q.ids.map(i => l.find(([id]) => id === i)[1]) };
+    };
+  const lots = await fixAll(12),
+    sum = lots.need[0] + lots.need[1],
+    few = await fixAll(Math.round((sum + 1) * 10) / 10);
+  await page.evaluate(() => __g.company.C.d.mechs.forEach((m, i) => (m.hp = was[i])));
+  // a mech in the workshop: wait a day at a time, before a job and with one already taken, and then go
+  const idle = await page.evaluate(() => {
+    const c = __g.company,
+      { d } = c.C;
+    window.kept = structuredClone(d);
+    const m = d.mechs.find(m => m.id === d.mine);
+    m.hp = c.whole();
+    m.until = d.day + 2;
+    __g.openBase();
+    return [d.day, d.money, c.inShop(m)];
+  });
+  await act('page:work');
+  const offered = await words('[data-act="wait"]');
+  await act('wait');
+  await page.locator('#base .pin:not(.main):not(.practice)').last().click();
+  await page.click('.bench [data-act^="chore:"]');
+  if (await page.$('[data-act="told"]')) await act('told');
+  const stuck = /in the workshop, ready in 1 day/.test(await words('.terms .off'));
+  await shot('campaign-wait');
+  await act('wait');
+  const free = await page.evaluate(() => {
+    const { d } = __g.company.C;
+    return [
+      d.day,
+      d.money,
+      !!d.going,
+      /in the workshop/.test(document.querySelector('.terms .off')?.textContent),
+    ];
+  });
+  await page.evaluate(() => {
+    const { C } = __g.company;
+    for (const k in C.d) if (!(k in kept)) delete C.d[k];
+    Object.assign(C.d, kept);
+    __g.openBase();
+  });
+  await act('page:mechs');
+  check(
+    'you can wait a day at a time, before a job and with one already taken',
+    idle[2] === 2 &&
+      /^Wait a day, /.test(offered) &&
+      stuck &&
+      free[0] === idle[0] + 2 &&
+      free[1] < idle[1] &&
+      free[2] &&
+      free[3] === false,
+    JSON.stringify([idle, offered, stuck, free]),
+  );
   // friends up north
   const friend = await page.evaluate(() => {
     const g = __g,
@@ -8863,6 +8985,34 @@ const fieldRepairs = async () => {
       out.none.join() === '0,0,false,false' &&
       /No workshop|no workshop/.test(west),
     JSON.stringify([out, west]),
+  );
+  check(
+    'one button fixes all of them: yours, those with a pilot, then the worst hit, until the plate is gone',
+    /^Fix all, /.test(lots.said[0]) &&
+      lots.hp.every(n => n === 0.7) &&
+      /^Fix what we can, /.test(few.said[0]) &&
+      / then /.test(few.said[1]) &&
+      /short\. The Saltie legs would help\.|short\. The Saltie legs would cover it\./.test(few.said[1]) &&
+      few.left === 0 &&
+      few.hp[0] === 0.7 &&
+      few.hp[1] === 0.7 &&
+      few.hp[2] > 0.1 &&
+      few.hp[2] < 0.7 &&
+      few.hp[3] === 0.5,
+    JSON.stringify([lots, few]),
+  );
+  check(
+    'cutting one up asks first, on the piece, and says what you lose',
+    cut.where === 0 &&
+      /makes 3.5 t of plate. It’s the only piece/.test(cut.lone) &&
+      cut.had === '1,2' &&
+      cut.off.join() === '0,1,2' &&
+      /keep another/.test(cut.two) &&
+      /breaks up a mech/.test(cut.set) &&
+      /Only 1 t fits.*2.5 t is lost/.test(cut.lost) &&
+      cut.full &&
+      cut.done === '0,5.5',
+    JSON.stringify(cut),
   );
   check(
     'pieces of wrecks on board are cut up for plate',
@@ -10665,7 +10815,7 @@ const slip = async () => {
       [4, 5].includes(work[5]) &&
       work[6] <= 940 &&
       work[7] >= 4 &&
-      says.includes('I’d start with the Frilled Lizard and Bilby') &&
+      says.includes('I’d start with the Frilled Lizard, then the Bilby') &&
       mended === 'false,false,true' &&
       full[0].includes('Wombat') &&
       full[0].includes('Can’t go') &&
@@ -17394,6 +17544,7 @@ const heat = async () => {
 const answers = async () => {
   const { page, errors } = await open();
   const r = await page.evaluate(async () => {
+    const { danger } = await import('/src/danger.js');
     const g = __g,
       out = {},
       note = () => document.getElementById('note').textContent,
@@ -17433,9 +17584,41 @@ const answers = async () => {
     out.freed = [g.mercy.deeds().freed, m.mercy, m.ai.flee];
     step(3);
     out.safe = g.mechs.filter(o => o === m && o.alive).length;
-    // shoot it
+    // nothing that was on its way hurts it
     m = begs();
     step(3);
+    g.hurt(m, 'CT', 1e5, g.me);
+    step(0.2);
+    out.spared = [m.alive, g.mercy.deeds().shot, g.mercy.safe(), danger(m)];
+    // a trigger that was down all along does nothing, and neither does a short press, or one beside it
+    const ready = () => Object.values(g.me.cd).some(n => n > 0),
+      hold = (s, at) => {
+        for (let t = 0; t < s; t += 1 / 30) g.mercy.trigger(1 / 30, true, at);
+      },
+      release = () => g.mercy.trigger(1 / 30, false, null);
+    step(3);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', bubbles: true }));
+    step(0.5);
+    out.locked = [ready(), m.spared];
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF', bubbles: true }));
+    step(0.1);
+    hold(0.5, m);
+    const half = g.mercy.meant();
+    release();
+    out.short = [m.spared, half > 0.4 && half < 0.6, g.mercy.meant()];
+    hold(2, null);
+    hold(2, m);
+    release();
+    out.beside = m.spared;
+    // somebody else turns up: your guns are free, and this one is still spared
+    const other = g.send('dingo', g.me.p.x + 200, g.me.p.z);
+    out.free = [g.mercy.trigger(1 / 30, true, null), m.spared];
+    release();
+    g.mechs.splice(g.mechs.indexOf(other), 1);
+    // and then you mean it
+    hold(1.2, m);
+    out.meant = [!m.spared, g.mercy.trigger(1 / 30, true, m)];
+    release();
     g.hurt(m, 'CT', 1e5, g.me);
     step(0.2);
     out.shot = [g.mercy.deeds().shot, m.alive, g.mercy.waiting()];
@@ -17488,6 +17671,16 @@ const answers = async () => {
     'one that gets no answer stops waiting, and one that is whole never asks',
     r.silent.join() === 'false,0' && !r.proud,
     JSON.stringify([r.silent, r.proud]),
+  );
+  check(
+    'whoever gives up is safe from stray shots, and from you until you hold the trigger on them',
+    r.spared.join() === 'true,0,true,0' &&
+      r.locked.join() === 'false,true' &&
+      r.short.join() === 'true,true,0' &&
+      r.beside &&
+      r.free.join() === 'true,true' &&
+      r.meant.join() === 'true,true',
+    JSON.stringify([r.spared, r.locked, r.short, r.beside, r.free, r.meant]),
   );
   check(
     'an empty arm pulls up a tree, and it hits hard, once',

@@ -103,8 +103,9 @@ const scraps = () =>
 
 /* ---------- mending ---------- */
 // what can be done for a mech here, or nothing. hp: how it would be afterwards. cost: money, plate: tonnes off the rack,
-// days: in the workshop. short: there isn't plate enough for all of it. whole: nothing is left to do after that
-const mendable = m => {
+// days: in the workshop. short: there isn't plate enough for all of it. whole: nothing is left to do after that. have: the
+// plate there is to do it with, when others have had some already
+const mendable = (m, have = stock()) => {
   const ws = shopAt(),
     gone = m.hp.CT <= 0;
   if (m.loan || !mending(m)) return null;
@@ -132,13 +133,13 @@ const mendable = m => {
   }
   const full = armourOf(m),
     need = SEC.reduce((a, s) => a + ((aim[s] - m.hp[s]) * full[s]) / PLATE.perTonne, 0),
-    k = Math.min(1, stock() / need),
+    k = Math.min(1, have / need),
     hp = Object.fromEntries(SEC.map(s => [s, m.hp[s] + (aim[s] - m.hp[s]) * k]));
   return {
     ws,
     hp,
     cost: 0,
-    plate: k < 1 ? stock() : Math.min(stock(), Math.max(0.1, tidy(need))),
+    plate: k < 1 ? have : Math.min(have, Math.max(0.1, tidy(need))),
     days: 0,
     whole: all(hp),
     short: k < 1,
@@ -174,6 +175,13 @@ const flyHome = () => {
   save();
   return true;
 };
+// a day goes by with nothing done, for what a day costs. A job you have taken waits as well, but not one that can't
+const waitDay = () => {
+  if (C.d.going?.dare || C.d.going?.now || C.d.result || C.d.over || offers().some(m => m.now)) return false;
+  pass(1);
+  save();
+  return true;
+};
 
 export {
   aboard,
@@ -198,4 +206,5 @@ export {
   stock as plates,
   stow,
   unpack,
+  waitDay,
 };

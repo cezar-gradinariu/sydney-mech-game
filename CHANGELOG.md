@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+- **Fix all.** One button on the Mechs page mends everything that can be mended where you are. If there isn’t enough plate or money, yours is first, then the ones with a pilot, and the worst hit before the others
+- **Cutting up a piece of a wreck asks first.** The button is on the piece itself, and says what you gain and lose. If plate runs short, Dot names a piece that would do
+- **Wait a day.** A button on the Work page, and beside a job you have taken, lets one day go by for what a day costs. Press it as often as you like
 - Enemies beside a building no longer push into its wall with their back to you. They pick a spot they can walk to, or come at you, and the Koala’s arms stay out of the walls
 - **Repairs depend on where you are.** Only Headquarters mends everything. Away from it Dot’s people patch armour with the plate on board, and refit with what is in a small locker. Factions that like you have workshops that do more, pieces of wrecks can be cut up for plate, and you can fly home whenever you want
+- **No more shooting raiders who give up by accident.** A horn sounds, a green flag appears at your crosshair and your guns are safe. To shoot all the same, let go of the trigger, aim at them and hold it for a second. Stray shots and missiles on their way no longer hurt them, and they are marked as harmless
 - **Two jobs at once.** In the campaign, send up to three pilots to an odd job while you take another. You see the odds before they go, and they come home with money, damage and experience
 - `docs/people` has a folder for each of the 64 people with a portrait: the face, and a prompt to have them drawn in more moods and poses for the comic
 - **A new Shearwater.** The airship is a proper old working ship now, with a planked cabin, a cradle with winches, and a bag full of patches. Whatever you build on it can be seen, over a fight and at its mast at Headquarters: two more engines, a cargo pod, a sick berth, extra gas cells. With every second step Dot's people mend some of the patches as well, in six goes, and the last one puts the right rudder on. One green patch stays
