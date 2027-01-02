@@ -2,6 +2,8 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-02: there is a button to wait a day after all.** Days used to pass only with work, so that what to build first was a choice. But one day of repairs on your own mech, with a job already taken, felt like being stuck. Each day still costs wages and rent, and that is what keeps it a choice.
+
 **2027-01-02: where the airship is decides what can be mended, but not which mechs are there.** All of them are taken to be on board, also those you left at home. Packing mechs would be truer, but it reaches into the second crew, the pilots and the store, and first we want to know whether repairs away from home are fun.
 
 **2027-01-02: a patch costs plate and no money.** The plate was paid for when it was loaded. Two prices for one patch would be one too many.

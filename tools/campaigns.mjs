@@ -183,7 +183,8 @@ const turn = ({ level, hand, help, thrift, story, fresh }) => {
     const d = c.C.d,
       F = g.field;
     first('page:mechs');
-    if (F.shopAt() !== 'home' && F.plates() < F.rack() / 2 && first('carve:')) did.push('carve');
+    if (F.shopAt() !== 'home' && F.plates() < F.rack() / 2 && first('carve:') && first('carve:'))
+      did.push('carve');
     if (d.money > thrift + 60 && first('plate:')) did.push('plate');
     if (F.moored() && dice() < 0.5 && first('locker')) {
       if (first('pack:')) did.push('pack');

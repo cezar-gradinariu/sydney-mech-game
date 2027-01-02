@@ -6545,7 +6545,8 @@ const jobs =
           [...document.querySelectorAll('.frames-of li:first-child > svg path')]
             .map(e => e.className.baseVal)
             .join(),
-          document.querySelector('.frames-of li').textContent +
+          // without the button that cuts one up
+          document.querySelector('.frames-of li').textContent.replace(/Cut up, \+[\d.]+ t/g, '') +
             (document.querySelector('.frames-of li .make')?.ariaLabel ?? ''),
           t.hidden ? '' : t.textContent.replace(/\s+/g, ' '),
         ];
@@ -8768,6 +8769,124 @@ const fieldRepairs = async () => {
   await act('page:mechs');
   const west = await words('.aloft');
   await shot('campaign-field');
+  // a piece is cut up where it is listed, and only when you have said so twice
+  const saw = '[data-act="carve:f:saltie:legs"]',
+    has = () => page.evaluate(() => [__g.company.C.d.store['f:saltie:legs'] ?? 0, __g.field.plates()].join()),
+    set = o =>
+      page.evaluate(o => {
+        const { d } = __g.company.C;
+        d.plate = o.plate;
+        for (const q of ['core', 'torsos', 'arms'])
+          if (o.full) d.store[`f:saltie:${q}`] = 1;
+          else delete d.store[`f:saltie:${q}`];
+        d.store['f:saltie:legs'] = d.aboard['f:saltie:legs'] = o.n ?? 1;
+        __g.openBase();
+      }, o),
+    asks = async o => {
+      await set(o);
+      await act('page:mechs');
+      await page.click(saw);
+      return words('.frames-of .warn');
+    },
+    cut = {
+      where: await page.locator(`.aloft ${saw}`).count(),
+      lone: await asks({ plate: 2 }),
+      had: await has(),
+    };
+  await shot('campaign-cut-up');
+  await act('uncut');
+  cut.off = [await page.locator('.frames-of .warn').count(), await has()];
+  cut.two = await asks({ plate: 2, n: 2 });
+  cut.set = await asks({ plate: 2, full: true });
+  cut.lost = await asks({ plate: 11 });
+  await set({ plate: 12 });
+  await act('page:mechs');
+  cut.full = await page.locator(saw).isDisabled();
+  await asks({ plate: 2 });
+  await page.click(saw);
+  cut.done = await has();
+  await set({ plate: 6.4 });
+  // one button for all of them: yours, then those with a pilot, then the worst hit, until the plate is gone
+  await page.evaluate(() => (window.was = structuredClone(__g.company.C.d.mechs.map(m => m.hp))));
+  const line = plate =>
+    page.evaluate(plate => {
+      const c = __g.company,
+        { C } = c,
+        mine = C.d.mechs.find(m => m.id === C.d.mine),
+        crew = C.d.mechs.find(m => m !== mine && C.d.pilots.some(p => p.mech === m.id)),
+        [bad, worse] = C.d.mechs.slice(-2);
+      for (const m of C.d.mechs) m.hp = c.whole();
+      mine.hp.CT = crew.hp.CT = 0.6;
+      bad.hp.CT = 0.5;
+      worse.hp.CT = 0.1;
+      worse.hp.LT = worse.hp.RT = 0.1;
+      C.d.plate = plate;
+      const need = [mine, crew, worse, bad].map(m => __g.field.mendable(m, 99).plate);
+      __g.openBase();
+      return { ids: [mine, crew, worse, bad].map(m => m.id), need, loan: !!crew?.loan };
+    }, plate);
+  const after = () =>
+      page.evaluate(() => [__g.field.plates(), ...__g.company.C.d.mechs.map(m => [m.id, m.hp.CT])]),
+    fixAll = async plate => {
+      const q = await line(plate);
+      await act('page:mechs');
+      const said = [await words('[data-act="mendall"]'), await words('#bbody .dot p')];
+      if (plate < 12) await shot('campaign-fix-all');
+      await act('mendall');
+      const [left, ...l] = await after();
+      return { ...q, said, left, hp: q.ids.map(i => l.find(([id]) => id === i)[1]) };
+    };
+  const lots = await fixAll(12),
+    sum = lots.need[0] + lots.need[1],
+    few = await fixAll(Math.round((sum + 1) * 10) / 10);
+  await page.evaluate(() => __g.company.C.d.mechs.forEach((m, i) => (m.hp = was[i])));
+  // a mech in the workshop: wait a day at a time, before a job and with one already taken, and then go
+  const idle = await page.evaluate(() => {
+    const c = __g.company,
+      { d } = c.C;
+    window.kept = structuredClone(d);
+    const m = d.mechs.find(m => m.id === d.mine);
+    m.hp = c.whole();
+    m.until = d.day + 2;
+    __g.openBase();
+    return [d.day, d.money, c.inShop(m)];
+  });
+  await act('page:work');
+  const offered = await words('[data-act="wait"]');
+  await act('wait');
+  await page.locator('#base .pin:not(.main):not(.practice)').last().click();
+  await page.click('.bench [data-act^="chore:"]');
+  if (await page.$('[data-act="told"]')) await act('told');
+  const stuck = /in the workshop, ready in 1 day/.test(await words('.terms .off'));
+  await shot('campaign-wait');
+  await act('wait');
+  const free = await page.evaluate(() => {
+    const { d } = __g.company.C;
+    return [
+      d.day,
+      d.money,
+      !!d.going,
+      /in the workshop/.test(document.querySelector('.terms .off')?.textContent),
+    ];
+  });
+  await page.evaluate(() => {
+    const { C } = __g.company;
+    for (const k in C.d) if (!(k in kept)) delete C.d[k];
+    Object.assign(C.d, kept);
+    __g.openBase();
+  });
+  await act('page:mechs');
+  check(
+    'you can wait a day at a time, before a job and with one already taken',
+    idle[2] === 2 &&
+      /^Wait a day, /.test(offered) &&
+      stuck &&
+      free[0] === idle[0] + 2 &&
+      free[1] < idle[1] &&
+      free[2] &&
+      free[3] === false,
+    JSON.stringify([idle, offered, stuck, free]),
+  );
   // friends up north
   const friend = await page.evaluate(() => {
     const g = __g,
@@ -8861,6 +8980,34 @@ const fieldRepairs = async () => {
       out.none.join() === '0,0,false,false' &&
       /No workshop|no workshop/.test(west),
     JSON.stringify([out, west]),
+  );
+  check(
+    'one button fixes all of them: yours, those with a pilot, then the worst hit, until the plate is gone',
+    /^Fix all, /.test(lots.said[0]) &&
+      lots.hp.every(n => n === 0.7) &&
+      /^Fix what we can, /.test(few.said[0]) &&
+      / then /.test(few.said[1]) &&
+      /short\. The Saltie legs would help\.|short\. The Saltie legs would cover it\./.test(few.said[1]) &&
+      few.left === 0 &&
+      few.hp[0] === 0.7 &&
+      few.hp[1] === 0.7 &&
+      few.hp[2] > 0.1 &&
+      few.hp[2] < 0.7 &&
+      few.hp[3] === 0.5,
+    JSON.stringify([lots, few]),
+  );
+  check(
+    'cutting one up asks first, on the piece, and says what you lose',
+    cut.where === 0 &&
+      /makes 3.5 t of plate. It’s the only piece/.test(cut.lone) &&
+      cut.had === '1,2' &&
+      cut.off.join() === '0,1,2' &&
+      /keep another/.test(cut.two) &&
+      /breaks up a mech/.test(cut.set) &&
+      /Only 1 t fits.*2.5 t is lost/.test(cut.lost) &&
+      cut.full &&
+      cut.done === '0,5.5',
+    JSON.stringify(cut),
   );
   check(
     'pieces of wrecks on board are cut up for plate',
@@ -10663,7 +10810,7 @@ const slip = async () => {
       [4, 5].includes(work[5]) &&
       work[6] <= 940 &&
       work[7] >= 4 &&
-      says.includes('I’d start with the Frilled Lizard and Bilby') &&
+      says.includes('I’d start with the Frilled Lizard, then the Bilby') &&
       mended === 'false,false,true' &&
       full[0].includes('Wombat') &&
       full[0].includes('Can’t go') &&

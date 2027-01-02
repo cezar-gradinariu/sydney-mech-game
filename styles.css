@@ -7785,6 +7785,38 @@ body.sea #base .port:not(.depot) > .stock {
 .frames-of i.got small {
   color: var(--green);
 }
+/* pieces of wrecks that can be cut up for plate: a whole row for each mech, and the question in place of its pieces */
+.port:not(.depot) .frames-of.cuts {
+  grid-auto-columns: 100%;
+}
+.frames-of.cuts i {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  min-height: 38px;
+}
+body.sea #base .frames-of button.saw {
+  flex: none;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+body.sea #base .frames-of button.saw.sure {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+.frames-of .cutting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.frames-of .cutting p {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
 .frames-of .whole {
   background: #c9dcbf;
 }
