@@ -2,6 +2,10 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-02: the airship's patches come off with the second step of each improvement.** The first step already shows, because a new part appears on the ship. The second adds nothing you could see, so that is when the bag gets mended, and every one of the twelve steps changes how the ship looks. Mending is not a job of its own, since it would cost money and do nothing in a fight. The green patch stays for good, as it was an old ship after all.
+
+**2027-01-02: the patches have brighter cloths than in the model.** There they are nearly the colour of the bag, and most of them are on its shaded side, where the print left only their stitches. Nobody would have noticed one less.
+
 **2027-01-01: the Kangaroo has no tail.** The new one is built as the machine it would be, with the legs and the jump of a kangaroo and nothing of its shape. It keeps its name, because the radio calls it by that, and its weight, guns and armour, so no fight changes. Its leap came with the model, but only what the feet do is taken from it: the legs are bent by the game, so the feet stay on the ground until they are straight, whatever the slope.
 
 **2027-01-01: the airship's limit is on weight, and only in the campaign.** Whoever had one good heavy mech never changed it again. A limit for everybody together leaves the choice to the player: one big mech, or several small ones. It can be built up, so it stays a choice without becoming a wall. In an instant fight anything goes, because there you try things out.
