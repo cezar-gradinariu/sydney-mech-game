@@ -138,6 +138,9 @@ const turn = ({ level, hand, help, thrift, story, fresh }) => {
     // a day off when asked, but not always
     if (all('let').length) first(any(['let', 'let', 'keep', 'refuse']));
     first('read');
+    first('page:work');
+    first('home2');
+    first('page:crew');
     first('rung');
     for (const p of c.C.d.pilots.map(q => q.id)) {
       first('page:crew');
@@ -164,6 +167,7 @@ const turn = ({ level, hand, help, thrift, story, fresh }) => {
     for (let i = 0; i < 12; i++) {
       first('page:mechs');
       const m = c.C.d.mechs
+        .filter(q => !c.C.d.second?.team.some(t => t.m === q.id))
         .filter(q => c.mending(q) > 0 && c.mending(q) <= c.C.d.money - 20)
         .sort((a, b) => c.mending(a) - c.mending(b))[0];
       if (!m) break;
@@ -350,6 +354,22 @@ const turn = ({ level, hand, help, thrift, story, fresh }) => {
       if (!J) {
         wrong('there is nothing to do');
         break;
+      }
+      // somebody else does one of the others, when the company is large enough to spare them
+      if (d.pilots.length > 2 && dice() < 0.5) {
+        for (const q of odd.filter(q => q.id !== J.id)) {
+          first(`job:${q.id}`);
+          if (!first(`second:${q.id}`)) continue;
+          for (let n = 0; n < 2; n++) {
+            const e = [...document.querySelectorAll('#base [data-goes]:not(:checked):not(:disabled)')][0];
+            if (!e) break;
+            e.click();
+          }
+          const sent = first(`send:${q.id}`);
+          did.push(sent ? `sent ${q.id}` : `nobody for ${q.id}`);
+          if (!sent) first('unsend');
+          break;
+        }
       }
       first(`job:${J.id}`);
       if (!first(`${J.job ? 'chore' : 'take'}:${J.id}`)) wrong(`${J.id} can’t be taken`);

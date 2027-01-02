@@ -41,6 +41,7 @@ import {
   PRACTICE,
   RECRUITS,
   ROOMS,
+  SECOND,
   SHIP,
 } from './harbour.js';
 
@@ -2501,6 +2502,7 @@ const STORY = {
   recruits: RECRUITS,
   // why they want some days off
   leaves: LEAVES,
+  second: SECOND,
   // what Dot's people paint on the nose of a mech
   names: [
     'Doris',

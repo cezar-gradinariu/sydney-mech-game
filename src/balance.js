@@ -3635,7 +3635,8 @@ const RETREAT = {
 // back down to. A step stays for `least` seconds and is given up on after `most`. talk: how long the last word stays
 const LESSON = { walk: 25, turn: 0.7, hot: 40, cold: 18, least: 4, most: 45, pause: 0.8, talk: 8 };
 // how hard it is. armour and dmg: the enemy's, and miss: how far their shots stray, all as shares of the usual.
-// For the campaign: repair, what mending costs, and hurt, how likely your pilots are to be hurt or worse
+// For the campaign: repair, what mending costs, and hurt, how likely your pilots are to be hurt or worse,
+// and second, how much more a job takes that you send others to
 const LEVEL = {
   easy: {
     n: 'Easy',
@@ -3645,6 +3646,7 @@ const LEVEL = {
     miss: 1.3,
     repair: 0.7,
     hurt: 0.5,
+    second: 0.85,
   },
   normal: {
     n: 'Normal',
@@ -3654,6 +3656,7 @@ const LEVEL = {
     miss: 1,
     repair: 1,
     hurt: 1,
+    second: 1,
   },
   hard: {
     n: 'Hard',
@@ -3663,6 +3666,7 @@ const LEVEL = {
     miss: 0.8,
     repair: 1.2,
     hurt: 1.4,
+    second: 1.15,
   },
 };
 // a mech in pieces. price: a whole empty frame, for each tonne, and `made` how much dearer a missing piece is when Dot has
@@ -7817,6 +7821,49 @@ const LEAVE = {
   rusty: { days: 10, k: 1.5 },
 };
 
+// two jobs at once (second.js). most: pilots in the second crew, lift: tonnes the trucks carry, haul: thousands for each of
+// them, and pay: the share of its price a job brings when you don't come yourself. needs: what a job takes in each act,
+// in tonnes of mech that are whole, armed and well driven, for one that pays `usual`. guns: tonnes of guns that are enough
+// for each tonne of mech. skill: how much more somebody is worth for each point, helps: and for each in the skill that
+// suits the job, from kinds. even: the chance with just what it takes, slope: how steeply that changes, odds: never less
+// or more than so. down: the chance for each that the mech is shot down, when it goes well and when it doesn't. hurt: the
+// share of its armour it loses, lost: a section with less than this is gone. foe: tonnes to one of theirs, some: the share
+// that falls when it goes wrong
+const SECOND = {
+  most: 3,
+  lift: 180,
+  haul: 0.25,
+  pay: 0.8,
+  needs: [95, 145, 200],
+  usual: 240,
+  guns: 0.16,
+  skill: 0.03,
+  helps: 0.05,
+  kinds: {
+    waves: 'guns',
+    bridge: 'guns',
+    town: 'guns',
+    ferries: 'guns',
+    fort: 'aim',
+    trucks: 'aim',
+    train: 'aim',
+    lamps: 'hide',
+    plans: 'hide',
+    search: 'eyes',
+    samples: 'eyes',
+    retreat: 'dodge',
+    haul: 'orders',
+  },
+  even: 0.62,
+  slope: 0.55,
+  odds: [0.1, 0.92],
+  down: [0.06, 0.3],
+  hurt: [0.28, 0.5],
+  lost: 0.12,
+  foe: 40,
+  some: 0.5,
+};
+
 // why somebody went down, on the page after a fight (cause.js). span: how many seconds back it looks. burst: hits this close
 // together are one. step: how often a mech's place is written down. most: so many of those who did it are listed. still:
 // hardly moved is less than so many metres, for so many seconds. cold: a shutdown this many steps back still counts. close:
@@ -7891,6 +7938,7 @@ export {
   KICK,
   RAM,
   LEAVE,
+  SECOND,
   SUMS,
   MECH_QUIRK,
   OWN_QUIRK,

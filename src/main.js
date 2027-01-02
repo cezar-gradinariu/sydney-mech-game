@@ -150,6 +150,7 @@ import * as company from './company.js';
 import * as career from './career.js';
 import * as crew from './crew.js';
 import * as quirks from './quirks.js';
+import * as second from './second.js';
 import * as leave from './leave.js';
 import * as traits from './traits.js';
 import * as assists from './assists.js';
@@ -256,6 +257,7 @@ window.__g = {
   gust,
   stormy,
   leave,
+  second,
   traits,
   deals,
   order,

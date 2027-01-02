@@ -1,5 +1,23 @@
 // The company's own screens: who offers work, who mends the mechs, and what everybody has to say. What the buttons do
 // to the company is in company.js.
+import {
+  abroad,
+  alright,
+  backIn,
+  fee as secondFee,
+  gone as sent,
+  haulage,
+  mechsFor,
+  noSecond,
+  odds,
+  out,
+  pilotsFor,
+  readHome,
+  secondLoad,
+  send,
+  stuck,
+  weigh,
+} from './second.js';
 import { showIntro } from './intro.js';
 import { film } from './film.js';
 import { $, cap, clamp } from './core.js';
@@ -32,6 +50,7 @@ import {
   LAND,
   LEAVE,
   SCARS,
+  SECOND,
 } from './balance.js';
 import { S, game } from './state.js';
 import { forecast, phaseOn, shine, skyName } from './weather.js';
@@ -508,6 +527,81 @@ const ring = () => {
     last = land().mine.at(-1);
   return `${lost ? `<section class="asks">${speak('fergus', `The bank has taken ${low(STORY.lands[lost].n)}. What’s on it still works, and we can go on using it. But it’s theirs, and we pay rent for it. We can buy it back.`)}<div class="acts">${btn('rung', 'Right', 'class="go"')}</div></section>` : ''}${n == null ? '' : `<p class="warn">We owe the bank ${cash(-C.d.money)}. In ${days(n)} it takes ${low(STORY.lands[last].n)}, unless there is money in the till by then.</p>`}`;
 };
+/* ---------- the second crew ---------- */
+// the job somebody is being picked for, and who: the id of each pilot
+let sending = null,
+  picked = new Set();
+const inHundred = n => `${Math.round(n * 100)} in 100`,
+  namesOf = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]),
+  teamFor = J =>
+    pilotsFor(J)
+      .filter(p => picked.has(p.id) && mechsFor().some(m => m.id === p.mech))
+      .map(p => ({ p, m: byId(p.mech) }));
+// where they are, for as long as they are gone
+const abroadNow = () => {
+  const o = out(),
+    l = o?.team.map(q => C.d.pilots.find(p => p.id === q.p)).filter(Boolean);
+  return l?.length
+    ? `<section class="asks second"><div class="say">${l.map(p => face({ look: p.look, n: p.name, still: true })).join('')}<p><b>The second crew</b><br>${esc(o.J.n)}, ${PLACE[o.J.place].n}. ${namesOf(l.map(p => p.name))} will be back in ${days(backIn())}.</p></div></section>`
+    : '';
+};
+// how it went without you
+const homecoming = more => {
+  const R = C.d.home2;
+  if (!R) return '';
+  const sum = R.lines.reduce((a, [, n]) => a + n, 0);
+  return `<section class="asks second"><h4>The second crew is home. ${esc(R.n)}: ${R.won ? 'done' : 'lost'}</h4>
+    ${R.says ? `<div class="say">${face({ look: R.says.look, n: R.says.n })}<p><b>${R.says.n}</b><br>${esc(R.says.text)}</p></div>` : ''}
+    <p class="${R.won ? 'good' : 'warn'}">${cash(sum)} in the till.</p>
+    <div class="home">${R.crew
+      .map((q, i) => {
+        const m = R.mechs[i];
+        return `<p class="hurt">${icon(m.k)}<span class="${q.what === 'dead' || q.what === 'grave' ? 'warn' : ''}">${news(q)}${q.bad ? ` ${STIM[q.stim].n}: ${AFTER[q.bad]}.` : ''} <small>The ${KIND[m.k].name}: ${m.wreck ? 'dragged home, a wreck' : `${Math.round(m.after * 100)}% armour left`}.${q.xp?.all ? ` ${q.xp.all} experience${q.xp.up ? `, and ${many(q.xp.up, 'point', 'points')} to use` : ''}.` : ''}</small></span></p>`;
+      })
+      .join('')}
+    ${R.standing.map(([f, n, l]) => `<p class="client">${crest(f)}<span>${faction(f).n} <b class="${n < 0 ? 'less' : ''}">${signed(n)}</b>. ${STANDS[l]}.</span></p>`).join('')}
+    ${R.quirks.map(([who, n]) => `<p class="hurt"><span><b>${esc(who)}:</b> ${n.toLowerCase()}</span></p>`).join('')}
+    </div>${more}</section>`;
+};
+// who goes without you, in what, and how it is likely to end
+const sendPage = J => {
+  const team = teamFor(J),
+    O = odds(team, J),
+    no = stuck(team, J),
+    w = weigh(team),
+    most = secondLoad(J),
+    skill = CREW.skills[SECOND.kinds[J.kind]];
+  const chances = team.length
+    ? `<p class="load">${drawing('j:waves')}<b>${inHundred(O.win)}</b> ${bar(O.win, O.win < 0.5 ? 'low' : 'good')}<small>That they get it done.</small></p>
+    <p class="meta">For each of them, ${inHundred(O.down)} that their mech is shot down. Not coming home: ${team.map(({ p }, i) => `${p.name}, ${inHundred(O.dead[i])}`).join('; ')}.</p>
+    <p class="meta">Done, it pays ${cash(secondFee(J))}, a fifth less than if you came yourself. Lost, ${cash(Math.round(secondFee(J) * COMPANY.half))}. They bring back scrap, but no parts.</p>`
+    : '<p class="meta">Pick somebody, and you’ll see the odds.</p>';
+  return `<div class="slip ready"><div class="terms">${poster(J, '')}
+    <section class="bench odds"><h4>How it may go</h4>${chances}</section>
+    <div class="off">${team.length && no ? `<p class="warn">${no}.</p>` : ''}
+    <div class="foot">${btn(`send:${J.id}`, 'Send them', `class="go"${no ? ' disabled' : ''}`)}${btn('unsend', 'Not this one', 'class="ln"')}</div></div></div>
+    <div class="stock"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b><br>They’ll do it without you, so pick them well. They’re gone for ${days(J.days)}, and so are their machines. You can take another job meanwhile.</p></div>
+    <h3>The second crew <small>Up to ${SECOND.most} pilots. Your own mech and the one on loan stay with you.</small></h3>
+    <p class="load${w > most ? ' warn' : ''}">${drawing('r:lift')}<b>${w} of ${most} tonnes</b> ${bar(Math.min(1, w / most), w > most ? 'low' : 'good')}<small>They go by road. The trucks cost ${cash(haulage(team))}.</small></p>
+    <div class="hands">${pilotsFor(J)
+      .map(p => {
+        const m = mechsFor().find(q => q.id === p.mech),
+          goes = !!m && picked.has(p.id);
+        return `<div class="hand${goes ? ' in' : ''}">${face({ look: p.look, n: p.name })}<b>${p.name}</b><label class="tick"><input type="checkbox" data-goes="${p.id}"${goes ? ' checked' : ''}${m && (goes || team.length < SECOND.most) ? '' : ' disabled'}> Goes</label>
+        ${m ? icon(m.k) : '<span class="mi"></span>'}<select data-rides="${p.id}" aria-label="${p.name}’s mech">${options(
+          [
+            ['', 'Nothing to drive'],
+            ...mechsFor().map(q => {
+              const o = team.filter(t => t.p !== p && t.m === q).map(t => t.p.name);
+              return [q.id, label(q) + (o.length ? `, with ${o.join(' and ')}` : '')];
+            }),
+          ],
+          m?.id ?? '',
+        )}</select><small>${m ? `${Math.round(health(m) * 100)}% armour. ${arms(m)}` : ''}${wellness(p) === 'light' ? ` ${how(p)} Going out like this makes it worse.` : ''}</small></div>`;
+      })
+      .join('')}</div>
+    <p class="meta">Weight, armour and guns count, and so does who drives. ${skill ? `${skill.n} helps most on a job like this.` : ''}</p></div></div>`;
+};
 // what there is to do at Holsworthy, the best time so far, and who is there to fight
 const drills = (on, all) => {
   const { par } = PRACTICE[on.kind],
@@ -528,8 +622,12 @@ const workPage = () => {
     all = [...l, ...side],
     train = practices(),
     on = [...all, ...train].find(m => m.id === looked) ?? all[0],
-    urgent = l.some(m => m.now);
-  return `${ring()}${tipOff()}${request()}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
+    away = side.find(m => m.id === sending && alright(m)),
+    urgent = l.some(m => m.now),
+    none = on && alright(on) && noSecond(on);
+  if (away && !noSecond(away)) return sendPage(away);
+  sending = null;
+  return `${ring()}${tipOff()}${request()}${abroadNow()}${homecoming(`<div class="acts">${btn('home2', 'Good to know')}</div>`)}<div class="slip board"><div class="say">${face(STORY.people.fergus)}<p><b>Fergus Baird</b> <small>Commander</small><br>${
     urgent
       ? 'No time. Go!'
       : C.d.money < 0
@@ -539,7 +637,7 @@ const workPage = () => {
           : 'This is what’s on the board.'
   }</p></div>
   <div class="stock">${chart([...all, train[0]], on)}
-  <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on?.practice ? poster(on, drills(on, train)) : on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}</div>`) : ''}
+  <div class="bots">${all.map(m => jobTile(m, on)).join('')}</div></div>${on?.practice ? poster(on, drills(on, train)) : on ? poster(on, `<div class="foot">${btn(`${on.job ? 'chore' : 'take'}:${on.id}`, 'Take it', 'class="go"')}${alright(on) ? btn(`second:${on.id}`, 'Send a second crew', none ? `class="ln" disabled title="${none}"` : 'class="ln"') : ''}</div>${none ? `<p class="meta">${none}.</p>` : ''}`) : ''}
   <p class="meta">${side.length ? `The ones marked Story carry the campaign on. The others are odd jobs, with new ones tomorrow. The easy one is always where the Shearwater is, and the Fairy Wren on loan is mended free. ` : ''}A day costs ${cash(costs())}.</p></div>`;
 };
 // somebody of the company, and what they say
@@ -955,6 +1053,7 @@ const HOW = {
   rest: p => `Resting. Back in ${days(daysLeft(p))}.`,
   surgery: p => `Getting over an operation. Back in ${days(daysLeft(p))}.`,
   training: p => `At the academy. Back in ${days(daysLeft(p))}.`,
+  out: () => `Out with the second crew. Back in ${days(backIn())}.`,
   leave: p => `On leave. Back in ${days(daysLeft(p))}.`,
   off: p => `Having a lie-down after the last one. Back in ${days(daysLeft(p))}.`,
 };
@@ -1041,6 +1140,7 @@ const BRIEF = {
   rest: p => `Resting, ${days(daysLeft(p))}`,
   surgery: p => `In bed, ${days(daysLeft(p))}`,
   training: p => `Academy, ${days(daysLeft(p))}`,
+  out: () => `Out, ${days(backIn())}`,
   leave: p => `On leave, ${days(daysLeft(p))}`,
   off: p => `Day off, ${days(daysLeft(p))}`,
 };
@@ -1088,7 +1188,9 @@ const file = p => {
     <div class="acts">${
       ours
         ? (sulking(p) ? btn(`relent:${p.id}`, 'Give them their days off after all') : '') +
-          btn(`letgo:${p.id}`, sure === `letgo:${p.id}` ? `Really send ${p.name} home?` : 'Let go')
+          (sent(p)
+            ? ''
+            : btn(`letgo:${p.id}`, sure === `letgo:${p.id}` ? `Really send ${p.name} home?` : 'Let go'))
         : btn(`hire:${p.n}`, `Sign up, ${cash(fee(p))}`, full || fee(p) > C.d.money ? 'disabled' : '')
     }</div></section>`;
 };
@@ -1403,6 +1505,7 @@ const repairs = () => {
   const turn = m => (C.d.mine === m.id ? 0 : driver(m) ? 1 : 2);
   let left = C.d.money;
   return C.d.mechs
+    .filter(m => !abroad(m))
     .map(m => [m, mending(m)])
     .filter(([, n]) => n > 0)
     .sort((a, b) => turn(a[0]) - turn(b[0]) || a[1] - b[1])
@@ -1431,13 +1534,15 @@ const tile = m => {
       ? cash(asked(m))
       : down
         ? 'Knocked out'
-        : n
-          ? `Repair ${cash(n)}`
-          : busy
-            ? `Ready in ${days(busy)}`
-            : m.loan
-              ? 'On loan'
-              : ''
+        : !m.price && abroad(m)
+          ? `Out, ${days(backIn())}`
+          : n
+            ? `Repair ${cash(n)}`
+            : busy
+              ? `Ready in ${days(busy)}`
+              : m.loan
+                ? 'On loan'
+                : ''
   }</small></span>${who ? `<i>${who}</i>` : ''}</button>`;
 };
 // the one in full, and everything that can be done with it
@@ -1450,27 +1555,29 @@ const bench = () => {
     C.d.yard.includes(m)
       ? btn(`buy:${m.id}`, `Buy, ${cash(asked(m))}`, `${BUY}${asked(m) > C.d.money ? ' disabled' : ''}`) +
         btn(`compare:${m.id}`, 'Compare')
-      : (m.proto ? `<span class="who">${STORY.helpers.priya.things[m.proto].n}</span>` : '') +
-        (n
-          ? btn(
-              `mend:${m.id}`,
-              `Repair, ${cash(n)}${workdays(m) ? `, ${days(workdays(m))}` : ''}`,
-              n > C.d.money ? 'disabled' : '',
-            )
-          : '') +
-        (m.loan
-          ? '<span class="meta">Belongs to the port. Mended for nothing, and not ours to change or sell.</span>'
-          : btn(`fit:${m.id}`, 'Refit') +
-            (naming === m.id
-              ? `<input id="nick" maxlength="${SCARS.letters}" value="${esc(m.n ?? '')}" aria-label="Its name">${btn(`name:${m.id}`, 'Paint it on', 'class="go"')}`
-              : btn(`name:${m.id}`, 'Rename')) +
-            btn(`compare:${m.id}`, 'Compare') +
-            btn(
-              `sell:${m.id}`,
-              sure === `sell:${m.id}`
-                ? `Really sell ${esc(nameOf(m))} for ${cash(price)}?`
-                : `Sell, ${cash(price)}`,
-            ))
+      : abroad(m)
+        ? '<span class="meta">Out with the second crew. Nothing can be done to it until it is home.</span>'
+        : (m.proto ? `<span class="who">${STORY.helpers.priya.things[m.proto].n}</span>` : '') +
+          (n
+            ? btn(
+                `mend:${m.id}`,
+                `Repair, ${cash(n)}${workdays(m) ? `, ${days(workdays(m))}` : ''}`,
+                n > C.d.money ? 'disabled' : '',
+              )
+            : '') +
+          (m.loan
+            ? '<span class="meta">Belongs to the port. Mended for nothing, and not ours to change or sell.</span>'
+            : btn(`fit:${m.id}`, 'Refit') +
+              (naming === m.id
+                ? `<input id="nick" maxlength="${SCARS.letters}" value="${esc(m.n ?? '')}" aria-label="Its name">${btn(`name:${m.id}`, 'Paint it on', 'class="go"')}`
+                : btn(`name:${m.id}`, 'Rename')) +
+              btn(`compare:${m.id}`, 'Compare') +
+              btn(
+                `sell:${m.id}`,
+                sure === `sell:${m.id}`
+                  ? `Really sell ${esc(nameOf(m))} for ${cash(price)}?`
+                  : `Sell, ${cash(price)}`,
+              ))
   }</div></section>`;
 };
 // mechs that could be put together: the outline says what is here, and the button says the rest when you point at it
@@ -1936,6 +2043,7 @@ const resultPage = () => {
     sum = R.lines.reduce((a, [, n]) => a + n, 0);
   return `<h3>${headline(R)}</h3>
     <table class="books">${R.lines.map(([w, n]) => `<tr><td>${esc(w)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`).join('')}<tr class="sum"><td>In the end</td><td class="${sum < 0 ? 'out' : ''}">${cash(sum)}</td></tr></table>
+    ${homecoming('')}
     ${paperCard(R.paper)}
     ${R.squad ? '' : R.mechs.map(q => (byId(q.id) ? `<p class="hurt">${icon(byId(q.id).k)}<span>${q.name === 'You' ? 'Your' : `${q.name}’s`} ${KIND[byId(q.id).k].name}: ${q.wreck ? 'dragged home, a wreck' : `${Math.round(q.after * 100)}% armour left`}</span></p>` : '')).join('')}${R.squad ? btn('look', 'The squad again', 'class="ln"') : ''}
     ${(R.standing ?? []).map(([f, n, l]) => `<p class="client">${crest(f)}<span>${faction(f).n} <b class="${n < 0 ? 'less' : ''}">${signed(n)}</b>. ${STANDS[l]}.</span></p>`).join('')}
@@ -2408,6 +2516,25 @@ const go = {
     take(chores(at()).find(m => m.id === id));
     return true;
   },
+  second: id => {
+    sending = id;
+    // those who would have come with you, as far as they can go
+    const J = chores(at()).find(m => m.id === id);
+    picked = new Set();
+    for (const p of pilotsFor(J).filter(p => p.in && mechsFor().some(m => m.id === p.mech)))
+      if (!stuck(teamFor(J).concat({ p, m: byId(p.mech) }), J)) picked.add(p.id);
+    return true;
+  },
+  unsend: () => {
+    sending = null;
+    return true;
+  },
+  send: id => {
+    const J = chores(at()).find(m => m.id === id);
+    if (send(J, teamFor(J))) sending = null;
+    return true;
+  },
+  home2: () => void readHome(),
   passed: id => {
     passed(id);
     return true;
@@ -2726,9 +2853,22 @@ addEventListener('keydown', e => {
   paint();
 });
 $('base').addEventListener('change', e => {
-  const { sel, job, in: id, deal, proto, teach, level } = e.target.dataset,
+  const { sel, job, in: id, deal, proto, teach, level, goes, rides } = e.target.dataset,
     v = e.target.value ? +e.target.value : null;
   if (e.target.name === 'level') return;
+  // for the second crew
+  if (goes) {
+    if (e.target.checked) picked.add(+goes);
+    else picked.delete(+goes);
+    return paint();
+  }
+  if (rides) {
+    C.d.pilots.find(q => q.id === +rides).mech = v;
+    if (v == null) picked.delete(+rides);
+    else if (picked.size < SECOND.most) picked.add(+rides);
+    save();
+    return paint();
+  }
   if (teach || level) {
     if (level) C.d.level = e.target.value;
     else C.d.teach = e.target.checked;

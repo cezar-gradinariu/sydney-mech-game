@@ -3,6 +3,7 @@
 import { CLAIMS, HOME, KIND } from './balance.js';
 import { STORY } from './paper.js';
 import { C, has, pay, save, worth as priceOf } from './company.js';
+import { abroad } from './second.js';
 
 const IDS = Object.keys(CLAIMS.worth);
 const flags = () => C.d.flags,
@@ -37,7 +38,7 @@ const cross = (k, over = 0) => {
 };
 // what the Auditor could take instead: [what, its name, takes it]. Never the only mech that is yours
 const things = () => {
-  const own = C.d.mechs.filter(m => !m.loan),
+  const own = C.d.mechs.filter(m => !m.loan && !abroad(m)),
     H = C.d.home.lv;
   return [
     ...(own.length > 1
@@ -46,7 +47,7 @@ const things = () => {
           () => {
             C.d.mechs = C.d.mechs.filter(q => q !== m);
             for (const p of C.d.pilots) if (p.mech === m.id) Object.assign(p, { mech: null, in: false });
-            if (C.d.mine === m.id) C.d.mine = C.d.mechs[0].id;
+            if (C.d.mine === m.id) C.d.mine = (C.d.mechs.find(q => !abroad(q)) ?? C.d.mechs[0]).id;
           },
           priceOf(m),
         ])

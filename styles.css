@@ -9472,3 +9472,29 @@ body.photo :is(#hud, #note, #radio, #place, #keys, #cred) {
 #keys dd.wide {
   grid-column: 2 / -1;
 }
+
+/* the second crew: where they are, and how it went */
+.asks.second > .say {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.asks.second h4 {
+  margin: 0 0 6px;
+}
+.asks.second .home {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 6px 20px;
+  margin: 8px 0;
+}
+.asks.second .home p {
+  margin: 0;
+}
+.asks.second .home small {
+  display: block;
+  font-size: 13px;
+}
+.bench.odds h4 {
+  margin: 0;
+}

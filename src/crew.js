@@ -7,6 +7,7 @@ import { C, lot, pay, restock, save } from './company.js';
 import { count, opens, share, sum } from './career.js';
 import { smuggle } from './deals.js';
 import { classes, mates, step, worth } from './home.js';
+import { gone } from './second.js';
 import { lost, shareOf, sumOf } from './quirks.js';
 
 const SKILLS = Object.keys(CREW.skills);
@@ -88,9 +89,10 @@ const catchUp = () => {
 
 /* ---------- who can go ---------- */
 const daysLeft = p => Math.max(0, (p.until ?? 0) - C.d.day);
-// grave: waiting for the doctor's decision. light: can fight if they must. Otherwise nobody goes out hurt or in class
+// grave: waiting for the doctor's decision. out: on a job of their own. light: can fight if they must. Otherwise nobody goes out hurt or in class
 const state = p => {
   if (p.ill === 'grave') return 'grave';
+  if (gone(p)) return 'out';
   if (p.away) return 'leave';
   if (!daysLeft(p)) return 'fit';
   return p.ill || 'training';
@@ -125,6 +127,14 @@ const lose = (p, how) => {
   C.d.fallen.push({ n: p.name, look: p.look, day: C.d.day, how });
   if (how !== 'in battle') lost(p);
 };
+// how likely it is that somebody who is shot down dies. share: of the usual chance
+const badly = (p, share) =>
+    (state(p) === 'light' ? CREW.hurt.again : 1) *
+    (LEVEL[C.d.level] ?? LEVEL.normal).hurt *
+    worth('berth') *
+    share *
+    shareOf('hurt', { p }),
+  mortal = (p, share = 1) => Math.min(1, CREW.hurt.dead * badly(p, share));
 // what the fight did to a pilot. `down`: their mech was destroyed. `left`: the armour it came home with, from 0 to 1.
 // Says what happened, or nothing
 // share: of the usual chance that it ends badly
@@ -134,7 +144,7 @@ const wounds = (p, down, left, share = 1) => {
     roll = dice();
   p.fights++;
   // somebody starts on them before they are home
-  const bad = hurt * worth('berth') * share * shareOf('hurt', { p });
+  const bad = badly(p, share);
   if (down) {
     if (roll < H.dead * bad) {
       lose(p, 'in battle');
@@ -383,6 +393,7 @@ export {
   learn,
   unlearn,
   letGo,
+  mortal,
   long,
   need,
   noClass,
