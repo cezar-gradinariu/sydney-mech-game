@@ -56,7 +56,7 @@ import * as claims from './claims.js';
 import { keeps, quake } from './props.js';
 import { hall as tallwood } from './hall.js';
 import { fortStep, startFort } from './fort.js';
-import { MISSIONS, mission } from './missions.js';
+import { MISSIONS, job, mission } from './missions.js';
 import { bare, lost } from './bosses.js';
 import { gust } from './storm.js';
 import {
@@ -131,6 +131,12 @@ import { closeBase, openBase, resume } from './base.js';
 import { STORY } from './paper.js';
 import { BIN, refuse } from './fitting.js';
 import { call, support } from './support.js';
+import * as mercy from './mercy.js';
+import * as haul from './haul.js';
+import * as club from './club.js';
+import * as remap from './keys.js';
+import * as tuning from './tuning.js';
+import './fits.js';
 import { callEvac, evacGoal } from './evac.js';
 import { airship, airshipStep, build as shearwater } from './airship.js';
 import * as films from './film.js';
@@ -231,6 +237,7 @@ window.__g = {
   talking,
   voice,
   MISSIONS,
+  job,
   mission,
   plan: () => game.plan,
   company,
@@ -449,4 +456,9 @@ window.__g = {
   },
   pose,
   reset,
+  mercy,
+  haul,
+  club,
+  remap,
+  tuning,
 };

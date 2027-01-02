@@ -4,7 +4,7 @@ import { V, dice, wrap } from './core.js';
 import { S, aim, game, mechs, note, ours } from './state.js';
 import { MOD, SIGHT } from './balance.js';
 import { cast } from './collision.js';
-import { mySight } from './weather.js';
+import { jetted, mySight } from './weather.js';
 import { glass, kit, leafy, trackTime } from './kit.js';
 import { veil } from './trees.js';
 import { smoked } from './screens.js';
@@ -63,7 +63,7 @@ const contactStep = dt => {
         (clearTo(
           game.me,
           m,
-          mySight() * trait(game.me, 'sees') * scoped(m) * (m.boss ? 1.4 : 1) * faint(m),
+          mySight() * trait(game.me, 'sees') * scoped(m) * (m.boss ? 1.4 : 1) * faint(m) * jetted(game.me, m),
         ) ||
           (feel > 0 && m.p.distanceTo(game.pos) < MOD.scanner.range));
     if (look) m.above = !dark && overhead(m);

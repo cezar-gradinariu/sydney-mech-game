@@ -174,6 +174,17 @@ Don't open `index.html` straight from the folder. Browsers don't load module fil
 | Playing odd games in search of bugs                                                       | `tools/hunt.mjs`                                                                                                                                                                                                                                                                                                                                        |
 | The autopilot and the pages that both of those use                                        | `tools/player.mjs`, `tools/tables.mjs`                                                                                                                                                                                                                                                                                                                  |
 | Which tests a change can have touched                                                     | `tests/passed.mjs`                                                                                                                                                                                                                                                                                                                                      |
+| Keys you can change, and the gamepad | `src/keys.js`, `PAD` in `src/balance.js` |
+| Fits that are put away | `FITS` in `src/balance.js`, `src/fits.js` |
+| What Dot can do to a gun | `TUNE` in `src/balance.js`, `src/tuning.js` |
+| Raiders who give up | `MERCY` in `src/balance.js`, `src/mercy.js` |
+| What raiders make of how you fight | `HABIT` in `src/balance.js`, `counter` in `src/company.js` |
+| Dragging loads home, and the cable | `HAUL` in `src/balance.js`, `src/haul.js` |
+| Trees and lamp posts as clubs | `CLUB` in `src/balance.js`, `src/club.js` |
+| The tide | `TIDE` in `src/balance.js`, `src/tide.js` |
+| Your own paint and emblem | `COAT` in `src/balance.js`, `src/paint.js` |
+| Photo mode | `PHOTO` in `src/balance.js`, `src/photo.js` |
+| The morning paper | `GAZETTE` in `src/balance.js`, `src/gazette.js` |
 | Packing it all into one file                                                              | `tools/build.mjs`                                                                                                                                                                                                                                                                                                                                       |
 
 `src/main.js` starts everything. `src/state.js` holds what is happening right now.

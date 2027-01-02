@@ -4,6 +4,7 @@ import { V, clamp, lerp, wrap, dice } from './core.js';
 import { game } from './state.js';
 import { BOSS } from './balance.js';
 import { C, TINT, ink, scene } from './ink.js';
+import { overSea } from './geography.js';
 import { mesh, surf } from './geometry.js';
 import { terrain } from './collision.js';
 import { crawler } from './frames.js';
@@ -939,7 +940,7 @@ const crocPose = (m, dt) => {
     rush = m.lunge != null,
     spin = Math.abs(m.turning || 0) * 9,
     v = Math.abs(m.v) + spin,
-    wet = m.p.y < K.afloat[0] && !m.down;
+    wet = overSea(m.p) < K.afloat[0] && !m.down;
   // how steep the ground under it is, from its shoulders to its hips
   const fx = -Math.sin(m.yaw),
     fz = -Math.cos(m.yaw),
@@ -1021,7 +1022,7 @@ const crocPose = (m, dt) => {
     if (m.hp.WHEEL > 0) b.jaw_bottom.n.quaternion.multiply(q1.setFromAxisAngle(tall, -m.gape * K.gape[1]));
   }
   // it floats with its back out of the water. In the shallows it walks on the bottom
-  m.lift = lerp(m.lift ?? 0, wet ? Math.max(0, K.afloat[1] - m.p.y) : 0, ease(3));
+  m.lift = lerp(m.lift ?? 0, wet ? Math.max(0, K.afloat[1] - overSea(m.p)) : 0, ease(3));
   // with legs missing on one side it hangs to that side
   const lean = m.legs.reduce((a, l) => a + (m.hp[l.key] > 0 ? l.s : 0), 0);
   m.list = lerp(m.list ?? 0, m.down ? 0 : clamp(lean * 0.05, -0.12, 0.12), ease(2));
@@ -1062,7 +1063,7 @@ const crocPose = (m, dt) => {
     const on = (((m.step + l.lands) % 1) + 1) % 1 < 0.35;
     if (on && !l.down) {
       l.kn.getWorldPosition(spot);
-      if (m.p.y < -3) splash(spot.x, spot.z, 1.2);
+      if (overSea(m.p) < -3) splash(spot.x, spot.z, 1.2);
       else for (let i = 0; i < 4; i++) emit(smoke, spot.x, m.p.y + 0.5, spot.z, 9, 2, 2, 1.1, 2);
       const d = spot.distanceTo(game.pos);
       game.shake = Math.max(game.shake, 0.3 * clamp(1 - d / 120, 0, 1));
@@ -1082,7 +1083,10 @@ const poseGiant = (m, dt) => {
   m.disc.position.set(m.p.x, m.g + 0.35, m.p.z);
   m.disc.rotation.y = m.yaw;
   m.disc.visible =
-    m.alive && (m.kind === 'fox' || !game.shaded) && (m.kind === 'fox' || m.p.y > -1) && !(m.dive > 0.2);
+    m.alive &&
+    (m.kind === 'fox' || !game.shaded) &&
+    (m.kind === 'fox' || overSea(m.p) > -1) &&
+    !(m.dive > 0.2);
   m.root.updateMatrixWorld(true);
   for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));
 };

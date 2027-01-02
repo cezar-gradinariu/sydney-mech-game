@@ -5,6 +5,7 @@ import { FLAME, WP } from './balance.js';
 import { cast } from './collision.js';
 import { hurt, struck } from './damage.js';
 import { hitSolid } from './demolition.js';
+import { G } from './geography.js';
 import { emit, inWater, puff, soot, spray } from './effects.js';
 import { snd } from './sound.js';
 import { S, game, note, ours } from './state.js';
@@ -16,7 +17,7 @@ const flames = [];
 // D: the gun, since a rare one reaches further
 const lick = (m, p, d, k, D = WP.furnace, gun = 'furnace') => {
   // under water there is only steam
-  if (inWater(p) && p.y < 0) {
+  if (inWater(p) && p.y < G.sea) {
     emit(spray, p.x + d.x, p.y + d.y, p.z + d.z, 3, 5, 0.9, 0.8, 1.5);
     return;
   }
@@ -59,7 +60,7 @@ const flameStep = dt => {
     s.gap -= t;
     s.p.addScaledVector(s.d, t);
     s.r += t;
-    if (q?.wet || (!q && h.hit?.water)) emit(spray, s.p.x, 0.5, s.p.z, 2, 5, 1, 0.9, 2);
+    if (q?.wet || (!q && h.hit?.water)) emit(spray, s.p.x, G.sea + 0.5, s.p.z, 2, 5, 1, 0.9, 2);
     else if (q) {
       hurt(q.m, q.h.sec, s.dmg, s.m, q.h.head, s.gun);
       warm(s, q.m);

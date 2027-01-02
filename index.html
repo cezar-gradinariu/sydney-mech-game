@@ -157,8 +157,11 @@
         </svg>
         <div id="row2">
           <button class="ln" id="tobay">Mech bay</button><button class="ln compare">Compare mechs</button
-          ><button id="kb" class="desk ln kbd" aria-expanded="false">Controls (H)</button
-          ><button id="mut2" class="ln mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
+          ><button class="ln topaint">Paint</button
+          ><button id="kb" class="desk ln kbd" aria-expanded="false">
+            Controls (<span data-cap="[KeyH]">H</span>)</button
+          ><button id="mut2" class="ln mute" aria-pressed="false">
+            Mute<span class="desk"> (<span data-cap="[KeyM]">M</span>)</span></button
           ><button id="rad2" class="rad" aria-pressed="false"><i></i>Voices</button>
         </div>
       </section>
@@ -483,7 +486,7 @@
           <div id="bh">
             <h2>Mech bay</h2>
             <span
-              ><button class="ln compare">Compare</button
+              ><button class="ln compare">Compare</button><button class="ln topaint">Paint</button
               ><button class="ln mute" aria-pressed="false">Mute</button
               ><button id="bback" class="ln">Back</button></span
             >
@@ -555,6 +558,7 @@
             <span id="wn" role="status"></span>
             <p id="wbill" role="status" hidden></p>
           </div>
+          <div id="fits" role="group" aria-label="Your saved fits"></div>
           <div id="brow">
             <button class="go" id="bgo">Power up</button><button class="go" id="bok" hidden>Fit it</button
             ><button class="go alt" id="bno" hidden>Cancel</button
@@ -599,6 +603,22 @@
       <div id="ghost" aria-hidden="true" hidden></div>
       <div id="tip" role="tooltip" hidden></div>
     </section>
+    <dialog id="gaz" aria-labelledby="gazh">
+      <div id="gazb"></div>
+      <div class="foot"><button class="go" id="gazx">Fold it up</button></div>
+    </dialog>
+    <dialog id="coat" aria-labelledby="coath">
+      <header>
+        <h2 id="coath">The company’s paint</h2>
+        <button class="ln" id="coatx">Done</button>
+      </header>
+      <div id="coatp"></div>
+      <div id="coatr"></div>
+      <p>
+        On every mech of yours and your squad’s. The glass stays green, and nobody paints anything pink:
+        that’s the other side.
+      </p>
+    </dialog>
     <dialog id="cmp" aria-labelledby="cmph">
       <div id="cmpb">
         <h2 id="cmph">Compare mechs</h2>
@@ -618,54 +638,67 @@
       <p id="cmpn"></p>
     </dialog>
     <dl id="keys" class="desk" hidden>
-      <dt>W S</dt>
+      <dt data-keys="KeyW KeyS"></dt>
       <dd>Walk forward, back</dd>
-      <dt>A D</dt>
+      <dt data-keys="KeyA KeyD"></dt>
       <dd>Turn the legs</dd>
       <dt>Mouse or arrows</dt>
       <dd>Aim the torso</dd>
-      <dt>Left click or F</dt>
+      <dt data-keys="KeyF" data-also="Left click"></dt>
       <dd>Right arm weapon. In a braced Black Rock, the rail once it is charged, or the sting</dd>
-      <dt>Right click or E</dt>
+      <dt data-keys="KeyE" data-also="Right click"></dt>
       <dd>Left arm weapon</dd>
-      <dt>Q</dt>
+      <dt data-keys="KeyQ"></dt>
       <dd>Shoulder weapons. In a Black Rock, brace and charge the rail, and get up again</dd>
-      <dt>C</dt>
+      <dt data-keys="KeyC"></dt>
       <dd>Flares, against missiles</dd>
-      <dt>G</dt>
+      <dt data-keys="KeyG"></dt>
       <dd>Smoke grenades: a wall of smoke in front of you. In the bay, show the mech’s moves</dd>
-      <dt>L</dt>
+      <dt data-keys="KeyU"></dt>
+      <dd>Pick up a tree or a pole with an empty arm or a claw, and swing it. Hook a load, and let it go</dd>
+      <dt data-keys="KeyY KeyI"></dt>
+      <dd>When somebody gives up: take the mech, or let them walk</dd>
+      <dt data-keys="KeyL"></dt>
       <dd>Shells from the Shearwater, on the spot you look at. Two calls a fight, for shells or crates</dd>
-      <dt>R</dt>
+      <dt data-keys="KeyR"></dt>
       <dd>A crate from the Shearwater, with plates and coolant</dd>
-      <dt>J</dt>
+      <dt data-keys="KeyJ"></dt>
       <dd>Jammer on and off, in a Possum</dd>
-      <dt>B</dt>
+      <dt data-keys="KeyB"></dt>
       <dd>Send up a drone, in a Possum, or your repair drones</dd>
-      <dt>Space</dt>
+      <dt data-keys="Space"></dt>
       <dd>Jump jets. In a Black Rock, brace for as long as you hold it</dd>
-      <dt>Z or mouse wheel</dt>
+      <dt data-keys="KeyZ" data-also="Mouse wheel"></dt>
       <dd>Zoom, with long-range weapons</dd>
       <dt>1 to 6</dt>
       <dd>Orders for the squad</dd>
-      <dt>N</dt>
+      <dt data-keys="KeyN"></dt>
       <dd>Night vision, thermal, plain sight</dd>
-      <dt>V</dt>
+      <dt data-keys="KeyV"></dt>
       <dd>Cockpit or outside view</dd>
-      <dt>T</dt>
+      <dt data-keys="KeyT"></dt>
       <dd>Skip Nan’s lesson</dd>
-      <dt>X</dt>
+      <dt data-keys="KeyX"></dt>
       <dd>Call it off: get to the green flag. In the bay, explode the mech</dd>
-      <dt>P or Esc</dt>
+      <dt data-keys="KeyP" data-tail="or Esc"></dt>
       <dd>Pause</dd>
-      <dt>O</dt>
+      <dt data-keys="KeyO"></dt>
       <dd>Fold or unfold the objectives</dd>
-      <dt>M</dt>
+      <dt data-keys="KeyM"></dt>
       <dd>Mute everything</dd>
-      <dt>K</dt>
+      <dt data-keys="KeyK"></dt>
       <dd>Woodblock print or wash ink, only in Sydney Harbour</dd>
-      <dt>H</dt>
+      <dt data-keys="KeyH"></dt>
       <dd>Show or hide this list</dd>
+      <dt>Gamepad</dt>
+      <dd class="wide">
+        Sticks walk and aim. Triggers fire the arms, right bumper the shoulders, left bumper or A jumps. B
+        flares, X picks up, Y view, pad up zoom, down smoke, left drone, right sight, stick presses jammer and
+        crate, Start pauses
+      </dd>
+      <div class="foot">
+        <span id="keysaid" role="status"></span><button class="ln" id="keyback">Usual keys</button>
+      </div>
     </dl>
     <p id="cred" class="hud">
       Voices: VITS speech model, VCTK Corpus, University of Edinburgh (CC BY 4.0). Map of Cockatoo Island: ©
@@ -822,12 +855,15 @@
       <div id="right" class="hud"></div>
       <div id="sys" class="hud">
         <button id="view">View</button><button id="sight">Sight</button><button id="zoom">Zoom</button
-        ><button id="snd" class="mute" aria-pressed="false">Mute<span class="desk"> (M)</span></button
+        ><button id="snd" class="mute" aria-pressed="false">
+          Mute<span class="desk"> (<span data-cap="[KeyM]">M</span>)</span></button
         ><button id="rad" class="rad" aria-pressed="false">Radio off</button
         ><button id="amb" aria-pressed="false">Background off</button
         ><button id="look" hidden>Wash ink<span class="desk"> (K)</span></button
-        ><button id="evac" hidden>Call for a way out (X)</button><button id="hang" hidden>Hangar</button
-        ><button id="pause">Pause</button><button class="desk kbd" aria-expanded="false">Controls (H)</button>
+        ><button id="evac" hidden>Call for a way out (<span data-cap="[KeyX]">X</span>)</button
+        ><button id="photo" hidden>Photo</button><button id="hang" hidden>Hangar</button
+        ><button id="pause">Pause</button
+        ><button class="desk kbd" aria-expanded="false">Controls (<span data-cap="[KeyH]">H</span>)</button>
       </div>
       <div id="zm" class="hud"></div>
       <div id="pad" class="touch">
@@ -835,6 +871,14 @@
         ><button id="bJ">Jump</button><button id="bF">Flares</button><button id="bE" hidden>Jam</button
         ><button id="bD" hidden>Drone</button><button id="bG" hidden>Smoke</button>
       </div>
+    </div>
+    <div id="shot" role="group" aria-label="Photo" hidden>
+      <label>Title<input id="shotn" maxlength="60" autocomplete="off" /></label>
+      <button class="go" id="shotgo">Save the print</button><button class="go alt" id="shotx">Back</button>
+      <p>
+        W A S D fly, E and Q up and down, Shift faster. Drag to look round, and the wheel changes the lens.
+        <span id="shots" role="status"></span>
+      </p>
     </div>
     <div id="place" class="hud" aria-live="polite"></div>
     <div id="radio" class="hud" role="status"></div>

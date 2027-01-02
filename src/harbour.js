@@ -623,6 +623,60 @@ const JOBS = [
     },
   },
   {
+    id: 'pianos',
+    by: 'port',
+    wild: 1,
+    kind: 'haul',
+    n: 'Three pianos',
+    pay: 235,
+    days: 2,
+    brief:
+      'They came off a barge in a storm and walked inland, or that’s what it says here. Drag them back to the flag. Mind the corners.',
+    with: {
+      1: { loads: ['parts', 'parts', 'parts'], groups: [['magpie'], ['dingo'], ['magpie', 'magpie']] },
+      2: {
+        loads: ['parts', 'parts', 'parts'],
+        groups: [['dingo', 'magpie'], ['goanna'], ['dingo', 'dingo']],
+      },
+      3: {
+        loads: ['parts', 'parts', 'parts'],
+        groups: [
+          ['goanna', 'dingo'],
+          ['dingo', 'dingo'],
+          ['koala', 'dingo'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'scrapheap',
+    by: 'rust',
+    wild: 1,
+    kind: 'haul',
+    n: 'Finders keepers',
+    pay: 215,
+    days: 2,
+    brief:
+      'Water, timber and a crate nobody has opened. Gus says whoever drags it home first owns it. So does everybody else. If any of them fall over on the way, bring those as well.',
+    with: {
+      1: { groups: [['dingo'], ['magpie', 'magpie'], ['dingo', 'magpie']] },
+      2: {
+        groups: [
+          ['dingo', 'dingo'],
+          ['goanna', 'magpie'],
+          ['goanna', 'dingo'],
+        ],
+      },
+      3: {
+        groups: [
+          ['kookaburra', 'magpie'],
+          ['goanna', 'dingo'],
+          ['koala', 'goanna'],
+        ],
+      },
+    },
+  },
+  {
     id: 'bees',
     by: 'rust',
     n: 'Bees',
@@ -1783,6 +1837,12 @@ const HELPERS = {
     from: 'propertyMet',
     hello: 'Ask me one thing. Not two. Two makes people curious.',
     after: 'That’s your one.',
+    // what the raiders say about you, once you have fought the same way too often. See HABIT
+    habits: {
+      far: 'They’ve worked out you like a long shot. They’ll bring smoke, and they’ll come in fast. Get in close once or twice and they’ll have to start again.',
+      near: 'Word is you like to get close. So they’ll sit back and shoot, and dig in. Try it from a distance for a bit. They’ll stop.',
+      jets: 'You’re in the air a lot. They’ve noticed, and they’ve packed flak. Keep your feet on the ground for a few jobs and they’ll forget.',
+    },
     // d: what it does, in plain words. share: how much armour it changes, in %. who: the pilots who won’t come
     asks: {
       count: {

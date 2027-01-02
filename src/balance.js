@@ -1860,6 +1860,150 @@ const RARE = {
   },
 };
 for (const w in RARE) WP[w] = { ...WP[RARE[w].of], ...RARE[w] };
+// what Dot can do to an ordinary gun, in the campaign only: one thing for each gun, and always a trade. n: what it is
+// called, as in `Flak cannon, run cool`. d: what it does. to: what becomes of the gun's own numbers. price: a share of
+// what the gun costs, for the work, and the same to undo it
+const TUNE = {
+  price: 0.3,
+  // built in, or not guns
+  never: ['none', 'claw', 'maul', 'hook', 'spine', 'sting', 'hornet'],
+  sorts: {
+    cool: {
+      n: 'run cool',
+      do: 'Run it cooler',
+      d: D =>
+        D.fa
+          ? 'A quarter less heat. It reaches a fifth less far.'
+          : 'A quarter less heat. It does 8% less damage.',
+      to: D => ({
+        heat: D.heat * 0.75,
+        ...(D.fa ? { fa: [D.fa[0] * 0.8, D.fa[1] * 0.8, D.fa[2]] } : { dmg: D.dmg * 0.92 }),
+      }),
+    },
+    quick: {
+      n: 'run fast',
+      do: 'Run it faster',
+      d: D =>
+        D.ty === 'laser'
+          ? 'Ready 15% sooner. Each shot is a fifth hotter.'
+          : 'Ready 15% sooner. It jams two and a half times as easily.',
+      to: D => ({ cd: D.cd * 0.85, ...(D.ty === 'laser' ? { heat: D.heat * 1.2 } : { jam: 2.5 }) }),
+    },
+    hard: {
+      n: 'loaded hot',
+      do: 'Load it harder',
+      d: () => 'It hits 15% harder, and takes 18% longer between shots.',
+      to: D => ({ dmg: D.dmg * 1.15, cd: D.cd * 1.18 }),
+    },
+  },
+};
+for (const w of Object.keys(WP).filter(w => !WP[w].of && !TUNE.never.includes(w)))
+  for (const [q, T] of Object.entries(TUNE.sorts))
+    WP[`${w}-${q}`] = {
+      ...WP[w],
+      ...Object.fromEntries(
+        Object.entries(T.to(WP[w])).map(([k, v]) => [
+          k,
+          Array.isArray(v) ? v.map(n => +n.toFixed(2)) : +v.toFixed(3),
+        ]),
+      ),
+      of: w,
+      tune: q,
+      n: `${WP[w].n}, ${T.n}`,
+      d: `${WP[w].n}, ${T.n}. ${T.d(WP[w])}`,
+    };
+// a gamepad. dead: how much of a stick's way does nothing, curve: how much finer it is near the middle, turn, tilt:
+// radians a second of aim at the edge, pull: how far a trigger has to go. does: what each button presses, by its
+// number in a browser's `standard` layout, and asked: what two of them do while somebody is giving up
+const PAD = {
+  dead: 0.16,
+  curve: 1.7,
+  turn: 2.1,
+  tilt: 1.1,
+  pull: 0.4,
+  does: {
+    0: 'jump',
+    1: 'KeyC',
+    2: 'KeyU',
+    3: 'KeyV',
+    4: 'jump',
+    5: 'missile',
+    6: 'laser',
+    7: 'cannon',
+    8: 'KeyO',
+    9: 'KeyP',
+    10: 'KeyJ',
+    11: 'KeyR',
+    12: 'KeyZ',
+    13: 'KeyG',
+    14: 'KeyB',
+    15: 'KeyN',
+  },
+  asked: { 2: 'KeyY', 1: 'KeyI' },
+};
+// drag loads home. loads: what they are, far: metres to the nearest and the furthest, spread `wide` radians apart. zone:
+// metres round the flag, reach: how near you have to be to hook one, cable: metres of it. pull: the share of its speed a
+// mech keeps, from the lightest to the heaviest of `tonnes`. groups: who comes as each is hooked, never more than `most`
+// at once. cold: seconds until a wreck can be hooked, and picks: how many of them make more room on the truck
+const HAUL = {
+  loads: ['parts', 'water', 'timber'],
+  far: [230, 380],
+  wide: 0.85,
+  zone: 24,
+  reach: 16,
+  cable: 15,
+  pull: [0.5, 0.75],
+  tonnes: [25, 100],
+  groups: [
+    ['dingo', 'magpie'],
+    ['goanna', 'dingo'],
+    ['koala', 'magpie', 'magpie'],
+  ],
+  most: 5,
+  cold: 2.9,
+  picks: 2,
+};
+// a tree or a lamp post in your hand. near: metres to one you can pull up, beside what your own size adds. long: how long
+// one is at most, and size: as big as it is in the world. reach: metres of a swing, dmg: what it does, push: metres
+// somebody as heavy is thrown back. time: seconds until it is up, until it lands, and until you can go again. quiet:
+// seconds before anybody tells you about it
+const CLUB = {
+  near: 7,
+  long: 11,
+  size: 1,
+  // where it is beside the shoulder of a left arm: seen from behind, and from the cockpit
+  hold: [
+    [0, -2.2, -2],
+    [1.3, -3, -6.5],
+  ],
+  reach: 15,
+  dmg: { tree: 42, lamp: 34 },
+  push: 9,
+  time: [0.28, 0.42, 0.95],
+  quiet: 20,
+};
+// the last raider left, badly hurt, may give up. under: the share of its armour at which it thinks about it, once, and
+// chance that it does. word: that chance after the last one was shot or let go. time: seconds they wait for an answer,
+// grace: in which nothing hurts them, near: metres at which you can take the mech. kneel: how low it sits. run, gone,
+// walk: how much faster they walk home, and the metres or seconds after which they are away. jobs: where it happens.
+// raid: what the Free Raiders make of it. bold: armour at which a pilot with a name breaks off, as a share of the usual
+const MERCY = {
+  under: 0.36,
+  chance: 0.5,
+  word: { shot: 0.3, freed: 1.5 },
+  time: 30,
+  grace: 1.5,
+  near: 40,
+  kneel: 2.6,
+  run: 1.25,
+  gone: 420,
+  walk: 40,
+  jobs: ['waves', 'bridge', 'town', 'search', 'fort', 'haul'],
+  raid: { shot: -1, freed: 1 },
+  bold: { shot: 0, freed: 1.25 },
+};
+// fits that can be put away for each kind of mech, and the letters of a name
+const FITS = { n: 3, letters: 12 };
 // repair drones. far: metres at which a squadmate can be helped, and cone: how near your crosshair they must be, in
 // radians. open: seconds until the first lid is up, and gap: between the drones as they leave, `rise` going straight up.
 // They unfold after `clear` seconds, when they are out of the box, which shuts `shut` seconds after the last one. show,
@@ -1942,6 +2086,103 @@ const AMS = { range: 150, cd: 0.35, hit: 0.75, heat: 1, hot: 88 };
 // degree above that, and better for each below. from, to: as bad and as good as that gets. dusk: the share of a night's
 // cold there is at sunset
 const AIR = { fair: 25, step: 0.02, from: 0.45, to: 1.5, dusk: 0.5 };
+// a few days on the board that are nothing like the season. odds: of a job being in one, deg: degrees it adds, and pay:
+// what the client puts on top
+const SPELL = {
+  odds: 0.22,
+  heat: { n: 'Heatwave', deg: 11, pay: 1.1 },
+  cold: { n: 'Cold snap', deg: -13, pay: 1.1 },
+};
+// the morning paper. An odd job gets into it with so many kills, a giant, or so many towers felled. Missions of the story
+// always do. many: kills from which the number is the headline
+const GAZETTE = { n: 'The Harbour Courier', kills: 8, felled: 3, many: 10 };
+// photo mode. far, high: how far from your mech, and how high over the ground, the camera may go, low: and how near to it.
+// speed: metres a second, fast: and how many times that with Shift. fov: degrees, from the longest lens to the widest.
+// from: where it starts: radians round from ahead, metres off, up, and the height it looks at. edge: the margin of the
+// paper, as a share of the picture, and foot: how much wider that is where the title goes. red: the seal, as red as the sun
+const PHOTO = {
+  far: 130,
+  high: 90,
+  low: 1.2,
+  speed: 22,
+  fast: 3,
+  fov: [14, 90],
+  from: [3.5, 24, 9, 7],
+  edge: 0.05,
+  foot: 2.1,
+  paper: '#e9e1cb',
+  line: '#26231d',
+  red: '#c8402c',
+};
+// the company's paint. a: the plates, b: what is between them. is: as it is, and its darker shade. size: half as
+// wide as an emblem is, in metres
+const COAT = {
+  size: 0.95,
+  a: {
+    bush: { n: 'Bush green', is: ['#6d8f76', '#486a53'] },
+    harbour: { n: 'Harbour blue', is: ['#4f7c9b', '#30546f'] },
+    ochre: { n: 'Ochre', is: ['#bd8f45', '#8a6530'] },
+    bone: { n: 'Bone', is: ['#cfc4a6', '#9b9078'] },
+    slate: { n: 'Slate', is: ['#6b7480', '#464e59'] },
+    olive: { n: 'Olive', is: ['#85854f', '#5b5c36'] },
+    teal: { n: 'Lagoon', is: ['#4f9a96', '#2f6b69'] },
+    coal: { n: 'Coal', is: ['#55565a', '#37383c'] },
+  },
+  b: {
+    steel: { n: 'Steel', is: ['#b9b9b9', '#7d7d7d'] },
+    bone: { n: 'Bone', is: ['#d9cfb4', '#9c927a'] },
+    coal: { n: 'Coal', is: ['#6a6c70', '#424347'] },
+    harbour: { n: 'Harbour blue', is: ['#7fa3ba', '#4a6f88'] },
+    bush: { n: 'Bush green', is: ['#9ab59b', '#62806a'] },
+    ochre: { n: 'Ochre', is: ['#d3ae6c', '#99763f'] },
+    sand: { n: 'Sand', is: ['#d8bf90', '#a08a60'] },
+  },
+};
+// what raiders make of how you fight. last: fights they look back on, like: so many of them alike are a habit. air: the
+// share of a fight in the air that counts as one. tell: what you are told. roles: how they would rather fight, or the
+// guns they would rather bring, run: how much quicker they are, smoke: the share of them with grenades, and plans: how
+// much likelier each plan of theirs is
+const HABIT = {
+  last: 5,
+  like: 4,
+  air: 0.2,
+  far: {
+    roles: ['brawl', 'skirmish'],
+    run: 1.12,
+    smoke: 0.6,
+    plans: { pincer: 2, raid: 2, ambush: 1.6, line: 0.4, front: 0.5 },
+  },
+  near: { roles: ['standoff'], plans: { line: 2.5, dig: 1.6, bait: 1.6, ambush: 0.3, front: 0.6 } },
+  jets: { guns: ['flak', 'missile', 'swarm'], plans: {} },
+  // an enemy lays its smoke between `from` and `to` metres away, once it has been shot at
+  lays: { from: 90, to: 420 },
+};
+// the tide, in metres: how far it goes out and comes in, from where the sea was drawn, in `time` seconds, after which it
+// turns. moon: how much of that there is under half a moon, and under a new or a full one. tell: seconds until you hear
+// about it, if you stand within `near` metres of sea level. dot: metres to a dot of
+// the shore on the map, and redraw: metres the tide moves before it is painted again
+const TIDE = {
+  time: 420,
+  moon: [0.8, 1.15],
+  tell: 45,
+  near: 9,
+  dot: 5,
+  redraw: 0.15,
+  places: {
+    sydney: {
+      out: 2.3,
+      in: 1.6,
+      goes: 'The tide is going out. There’ll be dry ground along the quays',
+      comes: 'The tide is coming in. The water gets deeper from here',
+    },
+    reef: {
+      out: 2.1,
+      in: 1.7,
+      goes: 'The tide is going out. The flats will fall dry, and there’s no cooling in dry sand',
+      comes: 'The tide is coming in. The flats will be deep enough to wade, and to cool down in',
+    },
+  },
+};
 // start: x, z and, in the harbour, which way you face. edge: how far the paper goes. temp: degrees by day, which say how
 // well mechs lose heat there (see AIR). humid: degrees hotter it is for a machine, because the air is wet. night: degrees
 // more or less after dark. grav: how hard things fall, where 1 is Earth. mud: how much of the mud to believe. trees: tall ones, then low scrub. huts: x and z of the middle of the houses, see VILLAGE.
@@ -6196,7 +6437,7 @@ const SHOW = {
 };
 // range: metres in clear daylight. track: seconds you keep a contact after losing sight of it. After `hint` seconds
 // with no contact, the map shows a rough area of hintSize metres for hintFor seconds. glare: what night vision
-// leaves you by day. heat: thermal range in any weather, less in rain and over hot sand. change: chance that
+// leaves you by day. heat: thermal range in any weather, less in rain. change: chance that
 // random weather turns between waves. scope: radians to either side that a scope takes in, before zooming
 const SIGHT = {
   range: 620,
@@ -6211,7 +6452,10 @@ const SIGHT = {
   heat: 430,
   scope: 0.7,
   wetHeat: 0.75,
-  hotSand: 0.6,
+  // thermal sight in warm air, and in cold: how much shorter for each degree over `fair`, and never less or more than so
+  air: { step: 0.025, least: 0.5, most: 1.25 },
+  // how much further a mech is seen by its heat that has just used its jets, and seconds until they are cold
+  jets: { k: 0.6, cool: 9 },
   change: 0.6,
 };
 // smoke nobody sees through. most: metres of thick smoke plain sight gets through, and thermal: how many times that
@@ -6612,6 +6856,8 @@ const SUBURB = {
   apart: 20,
   empty: 0.05,
   tower: 0.018,
+  // the mud at the foot of the quays: metres out, and how far it falls for each
+  foot: { out: 16, fall: 0.25 },
   shore: { gap: [0.8, 2.6], park: 0.04, wide: 18, back: 2.4, deep: 34, high: 9 },
   quay: [
     [-640, 170, 640],
@@ -6865,9 +7111,10 @@ const RNG = {
   spine: [1500, '1,500 m'],
   sting: [15, '15 m'],
 };
-// a rare gun is used like the ordinary one
-for (const w in RARE) {
-  const { of, cnt } = RARE[w];
+// a rare gun is used like the ordinary one, and so is one that has been tuned
+for (const w of Object.keys(WP).filter(w => WP[w].of)) {
+  const { of } = WP[w],
+    cnt = RARE[w]?.cnt;
   for (const l of [PILOT.range, PILOT.dmg, PILOT.reload, PILOT.first, PILOT.steady, SQUAD.likes, RNG])
     if (l[of] != null) l[w] = l[of];
   if (cnt && PILOT.missiles[of]) PILOT.missiles[w] = Math.round((PILOT.missiles[of] * cnt) / WP[of].cnt);
@@ -6875,6 +7122,11 @@ for (const w in RARE) {
 RNG.shearer = [175, '175 m'];
 RNG.willy = [320, '320 m'];
 RNG.firehawk = [62, '62 m'];
+for (const w in WP)
+  if (WP[w].tune === 'cool' && WP[w].fa) {
+    const n = Math.round(RNG[WP[w].of][0] * 0.8);
+    RNG[w] = [n, `${n} m`];
+  }
 // the mech bay's sounds: loudness of the engines, of work far off and of your own work, how dull they
 // are (Hz), and the shortest and longest quiet between two sounds, in seconds
 const SHOP = { bed: 0.07, yard: 0.9, own: 0.4, dull: 1100, gap: [7, 20] };
@@ -7611,10 +7863,23 @@ const SCARS = {
   from: 0.35,
   each: 3,
   letters: 14,
-  tally: { most: 20, per: 5, step: 0.27, high: 0.5, size: [0.12, 0.38], grid: 0.38, wide: 1.5, tall: 2.3 },
+  tally: {
+    most: 20,
+    per: 5,
+    apart: 1.5,
+    step: 0.27,
+    high: 0.5,
+    size: [0.12, 0.38],
+    grid: 0.38,
+    wide: 1.5,
+    tall: 2.3,
+  },
 };
 
 export {
+  TUNE,
+  PAD,
+  FITS,
   AIR,
   JUMPS,
   SIZES,
@@ -7734,6 +7999,15 @@ export {
   LOCK,
   MASONRY,
   MELEE,
+  MERCY,
+  HABIT,
+  SPELL,
+  COAT,
+  GAZETTE,
+  PHOTO,
+  TIDE,
+  HAUL,
+  CLUB,
   MOD,
   NIGHT,
   JOB,

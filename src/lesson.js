@@ -6,6 +6,7 @@ import { S, aim, foes, game, mechs } from './state.js';
 import { STORY } from './paper.js';
 import { face } from './faces.js';
 import { known } from './contacts.js';
+import { keyName } from './keys.js';
 import { voice } from './voices.js';
 
 let L = null;
@@ -30,7 +31,7 @@ const show = () => {
   $('lnum').textContent = `${L.i + 1} of ${STORY.lesson.steps.length}`;
   $('lsay').textContent = q.say;
   $('lkey').textContent = (touch && q.touch) || q.key || '';
-  $('lskip').textContent = touch ? 'Skip' : 'Skip (T)';
+  $('lskip').textContent = touch ? 'Skip' : `Skip (${keyName('KeyT')})`;
   voice(STORY.lesson.who, q.say, { radio: true });
 };
 const stop = () => {

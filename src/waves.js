@@ -2,8 +2,11 @@
 import { dice } from './core.js';
 import { clearEwar } from './ewar.js';
 import { G1, S, aim, foes, game, mechs, note, ours, title } from './state.js';
-import { ATTACK, CROWD, ENDLESS, GAP, KIND, PILOT, REPAIR, ROAD, SEC, WAVES } from './balance.js';
+import { ATTACK, CROWD, ENDLESS, GAP, HABIT, KIND, PILOT, REPAIR, ROAD, SEC, WAVES } from './balance.js';
 import { clearEvac } from './evac.js';
+import { setTide } from './tide.js';
+import { clearMercy } from './mercy.js';
+import { clearClub } from './club.js';
 import { clearAirship } from './airship.js';
 import { clearAssists } from './assists.js';
 import { putAway } from './report.js';
@@ -99,12 +102,31 @@ const wakeUp = m => {
   };
   for (const s in m.sl) if (PILOT.first[m.sl[s]]) m.cd[s] = PILOT.first[m.sl[s]] + dice() * PILOT.first.more;
 };
+// what somebody would rather bring who knows how you fight, if their mech has it
+const suited = fits => {
+  const H = HABIT[game.plan?.counter],
+    l = H
+      ? fits.filter(
+          f =>
+            H.roles?.includes(f.role) || H.guns?.some(w => ['RA', 'LA', 'LT'].some(s => f[s]?.startsWith(w))),
+        )
+      : [];
+  return (l.length ? l : fits)[(dice() * (l.length || fits.length)) | 0];
+};
+// and what they do about it. Nobody with a name, or a home to guard
+const wise = m => {
+  const H = HABIT[game.plan?.counter];
+  if (!H) return;
+  if (H.run) m.bonus = (m.bonus || 1) * H.run;
+  if (H.smoke && dice() < H.smoke) m.mod = { ...m.mod, RT: { ...m.mod?.RT, smoke: 1 } };
+};
 // an enemy with one of its load-outs
 const send = (kind, x, z, armour = 1, fit) => {
   const { fits } = KIND[kind],
-    m = mk(kind, fit ?? fits[(dice() * fits.length) | 0]);
+    m = mk(kind, fit ?? suited(fits));
   // a pilot with a name may drive anything
   if (fit) Object.assign(m, { fit, act: PILOT.nimble });
+  else wise(m);
   mechs.push(m);
   place(m, x, z);
   // a campaign can make them tougher
@@ -299,6 +321,7 @@ const reset = () => {
     fin: 0,
     wrecks: [],
     reach: [0, 0],
+    aloft: 0,
     // a way of winning the mission has of its own, and what the campaign should remember of it
     how: null,
     tally: null,
@@ -319,6 +342,9 @@ const reset = () => {
   clearMissions();
   clearProps();
   clearEvac();
+  setTide();
+  clearMercy();
+  clearClub();
   clearAirship();
   clearSilt();
   clearEwar();

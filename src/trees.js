@@ -500,15 +500,23 @@ const fallen = dt => {
     }
   }
 };
-// clears the ground for a building
-const clearTrees = (x, z, r) => {
-  for (const t of trees) {
-    if (t.down || Math.hypot(t.x - x, t.z - z) > r) continue;
+// out of the ground, root and all
+const lift = t => {
     t.down = t.burnt = true;
     const l = grid.get(key(t.x, t.z));
     l.splice(l.indexOf(t), 1);
     for (const e of t.parts) put(e, gone);
     if (t.trunk) put(t.trunk, gone);
+  },
+  pullTree = t => {
+    lift(t);
+    snd.crack(t);
+  };
+// clears the ground for a building
+const clearTrees = (x, z, r) => {
+  for (const t of trees) {
+    if (t.down || Math.hypot(t.x - x, t.z - z) > r) continue;
+    lift(t);
   }
 };
 // the first standing trunk along a shot
@@ -652,6 +660,7 @@ export {
   leaves,
   light,
   near as treesNear,
+  pullTree,
   showTrees,
   trees,
   veil,

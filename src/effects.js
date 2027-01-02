@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { J1 as R1 } from './core.js';
 import { game } from './state.js';
-import { sd } from './geography.js';
+import { G, drowned, overSea, sd } from './geography.js';
 import { C, OCHRE, PINK, SUN, TINT, U, ink, scene } from './ink.js';
 import { MAP } from './maps.js';
 import { BLAST, FLAME, SILT } from './balance.js';
@@ -146,8 +146,8 @@ const run = (I, dt) => {
 };
 // a bit that reaches the ground bounces once or twice, then lies there. In water it sinks
 const settle = q => {
-  const wet = sd(q.x, q.z) < 0,
-    y = wet ? -1 : terrain(q.x, q.z);
+  const wet = drowned(q.x, q.z),
+    y = wet ? G.sea - 1 : terrain(q.x, q.z);
   if (q.y > y + q.s * 0.3) return;
   if (wet) {
     q.l = 0;
@@ -177,7 +177,7 @@ const shade = (c, k = 0.2) => c.clone().multiplyScalar(1 + R1() * k);
 // fewer pieces on a device that is struggling
 const many = n => Math.max(1, Math.round(n * (game.smooth ? 1 : BLAST.rough)));
 // on the ground and dry, so the earth flies
-const grounded = (p, r) => sd(p.x, p.z) > 0 && Math.abs(p.y - terrain(p.x, p.z)) < r;
+const grounded = (p, r) => !drowned(p.x, p.z) && Math.abs(p.y - terrain(p.x, p.z)) < r;
 // pieces thrown from a place: how many, how fast, how big
 const fling = (p, n, v, s, cols, lit = 0) => {
   for (let i = many(n); i--;) {
@@ -261,7 +261,7 @@ const boom = (p, k) => {
   fling(p, 15 * k, 15 * r, 0.26 * r, [c, c, pale], 0.06);
   dig(x, z, BLAST.crater * r);
 };
-const inWater = p => p.y < 4 && sd(p.x, p.z) < 0;
+const inWater = p => overSea(p) < 4 && drowned(p.x, p.z);
 // an explosion in the water: a tall column, and a ring of spray running outwards
 const geyser = (x, z, k) => {
   const r = Math.sqrt(k),
@@ -275,7 +275,7 @@ const geyser = (x, z, k) => {
     emit(
       spray,
       x + R1() * w,
-      0.5,
+      G.sea + 0.5,
       z + R1() * w,
       3.4 * r,
       (13 + 34 * u) * r,
@@ -317,7 +317,18 @@ const chip = p => {
 };
 const splash = (x, z, k) => {
   for (let i = 0; i < 4 * k; i++)
-    emit(spray, x + R1() * k * 1.5, 0.4, z + R1() * k * 1.5, 4 * k, 6 + 3 * k, 0.34 * k, 0.8, 0.4, 20);
+    emit(
+      spray,
+      x + R1() * k * 1.5,
+      G.sea + 0.4,
+      z + R1() * k * 1.5,
+      4 * k,
+      6 + 3 * k,
+      0.34 * k,
+      0.8,
+      0.4,
+      20,
+    );
 };
 const pinkS = ink({ c: C('#ff3d6e'), lo: 0.95, hi: 1, ink: 0, soft: 1, glow: 1, hot: 1 }),
   shotI = new T.InstancedMesh(

@@ -19,7 +19,7 @@ import {
 } from './balance.js';
 import { canJump, kit } from './kit.js';
 import { clearTo } from './contacts.js';
-import { sightWith, theirSight, weather } from './weather.js';
+import { jetted, sightWith, theirSight, weather } from './weather.js';
 import { say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
 import { ahead, berth, hushed, order, scouting, shy, station } from './orders.js';
@@ -104,7 +104,7 @@ const choose = (m, range) => {
   return rivals(m)
     .map(o => [near(o), o])
     .sort((a, b) => a[0] - b[0])
-    .find(([, o]) => clearTo(m, o, range * (m.ai.eyes?.(o) ?? 1) * faint(o)))?.[1];
+    .find(([, o]) => clearTo(m, o, range * (m.ai.eyes?.(o) ?? 1) * faint(o) * jetted(m, o)))?.[1];
 };
 // one sent to break something has eyes for nothing else, until you hurt it
 const prey = m => (m.ai?.prey && !(m.ai.mad > 0) ? m.ai.prey().filter(o => o.alive) : []);

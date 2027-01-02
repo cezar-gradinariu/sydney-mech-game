@@ -48,6 +48,7 @@ import { trait, world } from './traits.js';
 import { blowStep } from './melee.js';
 import { cut, hookStep } from './grapple.js';
 import { inView } from './claw.js';
+import { pad } from './keys.js';
 import { cock, cockStep } from './cockpit.js';
 import { cur, drop, letGo, maxZoom } from './controls.js';
 import { bayStep } from './bay.js';
@@ -73,6 +74,10 @@ import { rivalStep } from './rivals.js';
 import { ewarStep } from './ewar.js';
 import { onceStep } from './once.js';
 import { supportStep } from './support.js';
+import { G } from './geography.js';
+import { tideStep } from './tide.js';
+import { clubHint, clubStep } from './club.js';
+import { mercyStep, mercyTale, waiting } from './mercy.js';
 import { clearAir, screenStep, smoked } from './screens.js';
 import { lessonStep } from './lesson.js';
 import { dieGiant } from './bosses.js';
@@ -130,12 +135,15 @@ function step(dt) {
   let filming = false;
   if (playing && !S.dead) {
     S.time += dt;
+    if (game.me.air) S.aloft += dt;
     let th = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0),
       tu = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
     if (game.stick) {
       th = th || -game.stick.dy;
       tu = tu || game.stick.dx;
     }
+    th = th || -pad.y;
+    tu = tu || pad.x;
     if (cur.on && !document.pointerLockElement) {
       const e = v => (Math.abs(v) > 0.72 ? (Math.sign(v) * (Math.abs(v) - 0.72)) / 0.28 : 0);
       aim.y -= e(cur.x) * 1.7 * dt;
@@ -353,12 +361,17 @@ function step(dt) {
     mission().step(dt);
     propStep(dt);
     supportStep(dt);
+    mercyStep(dt);
+    clubStep(dt);
+    clubHint(dt);
+    tideStep();
     onceStep(dt);
     if (evacStep(dt)) {
       S.quit = true;
       return finish(false);
     }
-    if (S.fin && (S.fin -= dt) <= 0) {
+    // nobody goes home while somebody waits for an answer
+    if (S.fin && !waiting() && (S.fin -= dt) <= 0) {
       S.fin = 0;
       finish(!S.failed);
     }
@@ -397,7 +410,7 @@ function step(dt) {
   lifeStep(dt);
   streetStep(dt);
   if (wheel.w) wheel.w.rotation.z = game.time * 0.12;
-  sea.position.set(cam.position.x, 0, cam.position.z);
+  sea.position.set(cam.position.x, G.sea, cam.position.z);
   sky.position.copy(cam.position);
   U.uT.value = game.time;
   U.uGull.value.set(game.pos.x, 0, game.pos.z);
@@ -442,7 +455,7 @@ const finish = w => {
     clock = `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, '0')}`,
     some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   $('res').textContent =
-    `${some(kills + squad, 'enemy', 'enemies')} destroyed in ${clock}${!waves ? '' : `, reaching wave ${S.wave}`}.${M.tale ? ` ${M.tale()}` : ''}` +
+    `${some(kills + squad, 'enemy', 'enemies')} destroyed in ${clock}${!waves ? '' : `, reaching wave ${S.wave}`}.${M.tale ? ` ${M.tale()}` : ''}${mercyTale() && ` ${mercyTale()}`}` +
     // with a squad, the table says it
     (heads && !mates.length ? ` ${heads} by headshot.` : '');
   squadTally();

@@ -5,7 +5,7 @@ import { V, clamp, lerp } from './core.js';
 import { emit, spray } from './effects.js';
 import { PRINT, PUDDLE } from './balance.js';
 import { MAP } from './maps.js';
-import { stony, terrain } from './geography.js';
+import { overSea, stony, terrain } from './geography.js';
 import { C, R, TINT, U, cam, ink, rt, scene } from './ink.js';
 import { bed } from './litter.js';
 import { S, game, mechs } from './state.js';
@@ -156,7 +156,7 @@ const feet = l =>
 const print = (m, l) => {
   for (const { x, z } of feet(l)) {
     // it takes soft ground, and not the paving of the city
-    if (m.p.y < PRINT.dry || (MAP.city && stony(x, z))) continue;
+    if (overSea(m.p) < PRINT.dry || (MAP.city && stony(x, z))) continue;
     if (!lie(m, x, z, 0.16, PRINT.size * m.K.sc * (l.six ? 0.5 : 1))) continue;
     prints.lay(o.matrix, o.position.y > U.uSnow.value ? SNOW : EARTH);
   }
@@ -166,7 +166,7 @@ const underfoot = () => {
   let n = 0;
   if (!game.shaded && S.mode !== 'bay')
     for (const m of mechs) {
-      if (!m.alive || m.air || m.pose || m.K.fixed || m.p.y < -0.6) continue;
+      if (!m.alive || m.air || m.pose || m.K.fixed || overSea(m.p) < -0.6) continue;
       if (m === game.me && S.cock && S.mode === 'play') continue;
       for (const l of m.legs)
         for (const { x, y, z } of feet(l)) {
@@ -195,7 +195,7 @@ const reflect = () => {
   const wet = U.uWet.value > 0.05 && !U.uView.value && S.mode !== 'bay',
     near = wet
       ? mechs
-          .filter(m => m.alive && m.p.y > -0.6)
+          .filter(m => m.alive && overSea(m.p) > -0.6)
           .map(m => [m, m.p.distanceTo(cam.position)])
           .filter(([, d]) => d < PUDDLE.far)
           .sort((a, b) => a[1] - b[1])

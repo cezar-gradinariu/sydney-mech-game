@@ -4,6 +4,7 @@
 import { SUMS, MECH_QUIRK, KIND, QUIRKS, WP, YOU } from './balance.js';
 import { wrap } from './core.js';
 import { MAP } from './maps.js';
+import { overSea } from './geography.js';
 import { S, game, mechs, ours } from './state.js';
 
 // what lies around, and the weather. loop.js says what these are: this file is loaded before any of them
@@ -36,7 +37,7 @@ const WHEN = {
   straight: m => m.v > 1 && Math.abs(m.turning ?? 0) < 0.1,
   air: m => !!m.air,
   uphill: m => m.rise > 0.12,
-  wading: m => m.p.y < -2,
+  wading: m => overSea(m.p) < -2,
   low: (m, c, n) => armour(m) < n,
   leg: (m, c) => leg(c),
   head: (m, c) => c.sec === 'HD',

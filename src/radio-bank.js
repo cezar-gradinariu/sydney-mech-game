@@ -540,6 +540,10 @@ const BANK = {
   "Black Rock, this is Harbour Control. Weapons free. Give them what for, lad.": [1383.19, 3.892],
   "Black Rock is doon. I say again, Black Rock is doon.": [1387.301, 2.561],
   "Last wave. A Black Rock and two Dingoes. If it crouches doon, lad, don't be in front of it.": [1390.082, 4.587],
+  "Hold yer fire, lad. That one's had enough.": [1394.889, 2.095],
+  "Get it all back tae the green flag, lad. One at a time, and mind the cable.": [1397.205, 3.516],
+  "They want it as well. Company, lad!": [1400.941, 1.859],
+  "That's the lot home. Cracking work, lad. First pint's on me.": [1403.02, 3.223],
 };
 
 export { BANK };
