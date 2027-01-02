@@ -1580,7 +1580,9 @@ const fullGame = async () => {
     document.getElementById('go').click();
     g.setRadio(true);
     for (let i = 0; i < 50000 && g.S.mode === 'play'; i++) step(i);
-    const won = `${g.S.mode} at wave ${g.S.wave}, ${g.G1.kills} kills: ${end()}`;
+    const won = `${g.S.mode} at wave ${g.S.wave}, ${g.G1.kills + g.mercy.deeds().freed} beaten: ${end()}`;
+    // the autopilot never lets go of the trigger, and that is no reason for anybody under a flag to die
+    const shot = g.mercy.deeds().shot;
 
     // endless waves, once around the harbour
     document.getElementById('more').click();
@@ -1609,6 +1611,7 @@ const fullGame = async () => {
     return {
       waves,
       won,
+      shot,
       endless,
       warnings: warnings(),
       lost: `${g.S.mode}: ${end()}`,
@@ -1618,8 +1621,8 @@ const fullGame = async () => {
   });
   check(
     'all five waves can be fought and won',
-    game.won === 'end at wave 5, 14 kills: The harbour holds',
-    game.won,
+    game.won === 'end at wave 5, 14 beaten: The harbour holds' && !game.shot,
+    `${game.won} ${game.shot}`,
   );
   const line = [
     ['Magpie Magpie', 'Dingo Dingo'],
@@ -17541,6 +17544,7 @@ const heat = async () => {
 const answers = async () => {
   const { page, errors } = await open();
   const r = await page.evaluate(async () => {
+    const { danger } = await import('/src/danger.js');
     const g = __g,
       out = {},
       note = () => document.getElementById('note').textContent,
@@ -17580,9 +17584,41 @@ const answers = async () => {
     out.freed = [g.mercy.deeds().freed, m.mercy, m.ai.flee];
     step(3);
     out.safe = g.mechs.filter(o => o === m && o.alive).length;
-    // shoot it
+    // nothing that was on its way hurts it
     m = begs();
     step(3);
+    g.hurt(m, 'CT', 1e5, g.me);
+    step(0.2);
+    out.spared = [m.alive, g.mercy.deeds().shot, g.mercy.safe(), danger(m)];
+    // a trigger that was down all along does nothing, and neither does a short press, or one beside it
+    const ready = () => Object.values(g.me.cd).some(n => n > 0),
+      hold = (s, at) => {
+        for (let t = 0; t < s; t += 1 / 30) g.mercy.trigger(1 / 30, true, at);
+      },
+      release = () => g.mercy.trigger(1 / 30, false, null);
+    step(3);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', bubbles: true }));
+    step(0.5);
+    out.locked = [ready(), m.spared];
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyF', bubbles: true }));
+    step(0.1);
+    hold(0.5, m);
+    const half = g.mercy.meant();
+    release();
+    out.short = [m.spared, half > 0.4 && half < 0.6, g.mercy.meant()];
+    hold(2, null);
+    hold(2, m);
+    release();
+    out.beside = m.spared;
+    // somebody else turns up: your guns are free, and this one is still spared
+    const other = g.send('dingo', g.me.p.x + 200, g.me.p.z);
+    out.free = [g.mercy.trigger(1 / 30, true, null), m.spared];
+    release();
+    g.mechs.splice(g.mechs.indexOf(other), 1);
+    // and then you mean it
+    hold(1.2, m);
+    out.meant = [!m.spared, g.mercy.trigger(1 / 30, true, m)];
+    release();
     g.hurt(m, 'CT', 1e5, g.me);
     step(0.2);
     out.shot = [g.mercy.deeds().shot, m.alive, g.mercy.waiting()];
@@ -17635,6 +17671,16 @@ const answers = async () => {
     'one that gets no answer stops waiting, and one that is whole never asks',
     r.silent.join() === 'false,0' && !r.proud,
     JSON.stringify([r.silent, r.proud]),
+  );
+  check(
+    'whoever gives up is safe from stray shots, and from you until you hold the trigger on them',
+    r.spared.join() === 'true,0,true,0' &&
+      r.locked.join() === 'false,true' &&
+      r.short.join() === 'true,true,0' &&
+      r.beside &&
+      r.free.join() === 'true,true' &&
+      r.meant.join() === 'true,true',
+    JSON.stringify([r.spared, r.locked, r.short, r.beside, r.free, r.meant]),
   );
   check(
     'an empty arm pulls up a tree, and it hits hard, once',

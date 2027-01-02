@@ -82,7 +82,7 @@ const shed = (m, k) => {
 // what a hit on the cockpit multiplies the damage by. You are told of yours, once for each burst
 const inHead = (q, by) => {
   if (!q.h.head) return 1;
-  if (by === game.me && q.m.alive && game.time > (q.m.headed || 0)) {
+  if (by === game.me && q.m.alive && !q.m.spared && game.time > (q.m.headed || 0)) {
     q.m.headed = game.time + HEAD.gap;
     note(q.m.boss?.weak || 'Headshot');
     snd.skull();
@@ -152,8 +152,8 @@ const stung = (m, by) => {
   if (dice() < m.chase) rush(m, by, QUIRKS.rash.chase);
 };
 const wound = (m, sec, d, by, head, how) => {
-  // somebody who has just given up is spared whatever was in the air already
-  if (!m.alive || m.safe > game.time) return;
+  // somebody who has given up is spared everything, until you mean it: see mercy.js. But not the bottom of a cliff
+  if (!m.alive || (m.spared && how !== 'cliff')) return;
   // only your side's heads have armour of their own
   if (sec === 'HD' && !ours(m)) sec = 'CT';
   if (m.mender) return hitMender(m, d);

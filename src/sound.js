@@ -256,6 +256,13 @@ const snd = {
     tone('triangle', 520, 520, 0.06, 0.1, 0.06);
     tone('triangle', 660, 660, 0.07, 0.1, 0.15);
   },
+  // somebody has given up: one plain note on a horn, and the same a little lower
+  truce: () => {
+    tone('triangle', 294, 294, 0.22, 0.3);
+    tone('sawtooth', 147, 147, 0.22, 0.09);
+    tone('triangle', 220, 220, 0.6, 0.3, 0.26);
+    tone('sawtooth', 110, 110, 0.6, 0.09, 0.26);
+  },
   // a warning horn on a big ship: low, and twice. m: the giant that sounds it, if one does
   horn: m =>
     ac &&
