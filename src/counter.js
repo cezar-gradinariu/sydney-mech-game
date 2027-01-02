@@ -3,6 +3,7 @@ import { R1, V, dice } from './core.js';
 import { MAP } from './maps.js';
 import { S, game, mechs, note, ours } from './state.js';
 import { AMS, CM, FLARE, MENDER, PILOT } from './balance.js';
+import { G } from './geography.js';
 import { terrain } from './collision.js';
 import { emit, fire, smoke } from './effects.js';
 import { snd } from './sound.js';
@@ -100,7 +101,7 @@ const counterStep = dt => {
       f.tr = 0.09;
       emit(smoke, f.p.x, f.p.y, f.p.z, 0.6, 1, 0.45, 1.3, 1.3);
     }
-    if (f.l < 0 || f.p.y < Math.max(0, terrain(f.p.x, f.p.z))) flares.splice(i, 1);
+    if (f.l < 0 || f.p.y < Math.max(G.sea, terrain(f.p.x, f.p.z))) flares.splice(i, 1);
   }
   if (S.mode !== 'play') return;
   for (const m of mechs) {

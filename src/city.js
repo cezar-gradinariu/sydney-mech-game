@@ -17,6 +17,41 @@ if (MAP.city) {
     g.rotateX(-Math.PI / 2);
     mesh(g, mLand, [0, -3, 0]);
   }
+  // the mud at the foot of the quays, which shows when the tide is out: as steep as `terrain` has it, and out to where
+  // no tide goes. A strip along every side, and a fan round every corner
+  {
+    const { out, fall } = SUBURB.foot,
+      p = [],
+      tri = (a, b, c) => p.push(...a, ...b, ...c),
+      at = ([x, z], t, r) => [x + Math.sin(t) * r, -r * fall, z + Math.cos(t) * r];
+    for (const P of LANDS) {
+      // round it with the land on the left, or on the right
+      const side = Math.sign(
+          P.reduce((a, [x, z], i) => a + x * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * z, 0),
+        ),
+        ways = P.map(([x, z], i) => {
+          const [u, v] = P[(i + 1) % P.length];
+          return Math.atan2((v - z) * side, -(u - x) * side);
+        });
+      P.forEach((a, i) => {
+        const b = P[(i + 1) % P.length],
+          t = ways[i],
+          [a0, b0, a1, b1] = [at(a, t, 0), at(b, t, 0), at(a, t, out), at(b, t, out)];
+        tri(a0, a1, b0);
+        tri(b0, a1, b1);
+        const from = ways.at(i - 1),
+          turn = Math.atan2(Math.sin(t - from), Math.cos(t - from)),
+          n = Math.ceil(Math.abs(turn) / 0.35);
+        for (let k = 0; k < n; k++)
+          tri(a0, at(a, from + (turn * k) / n, out), at(a, from + (turn * (k + 1)) / n, out));
+      });
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    g.computeVertexNormals();
+    const m = ink({ c: C(TINT.mud), id: 0.3, lo: 0.3, hi: 0.8, ink: 0.16, two: 1 });
+    mesh(g, m);
+  }
   {
     const g = new T.PlaneGeometry(G.w, G.h, 300, 272);
     g.rotateX(-Math.PI / 2);

@@ -198,7 +198,9 @@ const clearSupport = () => {
 };
 // the two lines beside the weapons: what it is, the key, and whether it can be had
 const supportRows = () =>
-    MAP.under || job() === 'duel' || mission().practice ? [] : [['ship', 'Shells or crate', 'L, R']],
+    MAP.under || job() === 'duel' || mission().practice
+      ? []
+      : [['ship', 'Shells or crate', '[KeyL], [KeyR]']],
   supportHud = put => {
     // the rows are made before a mission is chosen
     if ($('w-ship')) $('w-ship').hidden = !!mission().practice;

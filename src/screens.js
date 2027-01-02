@@ -1,7 +1,7 @@
 // Smoke that hides things: from wrecks while they burn hard, and from smoke grenades. Nobody makes out a mech through
 // enough of it, on either side, except by its heat. The numbers are SMOKE in balance.js.
 import { $, J1, dice } from './core.js';
-import { SMOKE, MOD } from './balance.js';
+import { HABIT, SMOKE, MOD } from './balance.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
 import { emit, smoke, soot } from './effects.js';
 import { kit } from './kit.js';
@@ -83,7 +83,11 @@ const screenStep = dt => {
     // the last puffs outlive it
     if (q.t > 0 && q.t < D.last - D.life * 0.6) billow(q, dt, q.by ? soot : smoke, D);
   }
-  if (S.mode === 'play') for (const m of mechs) if (m.ally && m.alive) duck(m, dt);
+  if (S.mode === 'play')
+    for (const m of mechs) {
+      if (m.ally && m.alive) duck(m, dt);
+      else if (m.ai && m.alive && !ours(m) && !m.mercy && canisters(m)) blind(m, dt);
+    }
 };
 // seen by its heat, it isn't there
 const clearAir = () => {
@@ -125,10 +129,21 @@ const lay = (m, way) => {
     }
   }
   snd.flare(m);
-  note(
-    mine ? `Smoke away. ${m.smokes ? `${m.smokes} left` : 'That was the last'}` : `${m.pilot}: smoke away`,
-  );
+  if (!ours(m)) note(`The ${m.K.name} is laying smoke`);
+  else
+    note(
+      mine ? `Smoke away. ${m.smokes ? `${m.smokes} left` : 'That was the last'}` : `${m.pilot}: smoke away`,
+    );
   return true;
+};
+// one that was shot at from afar comes on behind smoke: see HABIT
+const blind = (m, dt) => {
+  if ((m.duckT = (m.duckT ?? dice()) - dt) > 0) return;
+  m.duckT = 0.5;
+  const { from, to } = HABIT.lays,
+    d = m.p.distanceTo(game.pos);
+  if (!(m.ai.sore > 0) || m.cd.sm > 0 || d < from || d > to) return;
+  lay(m, Math.atan2(m.p.x - game.pos.x, m.p.z - game.pos.z));
 };
 // a squadmate hides once it is badly hurt, or when too many have found it
 const duck = (m, dt) => {

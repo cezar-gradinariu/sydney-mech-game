@@ -5,6 +5,9 @@ import { R, U, cam, pC, pS, post, rt, scene } from './ink.js';
 import { bay } from './bay.js';
 import { step } from './loop.js';
 import { look } from './look.js';
+import { padStep } from './keys.js';
+import { asked } from './mercy.js';
+import { photoStep } from './photo.js';
 import { drop, shadows } from './shadows.js';
 import { showHomes } from './city.js';
 import { showTrees } from './trees.js';
@@ -62,7 +65,9 @@ function loop(t) {
   last = t;
   count(t);
   const dt = Math.min(0.05, raw / 1000 || 0.016);
+  padStep(dt, asked());
   if (!game.paused) step(dt);
+  photoStep(dt);
   draw();
   if (raw < 250) {
     ema = ema * 0.95 + raw * 0.05;

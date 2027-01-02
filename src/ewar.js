@@ -1,6 +1,7 @@
 // Electronic warfare, yours and theirs: hiding, jamming, the scanning drone, and striking somebody who never saw you.
 // The numbers are EWAR in balance.js, and the parts are in MOD.
 import * as T from 'three';
+import { cap as capOf } from './keys.js';
 import { $, V, clamp, lerp, wrap, dice } from './core.js';
 import { CREW, EWAR, MENDER, MOD, SIGHT, SMOKE } from './balance.js';
 import { S, aim, foes, game, mechs, note, ours } from './state.js';
@@ -406,9 +407,9 @@ const eyeHud = () => {
 const rows = m =>
   [
     m.K.camo && ['hide', 'Camouflage', ''],
-    strength(m) && ['jam', 'Jammer', 'J'],
-    kit(m, 'drone') && ['drone', 'Drone', 'B'],
-    kit(m, 'smoke') && ['smoke', 'Smoke', 'G'],
+    strength(m) && ['jam', 'Jammer', '[KeyJ]'],
+    kit(m, 'drone') && ['drone', 'Drone', '[KeyB]'],
+    kit(m, 'smoke') && ['smoke', 'Smoke', '[KeyG]'],
     ...supportRows(),
   ].filter(Boolean);
 const ewarRows = () => {
@@ -420,7 +421,7 @@ const ewarRows = () => {
   return l
     .map(
       ([i, n, key]) =>
-        `<div class="w ew" id="w-${i}"><span>${n}</span><b>${key}</b><div class="bar"><i></i></div></div>`,
+        `<div class="w ew" id="w-${i}"><span>${n}</span>${capOf(key)}<div class="bar"><i></i></div></div>`,
     )
     .join('');
 };

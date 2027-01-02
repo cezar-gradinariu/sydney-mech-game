@@ -1,14 +1,14 @@
 // The map in the corner: square, north up, with you in the middle and a compass round the edge.
 import { $, clamp, lerp, dice } from './core.js';
 import { TINT } from './ink.js';
-import { EWAR, RADAR, TOPO } from './balance.js';
+import { EWAR, RADAR, TIDE, TOPO } from './balance.js';
 import { survey } from './topo.js';
 import { droneMap } from './ewar.js';
 import { menderMap } from './menders.js';
 import { evacMap } from './evac.js';
 import { S, aim, game, mechs } from './state.js';
 import { MAP, haul } from './maps.js';
-import { BA, BB, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
+import { BA, BB, G, GREEN, LANDS, mud, park, sd, terrain } from './geography.js';
 import { towers } from './city.js';
 import { rangeMap } from './range.js';
 import { yardMap } from './yards.js';
@@ -26,6 +26,7 @@ import { spans, tanks } from './works.js';
 import { mineMap } from './mines.js';
 import { shellMap } from './shells.js';
 import { supportMap } from './support.js';
+import { mercyMap } from './mercy.js';
 import { mates } from './squad.js';
 import { INKS, danger } from './danger.js';
 
@@ -196,13 +197,45 @@ const contours = c => {
   }
 }
 
+// where the tide reaches: what has fallen dry, and what has gone under, painted over the land whenever it has moved a bit
+const tide = TIDE.places[MAP.id] && document.createElement('canvas');
+let flats = null,
+  stood = 0;
+const shores = () => {
+  if (!tide) return land;
+  const M = Math.round((HALF * 2) / TIDE.dot),
+    { out, in: up } = TIDE.places[MAP.id],
+    at = (i, o) => o - HALF + ((i + 0.5) / M) * HALF * 2;
+  if (!flats) {
+    tide.width = tide.height = M;
+    flats = [];
+    for (let j = 0; j < M; j++)
+      for (let i = 0; i < M; i++) {
+        const h = terrain(at(i, MID[0]), at(j, MID[1]));
+        if (h > -out * TIDE.moon[1] && h < up * TIDE.moon[1]) flats.push([i, j, h]);
+      }
+  }
+  if (Math.abs(stood - G.sea) > TIDE.redraw) {
+    stood = G.sea;
+    const c = tide.getContext('2d');
+    c.clearRect(0, 0, M, M);
+    for (const [i, j, h] of flats) {
+      if (h < 0 === h < stood) continue;
+      c.fillStyle = h < 0 ? pale(TINT.sand, 0.25) : pale(TINT.shallow, 0.3);
+      c.fillRect(i, j, 1, 1);
+    }
+  }
+  return tide;
+};
+
 // a square of the land on another canvas. half: half its width in metres
 const chart = (c, [x, z], half) => {
   const k = c.canvas.width / (half * 2),
     w = HALF * 2 * k;
   c.fillStyle = pale(TINT.deep, 0.45);
   c.fillRect(0, 0, c.canvas.width, c.canvas.width);
-  c.drawImage(land, (MID[0] - HALF - x + half) * k, (MID[1] - HALF - z + half) * k, w, w);
+  for (const q of new Set([land, shores()]))
+    c.drawImage(q, (MID[0] - HALF - x + half) * k, (MID[1] - HALF - z + half) * k, w, w);
 };
 
 /* ---------- what is on it now ---------- */
@@ -312,7 +345,7 @@ const paintMap = (seen, lost) => {
   mc.fillStyle = '#e0d7bf';
   mc.fillRect(0, 0, SIZE, SIZE);
   const w = HALF * 2 * Z;
-  mc.drawImage(land, at(MID[0] - HALF), to(MID[1] - HALF), w, w);
+  for (const q of new Set([land, shores()])) mc.drawImage(q, at(MID[0] - HALF), to(MID[1] - HALF), w, w);
   const inner = C - BAND - 12,
     cx = x => C + clamp((x - px) * Z, -inner, inner),
     cy = z => C + clamp((z - pz) * Z, -inner, inner);
@@ -369,6 +402,7 @@ const paintMap = (seen, lost) => {
   }
   shellMap(mc, at, to, Z);
   supportMap(mc, at, to);
+  mercyMap(mc, at, to);
   mineMap(mc, at, to);
   pitMarks(mc, at, to, Z);
   mission().map?.(mc, at, to, cx, cy);

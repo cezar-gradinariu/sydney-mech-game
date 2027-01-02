@@ -2,6 +2,24 @@
 
 Choices that might look odd later. Newest first: the date, what was decided, and why.
 
+**2027-01-02: a changed key is turned into the usual one.** `src/keys.js` listens first and hands on the key the game has always had, so no other file needs to know that keys can change. Only words on the page ask for `keyName()`. The gamepad presses the same keys.
+
+**2027-01-02: the tide throws no dice.** It goes out by day and comes in at sunset and at night, in a campaign it goes by the day and the moon. A fight that a test plays again has to have the same sea, and a player who waits for low water should be able to find it. It always begins where the land was drawn, so houses, ships and starting places need no second position.
+
+**2027-01-02: mud was built at the foot of the quays.** The harbour floor drops straight down there, and at low water mechs would have stood on nothing anybody could see.
+
+**2027-01-02: one tuning for each gun.** Two would cancel each other's price, and a gun with all three would be the only one worth having. A tuned gun is a part with a name of its own, `w:cannon-cool`, so the store, the hangar and old saves treat it like any other. Rare guns can't be tuned.
+
+**2027-01-02: habits need four fights of the last five.** Three of them came up too often by accident, and somebody who changes their ways should be rid of it after two fights.
+
+**2027-01-02: only the last raider gives up, and only once.** If anybody could, the middle of a fight would be full of kneeling mechs to shoot round. It isn't offered in missions where time or silence counts, and a mech you take still counts as beaten.
+
+**2027-01-02: the emblem is pale on a dark badge.** On its own it vanished on light paint. The Black Rock carries none: there is nowhere flat on its chest.
+
+**2027-01-02: in photo mode the camera stays within 130 metres of your mech.** Further out you would see where everybody is hiding, and the land is drawn more coarsely.
+
+**2027-01-02: the paper uses no dice.** Its words are chosen from the fight itself. Otherwise reading it would change what the board offers next.
+
 **2027-01-01: the Kangaroo has no tail.** The new one is built as the machine it would be, with the legs and the jump of a kangaroo and nothing of its shape. It keeps its name, because the radio calls it by that, and its weight, guns and armour, so no fight changes. Its leap came with the model, but only what the feet do is taken from it: the legs are bent by the game, so the feet stay on the ground until they are straight, whatever the slope.
 
 **2027-01-01: the airship's limit is on weight, and only in the campaign.** Whoever had one good heavy mech never changed it again. A limit for everybody together leaves the choice to the player: one big mech, or several small ones. It can be built up, so it stays a choice without becoming a wall. In an instant fight anything goes, because there you try things out.
@@ -652,7 +670,7 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2027-01-02: the page is the sea.** On white paper the map, the island and the tables were framed pictures with a lot of nothing round them. On the sea they lie where they belong, and only what has to be read gets a sheet. Words on the sea are cream and words on a sheet are ink, so each has its own shade of green and pink.
 
-**2027-01-02: portraits are painted, and the comic keeps its drawn heads for now.** The drawn heads have four moods and the portraits one. With a single face Fergus would smile through bad news. The comic changes over when there are expressions to change to (22 in `docs/ideas.md`).
+**2027-01-02: portraits are painted, and the comic keeps its drawn heads for now.** The drawn heads have four moods and the portraits one. With a single face Fergus would smile through bad news. The comic changes over when there are expressions to change to (see `docs/ideas.md`).
 
 **2027-01-02: at the crew's table, the first click on a face picks the pilot.** Picking is what the table is for, and the portrait fills most of each place. Only the face of whoever is picked already opens larger.
 

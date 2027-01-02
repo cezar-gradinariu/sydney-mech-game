@@ -182,6 +182,9 @@ export const player = () => {
         );
         Object.assign(K, { KeyA: go > 0.15, KeyD: go < -0.15, KeyW: Math.abs(go) < 1.4, Space: stuck > 60 });
       }
+      // a load to drag home has no goal once you stand beside it. It goes on the cable, and comes off it by itself
+      if (i % 30 === 0 && g.job() === 'haul' && !m.haul && !g.mission().goal())
+        dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyU', bubbles: true }));
       // out from under a shell that is coming down, and round a mine
       const shell = g.shells.find(q => q.t < 4 && Math.hypot(q.x - m.p.x, q.z - m.p.z) < 36),
         ahead = [Math.sin(m.yaw), Math.cos(m.yaw)],

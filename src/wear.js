@@ -3,7 +3,7 @@ import * as T from 'three';
 import { R1, dice } from './core.js';
 import { S, game } from './state.js';
 import { WEAR } from './balance.js';
-import { sd } from './geography.js';
+import { G, drowned } from './geography.js';
 import { C, ink, scene, waveH } from './ink.js';
 import { O, emit, fire, oil, smoke, soot } from './effects.js';
 import { bed } from './litter.js';
@@ -23,7 +23,7 @@ const drip = (m, h) => {
     z = h.w.z + R1() * 0.8 * m.K.sc;
   emit(oil, x, h.w.y - 0.5, z, 1.2, 0, 0.3 * m.K.sc, 1.1, 0, 30);
   if (dice() > WEAR.stain) return;
-  const wet = sd(x, z) < 0 && m.p.y < 0;
+  const wet = drowned(x, z) && m.p.y < G.sea;
   if (stains.length >= WEAR.stains) stains.shift();
   stains.push({
     x: x + R1(),

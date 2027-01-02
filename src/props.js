@@ -5,7 +5,7 @@ import { V, dice, R1 } from './core.js';
 import { PROPS } from './balance.js';
 import { MAP } from './maps.js';
 import { S, foes, game, note, ours } from './state.js';
-import { C, ink, scene, waveH } from './ink.js';
+import { C, bob, ink, scene } from './ink.js';
 import { terrain } from './geography.js';
 import { boxG, mesh, solid, solids, surf } from './geometry.js';
 import { leave } from './collision.js';
@@ -406,7 +406,7 @@ const boatStep = dt => {
       b.z += (dz / d) * b.v * dt;
       b.yaw = Math.atan2(-dx, -dz);
     }
-    O.position.set(b.x, 0.3 + waveH(b.x, b.z, game.time) * 0.5, b.z);
+    O.position.set(b.x, 0.3 + bob(b.x, b.z, 0.5), b.z);
     O.rotation.set(0, b.yaw ?? 0, Math.sin(game.time * 1.3 + b.ph) * 0.07);
     O.updateMatrix();
     for (const I of boats.I) I.setMatrixAt(i, O.matrix);

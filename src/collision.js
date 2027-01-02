@@ -1,7 +1,7 @@
 // Ground height, and what a shot hits first.
 import * as T from 'three';
 import { clamp } from './core.js';
-import { roof, sd, terrain } from './geography.js';
+import { G, drowned, overSea, roof, terrain } from './geography.js';
 import { MAP } from './maps.js';
 import { solidMade, solids } from './geometry.js';
 import { shellMeshes } from './landmarks.js';
@@ -50,8 +50,8 @@ const cast = (o, d, max, deep = false) => {
   let t = max,
     hit = null,
     // starting under water, the surface doesn't count until the shot has left it
-    under = deep || (o.y < 0 && sd(o.x, o.z) <= 0);
-  const low = (x, z) => (sd(x, z) > 0 ? terrain(x, z) : under ? BED : 0);
+    under = deep || (overSea(o) < 0 && drowned(o.x, o.z));
+  const low = (x, z) => (!drowned(x, z) ? terrain(x, z) : under ? BED : G.sea);
   stamp++;
   for (let a = 0; a <= t; a += 16) {
     const x = o.x + d.x * a,
@@ -92,7 +92,7 @@ const cast = (o, d, max, deep = false) => {
     }
     const y = o.y + d.y * a,
       g = low(x, z);
-    if (y > 0 && !deep) under = false;
+    if (y > G.sea && !deep) under = false;
     if (MAP.under && y > roof(x, z)) {
       let l = Math.max(0, a - 16),
         h = a;
@@ -117,7 +117,7 @@ const cast = (o, d, max, deep = false) => {
       }
       if (h < t) {
         t = h;
-        hit = sd(o.x + d.x * h, o.z + d.z * h) > 0 ? { land: 1 } : { water: 1 };
+        hit = drowned(o.x + d.x * h, o.z + d.z * h) ? { water: 1 } : { land: 1 };
       }
       break;
     }
