@@ -3,7 +3,7 @@
 // starts and where it goes until the plan is over. After that they fight as they always do, and teamwork.js takes over.
 // The numbers are TACTICS in balance.js.
 import { V, dice } from './core.js';
-import { ATTACK, KIND, TACTICS } from './balance.js';
+import { ATTACK, HABIT, KIND, TACTICS } from './balance.js';
 import { game, mechs, note, ours } from './state.js';
 import { cast, near } from './collision.js';
 import { terrain } from './geography.js';
@@ -140,7 +140,13 @@ const plan = (f, from, fine, only) => {
     who = null;
   while (l.length && !who) {
     // seldom the same one twice running
-    const odds = l.map(p => TACTICS.odds[p] * (p === T.last ? TACTICS.again : 1));
+    const odds = l.map(
+      p =>
+        TACTICS.odds[p] *
+        (p === T.last ? TACTICS.again : 1) *
+        // what works against the way you fight
+        (HABIT[game.plan?.counter]?.plans[p] ?? 1),
+    );
     let x = dice() * odds.reduce((a, b) => a + b, 0),
       i = 0;
     while (i < l.length - 1 && (x -= odds[i]) > 0) i++;

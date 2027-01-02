@@ -4,7 +4,7 @@ import { BLAST, FRONT, FUEL, SPAN } from './balance.js';
 import { craters, dig } from './craters.js';
 import { game, mechs, note } from './state.js';
 import { MAP } from './maps.js';
-import { sd, terrain } from './geography.js';
+import { G, drowned, terrain } from './geography.js';
 import { enter, leave, near } from './collision.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot, splash } from './effects.js';
 import { hitSolid } from './demolition.js';
@@ -111,13 +111,13 @@ const spanStep = dt => {
       { o } = f,
       { x, z } = o.position,
       bed = terrain(x, z) + f.rest,
-      wet = sd(x, z) < 0;
+      wet = drowned(x, z);
     f.v += 30 * MAP.grav * dt;
     const was = o.position.y;
     o.position.y -= f.v * dt;
     o.rotateX(f.r * dt);
     o.rotateZ(f.r * 0.6 * dt);
-    if (wet && !f.wet && o.position.y <= Math.max(0, bed) + 0.5) {
+    if (wet && !f.wet && o.position.y <= Math.max(G.sea, bed) + 0.5) {
       f.wet = true;
       f.v *= 0.35;
       splash(x, z, 5);

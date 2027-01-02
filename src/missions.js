@@ -25,6 +25,7 @@ import {
   CONVOY,
   FORT,
   GUARD,
+  HAUL,
   LAMPS,
   PLACE,
   PRACTICE,
@@ -79,6 +80,7 @@ import {
 } from './trucks.js';
 import { clearRaid, raidAims, raidGoal, raidMap, raidStep, raidWords } from './raid.js';
 import { clearPumps, pumpsAims, pumpsMap, pumpsStep, pumpsTale, pumpsWords } from './pumps.js';
+import { clearHaul, haulAims, haulGoal, haulMap, haulStep, haulTale, haulWords } from './haul.js';
 import { clearLamps, lampsGoal, lampsStep, lampsWords, lampsAims } from './lamps.js';
 import {
   clearPlans,
@@ -237,6 +239,25 @@ const MISSIONS = {
     won: () => ['Search over', ALL],
     // only when there is something that can be lost
     lost: () => ['The crate is gone', "That's the crate gone. Come home, lad."],
+  },
+  haul: {
+    n: 'Carry it home',
+    type: 'Recovery',
+    task: M =>
+      `Drag ${word((M.loads ?? HAUL.loads).length)} loads to the green flag, one at a time. Somebody comes for each of them.`,
+    wild: true,
+    brief:
+      'Three loads were dropped a long way short of where they were going. Stand beside one, put it on the cable and drag it to the green flag. With a load on the cable you are slow and can’t jump. Every time you hook one, raiders come for it. Wrecks can be dragged home as well.',
+    foes: count => `about ${mechs(count((mission().groups ?? HAUL.groups).flat()))}, some for each load`,
+    open: true,
+    step: dt => haulStep(dt),
+    words: left => haulWords(left),
+    aims: () => haulAims(),
+    goal: () => haulGoal(),
+    map: (...a) => haulMap(...a),
+    clear: () => clearHaul(),
+    tale: () => haulTale(),
+    won: () => ['All of it is home', `That's the lot home. ${PINT}`],
   },
   trucks: {
     n: 'Stop the trucks',

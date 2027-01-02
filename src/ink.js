@@ -1399,12 +1399,15 @@ const waveH = (x, z, t) => {
   const a = x + Math.sin(z * 0.021 + t * 0.3) * 7,
     b = z + Math.cos(x * 0.017 - t * 0.2) * 7;
   return (
+    G.sea +
     (Math.sin(a * 0.062 + b * 0.035 + t * 1.1) * 0.75 +
       Math.sin(a * -0.031 + b * 0.094 + t * 1.35) * 0.5 +
       Math.sin(a * 0.17 + b * 0.11 + t * 2) * 0.2) *
-    lerp(0.35, 1, sm(0, 120, -sd(x, z)))
+      lerp(0.35, 1, sm(0, 120, -sd(x, z)))
   );
 };
+// how high something lies that floats and only rides part of the swell
+const bob = (x, z, k) => G.sea + (waveH(x, z, U.uT.value) - G.sea) * k;
 /* sea */
 const seaG = new T.PlaneGeometry(2, 2, 220, 220);
 seaG.rotateX(-Math.PI / 2);
@@ -1427,7 +1430,7 @@ const sea = new T.Mesh(
       HEAD +
       WAVE +
       `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);float d=distance(w.xyz,cameraPosition);
- float s=(land(w.xz).r-.5)*400.;w.y=wave(w.xz,uT)*mix(.35,1.,smoothstep(0.,120.,-s))*(1.-smoothstep(350.,1100.,d));vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ float s=(land(w.xz).r-.5)*400.;w.y+=wave(w.xz,uT)*mix(.35,1.,smoothstep(0.,120.,-s))*(1.-smoothstep(350.,1100.,d));vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader:
       HEAD +
       WAVE +
@@ -1752,5 +1755,6 @@ export {
   sea,
   sky,
   sundown,
+  bob,
   waveH,
 };

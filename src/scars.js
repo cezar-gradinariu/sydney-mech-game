@@ -120,8 +120,9 @@ const luck = (i, s) => {
 };
 // the flattest place on its chest, for the plate with the kills: where the four points round it lie in one plane. A little
 // to one side and high up is best
-const flat = m => {
-  if (found.has(m.kind)) return found.get(m.kind);
+const flat = (m, not) => {
+  const key = m.kind + (not ? ' other' : '');
+  if (found.has(key)) return found.get(key);
   const { grid, wide, tall } = SCARS.tally,
     W = m.K.w ?? 1,
     at = new Map(),
@@ -134,7 +135,7 @@ const flat = m => {
   for (let i = -7; i <= 7; i++)
     for (let j = 1; j <= 9; j++) {
       const c = hit(i, j);
-      if (!c) continue;
+      if (!c || (not && way.copy(c.p).sub(not.p).length() < SCARS.tally.apart)) continue;
       let cost =
         Math.abs(Math.abs(i * grid) - wide) * 0.12 +
         Math.abs(j * grid - tall) * 0.1 +
@@ -144,7 +145,7 @@ const flat = m => {
         cost += q ? Math.abs(way.copy(q.p).sub(c.p).dot(c.n)) * 1.5 + (1 - q.n.dot(c.n)) : 1.5;
       if (!best || cost < best.cost) best = { ...c, cost };
     }
-  found.set(m.kind, best);
+  found.set(key, best);
   return best;
 };
 // kills in bundles of five, as on the wall of a cell, on a pale plate of their own
@@ -208,4 +209,13 @@ const dress = (m, marks) => {
   return m;
 };
 
-export { dress };
+// a second flat place on its chest, clear of the kills, and how to put a shape there
+const chest = m => {
+  const root = m.root.rotation.y;
+  m.root.rotation.y = 0;
+  const q = flat(m, flat(m));
+  m.root.rotation.y = root;
+  return q && { ...q, on: (g, c) => put(m.torso, g, c, q, 0) };
+};
+
+export { chest, dress };

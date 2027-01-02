@@ -7,7 +7,7 @@ import { BL, H, onB, sd } from './geography.js';
 import { LIFE, ROAD } from './balance.js';
 import { roads } from './roads.js';
 import { S, game } from './state.js';
-import { C, ink, scene, waveH } from './ink.js';
+import { C, bob, ink, scene } from './ink.js';
 import { boxG, weld } from './geometry.js';
 import { boats, ferries } from './landmarks.js';
 import { deckAt, near } from './collision.js';
@@ -375,7 +375,7 @@ const sailStep = dt => {
     if (flee) f.left -= f.v * dt;
     f.c.getPointAt(f.u, O.position);
     const { x, z } = O.position;
-    f.g.position.set(x, waveH(x, z, game.time) * 0.3, z);
+    f.g.position.set(x, bob(x, z, 0.3), z);
     f.c.getTangentAt(f.u, O.position);
     const want = Math.atan2(-O.position.x * way, -O.position.z * way);
     f.ry =
@@ -409,7 +409,7 @@ const sailStep = dt => {
         ry = (b.head ?? b.at[2]) + Math.PI;
       }
     }
-    b.g.position.set(x, waveH(x, z, game.time) * 0.6, z);
+    b.g.position.set(x, bob(x, z, 0.6), z);
     b.g.rotation.set(0, ry, 0.16 + Math.sin(game.time + b.a) * 0.05);
   }
 };

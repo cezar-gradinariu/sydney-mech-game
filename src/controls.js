@@ -56,6 +56,7 @@ const setPause = v => {
   $('evac').hidden = !v || !canEvac();
   $('hang').hidden = !v || (!!game.plan && canEvac());
   $('hang').textContent = game.plan ? 'Eject and lose the mech' : 'Hangar';
+  $('photo').hidden = !v || S.mode !== 'play';
   showKeys(v);
   if (v) {
     letGo();

@@ -5,6 +5,7 @@ import * as T from 'three';
 import { V, clamp, lerp, wrap } from './core.js';
 import { SPINE, WP } from './balance.js';
 import { game } from './state.js';
+import { overSea } from './geography.js';
 import { mesh } from './geometry.js';
 import { HOT, foot, mats } from './mechs.js';
 import { model } from './model.js';
@@ -292,7 +293,7 @@ const scorpionPose = (m, dt) => {
       if (on && !l.down) foot(m, l);
       l.down = on;
     }
-  m.disc.visible = m.alive && !!m.air && m.p.y > -0.6;
+  m.disc.visible = m.alive && !!m.air && overSea(m.p) > -0.6;
   m.disc.position.set(m.p.x, (m.g ?? m.p.y) + 0.3, m.p.z);
   m.root.updateMatrixWorld(true);
   for (const h of m.hs) h.n.localToWorld(h.w.copy(h.o));

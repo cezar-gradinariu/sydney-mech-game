@@ -1,4 +1,5 @@
 // Armour, heat, target and weapon readouts.
+import { keyName } from './keys.js';
 import { $, V, clamp, tmp, wrap } from './core.js';
 import { S, aim, foes, game } from './state.js';
 import { squadHud } from './squad.js';
@@ -7,6 +8,7 @@ import { jets, mounts } from './kit.js';
 import { CM, FLARE, HEAT, JAM, SPINE, WP } from './balance.js';
 import { cam } from './ink.js';
 import { hint, known, sightless } from './contacts.js';
+import { tideWords } from './tide.js';
 import { airNow, words } from './weather.js';
 import { bossHud } from './bosses.js';
 import { lines, mission } from './missions.js';
@@ -20,6 +22,7 @@ import { evacGoal, evacWords, leaving } from './evac.js';
 import { dolls, paintDoll } from './damage.js';
 import { WORDS, danger } from './danger.js';
 import { nameDials } from './cockpit.js';
+import { mercyGoal } from './mercy.js';
 
 // how fast you walk, and which way your legs point beside where you look. deg: clockwise from there
 const paintGait = deg => {
@@ -83,7 +86,7 @@ const hud = dt => {
     }
   }
   // with nobody in sight, point to where they were last heard, or to what the mission wants next
-  const goal = !dark && (evacGoal() ?? (leaving() ? null : mission().goal?.()));
+  const goal = !dark && (evacGoal() ?? (leaving() ? null : (mercyGoal() ?? mission().goal?.())));
   if (!dark && (n || goal || (alive.length && hint.t > 0))) {
     // where the goal stands, not level with you: on a hillside that is somewhere else altogether
     if (goal) tmp.set(goal[0], Math.max(0, terrain(...goal)) + 34, goal[1]);
@@ -147,7 +150,7 @@ const hud = dt => {
     }
     if (leaving()) $('lf').textContent = evacWords();
     if (dark) $('lf').textContent = 'Sensors down';
-    $('wx').textContent = `${words()}, ${airNow()}`;
+    $('wx').textContent = [words(), airNow(), tideWords()].filter(Boolean).join(', ');
     paintGait(Math.round(a * 57.3));
     paintDoll(dolls.me, game.me);
     if (t?.alive) {
@@ -190,7 +193,7 @@ const hud = dt => {
               ? 'Press to fire'
               : game.me.spine.want
                 ? 'Click to fire'
-                : 'Q to brace'
+                : `${keyName('KeyQ')} to brace`
             : k
               ? 'Charging'
               : WP[w].n;

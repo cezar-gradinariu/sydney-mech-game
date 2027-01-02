@@ -10,6 +10,7 @@ import { mission } from './missions.js';
 import { mates } from './squad.js';
 import { rivalAims } from './rivals.js';
 import { evacAims, leaving } from './evac.js';
+import { mercyAims } from './mercy.js';
 
 const MARK = {
   now: ['', 'to do'],
@@ -30,7 +31,7 @@ const settled = ([text, state, also]) => [
 ];
 const aims = over => {
   const home = mates.filter(q => q.m.alive).length,
-    l = [...(mission().aims?.() ?? []), ...rivalAims()];
+    l = [...(mission().aims?.() ?? []), ...rivalAims(), ...mercyAims()];
   if (mates.length)
     l.push([
       `Bring everybody home: ${home} of ${mates.length}`,

@@ -59,6 +59,8 @@ const S = {
     wrecks: [],
     // damage you did times how far away it was, and damage: how you like to fight
     reach: [0, 0],
+    // seconds you were off the ground
+    aloft: 0,
     // what the squad was told, and who to attack: see orders.js
     order: { what: 'with', tgt: null },
     cock: true,
@@ -72,7 +74,8 @@ mechs.push(game.me);
 // you, your squad and ferries on one side, everybody else on the other
 // town: people of the place, who fight for themselves and beside you
 const ours = m => m === game.me || !!m.ally || !!m.ship || !!m.town,
-  foes = () => mechs.filter(m => !ours(m) && m.alive);
+  // whoever has given up is nobody's enemy any more: see mercy.js
+  foes = () => mechs.filter(m => !ours(m) && m.alive && !m.mercy);
 const keys = {},
   btn = {};
 const note = s => {

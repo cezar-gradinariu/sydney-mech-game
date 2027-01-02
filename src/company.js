@@ -3,6 +3,7 @@
 import { clamp, dice } from './core.js';
 import {
   GALE,
+  HABIT,
   SCARS,
   CLAIMS,
   COMPANY,
@@ -11,10 +12,12 @@ import {
   LAB,
   LEAVE,
   LEVEL,
+  MERCY,
   PLACE,
   PUMPS,
   WET,
   RIVAL,
+  SPELL,
   SQUAD,
   CM,
   ENGINE,
@@ -57,7 +60,10 @@ import { whole as tanksLeft } from './jungle.js';
 import { wasTaught } from './lesson.js';
 import { cripple } from './damage.js';
 import { find, morePicks, smuggle, tinker, tougher, wages } from './deals.js';
-import { ambush, cut, grudge, level, rate, remembered } from './factions.js';
+import { ambush, cut, grudge, level, rate, remembered, shift } from './factions.js';
+import { deeds } from './mercy.js';
+import { hauled } from './haul.js';
+import { report } from './gazette.js';
 import { table } from './claims.js';
 import { at, builders, trip, worth as built } from './home.js';
 import { dues, landStep } from './land.js';
@@ -296,7 +302,10 @@ const parts = m =>
   });
 // s: things for pilots, which are never on a mech or in the store
 const LISTS = { w: WP, c: CM, e: ENGINE, m: MOD, s: STIM },
-  rare = p => 'wm'.includes(p[0]) && !!LISTS[p[0]][p.slice(2)].of;
+  // one of a kind. A gun of ours that Dot has been at isn't
+  rare = p => 'wm'.includes(p[0]) && !!LISTS[p[0]][p.slice(2)].of && !LISTS[p[0]][p.slice(2)].tune;
+// a gun that has been tuned in the workshop: see tuning.js
+const tuned = p => p[0] === 'w' && !!WP[p.slice(2)].tune;
 // a piece of a mech, as `f:frilled:legs`
 const piece = p => {
   const [, k, q] = p.split(':'),
@@ -339,7 +348,7 @@ const part = p => (p[0] === 'f' ? piece(p) : LISTS[p[0]][p.slice(2)]),
 // how many of a part the port has left
 const left = p => (C.d.shop.items.includes(p) ? (C.d.shop.left[p] ?? 1) : 0),
   // how many can be ordered from the bay. A rare gun is one of a kind, and has to be bought by itself
-  sells = p => (rare(p) ? 0 : left(p));
+  sells = p => (rare(p) || tuned(p) ? 0 : left(p));
 // how many of a part the port gets in: fewer of what is worth more, and only ever one that is rare
 const lot = p => {
   if (rare(p)) return 1;
@@ -521,7 +530,7 @@ const oneOff = () => {
   const l = ['w', 'm'].flatMap(k =>
     Object.keys(LISTS[k])
       // what only a faction sells isn't for anybody else
-      .filter(x => LISTS[k][x].of && !LISTS[k][x].by)
+      .filter(x => LISTS[k][x].of && !LISTS[k][x].by && !LISTS[k][x].tune)
       // nor is a gun that none of your mechs could carry
       .filter(x => !(LISTS[k][x].min > heaviest))
       .map(x => `${k}:${x}`)
@@ -751,6 +760,12 @@ const board = () => {
       // and now and then a storm, where there are any
       .map(b =>
         b.weather === 'clear' && stormy(b.place) && dice() < GALE.odds.job ? { ...b, weather: 'storm' } : b,
+      )
+      // or some days much hotter or colder than usual
+      .map(b =>
+        b.weather !== 'storm' && !PLACE[b.place].under && dice() < SPELL.odds
+          ? { ...b, spell: dice() < 0.5 ? 'heat' : 'cold' }
+          : b,
       ),
   };
   delete C.d.tip;
@@ -772,7 +787,8 @@ const chores = place => {
               (opens('pay') || 1) *
               share('pay') *
               (b.solo ? Math.max(LEAVE.solo, opens('solo')) : 1) *
-              (b.tip ? LEAVE.tip : 1)) /
+              (b.tip ? LEAVE.tip : 1) *
+              (SPELL[b.spell]?.pay ?? 1)) /
               5,
           ) * 5,
         ...(b.tip && { tip: b.tip }),
@@ -788,6 +804,7 @@ const chores = place => {
         rivals: j.known ? acquaintance() : null,
         weather: b.weather,
         time: b.time,
+        ...(b.spell && { spell: b.spell }),
       };
       return { ...J, grudge: grudge(J) };
     })
@@ -859,7 +876,9 @@ const foe = q => {
     armour: R.armour * (1 + RIVAL.grow * r.met) * (grudge ? 1 + RIVAL.grow : 1),
     // somebody who knows it is telling you what it does next
     skill: R.skill * (R.yours && has('jossHome') ? RIVAL.told : 1),
-    breaks: !R.breaks || grudge ? 0 : r.last === 'spared' ? RIVAL.tired : R.breaks,
+    // and nobody breaks off from somebody who shoots those who give up
+    breaks:
+      (!R.breaks || grudge ? 0 : r.last === 'spared' ? RIVAL.tired : R.breaks) * (MERCY.bold[C.d.word] ?? 1),
     hold: R.hold && !r.held,
     pair: R.pair,
     lines: { ...R.lines, in: greeting(R, q, r, q.leaves) },
@@ -968,16 +987,38 @@ const worse = q => {
           : v;
   return swap(q);
 };
+// what raiders have noticed about you, if anything: see HABIT. Only for work where there are raiders to notice it
+const counter = () => {
+  const l = (C.d.style ?? []).slice(-HABIT.last),
+    k = l.at(-1);
+  return l.filter(q => q === k).length >= HABIT.like && HABIT[k] ? k : null;
+};
+const watched = J => (J.dare || J.practice ? null : counter());
+// how you fought this time
+const watch = () => {
+  const [far, all] = S.reach,
+    d = all ? far / all : 0,
+    k =
+      S.aloft > S.time * HABIT.air
+        ? 'jets'
+        : d > RIVAL.style[0]
+          ? 'far'
+          : d && d < RIVAL.style[1]
+            ? 'near'
+            : 'mixed';
+  C.d.style = [...(C.d.style ?? []), k].slice(-HABIT.last);
+};
 // into the fight
 let was = null;
 const launch = () => {
   const { going: J } = C.d,
     me = myMech(),
     team = crew();
-  was ??= { weather: WANT.weather, time: WANT.time, moon: WANT.moon };
+  was ??= { weather: WANT.weather, time: WANT.time, moon: WANT.moon, spell: WANT.spell };
   WANT.weather = J.weather || 'clear';
   WANT.time = J.time || 'day';
   WANT.moon = phaseOn(C.d.day);
+  WANT.spell = J.spell ?? null;
   const chairs = J.kind === 'pumps' ? comers() : [];
   game.plan = {
     kind: J.kind,
@@ -994,6 +1035,10 @@ const launch = () => {
       ),
     },
     level: C.d.level,
+    word: C.d.word,
+    // out one day and in the next
+    tide: C.d.day % 2 ? -1 : 1,
+    counter: watched(J),
     teach: J.teach && (C.d.teach ?? !wasTaught()),
     // what you did before may have made this one easier
     armour: Object.entries(J.eased || {}).reduce(
@@ -1087,6 +1132,30 @@ const pickings = wrecks => {
     },
     f = mix(pieces).slice(0, frames);
   return [...mix(things).slice(0, most - f.length), ...f];
+};
+// those who gave up: the whole mech can be had instead of anything else from the wrecks, and word gets round
+const heardOf = (R, won) => {
+  const { took, freed, shot } = deeds(),
+    what = shot ? 'shot' : freed ? 'freed' : null,
+    whole2 = took.map(q => ({ k: remains(q.kind), hp: q.hp })).filter(q => q.k);
+  if (won && whole2.length && R.picks) R.took = whole2;
+  if (!what) return;
+  C.d.word = R.word = what;
+  const n = shift('raid', MERCY.raid[what]),
+    had = R.standing.find(q => q[0] === 'raid');
+  if (had) ((had[1] += n), (had[2] = level('raid')));
+  else if (n) R.standing.push(['raid', n, level('raid')]);
+};
+// all the room there is goes to one mech, as the fight left it
+const keepWhole = i => {
+  const R = C.d.result,
+    q = R?.took?.[i];
+  if (!q || !R.picks) return;
+  C.d.mechs.push(mech(q.k, { hp: q.hp }));
+  R.kept = q.k;
+  R.took = null;
+  R.picks = 0;
+  save();
 };
 // how it went, and what it earned. `how` is won, lost, or left if you walked away
 const debrief = how => {
@@ -1199,15 +1268,18 @@ const debrief = how => {
     earn(Math.round(l.reduce((a, K) => a + K.t, 0) * COMPANY.salvage.scrap), 'Scrap from the wrecks');
     R.salvage = pickings(S.wrecks);
     R.picks = Math.min(
-      COMPANY.salvage.picks + built('hold') + opens('picks') + morePicks(J) + sumOf('picks', all),
+      COMPANY.salvage.picks + built('hold') + opens('picks') + morePicks(J) + sumOf('picks', all) + hauled(),
       R.salvage.length,
     );
   } else if (J.fine) earn(-J.fine, 'Damage to the ship');
   for (const [why, n] of supportBill()) earn(-n, why);
   if (!J.dare) remember(R);
+  if (!J.dare && how !== 'left') watch();
   R.standing = remembered(J, won);
+  heardOf(R, won);
   C.d.at = J.place;
   const day = C.d.day;
+  R.paper = report(J, R, day + J.days);
   const spent = Math.round(costs() * (J.days + abed));
   pass(J.days + abed);
   R.lines.push([`Wages and the island, days ${day} to ${C.d.day}`, -spent]);
@@ -1235,6 +1307,8 @@ const salvage = p => {
   if (i < 0 || !R.picks) return;
   R.salvage.splice(i, 1);
   R.picks--;
+  // no room for a whole mech any more
+  R.took = null;
   C.d.store[p] = (C.d.store[p] || 0) + 1;
   save();
 };
@@ -1308,6 +1382,8 @@ export {
   byId,
   chores,
   costs,
+  counter,
+  watched,
   crew,
   debrief,
   drop,
@@ -1343,6 +1419,7 @@ export {
   single,
   rewind,
   salvage,
+  keepWhole,
   save,
   sellMech,
   sellPart,

@@ -5,6 +5,7 @@ import { $, R1, V, clamp, dice } from './core.js';
 import { G1, S, foes, game, mechs, note, ours } from './state.js';
 import { CREW, HEAD, MOD, QUIRKS, SEC, WATER, WP, YOU } from './balance.js';
 import { scene } from './ink.js';
+import { G, overSea } from './geography.js';
 import { STEEL, boom, fling, inWater } from './effects.js';
 import { snd } from './sound.js';
 import { NUM, hush, say } from './radio.js';
@@ -151,7 +152,8 @@ const stung = (m, by) => {
   if (dice() < m.chase) rush(m, by, QUIRKS.rash.chase);
 };
 const wound = (m, sec, d, by, head, how) => {
-  if (!m.alive) return;
+  // somebody who has just given up is spared whatever was in the air already
+  if (!m.alive || m.safe > game.time) return;
   // only your side's heads have armour of their own
   if (sec === 'HD' && !ours(m)) sec = 'CT';
   if (m.mender) return hitMender(m, d);
@@ -338,7 +340,7 @@ const vsMech = (o, d, len, owner) => {
 const struck = (o, d, h, owner) => {
   // a flat shot goes a long way under before it gets to a leg, so only the bed, land or a wall stops it
   const q = vsMech(o, d, h.hit?.water ? cast(o, d, h.t + WATER.reach, true).t : h.t, owner);
-  if (q) q.wet = o.y + d.y * q.t < 0;
+  if (q) q.wet = o.y + d.y * q.t < G.sea;
   return q;
 };
 // water carries a blast much better than air does. hit: who was struck by the shot itself. They feel the rest of it in the
@@ -347,7 +349,7 @@ const waterBlast = (p, dmg, owner, hit, how) => {
   if (!inWater(p)) return;
   snd.deep(p);
   for (const m of mechs) {
-    if (!m.alive || ours(owner) === ours(m) || m.p.y > WATER.depth) continue;
+    if (!m.alive || ours(owner) === ours(m) || overSea(m.p) > WATER.depth) continue;
     const d = Math.hypot(m.p.x - p.x, m.p.z - p.z);
     if (d > WATER.blast) continue;
     hurt(

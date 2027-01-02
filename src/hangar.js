@@ -37,6 +37,8 @@ import { openBase, eject, paintBill } from './base.js';
 import { AREA, paintFit } from './fitting.js';
 import { stored } from './saves.js';
 import { stopFilm } from './film.js';
+import { cap as capOf } from './keys.js';
+import { paintFits } from './fits.js';
 
 /* ---------- hangar: every machine of yours, the ones for sale lightest first, each with its own mounts and weight limit ---------- */
 const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
@@ -53,9 +55,9 @@ const MINE = Object.keys(KIND).filter(k => KIND[k].mine),
     RT: 'Right shoulder',
     CM: 'Countermeasures',
   },
-  SKEY = { RA: 'Left click', LA: 'Right click', LT: 'Q', RT: 'Q', CT: 'Q, then click' },
+  SKEY = { RA: 'Left click', LA: 'Right click', LT: '[KeyQ]', RT: '[KeyQ]', CT: '[KeyQ], then click' },
   // the sting goes with the rail
-  keyOf = s => (WP[game.me.sl[s]].uses ? 'B' : WP[game.me.sl[s]].tail ? 'Left click' : SKEY[s]);
+  keyOf = s => (WP[game.me.sl[s]].uses ? '[KeyB]' : WP[game.me.sl[s]].tail ? 'Left click' : SKEY[s]);
 const FIT = {
     arm: [
       'none',
@@ -238,13 +240,13 @@ const setMech = () => {
   $('right').innerHTML = on
     .map(
       s =>
-        `<div class="w" id="w-${s}"><span>${WP[game.me.sl[s]].n}</span><b>${keyOf(s)}</b><div class="bar"><i></i></div></div>`,
+        `<div class="w" id="w-${s}"><span>${WP[game.me.sl[s]].n}</span>${capOf(keyOf(s))}<div class="bar"><i></i></div></div>`,
     )
     .join('');
   const cm = CM[game.me.cm];
   if (cm.t)
     $('right').innerHTML +=
-      `<div class="w" id="w-CM"><span>${cm.n}</span><b>${cm.flares ? 'C' : 'Automatic'}</b><div class="bar"><i></i></div></div>`;
+      `<div class="w" id="w-CM"><span>${cm.n}</span>${capOf(cm.flares ? '[KeyC]' : 'Automatic')}<div class="bar"><i></i></div></div>`;
   $('right').innerHTML += ewarRows();
   $('bF').hidden = !cm.flares;
   // no bar for what it hasn't got
@@ -328,6 +330,7 @@ const paintHangar = () => {
     `<svg class="mi" aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${K.name}</b> ${K.t} t<small class="${stop ? 'stop' : ''}">${stop || cap(names.join(', '))}</small></span>`;
   $('go').disabled = $('bgo').disabled = $('now').disabled = !!stop || !window.__ready;
   paintFit();
+  paintFits();
   paintSquad();
 };
 const saveH = () => {

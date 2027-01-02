@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Raiders give up.** The last one standing, badly hurt, may kneel under a pale flag. Take the mech, let them walk or shoot anyway. Word gets round
+- **Carry it home,** a new mission: hook three loads and drag them to the flag while somebody tries to stop you. In the campaign it comes as two new jobs, and wrecks you bring back make room for more salvage
+- **Trees and lamp posts are clubs.** With an empty arm or a claw, pull one up and swing it once
+- **The tide** goes out or comes in during a fight, in Sydney Harbour and on the Reef. The map shows where the shore is now
+- **Raiders learn your habits.** Fight the same way four times out of five and they bring an answer. Wren warns you first
+- **Dot tunes guns** in the campaign: cooler, faster or harder, each for a price in something else
+- **Three saved fits** for each kind of mech
+- **Heatwaves and cold snaps** on some jobs, which pay a tenth more. Thermal sight is shorter in warm air and longer in cold, and a mech that has just jumped is seen from further away
+- **The morning paper** tells of your big fights
+- **Your own paint:** two colours and an emblem for you and your squad
+- **Photo mode** in the pause: fly the camera and save a print with a title and a red seal
+- **Keys can be changed, and a gamepad works**
 - **Jump jets are parts now.** A set goes in each leg, in three weights for light, medium and heavy mechs. Hoppers are the ones you know, Gliders burn longer and cooler, and Kickers are strong, short and hot. Take them out and use the weight for armour or heat sinks. Your old fits keep the jets they had
 - **Jumping makes heat,** a lot of it, and the jets cut out before you would shut down. It goes for everybody
 - **Every place has a temperature.** Nights are cooler, and much cooler in the desert. The degrees and what they do to your cooling are on the map, in the briefing and on the screen in a fight

@@ -1,6 +1,7 @@
 // The shell of the Flak-Strike: it goes off beside whoever it was fired at, or at the end of its flight, and showers
 // everybody near. The numbers are `burst` in WP and BURST in balance.js.
 import { V, clamp, dice, lerp } from './core.js';
+import { G } from './geography.js';
 import { BURST, ROCKET, WATER } from './balance.js';
 import { cast } from './collision.js';
 import { hurt, inHead, waterBlast } from './damage.js';
@@ -59,7 +60,7 @@ const burst = (s, q) => {
       hurt(
         m,
         h.sec,
-        s.dmg * lerp(1, BURST.least, clamp(d / BURST.far, 0, 1)) * (h.w.y < 0 ? WATER.shell : 1),
+        s.dmg * lerp(1, BURST.least, clamp(d / BURST.far, 0, 1)) * (h.w.y < G.sea ? WATER.shell : 1),
         by,
         false,
         s.gun,

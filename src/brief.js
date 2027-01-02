@@ -224,4 +224,4 @@ const choices = () => {
   settle();
 };
 
-export { choices, fly, front, paintGo };
+export { choices, fly, front, paintGo, view };
