@@ -1572,7 +1572,8 @@ const fullGame = async () => {
       g.VO.cd = {};
       if (i != null) pilot(g, i);
       g.step(0.033);
-      const foes = g.mechs.filter(m => m !== g.me).map(m => m.K.name);
+      // without whoever gave up in the wave before and is on the way home
+      const foes = g.mechs.filter(m => m !== g.me && !m.mercy).map(m => m.K.name);
       if (foes.length) waves[g.S.wave] ||= foes.sort().join(' ');
     };
     const end = () => document.getElementById('et').textContent;
