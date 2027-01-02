@@ -19,6 +19,7 @@ import {
 } from './balance.js';
 import { canJump, kit } from './kit.js';
 import { clearTo } from './contacts.js';
+import { open } from './collision.js';
 import { jetted, sightWith, theirSight, weather } from './weather.js';
 import { say } from './radio.js';
 import { bare, thinkGiant } from './bosses.js';
@@ -105,6 +106,29 @@ const choose = (m, range) => {
     .map(o => [near(o), o])
     .sort((a, b) => a[0] - b[0])
     .find(([, o]) => clearTo(m, o, range * (m.ai.eyes?.(o) ?? 1) * faint(o) * jetted(m, o)))?.[1];
+};
+// can it walk straight there, or is a wall in the way?
+const free = (m, x, z) => {
+  const { sc, girth = USUAL.girth } = m.K;
+  return open(m.p, x, z, girth * sc * PILOT.walls.skin, 13 * sc) > Math.hypot(x - m.p.x, z - m.p.z) - 1;
+};
+// somewhere it can walk to. If a wall is in the way: further round whoever it fights, then closer to them, then
+// straight at them. It throws no dice
+const wayTo = (m, x, z) => {
+  const A = m.ai,
+    W = PILOT.walls;
+  if (free(m, x, z)) return [x, z];
+  const a = Math.atan2(x - A.kx, z - A.kz),
+    r = Math.hypot(x - A.kx, z - A.kz),
+    // one that likes its distance keeps what it has of it, before it comes any closer
+    now = m.fit.role === 'standoff' ? [Math.hypot(m.p.x - A.kx, m.p.z - A.kz)] : [];
+  for (const far of [r, ...now, ...W.closer.map(k => r * k)])
+    for (const turn of W.round)
+      for (const s of [A.side, -A.side]) {
+        const at = [A.kx + Math.sin(a + turn * s) * far, A.kz + Math.cos(a + turn * s) * far];
+        if (free(m, ...at)) return at;
+      }
+  return [A.kx, A.kz];
 };
 // one sent to break something has eyes for nothing else, until you hurt it
 const prey = m => (m.ai?.prey && !(m.ai.mad > 0) ? m.ai.prey().filter(o => o.alive) : []);
@@ -252,6 +276,8 @@ const think = (m, dt) => {
       [A.gx, A.gz] = pack;
       A.pick = 0;
     } else if (m.ally) [A.gx, A.gz] = packClear(m, [A.gx, A.gz]);
+    // an enemy that sees somebody doesn't walk into a wall to get round them
+    if (!m.ally && A.see && !over && !A.flee && !fixed) [A.gx, A.gz] = wayTo(m, A.gx, A.gz);
     const mvd = Math.hypot(m.p.x - A.lx, m.p.z - A.lz);
     // one on a bad leg is only slow, and a squadmate waiting in its place isn't stuck
     const there = (m.ally || A.plan) && Math.hypot(m.p.x - A.gx, m.p.z - A.gz) < 16;
@@ -263,7 +289,12 @@ const think = (m, dt) => {
       if (dice() < 0.55 && canJump(m, 0.6, true)) A.jump = 1.5;
       else {
         A.dodge = 2.2;
-        A.dy = m.yaw + (dice() < 0.5 ? 1.7 : -1.7);
+        // away from a wall means towards whoever it fights, if nothing stands between them. One that stands still for
+        // other reasons, such as charging a rail, only steps aside
+        A.dy =
+          !m.ally && A.see && game.time - m.walled < PILOT.walls.felt && free(m, A.kx, A.kz)
+            ? Math.atan2(-dx, -dz)
+            : m.yaw + (dice() < 0.5 ? 1.7 : -1.7);
       }
     }
   }

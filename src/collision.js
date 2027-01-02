@@ -144,4 +144,39 @@ const cast = (o, d, max, deep = false) => {
   return { t, hit };
 };
 
-export { cast, deckAt, enter, ground, leave, near, terrain };
+// metres a mech this wide and this tall can walk from p straight towards x, z before it touches a wall. The same walls stop
+// it here as in move(): houses give way, and whoever already stands against a wall may walk along it or away from it
+const open = (p, x, z, r, tall) => {
+  const far = Math.hypot(x - p.x, z - p.z) || 1,
+    dx = (x - p.x) / far,
+    dz = (z - p.z) / far;
+  let t = far;
+  stamp++;
+  for (let a = 0; a <= t; a += 16)
+    for (const s of near(p.x + dx * a, p.z + dz * a)) {
+      if (s.st === stamp) continue;
+      s.st = stamp;
+      const home = s.of ?? s;
+      if (s.dead || s.mv || s.deck || (home.kind === 'h' && !home.firm)) continue;
+      const foot = terrain(s.x, s.z);
+      if (s.y1 <= foot + 3.6 || s.y0 >= foot + tall) continue;
+      const px = p.x - s.x,
+        pz = p.z - s.z;
+      let lo = -Infinity,
+        hi = t;
+      for (const [o, d, w] of [
+        [px * s.c - pz * s.s, dx * s.c - dz * s.s, s.w + r],
+        [px * s.s + pz * s.c, dx * s.s + dz * s.c, s.d + r],
+      ])
+        if (Math.abs(d) < 1e-6) {
+          if (Math.abs(o) >= w) hi = -Infinity;
+        } else {
+          lo = Math.max(lo, (-Math.sign(d) * w - o) / d);
+          hi = Math.min(hi, (Math.sign(d) * w - o) / d);
+        }
+      if (lo <= hi && lo > 0) t = lo;
+    }
+  return t;
+};
+
+export { cast, deckAt, enter, ground, leave, near, open, terrain };

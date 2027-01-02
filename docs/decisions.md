@@ -4,6 +4,10 @@ Choices that might look odd later. Newest first: the date, what was decided, and
 
 **2027-01-02: there is a button to wait a day after all.** Days used to pass only with work, so that what to build first was a choice. But one day of repairs on your own mech, with a job already taken, felt like being stuck. Each day still costs wages and rent, and that is what keeps it a choice.
 
+**2027-01-02: an enemy checks for walls only while it sees you.** Its spot is then often far behind the building it stands beside, and it pushed into the wall with its back to you for up to 15 seconds. One that has lost you still feels its way round a building. Finding the corner would take real path finding, and a mech that is slow to find you is easier to forgive than one that won't turn round.
+
+**2027-01-02: only the Koala keeps further from walls, and not by its whole width.** With its arms it is nearly nine metres to each side. At 6.4 metres its body stays out and the tips of its guns may touch. Any wider and it could get stuck in narrow streets. It counts for a Koala of yours too.
+
 **2027-01-02: where the airship is decides what can be mended, but not which mechs are there.** All of them are taken to be on board, also those you left at home. Packing mechs would be truer, but it reaches into the second crew, the pilots and the store, and first we want to know whether repairs away from home are fun.
 
 **2027-01-02: a patch costs plate and no money.** The plate was paid for when it was loaded. Two prices for one patch would be one too many.
