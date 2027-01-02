@@ -3667,7 +3667,6 @@ const LEVEL = {
     repair: 1.2,
     hurt: 1.4,
     second: 1.15,
-    second: 1.15,
   },
 };
 // a mech in pieces. price: a whole empty frame, for each tonne, and `made` how much dearer a missing piece is when Dot has
