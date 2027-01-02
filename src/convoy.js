@@ -4,7 +4,8 @@ import { R1, V, clamp, lerp, dice } from './core.js';
 import { CONVOY, SILT } from './balance.js';
 import { stir } from './silt.js';
 import { S, game, mechs, note, title } from './state.js';
-import { waveH } from './ink.js';
+import { G } from './geography.js';
+import { bob } from './ink.js';
 import { ferries } from './landmarks.js';
 import { STEEL, boom, emit, fire, fling, soot, splash } from './effects.js';
 import { snd } from './sound.js';
@@ -65,7 +66,7 @@ const sail = (m, dt) => {
   // past the end it carries on the way it was going
   if (m.s > L) p.addScaledVector(d, m.s - L);
   m.yaw = Math.atan2(-d.x, -d.z);
-  m.p.set(p.x, Math.max(0, waveH(p.x, p.z, game.time) * 0.3), p.z);
+  m.p.set(p.x, Math.max(G.sea, bob(p.x, p.z, 0.3)), p.z);
   const { g } = m.f,
     went = Math.hypot(m.p.x - g.position.x, m.p.z - g.position.z),
     [r, silt, foam] = SILT.ship;

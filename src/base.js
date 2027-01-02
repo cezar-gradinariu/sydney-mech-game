@@ -4,6 +4,7 @@ import { showIntro } from './intro.js';
 import { film } from './film.js';
 import { $, cap, clamp } from './core.js';
 import {
+  AIRSHIP,
   ATLAS,
   BOSS,
   COMPANY,
@@ -17,11 +18,13 @@ import {
   KIND,
   LAB,
   LEVEL,
+  SPELL,
   SPY,
   PLACE,
   PRACTICE,
   STIM,
   TRADE,
+  TUNE,
   WEATHER,
   WP,
   YOU,
@@ -93,6 +96,7 @@ import {
   restore,
   single,
   rewind,
+  keepWhole,
   salvage,
   save,
   sellMech,
@@ -102,8 +106,11 @@ import {
   tag,
   take,
   worth,
+  watched,
 } from './company.js';
 import { classOf } from './kit.js';
+import { openPaper, paperCard } from './gazette.js';
+import { guns, tune, work } from './tuning.js';
 import {
   PATHS,
   advance,
@@ -120,6 +127,7 @@ import {
   at,
   does as brings,
   mates,
+  outfit,
   plan,
   protoCost,
   protoDays,
@@ -391,7 +399,7 @@ const facts = m =>
     ],
     [
       { day: m.weather || 'clear', dusk: 'dusk' }[hour(m)] ?? 'night',
-      `${skyName(m.weather || 'clear', m.place) + night(m)}, ${forecast(m.place, m.weather || 'clear', hour(m))}`,
+      `${skyName(m.weather || 'clear', m.place) + (m.spell ? `, ${SPELL[m.spell].n.toLowerCase()}` : '') + night(m)}, ${forecast(m.place, m.weather || 'clear', hour(m), m.spell)}`,
     ],
     ['foe', enemy(m)],
   ]
@@ -793,7 +801,7 @@ const readyPage = () => {
             `class="go"${stop || bad.length || twice.length || heavy > most ? ' disabled' : ''}`,
           )
     }${m.now ? '' : btn('drop', 'Not this one', 'class="ln"')}</div></div></div>
-    <div class="stock">${foretold(m)}${m.dare || m.practice ? '' : spying(m)}
+    <div class="stock">${foretold(m)}${watched(m) ? speak('wren', STORY.helpers.wren.habits[watched(m)]) : ''}${m.dare || m.practice ? '' : spying(m)}
     <h3>Who goes <small>${m.practice ? (m.kind === 'mock' ? `Against ${spares().map(nameOf).join(', ') || 'nobody yet'}.` : 'Nothing that breaks here stays broken.') : 'The more you bring, the more the enemy sends.'}</small></h3>
     <p class="load${heavy > most ? ' warn' : ''}">${drawing('r:lift')}<b>${heavy} of ${most} tonnes</b> ${bar(Math.min(1, heavy / most), heavy > most ? 'low' : 'good')}<small>${m.tons && m.tons[0] === most ? m.tons[1] : 'What the Shearwater can carry. Gas cells lift more.'}</small></p>
     ${m.alone ? `<p class="meta">${esc(m.alone)}</p>` : ''}
@@ -1495,6 +1503,7 @@ explain('#base .make', {
 const COUNTERS = [
   ['Buy', ['port', 'yard', 'counter']],
   ['Sell', ['store']],
+  ['Workshop', ['tune']],
 ];
 // everything that isn't a whole mech of ours. Each: its name, how many, and what is on it
 const stalls = () => {
@@ -1538,7 +1547,34 @@ const stalls = () => {
       own.reduce((a, [, n]) => a + n, 0),
       () => (own.length ? store(own) : '<p class="meta">Nothing to sell. Even the spiders have gone.</p>'),
     ],
+    ...(guns().length && { tune: ['Gun tuning', guns().length, tuner] }),
   };
+};
+// every gun Dot can work on, and what she can do to it
+const tuner = () => {
+  const l = guns().sort((a, b) => WP[a.w].t - WP[b.w].t || WP[a.w].n.localeCompare(WP[b.w].n));
+  return `<p class="meta"><b>One change for each gun, and always a trade.</b> Dot does it while you wait. Undoing it costs the same. She won’t touch the rare ones.</p>
+  <p class="meta">Cooler: a quarter less heat, for less reach or damage. Faster: ready 15% sooner, but it runs hotter or jams more. Harder: hits 15% harder, 18% longer between shots.</p>
+  <ul class="tuner">${l
+    .map(g => {
+      const D = WP[g.w],
+        cost = work(g.w),
+        poor = cost > C.d.money;
+      return `<li class="g-w">${drawing('w:' + g.w)}<span><b>${WP[D.of ?? g.w].n}${g.n > 1 ? ` ×\u00a0${g.n}` : ''}</b><small>${g.m ? `${esc(nameOf(g.m))}, ${KIND[g.m.k].name}` : 'Spare'}. ${D.tune ? `${cap(D.n.split(', ')[1])}: ${low(TUNE.sorts[D.tune].d(WP[D.of]))}` : 'As it was made.'}</small></span><div role="group" aria-label="${D.n}">${Object.entries(
+        TUNE.sorts,
+      )
+        .map(([q, T]) =>
+          btn(
+            `tune:${g.w}:${g.at}:${q}`,
+            `${T.do}<small>${cash(cost)}</small>`,
+            `title="${T.d(WP[D.of ?? g.w])}" aria-pressed="${D.tune === q}"${poor || D.tune === q ? ' disabled' : ''}`,
+          ),
+        )
+        .join(
+          '',
+        )}${D.tune ? btn(`tune:${g.w}:${g.at}:plain`, `Put it back<small>${cash(cost)}</small>`, poor ? 'disabled' : '') : ''}</div></li>`;
+    })
+    .join('')}</ul>`;
 };
 const mechPage = () => {
   const broken = C.d.mechs.filter(m => mending(m) > 0),
@@ -1684,6 +1720,13 @@ const INSIDE = {
 };
 // Sunny, Wren and Priya aren't here until you have found them
 const met = who => !STORY.helpers[who] || here(who);
+// how far the airship's bag is mended
+const bag = () => {
+  const n = 1 + AIRSHIP.mend.slice(outfit().mended).flat().length;
+  return n > 1
+    ? `<b>Patches on the bag:</b> ${n}. Dot mends a few with every second step.`
+    : 'The bag is as good as new, but for one green patch. Dot won’t let anybody touch that one.';
+};
 const homePage = () => {
   const H = building(),
     here2 = k => !HOME.rooms[k]?.from || here(HOME.rooms[k].from),
@@ -1729,7 +1772,7 @@ const homePage = () => {
         : q
           ? `<div class="foot">${btn(`raise:${on}`, `Build it, ${cash(q.cost)}, ${days(q.days)}`, `class="go"${H.job || q.cost > C.d.money ? ' disabled' : ''}`)}</div>${H.job ? '<p class="meta">The builders are busy.</p>' : ''}`
           : '<p class="meta">There is nothing more to do here.</p>'
-    }</section>`;
+    }${ship.includes(on) ? `<p class="meta">${bag()}</p>` : ''}</section>`;
   if (within) {
     const name = k =>
         `<div class="berth up" data-spot="${k}" hidden><button class="name" data-act="enter:${k}" aria-pressed="${k === on}">${STORY.rooms[k].n.replace(/ (hall|wing|room)$/, '')}${k === H.job ? ` <small>${days(left)}</small>` : ''}</button></div>`,
@@ -1860,6 +1903,11 @@ const SHORT = {
   light: 'Bruised',
   out: 'Out without a scratch',
 };
+// what goes round about you after somebody gave up
+const WORD = {
+  shot: 'You shot somebody who had given up. Fewer will give up to you now, and no pilot with a name will break off.',
+  freed: 'You let somebody walk home. It gets round: they’ll give up sooner.',
+};
 const headline = R => `${esc(R.n)}: ${R.won ? 'done' : R.how === 'left' ? 'you walked away' : 'lost'}`;
 // after practice: Nan has a word, and there is nothing to mend
 const drilled = R => {
@@ -1888,6 +1936,7 @@ const resultPage = () => {
     sum = R.lines.reduce((a, [, n]) => a + n, 0);
   return `<h3>${headline(R)}</h3>
     <table class="books">${R.lines.map(([w, n]) => `<tr><td>${esc(w)}</td><td class="${n < 0 ? 'out' : ''}">${cash(n)}</td></tr>`).join('')}<tr class="sum"><td>In the end</td><td class="${sum < 0 ? 'out' : ''}">${cash(sum)}</td></tr></table>
+    ${paperCard(R.paper)}
     ${R.squad ? '' : R.mechs.map(q => (byId(q.id) ? `<p class="hurt">${icon(byId(q.id).k)}<span>${q.name === 'You' ? 'Your' : `${q.name}’s`} ${KIND[byId(q.id).k].name}: ${q.wreck ? 'dragged home, a wreck' : `${Math.round(q.after * 100)}% armour left`}</span></p>` : '')).join('')}${R.squad ? btn('look', 'The squad again', 'class="ln"') : ''}
     ${(R.standing ?? []).map(([f, n, l]) => `<p class="client">${crest(f)}<span>${faction(f).n} <b class="${n < 0 ? 'less' : ''}">${signed(n)}</b>. ${STANDS[l]}.</span></p>`).join('')}
     ${R.abed ? `<p class="meta">Dr Pham kept you in bed for ${days(R.abed)}.</p>` : ''}
@@ -1901,6 +1950,14 @@ const resultPage = () => {
     }
     ${(R.rivals ?? []).map(q => `<div class="say foe">${face(STORY.people[q.id])}<p><b>${STORY.people[q.id].n}</b><br>${FATE[q.how]}</p></div>`).join('')}
     ${R.found ? `${speak('sunny', STORY.helpers.sunny.found)}<div class="rarity">${drawing(R.found)}<span><i class="badge">Rare</i> <b>${part(R.found).n}</b><small>${part(R.found).d} ${cash(cheap(R.found))}, under the counter in the Store.</small></span></div>` : ''}
+    ${R.word ? `<p class="${R.word === 'shot' ? 'warn' : 'good'}">${WORD[R.word]}</p>` : ''}
+    ${(R.took ?? [])
+      .map(
+        (q, i) =>
+          `<h3>The one that gave up</h3><div class="rarity">${icon(q.k)}<span><b>${KIND[q.k].name}</b><small>${KIND[q.k].t} t, with ${Math.round(health(q) * 100)}% of its armour left. The whole mech takes all the room on the truck, so nothing else comes home.</small></span>${btn(`whole:${i}`, 'Take the mech')}</div>`,
+      )
+      .join('')}
+    ${R.kept ? `<p class="good">The ${KIND[R.kept].name} is on the truck. It’s yours, and Dot wants a word about the state of it.</p>` : ''}
     ${
       R.salvage?.length
         ? `<h3>Out of the wrecks</h3><p class="meta">${R.picks ? `Room on the truck for ${R.picks} more.` : 'The truck is full.'} Four pieces of the same mech make a whole one, the raiders’ too. Finish one with a shot to the head, and its core stays whole.</p>
@@ -1984,6 +2041,7 @@ const yardPrint = e => {
       job: H.job,
       own: PIECES.filter(ours),
       fun: LAND.fun.filter(step),
+      fleet: outfit(),
       first: m && asIs(m),
     };
   const on = e.dataset.from === 'strip' ? STRIP : PAGE,
@@ -1999,7 +2057,8 @@ const yardPrint = e => {
     for (const b of hits) {
       const [l, t, r, d, z] = spots[b.dataset.hit];
       Object.assign(b.style, { left: pc(l, W), top: pc(t, Hi), width: pc(r - l, W), height: pc(d - t, Hi) });
-      b.style.zIndex = Math.round((1 - z) * 1e4);
+      // the airship is behind all of it, and never covers a tag
+      b.style.zIndex = b.dataset.hit === 'ship' ? 0 : Math.round((1 - z) * 1e4);
     }
     const k = W / (e.clientWidth || W),
       pins = berths.map((b, i) => {
@@ -2354,6 +2413,10 @@ const go = {
     return true;
   },
   putback: id => void putBack(id),
+  paper: () => {
+    openPaper(C.d.result?.paper);
+    return null;
+  },
   oldfile: () => {
     saveFile(older(), 'sumi-mech-the-long-tide.json');
     word = 'Saved to your downloads. It opens in the version of the game it came from.';
@@ -2474,6 +2537,14 @@ const go = {
     sure = '';
   },
   order: p => void buyNew(p),
+  tune: (w, at, q) => {
+    const to = tune(w, at, q);
+    if (to)
+      word =
+        q === 'plain'
+          ? 'Back the way the maker wanted it. Shame.'
+          : `There. ${WP[to].d.split('. ').slice(1).join('. ')} Don’t ring the maker.`;
+  },
   assemble: k => {
     if (assemble(k))
       word = `One ${KIND[k].name}, standing up by itself. It’s empty as a drum. Give it an engine before you give it a pilot.`;
@@ -2567,6 +2638,7 @@ const go = {
     return null;
   },
   save: p => void salvage(p),
+  whole: i => void keepWhole(+i),
   looked: () => {
     C.d.result.looked = true;
     save();

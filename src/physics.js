@@ -4,7 +4,7 @@ import { CDN, J1 as R1, V, clamp, tmp } from './core.js';
 import { MAP } from './maps.js';
 import { game, mechs, note, ours } from './state.js';
 import { MASONRY, RUBBLE } from './balance.js';
-import { sd } from './geography.js';
+import { G, drowned } from './geography.js';
 import { C, ink, scene } from './ink.js';
 import { solids } from './geometry.js';
 import { ROOF, TOWER, WALL, houses, towerCol, towers } from './city.js';
@@ -436,7 +436,7 @@ import { hurt } from './damage.js';
         chunks.splice(i, 1);
         continue;
       }
-      if (t.y < c.r * 0.5 && !c.wet && sd(t.x, t.z) < 0) {
+      if (t.y - G.sea < c.r * 0.5 && !c.wet && drowned(t.x, t.z)) {
         c.wet = true;
         splash(t.x, t.z, Math.min(5, c.r * 0.6));
         c.b.setLinearDamping(1.4);

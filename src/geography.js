@@ -2,7 +2,7 @@
 // line. The other places are described in maps.js. Both end up in the same grid.
 import { clamp, lerp, sm } from './core.js';
 import { MAP, roofShape, shape } from './maps.js';
-import { OPAL, SUBURB } from './balance.js';
+import { OPAL, SUBURB, TIDE } from './balance.js';
 
 /* ---------- geography: real latitude/longitude, 1 unit = 1 metre, origin at the Opera House ---------- */
 const LAT0 = -33.8568,
@@ -109,6 +109,8 @@ const G = MAP.city
   : MAP.wide
     ? { n: 320, x0: -50 - MAP.wide / 2, z0: 100 - MAP.wide / 2, w: MAP.wide, h: MAP.wide }
     : { n: 320, x0: -4050, z0: -3900, w: 8000, h: 8000 };
+// how high the sea stands, in metres over where it was drawn: see tide.js
+G.sea = 0;
 G.sd = new Float32Array(G.n * G.n);
 G.gr = new Float32Array(G.n * G.n);
 G.mud = new Float32Array(G.n * G.n);
@@ -179,6 +181,11 @@ const terrain = (x, z) => {
   const d = sd(x, z);
   return d > 0 ? 3 + hill(x, z) : -Math.min(8.2, -d * 0.25);
 };
+// is there water over the ground here? Where there is a tide that changes, and the shore goes with it
+const tidal = !!TIDE.places[MAP.id],
+  drowned = (x, z) => (tidal ? terrain(x, z) < G.sea : sd(x, z) < 0),
+  // how high something is over the sea, or how far under
+  overSea = p => p.y - G.sea;
 // how high the roof is over a point: as good as endless where there is none
 const roof = (x, z) =>
   !G.lo || OPAL.holes.some(([a, b, r]) => Math.hypot(a - x, b - z) < r) ? 1e4 : samp(G.lo, x, z);
@@ -202,6 +209,8 @@ export {
   BS,
   G,
   GREEN,
+  drowned,
+  overSea,
   H,
   LANDS,
   hill,

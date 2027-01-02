@@ -7,6 +7,7 @@ import { ARMOUR, ENGINE, KIND, PILOT, PLATE, PLATING, ROTOR, SEC, TAIL, TURRET, 
 import { C, U, ink, own, scene } from './ink.js';
 import { CHASSIS, trim } from './chassis.js';
 import { grip, nest, seat } from './seat.js';
+import { overSea } from './geography.js';
 import { mesh } from './geometry.js';
 import { emit, smoke, splash } from './effects.js';
 import { snd } from './sound.js';
@@ -67,6 +68,9 @@ const greens = root =>
     if (o.material === mats.pink) o.material = mats.lens;
     if (o.material === mats.glass) o.material = mats.pane;
   });
+// what else is done to every mech of yours as soon as it is built: see paint.js
+const built = [],
+  onBuilt = f => built.push(f);
 // a mech that can hide has paint of its own, which can take on the colours of the land
 const ownPaint = m => {
   const had = new Map();
@@ -142,6 +146,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
     m.sl.CT = K.built.CT;
     scorpion(m, lo, bay);
     if (inside) greens(root);
+    if (inside && K.mine && !bay) for (const f of built) f(m);
     m.disc = mesh(discG, discM, null, 0, [7, 1, 8]);
     born(m);
     return m;
@@ -335,6 +340,7 @@ const mk = (kind, lo = KIND[kind].def || KIND[kind].fits[0], bay, ar, inside) =>
   m.hs.at(-1).head = true;
   // only yours come with a fit: an enemy brings a load-out, whatever it drives
   if (inside) greens(root);
+  if (inside && K.mine && !bay) for (const f of built) f(m);
   if (K.camo && !bay) ownPaint(m);
   m.disc = mesh(discG, discM, null, 0, [5 * K.sc, 1, 4.4 * K.sc]);
   // the jets on its back are only there if it has any
@@ -480,7 +486,7 @@ const pose = (m, dt) => {
   const stp = Math.max(mv, Math.abs(m.turning || 0) * 0.35);
   const bob = Math.abs(Math.sin(m.ph)) * 0.35 * stp,
     L = leap(m, dt),
-    crouch = L && (m.air || L.lands) ? 0 : m.air ? 0.5 : m.land || 0;
+    crouch = L && (m.air || L.lands) ? 0 : m.air ? 0.5 : Math.max(m.land || 0, m.kneel || 0);
   m.land = Math.max(0, (m.land || 0) - dt * 4);
   // some can't fold their legs any shorter than this
   const hh = K.stand
@@ -528,7 +534,7 @@ const pose = (m, dt) => {
   // a tail swings with the walk, each piece a little after the one before
   m.tail.forEach((g, i) => (g.rotation.y = Math.sin(m.ph - i * TAIL.lag) * TAIL.sway * stp));
   if (m.belt) beltPose(m);
-  const wet = m.p.y < -0.6;
+  const wet = overSea(m.p) < -0.6;
   // only for one in the air, to see where it will land. See underfoot.js for one on the ground
   m.disc.visible = !wet && m.alive && !!m.air;
   m.disc.position.set(m.p.x, (m.g ?? m.p.y) + 0.3, m.p.z);
@@ -543,7 +549,7 @@ const foot = (m, l) => {
   // one in the mech bay leaves nothing on the ground of the fight
   if (m.show) return snd.step(m, 0);
   print(m, l);
-  if (m.p.y < -0.6) splash(x, z, 1.1 * m.K.sc);
+  if (overSea(m.p) < -0.6) splash(x, z, 1.1 * m.K.sc);
   else if (slosh(m, l)) {
     // it was standing water
   }
@@ -555,4 +561,4 @@ const foot = (m, l) => {
   snd.step(m, d);
 };
 
-export { HOT, FL, cyl, foot, free, greens, mats, mk, mkTurret, paint, pose, stride, tg };
+export { HOT, FL, cyl, foot, free, greens, mats, mk, mkTurret, onBuilt, paint, pose, stride, tg };

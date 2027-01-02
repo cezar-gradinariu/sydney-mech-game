@@ -7,7 +7,7 @@ import { MAP } from './maps.js';
 import { C, TINT, ink, scene } from './ink.js';
 import { mesh } from './geometry.js';
 import { cast, near, terrain } from './collision.js';
-import { walled } from './geography.js';
+import { overSea, walled } from './geography.js';
 import { STEEL, boom, emit, fire, fling, smoke, soot, sparks } from './effects.js';
 import { GIANT, act, hot, poseGiant, vat } from './giants.js';
 import { free } from './mechs.js';
@@ -734,7 +734,7 @@ const walk = (m, dt) => {
     rel = wrap(skirt(m, want, d, dt) - m.yaw);
   // each leg it loses slows it down. With no guns left it comes for you
   m.bonus = (legs / m.legs.length) * (armed || K.swim ? 1 : 1.5);
-  if (K.swim && m.p.y < -3) m.bonus *= K.swim.k;
+  if (K.swim && overSea(m.p) < -3) m.bonus *= K.swim.k;
   if (K.lunge && !m.down) rush(m, d, rel, T1, dt);
   if (K.dash && !m.down && m.lunge == null) {
     dash(m, d, rel, dt);

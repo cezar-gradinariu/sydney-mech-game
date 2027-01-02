@@ -149,6 +149,16 @@ A folder for each of the {len(all_)} people with a portrait. In it are `face.jpg
 
 Sheet 1 is the one the game needs first. A good set of moods looks like [the one of Voss](../../tools/portraits/voss-moods.webp), without its titles.
 
+## Why
+
+- In the comic Fergus, Kaye and others don't look like their portraits. Those heads were built in 3D before anybody was painted. New moods drawn from the portrait make them one person everywhere.
+- A portrait has one expression and the comic needs four, so the portraits can't simply take the place of the old heads.
+- With bodies and poses a panel can show somebody doing something. Until now everybody is a head in front of a colour.
+- Pilots, the aces and a few others have never had a face in the comic. With a folder each, they can be drawn when the story needs them.
+- Every prompt carries the same style, size and background, so that sheets drawn weeks apart still fit together and can be cut by a script.
+
+This is the first step of two entries in [the ideas](../ideas.md): "Faces that show what people feel" asks for the expressions and bodies, and "The painted faces in the comic" puts them in the game once sheet 1 is drawn. The idea wanted nine expressions for the four who matter most and four for the rest. Here everybody gets the same ten, and only the first four are needed.
+
 ## They talk in the comic
 
 Start here. Their faces in the comic come from 3D heads, and several don't look like their portraits. The portrait is the one to follow.

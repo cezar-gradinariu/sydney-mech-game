@@ -1572,7 +1572,8 @@ const fullGame = async () => {
       g.VO.cd = {};
       if (i != null) pilot(g, i);
       g.step(0.033);
-      const foes = g.mechs.filter(m => m !== g.me).map(m => m.K.name);
+      // without whoever gave up in the wave before and is on the way home
+      const foes = g.mechs.filter(m => m !== g.me && !m.mercy).map(m => m.K.name);
       if (foes.length) waves[g.S.wave] ||= foes.sort().join(' ');
     };
     const end = () => document.getElementById('et').textContent;
@@ -6356,8 +6357,11 @@ const jobs =
             const kinds = new Set();
             for (let i = 0; i < 30 * 26 && g.S.mode === 'play'; i++) {
               Object.assign(g.me.hp, g.me.max);
-              const p = j.kind === 'search' && i === 60 && g.mission().goal();
+              const p = ['search', 'haul'].includes(j.kind) && i === 60 && g.mission().goal();
               if (p) g.me.p.set(p[0], g.terrain(...p), p[1]);
+              // nobody minds until you hook the first load
+              if (j.kind === 'haul' && i === 66)
+                dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyU', bubbles: true }));
               g.step(1 / 30);
               for (const m of g.mechs) if (m !== g.me && !m.ally && !m.still) kinds.add(m.kind);
             }
@@ -6713,7 +6717,7 @@ const wilds = async () => {
       r.won[1] === 'The town is safe' &&
       r.found[0] &&
       r.found[1] === 'Search over' &&
-      r.menu === 'waves,town,search,trucks,lamps,plans,retreat,fort,crab,fox' &&
+      r.menu === 'waves,town,search,haul,trucks,lamps,plans,retreat,fort,crab,fox' &&
       !errors.length,
     errors[0] || JSON.stringify(r),
   );
@@ -9553,6 +9557,24 @@ const slipway = async () => {
         if (/#|undefined|NaN/.test(H.does(k, n))) out.odd.push(`${k} ${n}: ${H.does(k, n)}`);
     }
     out.steps = rooms.map(k => H.step(k)).join('');
+    // what is built on the airship shows from the first step, and with every second one some patches come off its bag
+    const lv = d.home.lv,
+      faces = o => {
+        let n = 0;
+        g.shearwater(o).g.traverse(q => {
+          if (q.isMesh) n += (q.geometry.index ?? q.geometry.attributes.position).count / 3;
+        });
+        return n;
+      },
+      ship = ['engine', 'hoist', 'bay', 'hold', 'berth', 'lift'];
+    out.fleet = [];
+    d.home.lv = {};
+    for (let n = 0; n <= 12; n++) {
+      if (n) d.home.lv[ship[(n - 1) % 6]] = Math.ceil(n / 6);
+      out.fleet.push(faces(H.outfit()));
+    }
+    out.looks = H.outfit();
+    d.home.lv = lv;
     d.standing = {};
     d.board = null;
     out.jobs = board().length;
@@ -9632,6 +9654,14 @@ const slipway = async () => {
       !Object.values(pages).some(Boolean) &&
       !errors.length,
     errors[0] || JSON.stringify([half, h, pages]),
+  );
+  check(
+    'the airship shows what is built on it, and loses its patches in six goes',
+    h.fleet.length === 13 &&
+      h.fleet.every((n, i) => !i || (i <= 6 ? n > h.fleet[i - 1] : n < h.fleet[i - 1])) &&
+      h.looks.mended === 6 &&
+      h.looks.ups.length === 6,
+    JSON.stringify([h.fleet, h.looks]),
   );
   check(
     'the airship drops you, leaves, and comes back for you',
@@ -16857,8 +16887,484 @@ const heat = async () => {
   check('no errors among the jets', !errors.length, errors.join('\n'));
   await page.close();
 };
+// giving up, clubs, tides, paint, photo mode, keys and fits
+const answers = async () => {
+  const { page, errors } = await open();
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      out = {},
+      note = () => document.getElementById('note').textContent,
+      step = (s, f) => {
+        for (let i = 0; i < s * 30; i++) {
+          g.S.next = 1e9;
+          f?.();
+          g.step(1 / 30);
+        }
+      },
+      fight = () => {
+        g.toHangar();
+        g.SQ.n = 0;
+        Object.assign(g.WANT, { mission: 'waves', weather: 'clear', time: 'day' });
+        document.getElementById('go').click();
+        step(1);
+        return g.me;
+      },
+      key = code => dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })),
+      // the last one standing, badly hurt, beside you
+      begs = () => {
+        const me = fight(),
+          m = g.send('dingo', me.p.x + 20, me.p.z - 20);
+        g.rig(() => 0.1);
+        for (const s in m.hp) m.hp[s] *= 0.3;
+        step(0.2, () => m.p.set(me.p.x + 20, me.p.y, me.p.z - 20));
+        return m;
+      };
+    // take it
+    let m = begs();
+    out.asks = [m.mercy, m.still, g.mercy.waiting(), /given up/.test(note())];
+    key('KeyY');
+    out.took = [g.mercy.deeds().took.length, g.mechs.includes(m), g.G1.kills];
+    // let it go
+    m = begs();
+    key('KeyI');
+    out.freed = [g.mercy.deeds().freed, m.mercy, m.ai.flee];
+    step(3);
+    out.safe = g.mechs.filter(o => o === m && o.alive).length;
+    // shoot it
+    m = begs();
+    step(3);
+    g.hurt(m, 'CT', 1e5, g.me);
+    step(0.2);
+    out.shot = [g.mercy.deeds().shot, m.alive, g.mercy.waiting()];
+    // no answer, and it walks off by itself
+    m = begs();
+    step(40);
+    out.silent = [g.mercy.waiting(), g.mercy.deeds().shot];
+    // a full one never gives up
+    const me = fight(),
+      w = g.send('dingo', me.p.x + 60, me.p.z);
+    g.rig(() => 0.1);
+    step(1);
+    out.proud = !!w.mercy;
+    g.rig();
+
+    // a tree for a club
+    g.HG.lo[g.me.kind].RA = 'none';
+    g.setMech();
+    fight();
+    const t = g.trees
+      .filter(t => t.h > 6 && !t.down)
+      .sort(
+        (a, b) => Math.hypot(a.x - g.me.p.x, a.z - g.me.p.z) - Math.hypot(b.x - g.me.p.x, b.z - g.me.p.z),
+      )[0];
+    g.me.p.set(t.x + 8, g.ground(t.x + 8, t.z, 60), t.z);
+    step(0.5);
+    key('KeyU');
+    out.club = [!!g.me.club, !!t.down];
+    const face = g.aim.y,
+      q = g.send('dingo', g.me.p.x - Math.sin(face) * 15, g.me.p.z - Math.cos(face) * 15);
+    q.still = true;
+    step(1);
+    const sum = () => Object.values(q.hp).reduce((a, b) => a + b, 0),
+      had = sum();
+    step(0.2, () => q.p.set(g.me.p.x - Math.sin(g.aim.y) * 15, g.me.p.y, g.me.p.z - Math.cos(g.aim.y) * 15));
+    key('KeyU');
+    step(1.5, () => q.p.set(g.me.p.x - Math.sin(g.aim.y) * 15, g.me.p.y, g.me.p.z - Math.cos(g.aim.y) * 15));
+    out.swing = [had - sum() > 15, !!g.me.club];
+    return out;
+  });
+  check(
+    'the last raider, badly hurt, gives up, and you can take it, let it go or shoot it',
+    r.asks.join() === 'asks,true,true,true' &&
+      r.took.join() === '1,false,1' &&
+      r.freed.join() === '1,free,true' &&
+      r.shot.join() === '1,false,false',
+    JSON.stringify(r),
+  );
+  check(
+    'one that gets no answer stops waiting, and one that is whole never asks',
+    r.silent.join() === 'false,0' && !r.proud,
+    JSON.stringify([r.silent, r.proud]),
+  );
+  check(
+    'an empty arm pulls up a tree, and it hits hard, once',
+    r.club.join() === 'true,true' && r.swing.join() === 'true,false',
+    JSON.stringify([r.club, r.swing]),
+  );
+  // keys
+  const keys = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      press = (code, type = 'keydown') =>
+        document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }));
+    const ask = k => document.querySelector(`#keys [data-key="${k}"]`).click();
+    const shown = k => document.querySelector(`#keys [data-key="${k}"]`).textContent;
+    ask('KeyW');
+    press('KeyC');
+    out.swapped = [shown('KeyW'), shown('KeyC')];
+    for (const k in g.keys) g.keys[k] = 0;
+    press('KeyC');
+    out.walks = [g.keys.KeyW, g.keys.KeyC | 0];
+    press('KeyC', 'keyup');
+    out.stops = g.keys.KeyW;
+    ask('KeyF');
+    press('F5');
+    out.fixed = shown('KeyF');
+    document.getElementById('keyback').click();
+    out.back = [shown('KeyW'), shown('KeyC')];
+    return out;
+  });
+  check(
+    'a key can be changed, whoever had it gets the other, and the usual ones come back',
+    keys.swapped.join() === 'C,W' &&
+      keys.walks.join() === '1,0' &&
+      !keys.stops &&
+      keys.fixed === 'F' &&
+      keys.back.join() === 'W,C',
+    JSON.stringify(keys),
+  );
+  // a gamepad walks, aims and fires
+  const pad = await page.evaluate(() => {
+    const g = __g,
+      buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+    const p = { connected: true, mapping: 'standard', axes: [0, -1, 0.5, 0], buttons };
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [p] });
+    const was = g.aim.y;
+    buttons[7].value = 1;
+    g.remap.padStep(0.1, false);
+    const out = [g.remap.pad.y, g.aim.y < was, g.btn.cannon];
+    buttons[7].value = 0;
+    p.axes = [0.1, 0.05, 0, 0];
+    g.remap.padStep(0.1, false);
+    out.push(g.remap.pad.x, g.btn.cannon);
+    p.connected = false;
+    g.remap.padStep(0.1, false);
+    return [...out, g.remap.pad.on];
+  });
+  check(
+    'a gamepad walks, aims and fires, and does nothing at rest',
+    pad.join() === '-1,true,1,0,0,false',
+    JSON.stringify(pad),
+  );
+  // photo mode
+  const photo = await page.evaluate(async () => {
+    const g = __g,
+      P = await import('/src/photo.js');
+    g.photo = P;
+    if (!g.game.paused) document.getElementById('pause').click();
+    const was = g.cam.position.clone(),
+      clock = g.game.time;
+    document.getElementById('photo').click();
+    const out = { on: P.photo.on, moved: was.distanceTo(g.cam.position) > 5 };
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true }));
+    for (let i = 0; i < 900; i++) P.photoStep(1 / 30);
+    out.tied = Math.hypot(g.cam.position.x - g.me.p.x, g.cam.position.z - g.me.p.z) < 131;
+    out.high = g.cam.position.y > g.ground(g.cam.position.x, g.cam.position.z, 0);
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }));
+    out.still = [g.game.time === clock, g.keys.KeyW | 0];
+    const c = P.print('A test');
+    const px = c.getContext('2d').getImageData(4, 4, 1, 1).data;
+    out.paper = px[0] > 180 && px[3] === 255 && c.height > document.getElementById('c').height;
+    return out;
+  });
+  await page.evaluate(() => __g.draw());
+  await page.screenshot({ path: new URL('photo.png', shots).pathname });
+  await page.keyboard.press('Escape');
+  const after = await page.evaluate(() => [
+    __g.photo.photo.on,
+    __g.game.paused,
+    document.getElementById('shot').hidden,
+  ]);
+  check(
+    'photo mode flies near your mech while time stands still, and prints on paper',
+    photo.on &&
+      photo.moved &&
+      photo.tied &&
+      photo.high &&
+      photo.still.join() === 'true,0' &&
+      photo.paper &&
+      after.join() === 'false,true,true',
+    JSON.stringify([photo, after]),
+  );
+  // paint
+  const paint = await page.evaluate(async () => {
+    const P = await import('/src/paint.js'),
+      { mats } = await import('/src/mechs.js'),
+      g = __g;
+    g.toHangar();
+    P.setCoat('e', 'anchor');
+    P.setCoat('a', 'harbour');
+    P.setCoat('a', 'pink');
+    g.setMech();
+    let n = 0;
+    g.me.root.traverse(o => (n += +!!o.userData.scar));
+    const foe = g.send('dingo', 400, 400);
+    let bad = 0;
+    foe.root.traverse(o => (bad += +!!o.userData.scar));
+    const hex = mats.mine.uniforms.uCol.value.getHexString(),
+      kept = localStorage.getItem('sumi-mech-paint');
+    P.openCoat();
+    return { n, bad, hex, kept, open: document.getElementById('coat').open };
+  });
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: new URL('paint.png', shots).pathname });
+  await page.evaluate(() => document.getElementById('coatx').click());
+  check(
+    'the company’s paint and emblem go on your mechs and nobody else’s, and never in pink',
+    paint.n === 2 && !paint.bad && /harbour/.test(paint.kept) && /anchor/.test(paint.kept) && paint.open,
+    JSON.stringify(paint),
+  );
+  // fits
+  const fits = await page.evaluate(async () => {
+    const g = __g,
+      wait = () => new Promise(f => setTimeout(f, 30)),
+      b = i => document.querySelector(`#fits [data-fit="${i}"]`);
+    g.openBay();
+    const first = g.copyFit(g.HG.kind);
+    document.getElementById('fits2').click();
+    b(1).click();
+    document.getElementById('fitn').value = 'Desert';
+    document.getElementById('fits2').click();
+    await wait();
+    const out = { named: b(1).textContent, on: b(1).getAttribute('aria-pressed') };
+    g.HG.lo[g.HG.kind].LA = 'none';
+    g.setMech();
+    out.other = g.copyFit(g.HG.kind) !== first;
+    b(1).click();
+    out.back = g.copyFit(g.HG.kind) === first;
+    return out;
+  });
+  check(
+    'a fit can be put away under a name, and put on again',
+    fits.named === 'Desert' && fits.on === 'true' && fits.other && fits.back,
+    JSON.stringify(fits),
+  );
+  check('no errors among the answers', !errors.length, errors.join('\n'));
+  await page.close();
+};
+// the tide, in both places that have one
+const tides = async () => {
+  for (const at of ['sydney', 'reef']) {
+    const { page, errors } = await open({ url: `${url}#${at}` });
+    const r = await page.evaluate(async () => {
+      const { G, drowned } = await import('/src/geography.js'),
+        Ti = await import('/src/tide.js'),
+        g = __g,
+        out = {},
+        fight = time => {
+          g.toHangar();
+          g.SQ.n = 0;
+          Object.assign(g.WANT, { mission: 'waves', weather: 'clear', time });
+          document.getElementById('go').click();
+          for (let i = 0; i < 30; i++) ((g.S.next = 1e9), g.step(1 / 30));
+        };
+      fight('day');
+      out.start = Math.abs(G.sea) < 0.05;
+      // ground that is only wet until the tide is out
+      let p = null;
+      for (let x = -700; x < 700 && !p; x += 6)
+        for (let z = -700; z < 700; z += 6)
+          if (g.terrain(x, z) < -0.9 && g.terrain(x, z) > -1.4) {
+            p = [x, z];
+            break;
+          }
+      out.wet = [drowned(...p)];
+      g.S.time = 420;
+      g.step(1 / 30);
+      out.low = +G.sea.toFixed(2);
+      out.wet.push(drowned(...p));
+      out.says = document.getElementById('wx').textContent;
+      // what a shot meets there
+      const h = g.cast(new g.me.p.constructor(p[0], 30, p[1]), new g.me.p.constructor(0, -1, 0), 90);
+      out.hit = [!!h.hit.land, Math.abs(30 - h.t - g.terrain(...p)) < 0.5];
+      out.turns = Math.abs(Ti.levelAt(840)) < 0.01;
+      fight('night');
+      g.S.time = 420;
+      g.step(1 / 30);
+      out.high = +G.sea.toFixed(2);
+      fight('day');
+      out.again = Math.abs(G.sea) < 0.05;
+      return out;
+    });
+    check(
+      `the tide goes out by day and comes in at night, ${at}`,
+      r.start &&
+        r.low < -1 &&
+        r.high > 1 &&
+        r.turns &&
+        r.again &&
+        r.wet.join() === 'true,false' &&
+        r.hit.join() === 'true,true' &&
+        /tide/.test(r.says),
+      JSON.stringify(r),
+    );
+    check(`no errors with the tide, ${at}`, !errors.length, errors.join('\n'));
+    await page.close();
+  }
+};
+// loads to carry home
+const hauling = async () => {
+  const { page, errors } = await open({ url: `${url}#mountains` });
+  const r = await page.evaluate(() => {
+    const g = __g,
+      out = {},
+      key = code => dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })),
+      step = n => {
+        for (let i = 0; i < n; i++) {
+          g.me.hp.CT = 999;
+          g.step(1 / 30);
+        }
+      },
+      go = q => g.me.p.set(q[0] + 6, g.ground(q[0] + 6, q[1], 60), q[1]);
+    g.SQ.n = 0;
+    g.WANT.mission = 'haul';
+    document.getElementById('go').click();
+    step(30);
+    const first = g.mission().goal();
+    go(first);
+    step(5);
+    key('KeyU');
+    step(3);
+    out.hooked = g.me.haul < 1;
+    out.goal = Math.hypot(g.mission().goal()[0] - first[0], g.mission().goal()[1] - first[1]) > 50;
+    // no jumping with it
+    Object.assign(g.me, { heat: 0, fuel: 1 });
+    g.keys.Space = 1;
+    step(10);
+    out.stays = !g.me.air;
+    g.keys.Space = 0;
+    key('KeyU');
+    step(3);
+    out.dropped = !g.me.haul;
+    for (let n = 0; n < 12 && !g.S.won; n++) {
+      const q = g.mission().goal();
+      if (q) go(q);
+      step(6);
+      if (!g.me.haul) key('KeyU');
+      step(6);
+    }
+    step(60);
+    out.won = !!g.S.won;
+    return out;
+  });
+  check(
+    'loads are hooked, slow you down and can be let go, and all of them home wins it',
+    r.hooked && r.goal && r.stays && r.dropped && r.won,
+    JSON.stringify(r),
+  );
+  check('no errors with a load', !errors.length, errors.join('\n'));
+  await page.close();
+};
+// habits, tuned guns, the paper, a heatwave, and what becomes of those who give up
+const lessons = async () => {
+  const { page, errors } = await open({ url: `${url}#sydney` });
+  const r = await page.evaluate(async () => {
+    const g = __g,
+      C = g.company,
+      out = {};
+    C.begin('normal');
+    g.openBase();
+    C.C.d.scenes = Object.fromEntries(g.STORY.scenes.map(s => [s.id, 1]));
+    C.C.d.money = 3000;
+    // habits
+    C.C.d.style = ['far', 'near', 'far', 'far', 'far'];
+    out.habit = [C.counter(), C.watched({ dare: 1 }), C.watched({ practice: 1 })];
+    C.C.d.style = ['far', 'far', 'far', 'near', 'near'];
+    out.broken = C.counter();
+    C.C.d.style = ['far', 'far', 'far', 'far'];
+    // a heatwave pays, and is hotter
+    const job = () => C.chores('sydney')[0],
+      b = C.board()[0];
+    Object.assign(b, { weather: 'clear', time: 'day' });
+    delete b.spell;
+    const plain = job().pay;
+    b.spell = 'heat';
+    out.spell = [job().pay > plain, job().spell];
+    C.take(job());
+    C.C.d.told = true;
+    g.openBase();
+    const text = document.getElementById('bbody').innerText;
+    out.warned = [/heatwave/i.test(text), /long shot/.test(text)];
+    // tuning
+    C.C.d.store['w:cannon'] = 1;
+    const money = C.C.d.money,
+      done = g.tuning.tune('cannon', 'spare', 'cool');
+    out.tuned = [done, C.C.d.store['w:cannon'] | 0, C.C.d.store['w:cannon-cool'], C.C.d.money < money];
+    out.cooler = g.WP['cannon-cool'].heat < g.WP.cannon.heat;
+    out.undone = g.tuning.tune('cannon-cool', 'spare', 'plain');
+    out.never = g.tuning.guns().some(q => g.WP[q.w].of && !g.WP[q.w].tune);
+    document.querySelector('#bbody [data-act=launch]').click();
+    for (let i = 0; i < 300; i++) g.step(1 / 30);
+    const foes = g.mechs.filter(m => m.ai && !m.ally);
+    out.quick = foes.length > 0 && foes.every(m => m.bonus > 1);
+    out.air = document.getElementById('wx').textContent;
+    // one of them gives up, and is taken home
+    for (const m of foes.slice(1)) g.hurt(m, 'CT', 1e5, g.me);
+    const m = foes[0];
+    g.rig(() => 0.1);
+    for (const s in m.hp) m.hp[s] *= 0.3;
+    for (let i = 0; i < 5; i++) {
+      m.p.set(g.me.p.x + 20, g.me.p.y, g.me.p.z);
+      g.step(1 / 30);
+    }
+    out.took = g.mercy.take();
+    g.rig();
+    g.G1.kills = 12;
+    const R = C.debrief('won');
+    out.paper = [!!R.paper, R.paper?.head, R.paper?.text.length > 1];
+    out.style = C.C.d.style.length;
+    const n = C.C.d.mechs.length;
+    out.offer = R.took?.length;
+    C.keepWhole(0);
+    out.kept = [C.C.d.mechs.length - n, R.picks];
+    R.looked = 1;
+    g.openBase();
+    document.querySelector('#bbody [data-act=paper]').click();
+    out.open = document.getElementById('gaz').open;
+    return out;
+  });
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: new URL('campaign-paper.png', shots).pathname });
+  await page.evaluate(() => {
+    document.getElementById('gazx').click();
+    const { d } = __g.company.C;
+    d.result = null;
+    d.store['w:laser-hard'] = 1;
+    __g.openBase();
+    document.querySelector('[data-act="page:store"]').click();
+    document.querySelector('[data-act="stall:tune"]').click();
+  });
+  await page.screenshot({ path: new URL('campaign-tuning.png', shots).pathname });
+  check(
+    'fight the same way four times of five, and raiders come for it, but not to a duel or to practice',
+    r.habit.join() === 'far,,' && !r.broken && r.warned[1] && r.quick && r.style === 5,
+    JSON.stringify(r),
+  );
+  check(
+    'a heatwave pays more, says so, and is hot',
+    r.spell.join() === 'true,heat' && r.warned[0] && /heatwave/.test(r.air),
+    JSON.stringify([r.spell, r.warned, r.air]),
+  );
+  check(
+    'Dot tunes a gun, once, for money, and puts it back',
+    r.tuned.join() === 'cannon-cool,0,1,true' && r.cooler && r.undone === 'cannon' && !r.never,
+    JSON.stringify([r.tuned, r.cooler, r.undone, r.never]),
+  );
+  check(
+    'a raider who gave up can come home whole, and then nothing else does',
+    r.took && r.offer === 1 && r.kept.join() === '1,0',
+    JSON.stringify([r.took, r.offer, r.kept]),
+  );
+  check('a big fight is in the paper', r.paper[0] && r.paper[2] && r.open, JSON.stringify(r.paper));
+  check('no errors among the lessons', !errors.length, errors.join('\n'));
+  await page.close();
+};
 const parts = {
   heat,
+  answers,
+  tides,
+  hauling,
+  lessons,
   bayAndFights,
   startPage,
   light: later([

@@ -1,11 +1,11 @@
 // Walking, wading, jumping, crushing.
 import { R1, clamp, lerp, dice } from './core.js';
 import { game, mechs, note } from './state.js';
-import { GALE, HEAT, JET, PLAIN, ROAD, SILT, SUPPORT, THRUST, USUAL, WALK } from './balance.js';
+import { GALE, HEAT, JET, PLAIN, ROAD, SIGHT, SILT, SUPPORT, THRUST, USUAL, WALK } from './balance.js';
 import { stir } from './silt.js';
 import { glass, heatFlow, jets, kit } from './kit.js';
 import { MAP } from './maps.js';
-import { mud, roof, sd, terrain } from './geography.js';
+import { mud, overSea, roof, sd, terrain } from './geography.js';
 import { hurt } from './damage.js';
 import { breeze } from './plain.js';
 import { seaWind } from './tasman.js';
@@ -38,12 +38,18 @@ const bump = (m, s, ht) => {
   return true;
 };
 const move = (m, th, turn, jump, dt) => {
+  // with something on the cable
+  if (m.haul && jump) {
+    jump = false;
+    if (!(m.held > game.time)) note('Not with a load on the cable');
+    m.held = game.time + 3;
+  }
   const K = m.K,
     // actuators, or how lively an enemy pilot is
     act = m.act || AS_BUILT,
     sc = K.sc,
     lame = (m.hp.LL <= 0 ? 1 : 0) + (m.hp.RL <= 0 ? 1 : 0),
-    wet = m.p.y < -2;
+    wet = overSea(m.p) < -2;
   let boggy =
     m.air || wet || (m.g ?? 0) > terrain(m.p.x, m.p.z) + 1
       ? 0
@@ -70,6 +76,7 @@ const move = (m, th, turn, jump, dt) => {
   const full =
     K.spd *
     (m.bonus || 1) *
+    (m.haul || 1) *
     (m.proto?.spd ?? 1) *
     (m.craft?.spd ?? 1) *
     trait(m, 'spd') *
@@ -229,7 +236,10 @@ const move = (m, th, turn, jump, dt) => {
     m.scorched = true;
     if (m === game.me) note('Jets cut out: too hot');
   }
+  // they stay hot for a while, for whoever looks for heat
+  if (m.flush > 0) m.flush = Math.max(0, m.flush - dt / SIGHT.jets.cool);
   if (jump && m.fuel > 0 && J.lift && !m.scorched) {
+    m.flush = 1;
     m.heat += J.hot * dt;
     if (!m.air) {
       m.vy = Math.max(m.vy, JET.kick);
@@ -274,13 +284,14 @@ const move = (m, th, turn, jump, dt) => {
     m.vy = 0;
   } else m.p.y = lerp(m.p.y, g, 1 - Math.exp(-dt * 9));
   // wading stirs up the bed, less of it where that is far down
-  if (!m.air && g < SILT.from && Math.abs(m.v) > 1) {
+  const under = overSea({ y: g });
+  if (!m.air && under < SILT.from && Math.abs(m.v) > 1) {
     const [r, silt, foam] = SILT.mech,
       k = (Math.abs(m.v) * dt * K.t) / 55;
-    stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - g / SILT.deep), foam * k);
+    stir(m.p.x, m.p.z, r * sc, (silt * k) / (1 - under / SILT.deep), foam * k);
   }
   const soak =
-    (m.p.y < -2 ? HEAT.wet : HEAT.cool) *
+    (overSea(m.p) < -2 ? HEAT.wet : HEAT.cool) *
     breeze(m) *
     seaWind(m) *
     oven(m) *

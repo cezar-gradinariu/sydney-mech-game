@@ -377,8 +377,8 @@ const drop = () => {
   M0 = null;
 };
 // the whole island, kept until something on it changes
-const model = ({ rooms, job, first, own, fun }) => {
-  const key = JSON.stringify([rooms, job, first, own, fun]);
+const model = ({ rooms, job, first, own, fun, fleet }) => {
+  const key = JSON.stringify([rooms, job, first, own, fun, fleet]);
   if (M0?.key === key) return M0;
   drop();
   const g = new T.Group(),
@@ -503,7 +503,7 @@ const model = ({ rooms, job, first, own, fun }) => {
   g.updateMatrixWorld(true);
   const rear = new T.Box3().setFromObject(end);
   if (rooms.lab === undefined) hole(MAIN[0], 0);
-  const { g: ship } = build();
+  const { g: ship } = build(fleet);
   ship.rotation.y = 1.38;
   g.add(ship);
   let m = null;
@@ -558,7 +558,7 @@ const aim = (o, { yaw, tilt }) => {
   // its nose in the cup, as long as the mast is at the back
   const off = Math.abs(Math.atan2(Math.sin(yaw - FRONT.yaw), Math.cos(yaw - FRONT.yaw))),
     free = clamp((off - MAST.hold) / (MAST.free - MAST.hold), 0, 1),
-    nose = V(0, 0, -AIRSHIP.long - 0.5).applyEuler(o.ship.rotation),
+    nose = V(0, 0, -AIRSHIP.nose * AIRSHIP.size).applyEuler(o.ship.rotation),
     tied = V(-MAST.at[0] * K, TOP + MAST.high, MAST.at[1] * K).sub(nose);
   o.ship.position.lerp(tied, 1 - free * free * (3 - 2 * free));
   return k;

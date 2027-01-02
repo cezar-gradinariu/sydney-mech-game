@@ -171,7 +171,7 @@ const showStreets = eye => {
   seen = [eye.x, eye.z];
   let n = 0;
   for (const l of lamps) {
-    if (Math.hypot(l.x - eye.x, l.z - eye.z) > STREET.near) continue;
+    if (l.taken || Math.hypot(l.x - eye.x, l.z - eye.z) > STREET.near) continue;
     O.position.set(l.x, l.y - 0.1, l.z);
     // one that is down lies where it fell
     O.rotation.set(l.down ? Math.PI / 2 - 0.03 : 0, l.down ? l.fell : l.a, 0);
@@ -221,6 +221,12 @@ const round = (x, z, r) => {
   }
   return l;
 };
+// out of the ground, for a club
+const pullLamp = l => {
+    smash(l, 0);
+    l.taken = true;
+  },
+  lampsNear = (x, z, r) => (some ? round(x, z, r + STREET.kerb) : []);
 // an explosion
 const blastLamps = p => {
   if (!some) return;
@@ -344,7 +350,7 @@ const mendStreets = () => {
   powerT.needsUpdate = true;
   for (const l of lamps) {
     l.on = l.lit;
-    l.down = false;
+    l.down = l.taken = false;
     show(l);
   }
   seen = null;
@@ -358,7 +364,9 @@ export {
   blastLamps,
   lampAt,
   lamps,
+  lampsNear,
   mendStreets,
+  pullLamp,
   showStreets,
   shown,
   snuff,

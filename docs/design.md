@@ -73,6 +73,7 @@ You can fight alone or bring up to four others, each in any of your mechs.
 - **Steal the plans:** the one mission where not firing is the best way. Every guard must be possible to walk round, being seen must leave a chance to finish, and the squad never spoils it.
 - **Retreat:** get to the flag. You can't win by fighting, only by leaving.
 - **Through the wire:** over the mines, under the guns, three targets, and out. The guns must be hard to reach and easy to break, and every shell gives a warning you can act on.
+- **Carry it home:** three loads to hook and drag to the flag. With one on the cable you are slow and can't jump, and each time you hook one somebody comes to stop you. Letting go to fight must always be possible. In a campaign you may hook wrecks too, for more room on the truck.
 - **Nothing is said twice in a fight.** In the cockpit the dashboard says how your mech is. The page keeps the map, the weapons, the objectives and your target.
 - **Giants:** the Coconut Crab walks, the Flying Fox flies, and the Diprotodon comes right up to you, stands up to strike, and digs itself in when it is hurt. Take them apart: shooting at the hull from the start must be the slow way.
   - Every part you break changes the fight, and you can see what is left.
@@ -82,6 +83,13 @@ You can fight alone or bring up to four others, each in any of your mechs.
   - A giant is hard for every mech and every size of squad, so it is matched to both.
 
 **Practice.** Holsworthy is always on the map, and never the place of a job. Four things to do there: the range (targets at 150, 300, 450, 600 and 800 metres that stand up again), five down (one target after another, Nan’s time is 30 seconds), the empty village (eight targets among the walls, 120 seconds) and a mock fight against the spare mechs in your hangar, up to four, driven by Nan’s class. The targets are old mechs with the power off, so they count as harmless and shoot nobody. You can walk off at any time. Nothing is mended, paid or lost afterwards, and the Shearwater drops nothing. Only the mock fight takes a day, and it gives everybody who was there 20 experience for a win and 10 for a loss. Beating one of Nan’s times gives you 30, once for each. Numbers: `RANGE` and `PRACTICE`.
+
+**Giving up.** The last raider standing, with no more than 36% of its armour left, may kneel under a pale flag. You have 30 seconds. Walk within 40 m and take the mech as it stands, let them walk, or shoot. The Free Raiders hear about it, and so do raiders with a name, who never break off from somebody who shoots people under a flag, and do it sooner for somebody who lets them go. Whoever was shot makes the next one less likely to give up. Giants, named pilots and turrets never do.
+
+**Clubs.** An empty arm or a claw can pull up a tree or a lamp post and swing it once. It hits hard, throws somebody back and breaks. It is there for whoever has lost their guns, and never better than a gun.
+
+**Tides.** In Sydney Harbour and on the Reef the sea rises or falls for seven minutes and then turns. It is slow enough to plan for, it is announced, and the map shows the shore where it stands now. Everything that asks about water asks where the sea is at that moment: cooling, wading, shells, ships and the ground you walk on. Low water takes your cooling away and opens ground along the quays. High water does the opposite.
+
 
 ## Electronic warfare
 
@@ -122,6 +130,8 @@ The ground is a weapon for both sides: craters to hide behind, fuel to shoot, br
 
 **Jump jets** are parts, a set for each leg, in three weights for light, medium and heavy mechs. Hoppers are what a mech comes with. Gliders push less for much longer and stay cooler. Kickers are strong, short and very hot. Thrust makes a lot of heat, and jets cut out at 92 of 100, so that a jump never shuts you down. A mech without them has a few tonnes and slots for armour or sinks, and stays on the ground. Lose a leg and you lose half the jump. Pilots on both sides don't jump when they are hot, unless they are stuck. Numbers: `JUMPS`, `SIZES` and `THRUST`.
 
+**Seen by heat.** Thermal sight is shorter in warm air and longer in cold. Jets stay hot for nine seconds after a jump, and until then the mech is seen from up to 60% further away. That goes for both sides.
+
 ## The campaign
 
 Fifteen missions that have to be played, four only if you want them and one for whoever changes sides, told in `docs/story.md`, and as good to play a second time with other choices.
@@ -146,6 +156,7 @@ Fifteen missions that have to be played, four only if you want them and one for 
 - What a faction sells is different, not stronger. Its own mech is a reward for the look of it and for a new way to fight. The Understorey has none yet.
 - What standing you have never blocks the story.
 - Whatever you build at headquarters or on the airship does one thing you will notice, and says it in numbers before you pay.
+- Every step built on the airship also changes how it looks: a new part with the first, and fewer patches with the second.
 - No one mech should be the answer to every job. Weight is shared between you and your squad, some jobs want little of it, and a heavy mech that was badly hurt is away for a while. Every limit is shown with its reason before you take the job.
 - A side mission makes the next big one easier, and is never needed.
 - What you are owed can be collected, sold or left alone, and being decent earns nothing at the time. The game says what each of the three pays, and not what it will mean.
@@ -169,6 +180,17 @@ A pilot has one good thing and one bad about them from the start, and earns othe
 **Duels.** Halloran, Mai, Minh and Sparrow, each only once you have met and only until you have won. From day 14 of the campaign, every 12 days or so, good for 7 days, and two days’ work. They start 330 m apart, they give up at 25% of their armour, and the mech comes home as the fight left it. No squad and no help from the Shearwater. Leaving counts as losing. It changes nothing in the story, and no bounty is paid. Numbers: `DUEL`.
 
 **The island.** The slip is rented for good. The cliff top costs 200, the workshop yard 350, the east shore 400, the tunnels 450 and the north shore 500. Every room works from the first day, and building it up takes your own ground. The airship stands on nobody’s ground. The 7 a day for the bank is rent now: it falls to 4 once all of it is yours. Owe more than you have for 7 days, and the bank takes the piece you bought last, and writes off 60% of its price. What is built there stays and works, and you can buy the ground again. With all five you can build the fishing jetty (calm for 2 fights more after leave), the sailing boats (20 experience after leave), the swimming spot (11 days less sulking) and the gym (2 days less in bed). Ground that isn’t yours is grey and overgrown. Numbers: `LAND` and `HOME.fun`.
+
+**Habits.** Raiders look at your last five fights. Four of them from far away, close in or with a lot of jumping make a habit, and they come with an answer to it: quicker mechs and smoke against snipers, long guns and lines against brawlers, flak and missiles against jumpers. Wren says so before you go, so you can change your fit, and two fights done differently put an end to it.
+
+**Fits.** Three for each kind of mech can be put away under a name, in the campaign and outside it. One that needs parts you don't have says which.
+
+**Gun tuning.** Dot can do one thing to an ordinary gun: run it cooler, run it faster or load it harder. It always costs something else, and 30% of the price of the gun. The same again undoes it. No tuned gun may be better than the plain one at everything.
+
+**Heatwaves and cold snaps.** About one odd job in five falls in one. It is 11 degrees warmer or 13 colder than it should be, the card says so, and it pays a tenth more.
+
+**The morning paper.** After a mission of the story, a giant or a big fight, there is a page of the Courier: a headline, who did what, what was knocked down and who is cross. It only tells what happened, and changes nothing.
+
 
 ## Difficulty
 
@@ -198,6 +220,12 @@ A Japanese woodblock print: flat inks with hard edges, one dark line round every
 The pages are the sea off Sydney, with what has to be read on sheets of cream paper. Everybody you talk to has a painted portrait, and a click shows it larger.
 
 Explosions are made of many small pieces, and the ground remembers them: craters, burnt earth, clods and scrap show where the fighting was.
+
+**Your own paint.** Two colours and an emblem for your mech and your squad. No colour comes near pink, and the glass stays green, so nobody takes you for the enemy.
+
+**Photo mode.** From the pause the camera flies free round your mech, no further than 130 m, and takes a print with a title and a red seal.
+
+**Keys** can all be changed, and a gamepad works as it is. What the page says about a key is always the key that does it now.
 
 ## Never
 

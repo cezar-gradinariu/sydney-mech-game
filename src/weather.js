@@ -15,6 +15,7 @@ import {
   SHOW,
   SIGHT,
   SMOKE,
+  SPELL,
   WEATHER,
 } from './balance.js';
 import { glass } from './kit.js';
@@ -22,9 +23,9 @@ import { mission } from './missions.js';
 import { U, sundown } from './ink.js';
 import { hiss } from './sound.js';
 
-// what was asked for on the start screen. mission is a name from missions.js, level one from LEVEL. `random` changes from wave to wave
+// what was asked for on the start screen. spell: a heatwave or a cold snap, which only a campaign has. mission is a name from missions.js, level one from LEVEL. `random` changes from wave to wave
 // time: day, dusk (sunset, which never ends), night (with a moon), dark (without), show (New Year's Eve, only in the harbour) or random. moon: its phase, if a campaign knows what day it is
-const WANT = { mission: 'waves', weather: 'clear', time: 'day', level: 'normal', moon: null };
+const WANT = { mission: 'waves', weather: 'clear', time: 'day', level: 'normal', moon: null, spell: null };
 // what it is like now. rain, murk and night run from 0 to 1 and take a while to change
 const sky = {
   kind: 'clear',
@@ -185,16 +186,25 @@ const plainSight = g => {
       (g.heat ?? 1) *
       (g.dry ? 1 : lerp(1, SIGHT.wetHeat, sky.rain)) *
       (sky.over?.heat ?? 1) *
-      (MAP.id === 'outback' && !g.dry ? lerp(SIGHT.hotSand, 1, sky.night) : 1)
+      haze(g)
     );
   return eyes(NIGHT.see, g);
 };
+// warm things stand out in cold air, and hardly at all where the ground is as hot as they are. Some sights know better
+const haze = g => {
+    const { step, least, most } = SIGHT.air,
+      k = clamp(1 - (warmth() - AIR.fair) * step, least, most);
+    return g.dry ? Math.max(1, k) : k;
+  },
+  // how much further off somebody can be made out by the heat of their jets, by whoever looks for heat
+  jetted = (m, o) =>
+    o.flush > 0 && (m === game.me ? view === 'heat' : glass(m).heat) ? 1 + SIGHT.jets.k * o.flush : 1;
 const theirSight = () => eyes(NIGHT.pilots);
 // and with what is in their head. They look through whichever side of it is best
 const sightWith = m => {
   const g = glass(m);
   return (
-    Math.max(eyes(NIGHT.pilots, g), g.heat ? SIGHT.heat * g.heat * (sky.over?.heat ?? 1) : 0) *
+    Math.max(eyes(NIGHT.pilots, g), g.heat ? SIGHT.heat * g.heat * (sky.over?.heat ?? 1) * haze(g) : 0) *
     (g.see ?? 1) *
     // a scope needs a steady hand
     (g.far && Math.abs(m.v) < 1 ? g.far : 1)
@@ -204,11 +214,12 @@ const sightWith = m => {
 const piercing = m =>
   m === game.me && view !== 'heat' ? 1 : glass(m).pierce ? Infinity : m === game.me ? SMOKE.thermal : 1;
 // degrees in a place. night, dusk: from 0 to 1
-const degrees = (P, night, dusk) => P.temp + P.night * Math.max(night, dusk * AIR.dusk),
+const degrees = (P, night, dusk, spell) =>
+    P.temp + P.night * Math.max(night, dusk * AIR.dusk) + (P.under ? 0 : (SPELL[spell]?.deg ?? 0)),
   // and how well a mech cools there, where 1 is as it was drawn. cool: what the weather does to that
   sheds = (P, deg, cool = 1) =>
     clamp(1 - (deg + (P.humid ?? 0) - AIR.fair) * AIR.step, AIR.from, AIR.to) * cool;
-const warmth = () => degrees(MAP, sky.night, sky.dusk),
+const warmth = () => degrees(MAP, sky.night, sky.dusk, WANT.spell),
   cooling = () => sheds(MAP, warmth(), sky.cool);
 // both in words, as in `41°, cooling −32%`
 const tells = (P, deg, k) => {
@@ -217,9 +228,9 @@ const tells = (P, deg, k) => {
 };
 const airNow = () => tells(MAP, warmth(), cooling());
 // what to expect somewhere. A storm isn't there yet, so it doesn't count
-const forecast = (place, kind, time) => {
+const forecast = (place, kind, time, spell) => {
   const P = PLACE[place],
-    deg = degrees(P, +['night', 'dark', 'show'].includes(time), +(time === 'dusk'));
+    deg = degrees(P, +['night', 'dark', 'show'].includes(time), +(time === 'dusk'), spell);
   return tells(P, deg, sheds(P, deg, P.under ? 1 : (WEATHER[kind]?.cool ?? 1)));
 };
 
@@ -240,6 +251,7 @@ const skyName = (k, place = MAP.id) =>
 const words = () =>
   [
     skyName(sky.over ? 'storm' : sky.kind),
+    !MAP.under && SPELL[WANT.spell]?.n.toLowerCase(),
     sky.low ? 'sunset' : sky.dark && (sky.show ? 'fireworks' : sky.moon ? 'moonlight' : 'no moon'),
   ]
     .filter(Boolean)
@@ -295,6 +307,7 @@ export {
   clearUp,
   cooling,
   forecast,
+  jetted,
   mySight,
   piercing,
   sightWith,

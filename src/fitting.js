@@ -46,6 +46,7 @@ import { fitDeal } from './base.js';
 import { copy, paste } from './layouts.js';
 import { C, sells, tag } from './company.js';
 import { B, buildBay, paintInfo, setX, view2 } from './bay.js';
+import { keyed } from './keys.js';
 
 /* ---------- the sections, and what each one takes ---------- */
 // HP holds the hip motors. It has no armour of its own
@@ -213,7 +214,7 @@ const rare = it => 'wm'.includes(it[0]) && !!what(it).of,
     return deal ? !!deal.store[it] || sells(it) > (deal.buying[it] || 0) : !rare(it);
   },
   // the mark on everything that isn’t standard
-  stamp = it => (rare(it) ? '<mark>Rare</mark>' : '');
+  stamp = it => (rare(it) ? `<mark>${what(it).tune ? 'Tuned' : 'Rare'}</mark>` : '');
 // why it won't go in right now. `on` is the part it would replace
 const refuse = (it, to, from = H.from, on) => {
   const k = HG.kind,
@@ -883,7 +884,7 @@ const about = it => {
   if (it[0] === 'e') return `${what(it).d} ${slots(size(it))} in the core.`;
   if (it[0] === 'p')
     return `${what(it).d} Takes ${slots(size(it))} in every section with armour. Fit it on the core. Take it out to go back to the chassis armour.`;
-  return what(it).d;
+  return keyed(what(it).d);
 };
 const bars = it => {
   const D = what2(it),
