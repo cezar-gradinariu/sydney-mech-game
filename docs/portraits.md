@@ -1,5 +1,7 @@
 # Prompts for the portraits
 
+To draw more moods, bodies and poses of somebody who has a portrait, use [the folders in `docs/people`](people/README.md) instead.
+
 Done, from `tools/portraits/pilots.webp`: you, the fifteen pilots, Fergus, Len, Joss, Sparrow, Tyson, Gus, the guard, and the aces Dunmore, Tink, Boyd Marsh and Ash. Done, from `tools/portraits/crew.webp`: Nan, Kaye, Nora, Bess, Minh and Mai.
 
 Done, from `tools/portraits/story.webp`: Dot, Pham, Wren, Sunny, Priya, Voss, the Auditor, Halloran, Unit Nine, Number Eleven, the mayor, Iris, Celia, Kit and Hallam. Nobody is left without one. The sheets described below are for whoever wants to draw somebody again.

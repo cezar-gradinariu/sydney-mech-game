@@ -1,0 +1,492 @@
+= you | The player
+pilot
+W: The player, who commands a small company of mech pilots. Nobody ever sees the whole face, and nothing may settle who is under there.
+K: Dark green flight helmet with scuffs, black visor always down, small microphone on a thin arm at the chin, khaki flight jacket with a pale sheepskin collar.
+B: Khaki flight trousers with harness straps hanging loose, heavy lace-up boots, leather gloves.
+M: Head level, visor straight at whoever is speaking, mouth barely open. | Head tipped back a little, a grin under the visor. | Head bowed, so the visor looks at the ground, lips pressed together. | Chin pushed forward, teeth showing in the middle of an order, shoulders up.
+O: Head tilted to one side, one corner of the mouth up, not convinced.
+P: Standing with the thumbs hooked in the harness, looking up at something very tall. | Climbing a steel ladder, seen from below and behind, looking back over one shoulder. | Crouching to pick a spent shell case out of the grass. | Sitting on an ammunition crate with a mug, helmet still on.
+= bluey | Bluey
+pilot
+W: A man in his thirties with a loud laugh and bad jokes, always first out of the door.
+K: Thick bright orange curls, freckles, laugh lines, open friendly face, brown leather flying jacket over a cream T-shirt.
+B: Faded work trousers with patched knees, scuffed brown boots, one bootlace undone.
+M: About to start a joke, eyebrows already up. | Laughing out loud, eyes nearly shut. | The smile gone for once, which makes him look older. | Shouting over engines, grinning a bit even now.
+O: Trying very hard not to laugh.
+P: Running out of a door, one arm already in the jacket. | Telling a joke with both arms spread wide. | Doubled over laughing, one hand on a knee. | Raising a glass for a speech, a crumpled sheet of notes in the other hand.
+= kez | Kez
+pilot
+W: A lean woman of about thirty who grew up racing prawn trawlers. Never hit by the same thing twice.
+K: Deep brown skin, straight black hair to the jaw, wide yellow headband, black leather jacket over a pale top, level watchful eyes.
+B: Dark cargo trousers, rubber-soled deck boots, a coil of thin rope clipped to the belt.
+M: Level look, few words, hardly any movement in the face. | A quick sideways smile that is gone in a moment. | Eyes down and to the side, jaw tight. | Eyes narrowed, a short hard warning.
+O: Has noticed something that nobody else has, eyes cut to the side.
+P: Ducking sideways under something that flies over, perfectly balanced. | Hauling on a thick rope, feet braced. | Leaning against a wall with arms folded, watching. | Balancing on a rail as if it were the floor.
+= macca | Macca
+pilot
+W: A heavy man of about fifty who used to run a chip shop and knows exactly how hot is too hot.
+K: Bald, big black handlebar moustache, broad nose, heavy jaw, dark waistcoat over a white shirt with a stand-up collar.
+B: Dark trousers, a white apron folded down and tied at the waist, solid black shoes, sleeves rolled over thick forearms.
+M: Patient, like someone taking an order. | Moustache lifted by a broad smile, cheeks round. | Brows up in the middle, moustache drooping. | Red in the face, telling somebody to get out of the kitchen.
+O: Doubtful, one eyebrow up, as if smelling burnt oil.
+P: Holding a flat hand over a hot engine cover to feel the heat. | Carrying a big steel pot with two cloths. | Hands on hips, looking over a job badly done. | Handing over a parcel of chips wrapped in plain paper.
+= jaz | Jaz
+pilot
+W: A woman of about thirty who won the clay shooting at three shows and was asked not to come back to a fourth.
+K: Light brown skin, long loose black hair with flyaway strands, strong straight eyebrows, grey-green headset with a microphone, olive brown jacket.
+B: Shooting vest pockets over dark trousers, tall brown boots, fingerless gloves.
+M: Cool and steady, head quite still. | One side of the mouth up, very pleased and hiding it. | Looks away into the distance, lips thin. | Cold stare, every word separate.
+O: Taking aim: one eye closed, perfectly calm.
+P: Looking along an outstretched arm and finger at something far off. | Resting a broken-open clay-shooting shotgun over the forearm, pointing at the ground. | Lying on the stomach with binoculars. | Holding a small silver trophy as if it weighed nothing.
+= tilly | Tilly
+pilot
+W: A young adult woman of nineteen who says twenty-two. Draw her as a grown-up, slim and quick.
+K: Blond hair in a messy bun, brass goggles on the forehead, smudges of grease on the cheek, wide grin, pale green work shirt with dark braces.
+B: Work trousers a size too big, held up by the braces, cuffs rolled over heavy boots.
+M: Chin up, trying to sound experienced. | Huge open grin, eyes bright. | Bottom lip caught in the teeth, eyebrows up in the middle. | Indignant, chin forward.
+O: Caught in a fib, looking off to one side with an innocent face.
+P: Standing very straight with arms folded, trying to look older. | Peering into an engine on tiptoe, one boot off the floor. | Both fists in the air. | Hiding a textbook behind the back.
+= old-stan | Old Stan
+pilot
+W: A man past seventy who has retired twice. His wife rang to say please.
+K: Bald with white hair at the sides, full white beard, round wire glasses, deep wrinkles, olive green jacket over a grey shirt.
+B: Corduroy trousers, old polished boots, slightly stooped back, a folded newspaper in the jacket pocket.
+M: Mild and unhurried, looking over the glasses. | Eyes creased almost shut, beard lifted by a smile. | Tired eyes, mouth hidden in the beard, shoulders low. | A sharp order from a man who rarely raises his voice.
+O: Remembering something from long ago, eyes up and far away.
+P: Lowering himself into a chair, one hand on the armrest. | Standing at the foot of a ladder with a bucket, looking up at a gutter. | Showing something small in the palm of his hand. | Saluting, a little out of practice.
+= bronte | Bronte
+pilot
+W: A woman of about forty who flew crop dusters until there were no crops.
+K: Straight chestnut bob, brown leather flying cap with brass goggles pushed up, dark red lips, fair skin, brown leather jacket.
+B: Tan riding trousers, tall laced boots, a long pale scarf round the neck and over one shoulder.
+M: Cool, a bit bored, one eyebrow higher. | A slow smile with closed lips, just parting to speak. | Looks up at an empty sky, mouth slightly open. | Snaps a warning, brows hard down.
+O: Reading the weather, eyes narrowed against the sun.
+P: Pulling the goggles down with one hand. | Leaning on a wooden propeller. | Kneeling to let dry soil run through the fingers. | Showing a flight path with one flat hand.
+= davo | Davo
+pilot
+W: A cheerful man of about forty-five with no skills yet and his own helmet, which is a cricket helmet.
+K: Round tanned face, green cap, jug ears, easy closed smile, loose cream T-shirt.
+B: White cricket trousers with a grass stain on one knee, old white sports shoes.
+M: Friendly and a little blank. | Delighted, all teeth. | Sheepish, head pulled into the shoulders. | Shouting for a catch, eyes on the ball.
+O: Has not understood, and is nodding anyway.
+P: Wearing a battered white cricket helmet with a face grille and giving a thumbs up. | Carrying a tray of drinks that is starting to tip. | Diving full length for a catch. | Scratching the head under the cap, looking at a big machine.
+= lin | Lin
+pilot
+W: In the late thirties, once in the army. Left over a disagreement about a goat, and won't go into it.
+K: East Asian, short black hair brushed up and back, strong eyebrows, green headset with microphone, olive army jacket with no badges.
+B: Army trousers pressed sharp, polished boots, very straight back.
+M: Gives nothing away, lips barely moving. | The smallest smile there is, mostly in the eyes. | Eyes lowered for a moment, face still. | A clear parade-ground command.
+O: Refusing to answer, eyes straight ahead.
+P: Standing at ease, hands behind the back. | Giving a hand signal to stop, fist raised. | Kneeling over a map weighed down with two stones. | Holding a short rope with a stubborn goat at the other end.
+= marnie | Marnie
+pilot
+W: An adult of about thirty who shears two hundred sheep a day and says mechs kick less.
+K: Short curly orange hair, freckles, green eyes, brass goggles on the head, red and black checked shirt, leather cord round the neck.
+B: Broad shoulders and strong arms, heavy denim trousers, soft leather shearer's shoes, sleeves rolled.
+M: Chatty, eyebrows up. | Open-mouthed grin, head back a little. | Lips pressed sideways, looking down. | Loud across a shed, one vein showing at the neck.
+O: Sizing up something heavy, one eye half closed.
+P: Holding a pair of electric shears, other hand on the hip. | Carrying a full fleece in both arms. | Lifting one end of a heavy gun barrel. | Wiping the forehead with the back of the wrist at the end of a long day.
+= percy | Percy
+pilot
+W: A neat man of about forty-five. Very polite, and shoots like it is nobody's business.
+K: Long face, dark hair combed back with a parting, square black glasses, thick dark moustache, dark suit jacket, white shirt, dark tie.
+B: Matching suit trousers with a crease, clean black shoes, tie clip.
+M: Courteous, head slightly bowed. | A shy pleased smile under the moustache. | Ashamed, eyes down behind the glasses. | Still polite, but the eyes have gone hard.
+O: Apologising in advance.
+P: Holding a door open for somebody. | Cleaning the glasses with a folded handkerchief, eyes unfocused. | Standing side on with one arm straight out, aiming a target pistol at a range. | Offering a sealed letter with both hands.
+= noor | Noor
+pilot, blue
+W: A woman of about forty who drove a road train through a cyclone, and was on time.
+K: Warm brown skin, blue scarf worn as a loose hood with soft folds over the shoulders, calm dark eyes, thin dark cord at the neck.
+B: Long-haul driver's trousers, a sand-coloured work coat to the knee, dusty ankle boots.
+M: Calm, eyes on the road even while standing still. | A warm slow smile. | Tired after nineteen hours at the wheel. | One firm sentence, chin down.
+O: Listening to an engine, eyes almost closed.
+P: Checking a pocket watch. | Walking into strong wind, one hand holding the scarf. | Kicking a big tyre to test it. | Leaning out of an open truck door, seen from outside, truck door and seat only.
+= wes | Wes
+pilot
+W: A man of about twenty who asks a lot of questions, and some of them are good.
+K: Brown hair standing up in spikes, big round glasses, large open smile, pale short-sleeved shirt with dark leaf shapes.
+B: Shorts with too many pockets, long socks, hiking shoes, a pencil behind one ear.
+M: In the middle of a question, eyebrows high. | The answer was even better than hoped. | The question turned out to be a bad one. | Insisting, leaning into it.
+O: Working something out, eyes up, lips moving.
+P: Hand raised as in a classroom. | Writing in a notebook without looking at it. | Lying on the back under a machine, only looking, pointing up at it. | Carrying far too many rolled-up plans.
+= oskar | Oskar
+pilot
+W: A thin man of about fifty-five who ran lights and sound at the opera and can make a whole theatre look the other way.
+K: Cropped grey hair, round glasses, grey stubble, deep lines beside the mouth, dark headset with microphone, black jumper.
+B: All in black like a stagehand, soft black shoes, a torch and a roll of tape on the belt.
+M: Dry, half a sentence into the headset. | Rare smile, as if the curtain came down on time. | The show is going wrong and there is nothing to do about it. | A hissed order, teeth showing.
+O: Waiting for the exact second.
+P: One arm up, about to drop it as a cue. | Pulling down a large wall switch. | Carrying a coil of thick cable on the shoulder. | Standing with a finger on the headset, looking up at the lights.
+= ada | Ada
+pilot, blue
+W: A woman of about twenty-five who built her own machine out of a hay baler. It walked, once.
+K: Dark brown bob with a fringe, round black glasses, bright smile, mustard yellow shirt, blue denim overalls.
+B: Overalls with full tool pockets and a burn mark on one leg, sturdy boots, welding gloves in the belt.
+M: Explaining, quick and bright. | Thrilled, it works. | It does not work, mouth pulled to one side. | Warning people to get back.
+O: Has an idea that nobody is going to like.
+P: Running after something with a spanner in one hand. | Holding up a strange home-made part with pride. | Sitting cross-legged on the floor among loose cogs. | Welding mask tipped up, leaning back to look at the work.
+= dazza | Dazza
+pilot, blue
+W: A man of about thirty-five who drove a tow truck for ten years and still can't leave a wreck alone.
+K: Medium brown skin, short wavy black hair, black glasses, serious mouth, orange safety vest with pale reflective strips over a dark blue work jacket.
+B: Dark work trousers, steel-capped boots, heavy gloves, a tow hook on a short chain.
+M: Matter-of-fact, as if giving a quote. | Found something worth keeping, a wide grin. | Looking at a write-off. | Waving traffic away, loud.
+O: Adding up what a wreck is worth.
+P: Crouching beside a bent piece of armour plate, one hand on it. | Dragging a heavy chain over the shoulder. | Directing a reversing truck with both arms. | Standing proudly beside a small dented caravan.
+= merle | Merle
+pilot
+W: A woman of about thirty who calls the bingo on Thursdays and never forgets a number.
+K: Brown skin, black hair parted in the middle with a long thick plait over one shoulder, grey headset, khaki shirt with dark straps.
+B: Khaki work trousers, neat boots, a small notebook in the breast pocket, plait to the ribs.
+M: Clear and even, as if reading out a number. | Somebody has called a full house. | A number she would rather have forgotten. | Calling for silence in a noisy hall.
+O: Counting under the breath, eyes half closed.
+P: Holding up a small plain ball. | One hand on the headset, the other writing. | Ticking things off on the fingers. | Standing behind a microphone stand, arm raised.
+= pip | Pip
+pilot
+W: A young adult of about twenty-three who delivered pizzas across Sydney in eleven minutes flat.
+K: Brown leather flying cap with flaps and pale goggles on top, brown fringe, dimples, flying jacket with a sheepskin collar.
+B: Slim and light, jeans, worn running shoes, a shoulder bag with a wide strap.
+M: Talking fast, already half turned to go. | Dimples, eyes creased. | Out of breath and too late. | Shouting to make way.
+O: Looking for a short cut, eyes darting.
+P: Sprinting with three flat pizza boxes held level on one hand. | Vaulting over a low fence. | Skidding to a stop, arms out. | Asleep sitting up against a wall, cap over the eyes.
+= gwen | Gwen
+pilot
+W: A woman of about sixty-five who taught high school for thirty years. Nothing frightens her.
+K: Swept-back silver hair, large dark aviator glasses, thin lips, strong cheekbones, black-green uniform jacket with gold shoulder stripes.
+B: Matching uniform trousers, black shoes, straight back, a red pen in the breast pocket.
+M: Waiting for silence, and getting it. | A very small smile, which is a high mark. | Disappointed, which is worse than angry. | One word that stops a corridor.
+O: Looking over the top of the dark glasses at a poor excuse.
+P: Arms folded, one foot slightly forward. | Marking a stack of papers with a red pen. | Pointing to an empty chair without looking at it. | Walking along with hands behind the back, inspecting.
+= tomasz | Tomasz
+pilot
+W: A man of about seventy-five who repaired church organs and hears a fault before it happens.
+K: East Asian, neat grey hair, lined face, glasses cord at the cheek, grey-brown waistcoat over a pale collarless shirt.
+B: Loose dark trousers, soft leather shoes, a tuning fork and small tools in the waistcoat pockets.
+M: Quiet, head turned a little to hear better. | A note is exactly right, and his face softens. | A machine that cannot be mended. | Raises a stern voice, eyebrows down.
+O: Hearing something wrong, eyes to one side.
+P: One ear against a steel leg, fingers spread on the metal. | Striking a tuning fork. | On his knees with a small lamp, looking into a pipe. | Drinking tea from a small cup, standing.
+= shaz | Shaz
+pilot
+W: A woman of about thirty who played roller derby and was sent off in every final.
+K: Short ragged dark hair, red bandana with a pale pattern, hard eyebrows, a breathing mask hanging at the neck, olive sleeveless vest, bare strong shoulders.
+B: Dark cargo trousers, knee pads, elbow pads, heavy boots, bruised knuckles.
+M: Ready for an argument, one corner of the lip up. | A wicked grin. | Sent off again, staring at the floor. | Right in somebody's face.
+O: Daring somebody to try it.
+P: Low on roller skates, shoulder first. | Taping up one wrist with her teeth. | Sitting on a bench with arms on the knees, bruised and happy. | Shoving a heavy door open with the shoulder.
+= ravi | Ravi
+pilot
+W: A man of about thirty-five who was a wedding photographer. Patient, and good at waiting for the moment.
+K: Brown skin, black curly hair, black glasses, short beard, large headset with microphone, khaki field vest.
+B: Field trousers with many pockets, soft boots, an old camera on a strap.
+M: Gentle, giving directions to a nervous couple. | Got the picture, pure joy. | The moment has passed. | Telling everybody to hold still.
+O: Waiting, breath held, eyes fixed.
+P: Crouching with the camera at the eye. | Framing a view with both hands. | Lying in long grass, perfectly still. | Looking down at the camera in the hands, smiling.
+= col | Col
+pilot
+W: A man of about sixty-five who flew rescue helicopters and always goes back for people.
+K: Dark brown skin, short white beard, wide-brimmed brown bush hat, small headset at the ear, cream shirt with brown braces.
+B: Work trousers, strong boots, a rescue harness round the hips, rope gloves.
+M: Steady voice, the one you want on the radio. | Broad white smile, everybody is out. | Somebody is still missing. | Shouting to hold on.
+O: Searching the distance, hat brim low.
+P: Reaching down with one arm to pull somebody up, only the other person's hand in the picture. | Carrying a folded blanket and a flask. | Waving something in to land with both arms. | Hat held against the chest.
+= bea | Bea
+pilot
+W: A woman of about thirty who kept bees until the hives moved out. Very calm.
+K: East Asian, short choppy black hair with a fringe, large grey headset, soft closed smile, dark green-grey jacket with a high collar.
+B: Pale work trousers tucked into boots, long gloves, slow easy posture.
+M: Soft-spoken, relaxed eyelids. | Warm smile, eyes nearly closed. | Looks at an empty hive. | Firm and low, still not loud.
+O: Completely calm while everything goes wrong.
+P: Standing quite still with one bee on a raised finger. | Holding up a wooden frame of honeycomb. | A bee-keeper's hat with a net under the arm. | Sitting in the grass with eyes shut, face to the sun.
+= hamish | Hamish
+pilot
+W: A man of about sixty, briefly a professional golfer. Blames the wind.
+K: Sunburnt face, white beard, pale eyes, wide-brimmed bush hat, sweat-stained khaki shirt.
+B: Checked golf trousers that have seen better days, two-tone golf shoes, one glove.
+M: Explaining why it was not his fault. | Delighted, and pretending he meant it. | Watching a ball go into the water. | Shouting a warning at people downrange.
+O: Testing the wind, suspicious.
+P: The end of a golf swing, looking after the ball. | Dropping a pinch of grass to test the wind. | Leaning on a golf club with ankles crossed. | Hands thrown up at the sky.
+= trudy | Trudy
+pilot
+W: A woman of about thirty-five who ran the school tuckshop and will not be rushed.
+K: Long dark hair under a tan and orange cap, ear defenders with a microphone, stern eyebrows, orange safety jacket with pale reflective strips.
+B: Dark work trousers, work boots, a canvas apron with a money pocket.
+M: One at a time, please. | Softens, and means it. | They have run out of everything. | Back of the queue!
+O: Unimpressed, eyelids half down.
+P: Hand out flat: wait. | Carrying a tray of square chocolate cakes rolled in coconut. | Leaning on a counter with both hands. | Loading a large shell into a rack, taking her time.
+= felix | Felix
+pilot, blue
+W: A man of about thirty, once a magician on cruise ships. Says the sinking had nothing to do with him.
+K: Neat dark hair swept up, a wide dark visor with pale blue lights over the eyes, never taken off, slim face, blue shirt with olive straps.
+B: Dark slim trousers, polished shoes, long careful fingers, several watches on one wrist.
+M: Smooth, head tilted. The mouth and eyebrows do the acting. | A showman's smile. | For once without an answer, mouth slightly open. | Lips tight, chin down, a flat denial.
+O: Pretending to be surprised.
+P: Fanning a pack of cards with blank faces. | A bow with one arm swept wide. | Showing two empty hands. | Giving back a wristwatch, held by the strap between two fingers.
+= jo | Jo
+pilot
+W: An adult of about thirty who mined opal for nine years and found one.
+K: Short dark hair under a patchwork flat cap, heavy straight eyebrows, stubborn mouth, olive work shirt with straps.
+B: Dusty trousers with leather knee patches, cracked boots, a small cloth bag on a cord round the neck.
+M: Few words, no smile. | Found something, and hardly dares believe it. | Another empty hole. | Will not give up, and says so.
+O: Hoping, and trying not to show it.
+P: Holding one small opal up to the light. | Swinging a pickaxe. | Sitting on the edge of a hole with the legs hanging in it. | Sifting stones through a round sieve.
+= ines | Ines
+pilot
+W: A woman of about thirty, chess champion of Wagga Wagga. Has already planned this.
+K: Light brown skin, long dark curls, leather flying cap with brass goggles, knowing smile, brown leather jacket, pale top.
+B: Brown trousers, laced boots, a small folding chess board under the strap of the bag.
+M: Two moves ahead, amused. | It went exactly as planned. | A piece she did not want to lose. | Check. Not a question.
+O: Thinking six moves ahead, eyes still.
+P: Placing a chess piece on a board with two fingers. | Chin on the folded hands, elbows on a table. | Drawing lines in the dust with a stick. | Arms folded, leaning back, already finished.
+= kev | Kev
+pilot
+W: A man of about thirty who says he won his mech licence in a raffle. Nobody has checked.
+K: East Asian, black hair under a cap worn backwards, relaxed half smile, cream singlet with grey straps, a thin wire at one ear.
+B: Long baggy shorts, rubber thongs on the feet, a string of raffle tickets with no writing out of one pocket.
+M: Easygoing, it will probably be fine. | He won! | It was not fine. | For once in earnest, and surprised at himself.
+O: Hoping nobody asks to see the licence.
+P: Shrugging, palms up. | Holding a long strip of blank tickets. | Pressing one button very carefully, face turned away. | Feet on a crate, hands behind the head.
+= ivan | Ivan
+pilot
+W: A man of about fifty who used to play soccer. His knees are the only two things that don't do as he says.
+K: Grey hair swept back to the collar, strong nose, a scar down one cheek, deep frown, dark jacket with a high collar and straps.
+B: Dark training trousers, old soccer boots, a brace on one knee, a whistle on a cord.
+M: Gives an order as if it were a fact. | A short proud nod and half a smile. | Rubs away pain, face grey. | Roaring from the touchline.
+O: Disapproving, mouth turned down.
+P: Hands on hips on a touchline, whistle in the mouth. | Trapping a ball under one foot. | Sitting with one leg stretched out, holding the knee. | Two fingers pointing at his own eyes: watch.
+= a-guard | A guard
+pilot
+W: A big soldier for the insurance company Southern Cross Surety, beaten and out of the fight. More relieved than angry.
+K: Heavy pale grey helmet with round ear pieces, brown beard, thick brows, worn grey body armour with a wide neck ring.
+B: Matching grey leg armour over dark trousers, heavy boots, one narrow dark pink stripe (#B0305F) on each shoulder.
+M: Short of breath, answering questions. | It is over, and he is glad. | Knows he is in trouble with his own side. | Ordering somebody to halt.
+O: Too tired to lie.
+P: Both hands raised to the shoulders. | Sitting on the ground against a wall, helmet beside him, short brown hair flattened. | Taking a cup of water with both hands. | Standing guard with feet apart and hands folded in front.
+= adelaide-voss | Adelaide Voss
+W: A company director of about forty-five at Southern Cross Surety, the main opponent in the story. Polite and reasonable, in no hurry, never loud. She never threatens.
+K: Sleek blond bob, pale blue eyes, dark red lips, raspberry jacket with a tall stand-up collar over a black top.
+B: Matching narrow raspberry trousers, plain black heeled shoes, one thin silver ring, perfect posture.
+M: Courteous, and completely sure of herself. | A small correct smile that stops before the eyes. | Looks down for a moment, one line between the brows. | Hardly changes: chin higher, eyes colder, voice still low.
+O: Calculating, eyes half closed, looking at somebody as a number.
+P: Standing at a window with hands folded behind her, seen from the side. | Signing a paper on a table without looking at it. | Holding a long black umbrella, closed, like a cane. | Offering a handshake, arm not quite stretched out.
+= ash | Ash
+pilot, grey
+W: A pilot of about thirty from the Stragglers, raiders in the hills of Tasmania. Reckless and cheerful, and bears grudges.
+K: Undercut with a crest of hair in pink, yellow and green, several ear rings, smudged cheek, blue denim jacket, brass goggles round the neck.
+B: Torn black trousers with patches, big unlaced boots, a belt with odd trophies from machines.
+M: Cocky, one eyebrow up. | Laughing with all the teeth. | Hurt pride, looking away. | A shout of pure mischief and fury.
+O: Recognises somebody from an old fight.
+P: Jumping down from a height, arms wide. | Painting a tally stroke on a steel plate, with no other marks. | Walking backwards and waving goodbye. | Sitting on top of a broken machine part, legs swinging.
+= bess-tully | Bess Tully
+W: A woman of about thirty-five who drives the water truck to towns on a dry river. Tired and practical, and tells you what to do.
+K: Brown skin, long dark curly hair tied back loosely, warm wide smile, rust-coloured work shirt with straps.
+B: Dusty jeans, driver's boots, sleeves rolled, a big ring of keys on the belt.
+M: Getting on with it, direct. | The wide warm smile of the portrait. | Two days without sleep, the truck nearly empty. | Telling everybody to move, now.
+O: Too tired to be polite, and nearly laughing about it.
+P: Dragging a thick water hose over the shoulder. | One boot on the step of a truck, one hand on the door frame. | Pouring water from a can into somebody's cup, only the cup and hand in the picture. | Shading the eyes, looking down a long road.
+= boyd-marsh | Boyd Marsh
+pilot
+W: A man of about sixty, head of security for the mining company Red Range. Loves a rule and a form to go with it.
+K: Wide-brimmed brown hat, thick grey moustache, ruddy face, one eye narrowed by a smile, pressed tan uniform shirt with shoulder tabs.
+B: Tan uniform trousers, wide belt with torch and keys, shiny brown boots, small belly.
+M: Patiently explaining that you are trespassing. | A wink and a wide smile. | This will mean paperwork. | You are on private land!
+O: Has found the rule he was looking for.
+P: Writing on a clipboard, blank side to the viewer. | One palm up: stop right there. | Thumbs in the belt, rocking on the heels. | Closing a wide farm gate.
+= celia-thorne | Celia Thorne
+W: A woman of about forty-five who manages a mine for Red Range. Speaks in permits and risks, and doesn't know it is funny.
+K: Auburn bob, square black glasses, pale skin, rust-brown jacket with a high buttoned collar.
+B: Dark trousers tucked into clean work boots, white hard hat under the arm, a folder.
+M: Reading you a procedure. | Finished on time, which hardly ever happens. | A figure that will not add up. | This site is closed until further notice.
+O: Counting something behind you.
+P: Hard hat on, pointing at somebody's missing hard hat. | Comparing a plan with the ground in front of her. | Holding a folder against the chest with both arms. | Measuring a footprint with a tape.
+= dot-mazur | Dot Mazur
+W: A woman of about fifty, the company's chief engineer. Chatty, always on about the machines, and calls a mech "she".
+K: Bright orange hair in a bun that is coming loose, round glasses, oil on the cheek, cream work shirt, olive overalls with buckles.
+B: Overalls with worn knees and full pockets, thick-soled boots, a big spanner through a loop.
+M: In the middle of a long explanation. | She walks! Joy all over the face. | Looking at a machine that came home in pieces. | What did you do to her?
+O: About to make a joke.
+P: Patting a steel leg twice her height, only the lower part of it in the picture. | Big spanner over the shoulder. | On her back on a low trolley, half out from under a machine, one arm up for a tool. | Mug in one hand, drawing in the air with the other.
+= dr-anh-pham | Dr Anh Pham
+W: A Vietnamese Australian doctor, a woman of about forty. Exact and calm, and gives you the number.
+K: Blunt black bob, clear serious face, white coat, pale green shirt, dark stethoscope.
+B: Dark plain trousers, flat shoes, pens in the coat pocket, a watch.
+M: Even and precise. | A small true smile, the patient is awake. | She has to tell you something. | Out of my ward.
+O: Exhausted, and not admitting it.
+P: Reading a chart, blank side to the viewer. | Listening through the stethoscope, eyes to one side. | Pulling on a pair of gloves. | Sitting on a low stool late at night, coat open, head leaning against the wall.
+= dr-maud-hallam | Dr Maud Hallam
+W: A woman in her sixties, once director of a laboratory in the far north, now half gone over to the forest. Gentle and odd. She says "we".
+K: Long wavy white hair with small leaves and moss in it, pale lined face, pale eyes, sage green laboratory coat with lichen on it, cream shirt.
+B: The coat to the knees with a torn hem, loose cream trousers, bare feet with a little moss on them.
+M: Serene, looking slightly past you. | Something has flowered. | Mourning a tree. | Quite still and quite cold: you are a blight.
+O: Listening to something nobody else can hear.
+P: Holding a seedling in both hands. | One palm laid against a tree trunk. | Walking barefoot, a trail of small leaves behind her. | Opening both arms as if showing somebody into a house.
+= dr-priya-raman | Dr Priya Raman
+W: A scientist of Indian descent, a woman of about thirty-three. Brilliant and anxious, corrects herself, warms up when it is about the moss.
+K: Long straight black hair parted in the middle, square black glasses, large dark eyes, white coat over a mustard shirt.
+B: Dark trousers, flat worn shoes, coat a bit crumpled, small sample jars in the pockets.
+M: Careful, choosing the word. | The moss did something wonderful. | She got it wrong, and it matters. | Nobody is listening, and she finally raises her voice.
+O: Correcting herself in the middle of a sentence.
+P: Holding a small jar with green moss up to her eyes. | Arms full of papers, one slipping out. | Bending over a microscope. | Showing the size of something with two fingers, excited.
+= dunmore | Dunmore
+pilot, blue
+W: A man of about fifty-five who flies a mech for the Port Trust. Talks of dues and deposits, and doesn't sink with the ship.
+K: White peaked sea cap with a plain dark badge, a small pale blue glass plate over one eye, grey sideburns, thick cream roll-neck, dark blue coat with gold stripes.
+B: The coat to mid-thigh, dark blue trousers, black sea boots, brass buttons.
+M: Reading out a bill. | Paid in full, a narrow smile. | That is going to cost him. | Final notice!
+O: Checking something on the glass over his eye.
+P: Hands in the coat pockets, collar up in the wind. | Looking through a brass telescope. | Tearing a blank slip off a pad. | One boot on a mooring post, looking out.
+= fergus-baird | Fergus Baird
+W: A Scot of about sixty-two, commander of the player's company. Dry and tired, fatherly, always worried about money.
+K: Ruddy face, short grey beard, kind tired eyes, dark blue knitted cap, brown jacket with a pale sheepskin collar over a blue jumper.
+B: Heavy wool trousers, old work boots, solid build, hands that have done a lot of work.
+M: Dry, tired, steady. | A smile he would rather not be caught at. | Has looked at the accounts. | Get them out of there!
+O: Counting the cost, one eye half closed.
+P: Going through a pile of bills at a table, one hand in the beard. | Standing on a jetty with a steaming mug, looking out. | One hand on the shoulder of somebody who is only just in the picture. | Pulling the cap off and wringing it.
+= gus-petrakis | Gus Petrakis
+W: A big man of about fifty who breaks up mechs for the Ironmongers. Loud, always haggling, fond of his people.
+K: Huge brown beard, dark patterned bandana, orange ear defenders with a microphone, olive singlet with heavy straps, large bare arms.
+B: Leather apron over thick trousers, steel-capped boots, burn scars on the forearms, leather gloves in the belt.
+M: Making an opening offer. | Roaring with laughter. | One of his people is hurt. | That's robbery!
+O: Pretending to be insulted by a price.
+P: Arms spread wide: family price. | Cutting torch over the shoulder, goggles on. | Spitting in a palm and holding it out for a handshake. | Lifting a big steel cog against the belly.
+= halloran | Halloran
+pilot
+W: A man of about fifty-five who flies for Southern Cross Surety. Old-fashioned manners, tired and dignified, and very dangerous.
+K: Grey hair combed back, grey moustache, hollow cheeks, dark plum flight jacket with a dusty pink collar, tan straps, brown T-shirt.
+B: Dark plum flight trousers, tall old boots, well cared for, gloves folded in the belt.
+M: Courteous, a little weary. | The ghost of a smile for a good opponent. | Remembers somebody he shot down. | A quiet last warning.
+O: Respect for an enemy.
+P: A formal nod with one hand on the chest. | Pulling on a glove finger by finger. | Sitting alone at a small table with one glass. | Walking away, looking back over the shoulder.
+= iris-blackwood | Iris Blackwood
+W: A woman of about fifty, harbour master for the Port Trust. Formal and exact, with the manners of an old institution and a dry sense of humour.
+K: Dark brown hair in a tight low bun, strong eyebrows, dark green uniform coat with two rows of brass buttons, high white collar.
+B: The coat to the knee, dark trousers, polished black boots, white gloves in one hand.
+M: Reading you the regulations from memory. | Nearly a compliment. | The ferry is late, and there is no word. | Permission refused.
+O: Dry amusement that stays in one eyebrow.
+P: Checking a pocket watch against the tide. | Holding a thick closed folder, blank cover. | Standing on a pier with hands behind her, coat blown by the wind. | Pointing to where you may tie up, arm quite straight.
+= joss-aldous | Joss Aldous
+W: A man of about forty, once the company's lead pilot. Easy to like, and avoids what matters until he can't.
+K: Short brown hair, stubble, crooked smile, small gold ear ring, thick olive brown roll-neck jumper.
+B: Dark trousers that are newer than the jumper, good boots, one hand usually in a pocket.
+M: Light and charming, changing the subject. | The old smile, the one people followed. | He can't avoid it any longer. | Cornered, and angry with himself.
+O: Hiding something behind a smile.
+P: Leaning in a doorway, not quite coming in. | Turning an old flight glove over in his hands. | Sitting on a kerb, elbows on knees, head down. | Hands up, half joking: you got me.
+= kaye | Kaye
+W: A woman in her late fifties who runs a weir on a dry river. Patient, has explained this before, will not be pushed.
+K: Weathered tanned face with deep lines, grey hair to the jaw, wide-brimmed brown felt hat, steady eyes, khaki work shirt.
+B: Khaki trousers, rubber boots with dried mud, a big iron gate key on the belt.
+M: Explaining it once more, slowly. | Water is coming down the river. | The gauge is at nothing. | No. And that is the end of it.
+O: Waiting for you to work it out yourself.
+P: Turning a large iron wheel on a weir gate with her whole weight. | Kneeling to touch cracked mud. | Leaning on a rail with both forearms. | Standing in the way with arms folded.
+= kit-moran | Kit Moran
+W: A person of about thirty who speaks for the Stragglers, raiders in the hills of Tasmania. Says "we", quick and proud, and sings when others would swear.
+K: Shoulder-length sandy red hair, pale skin with fine scars, short stubble, ragged grey cloak fastened by a metal ring, brown clothes below.
+B: The cloak to the knees with a torn hem, patched trousers, soft boots wound with cord.
+M: Speaking for everybody at the fire. | Laughing, and leaning into a song. | Somebody's chair is empty. | We don't take orders.
+O: Wary, deciding whether to trust you.
+P: Singing, head back, one arm out. | Sitting by a low fire with the cloak wrapped round. | Arm up, as at a vote. | Pointing to an empty wooden chair: sit.
+= len-kelleher | Len Kelleher
+W: An engineer of about seventy-five at the Water Board. Hides in the working when he is ashamed. An old quarrel with Nan Kelleher still hurts.
+K: White hair, white moustache, thin round glasses, long lined face, cream shirt, brown work apron.
+B: Grey trousers, old brown shoes, a slide rule and pencils in the apron pocket, a little bent.
+M: Explaining a calculation. | The sum comes out, and so does a smile. | Ashamed, looking at his papers. | Old anger, chin trembling.
+O: Hiding behind a number.
+P: Drawing at a table with a long ruler. | Cleaning his glasses on the apron, back half turned. | Holding an old framed photograph, back of the frame to the viewer. | Tapping a round pressure gauge with one finger.
+= mai-tran | Mai Tran
+pilot
+W: A woman of about twenty-eight, Vietnamese Australian, pilot for Southern Cross Surety. Quiet and sharp. Twin of Minh, and they finish each other's thoughts.
+K: Black hair to the jaw with pale blond streaks falling over one eye, large headset, hard direct look, dark leather jacket with a high collar.
+B: Black flight trousers with one narrow dark pink stripe (#B0305F) down the seam, light boots, athletic build.
+M: Short, exact, to the point. | One corner of the mouth, mostly for her brother. | Her brother is not answering the radio. | Ice cold, head lowered, looking up through the hair.
+O: Finishing somebody's sentence, already bored by it.
+P: Back to back with nobody: standing side on, arms folded, leaving room for her twin behind her. | Flicking a switch above her head. | Crouching on a ledge, watching. | Turning fast, hair flying, one arm out to hold somebody back.
+= minh-tran | Minh Tran
+pilot
+W: A man of about twenty-eight, Vietnamese Australian, pilot for Southern Cross Surety. Loud and confident. Twin of Mai, and they finish each other's thoughts.
+K: Spiky black hair, cocky smile, large headset with microphone, dark olive flight jacket with small patches, grey T-shirt.
+B: Black flight trousers with one narrow dark pink stripe (#B0305F) down the seam, heavy boots, strong shoulders.
+M: Talking himself up. | Won, and wants everybody to know. | His sister is hurt. | Come on, then!
+O: Looks to one side for his sister to finish the sentence.
+P: Back to back with nobody: standing side on, arms folded, leaving room for his twin behind him. | Cracking his knuckles. | Both arms up in victory. | Kicking a dented helmet along the ground.
+= nan-kelleher | Nan Kelleher
+pilot
+W: A woman of about seventy who runs the pilots' academy. Blunt and quick, says the hard thing and then changes the subject. In one ending she fights against the player.
+K: Loose white hair, red patterned bandana knotted at the side, tanned deeply lined face, big laugh, dusty red shirt with straps.
+B: Work trousers, old pilot's boots, wiry build, sleeves rolled, a stopwatch on a cord.
+M: The hard thing, said plainly. | The big laugh of the portrait. | An old loss, seen for a second before she turns away. | Again! And this time look where you're going!
+O: Changing the subject.
+P: Clicking a stopwatch, eyes on something far off. | Hands on hips, shaking her head. | Throwing a helmet to somebody outside the picture. | Sitting on a low wall, showing with two hands how two machines met.
+= nora | Nora
+W: A woman in her sixties who speaks for the towns downriver. Patient and stubborn, and picks her words.
+K: Long grey plait over one shoulder, sun-worn face, pale eyes, wide-brimmed bush hat, dark green work shirt with straps.
+B: Long brown skirt over boots, a canvas bag across the body.
+M: Speaking for more people than herself. | Relief, for all of them. | Another town has packed up. | Will not leave until she has an answer.
+O: Choosing the next word with care.
+P: Standing with hat in both hands in front of somebody important. | Holding up an empty glass bottle. | Writing names in a small book. | Walking with a stick along dry ground.
+= number-eleven | Number Eleven
+pilot
+W: A pilot for the Understorey, people changed by a laboratory in the far north. Looks about twenty-five. Calm, polite and strange.
+K: Brown hood with a ragged shawl, pale face, green lichen on temples and cheeks, light eyes, a hint of a smile.
+B: Layered brown and olive cloth wound round arms and legs, lichen on the hands, soft bark-coloured boots.
+M: Gentle, without blinking. | Something is growing nicely. | Ten others are remembered. | No anger to see, only a complete stillness and wider eyes.
+O: Curious about you, as about an insect.
+P: Kneeling to look at a footprint with a flower in it. | One hand raised in greeting, lichen on the palm. | Half hidden behind a tree trunk. | Head back in the rain, arms a little away from the body.
+= sparrow | Sparrow
+pilot, blue
+W: A pilot aged twenty-two for Southern Cross Surety. Draw an adult, slight and thin-faced. Nervous, talks too much, brave when it counts.
+K: Brown fringe, freckles, large worried eyes, dark knitted cap, clear goggles on the forehead, pale grey T-shirt, dark blue straps.
+B: Flight trousers too wide for the legs, one narrow dark pink stripe (#B0305F) down the seam, big boots.
+M: Talking too fast, eyes jumping. | Can't believe that went well. | Close to tears, swallowing it. | Voice cracking, but standing firm.
+O: Frightened and hiding it badly.
+P: Hugging a helmet against the chest. | Flattened against a wall, looking round the corner. | Stepping in front of somebody, arms spread to protect them. | Sitting under a blanket with a hot mug.
+= sunny-marchetti | Sunny Marchetti
+W: A man of about fifty who used to be a lawyer and now fixes things on the black market. Charming, with long sentences and a way out in each.
+K: Slick black hair, small rectangular dark glasses always on, thin moustache and goatee, dark grey suit, open cream shirt.
+B: Slightly shabby suit trousers, pointed shoes, a thin leather case, a ring.
+M: A lawyer's charm, one eyebrow above the glasses. | It went his way. | His glasses can't hide it this time. | The charm is switched off.
+O: A smirk over page nine.
+P: Opening one side of the jacket to show what is for sale: small plain tins. | Sliding a sheet of paper over a table with one finger. | Leaning on a lamp post with ankles crossed. | Both palms up: would I lie to you?
+= the-auditor | The Auditor
+W: A man of about sixty at Southern Cross Surety. Speaks in full sentences and feels nothing that anybody has ever seen.
+K: Bald with short grey hair at the sides, heavy square black glasses, pale bony face, dark grey suit, white shirt with a thin dusty pink edge on the collar.
+B: Grey suit trousers, black shoes, thin and very upright, a flat black case.
+M: No expression. | The corners of the mouth move up by a hair, and it looks wrong. | No sorrow: he has found an error, and looks down at it. | One raised eyebrow, which is as angry as he gets.
+O: Looking at you as at a column of figures.
+P: Reading from a thin folder held at chest height. | Writing one line in a notebook, pen upright. | Standing in an empty space with the case held in front in both hands. | Straightening one sheet of paper on a table so that it is parallel to the edge.
+= the-mayor-of-tallwood | The mayor of Tallwood
+W: A huge man of about fifty-five, mayor of a timber town. Friendly, goes on a bit, embarrassed to ask for help.
+K: Bald, enormous brown beard, small round glasses, rosy cheeks, red checked shirt, brown braces.
+B: Thick brown trousers, big work boots, wide belly, large gentle hands.
+M: Getting to the point by the long way round. | The great laugh of the portrait. | Embarrassed to ask, looking at his boots. | This is our hall!
+O: So grateful that he doesn't know where to look.
+P: Carrying a log on one shoulder. | Holding out a key on a loop of string. | Setting a bucket under a drip. | Arms wide to welcome somebody.
+= tink | Tink
+pilot
+W: A man of about thirty who flies for the Ironmongers. Sells parts of your mech while it is still walking.
+K: Dark untidy hair, dark knitted cap with a round head lamp, stubble, smudged face, wide smile, grey-brown hooded jacket.
+B: Trousers with many pockets full of small parts, mismatched boots, a belt of tools, fingerless gloves.
+M: Quick and friendly, looking at your machine and not at you. | Sold! | Losing money. | Hands off, that's mine!
+O: Has spotted something shiny.
+P: Head lamp on, holding a small cog up to it. | Running off with a large part under the arm. | Counting on his fingers, head to one side. | Shielding a pile of scrap with his whole body.
+= tyson | Tyson
+W: A man of about thirty who keeps the gates of a weir on a dry river. Few words, and angry sooner than the others.
+K: Brown skin, short black curls, strong round face, wide smile, grey-green headset with microphone, pale shirt with rust stains.
+B: Work shorts, strong legs, heavy boots, work gloves, a long gate hook.
+M: Few words, arms heavy at his sides. | The wide smile of the portrait. | Looks at dry ground and says nothing for a while. | Has had enough.
+O: Holding back what he would like to say.
+P: Carrying two full water cans. | Forcing a rusty gate with a long iron bar. | Sitting on top of a wall, boots hanging, looking upriver. | Pointing at the ground in front of him: here, now.
+= unit-nine | Unit Nine
+pilot
+W: A machine that pilots for Southern Cross Surety. Correct and pleasant, and uses your own words back at you.
+K: Grey steel head with a smooth skull, one narrow glowing pink slit for eyes, angular jaw plate without a mouth, round ear discs, worn armour plates with rust spots.
+B: A steel body of human height in the same worn plates, dark joints with cables, three thick fingers and a thumb on each hand, flat heavy feet.
+M: Head level, slit even. | Head tilted in a friendly way, slit a little curved upwards. | Head lowered, slit thin and dimmer. | Head forward, slit wide and bright, neck cables tight.
+O: Head turned a little too far to one side, like a bird.
+P: Standing quite still, arms at its sides, a little too upright. | Holding out an open hand, politely. | Looking at its own damaged arm with a few cables out. | Picking a tiny flower with two fingers.
+= wren | Wren
+W: A person of about thirty who knows things. Says less than you asked for, and never about Wren.
+K: Dark brown skin, short black hair in the shade of a deep grey hood, slight smile, brown worn leather jacket over the hood.
+B: Dark narrow trousers, quiet soft boots, hands often in the pockets, a thin notebook that stays shut.
+M: Half an answer. | Amused, and not telling. | Knew, and did not say. | Low, quick, serious: leave now.
+O: Waiting for you to ask the right question.
+P: Leaning in the shadow of a wall, one foot against it. | Passing a folded note without looking. | Sitting on a roof edge, one knee up. | Walking off, one hand raised without turning round.
